@@ -2,13 +2,15 @@ class_name MapSpriteExporter
 extends RefCounted
 ## Exports map sprites from art/map_sprites/*.ase to map_sprites/ (design:
 ## docs/map_sprites.md). Each sheet's sprites are the cells data/map_sprites.cfg
-## [sheets] names; for each sprite and each layer with pixels in its cell, a PNG of
-## the frames side by side, plus index.cfg with each sprite's cell size, tile position,
-## frame durations and layer files. A sprite whose frames are all the same is a single
-## pose (no durations): the game animates it from data/map_sprites.cfg [idle]. Every pixel must be a key color, fully opaque.
-## Layers starting with "_" and group layers are skipped. Run by
-## tools/export_map_sprites.gd, the map sprite viewer, or on startup from the editor
-## when stale().
+## [sheets] names, and its animations its frame tags (a sheet without tags is all
+## idle). For each sprite and each layer with pixels in its cell, a PNG of the frames it
+## needs side by side, plus index.cfg with each sprite's cell size, tile position, layer
+## files and animations: an animation drawn with frames of its own lists them and their
+## durations; one whose frames are all the same pose (not drawn yet) gives that pose,
+## which the game animates from its data/map_sprites.cfg section. Every pixel must be a
+## key color, fully opaque. Layers and tags starting with "_" and group layers are
+## skipped. Run by tools/export_map_sprites.gd, the map sprite viewer, or on startup
+## from the editor when stale().
 
 const ART_DIR := "res://art/map_sprites/"
 const DATA_FILE := "res://data/map_sprites.cfg"
@@ -18,7 +20,7 @@ const DATA_FILE := "res://data/map_sprites.cfg"
 static func run() -> Array[String]:
 	MapSprites.reload()
 	var errors: Array[String] = []
-	var sprites := {}  # name -> {"sheet", "cell", "tile", "durations", "images": {layer: Image}}
+	var sprites := {}  # name -> {"sheet", "cell", "tile", "animations", "images": {layer: Image}}
 	var files := sheet_files()
 	if files.is_empty():
 		errors.append("no .ase files in " + ART_DIR)
@@ -41,6 +43,10 @@ static func run() -> Array[String]:
 				errors.append("%s: layer \"%s\" isn't in data/map_sprites.cfg [layers] (start it with _ to skip it)" % [file, layer.name])
 				continue
 			layers.append(layer)
+		var tags := animation_tags(ase)
+		for tag in tags:
+			if not MapSprites.ANIMATIONS.has(tag.name):
+				errors.append("%s: tag \"%s\" isn't in data/map_sprites.cfg [animations] (start it with _ to skip it)" % [file, tag.name])
 		for sprite: String in sheet.sprites:
 			var at: Array = sheet.sprites[sprite]
 			var area := Rect2i(Vector2i(at[0], at[1]) * cell, Vector2i(cell, cell))
@@ -51,23 +57,39 @@ static func run() -> Array[String]:
 			if sprites.has(sprite):
 				errors.append("%s: also in %s" % [where, sprites[sprite].sheet])
 				continue
-			var images := {}
+			var strips := {}
 			for layer in layers:
 				var strip := cut(layer, area, ase.frame_count)
 				if strip.is_invisible():
 					continue
 				errors.append_array(check_pixels(strip).map(func(e): return "%s, layer \"%s\": %s" % [where, layer.name, e]))
-				images[layer.name] = strip
-			if images.is_empty():
+				strips[layer.name] = strip
+			if strips.is_empty():
 				errors.append(where + ": empty")
 				continue
-			var durations := Array(ase.durations)
-			if images.values().all(func(strip: Image) -> bool: return is_still(strip, cell)):
-				durations = []
-				for layer: String in images:
-					images[layer] = images[layer].get_region(Rect2i(0, 0, cell, cell))
+			# The frames each animation needs: all of a drawn one's, a still one's first.
+			var needed: Array[int] = []
+			var animations := {}
+			for tag in tags:
+				var drawn := strips.values().any(func(strip: Image) -> bool: return not is_still(strip, cell, tag.from, tag.to))
+				var frames := range(tag.from, tag.to + 1) if drawn else [tag.from]
+				for f: int in frames:
+					if not needed.has(f):
+						needed.append(f)
+				if drawn:
+					animations[tag.name] = {"frames": frames.map(func(f): return needed.find(f)),
+						"durations": frames.map(func(f): return ase.durations[f])}
+				else:
+					animations[tag.name] = {"pose": needed.find(tag.from)}
+			var images := {}
+			for layer: String in strips:
+				var strip := Image.create_empty(cell * needed.size(), cell, false, Image.FORMAT_RGBA8)
+				for i in needed.size():
+					strip.blit_rect(strips[layer], Rect2i(needed[i] * cell, 0, cell, cell), Vector2i(i * cell, 0))
+				if not strip.is_invisible():
+					images[layer] = strip
 			sprites[sprite] = {"sheet": sheet_name, "cell": cell, "tile": Vector2i(sheet.tile[0], sheet.tile[1]),
-				"durations": durations, "images": images}
+				"animations": animations, "images": images}
 	if errors.is_empty():
 		_write(sprites)
 	return errors
@@ -106,10 +128,24 @@ static func cut(layer: Dictionary, area: Rect2i, frame_count: int) -> Image:
 	return strip
 
 
-## Whether every frame of a strip is the same as the first.
-static func is_still(strip: Image, cell: int) -> bool:
-	var first := strip.get_region(Rect2i(0, 0, cell, cell)).get_data()
-	for frame in range(1, strip.get_width() / cell):
+## A sheet's animations: its frame tags (not those starting with "_"), or the whole
+## sheet as "idle" if it has none. [{"name", "from", "to"}].
+static func animation_tags(ase: AseFile) -> Array[Dictionary]:
+	var tags: Array[Dictionary] = []
+	for tag in ase.tags:
+		if not tag.name.begins_with("_"):
+			tags.append(tag)
+	if tags.is_empty():
+		tags.append({"name": "idle", "from": 0, "to": ase.frame_count - 1})
+	return tags
+
+
+## Whether frames `from` to `to` (default: all) of a strip are the same as the first of them.
+static func is_still(strip: Image, cell: int, from := 0, to := -1) -> bool:
+	if to < 0:
+		to = strip.get_width() / cell - 1
+	var first := strip.get_region(Rect2i(from * cell, 0, cell, cell)).get_data()
+	for frame in range(from + 1, to + 1):
 		if strip.get_region(Rect2i(frame * cell, 0, cell, cell)).get_data() != first:
 			return false
 	return true
@@ -141,16 +177,23 @@ static func folder(sprite: String) -> String:
 static func _write(sprites: Dictionary) -> void:
 	var dir := ProjectSettings.globalize_path(MapSprites.DIR)
 	DirAccess.make_dir_recursive_absolute(dir)
-	# Clear the last export (sprites and layers can be renamed or removed).
+	# Clear what the last export had and this one doesn't (sprites and layers can be
+	# renamed or removed). Files written again keep their .import, so Godot keeps their ids.
+	var keep := {}
+	for sprite: String in sprites:
+		for layer: String in sprites[sprite].images:
+			keep["%s/%s.png" % [folder(sprite), layer.to_lower()]] = true
 	for sub in DirAccess.get_directories_at(dir):
 		for f in DirAccess.get_files_at(dir.path_join(sub)):
-			if f.ends_with(".png") or f.ends_with(".png.import"):
+			var png := f.trim_suffix(".import")
+			if png.ends_with(".png") and not keep.has(sub + "/" + png):
 				DirAccess.remove_absolute(dir.path_join(sub).path_join(f))
 		if DirAccess.get_files_at(dir.path_join(sub)).is_empty():
 			DirAccess.remove_absolute(dir.path_join(sub))
 	var text := "; Made by tools/map_sprite_exporter.gd from art/map_sprites/*.ase. Don't edit: export again.\n"
-	text += "; Each sprite: its sheet, cell size, where the map tile is in a cell, ms per frame (none\n"
-	text += "; for a single pose), and {layer: file} (the frames side by side).\n\n[sprites]\n"
+	text += "; Each sprite: its sheet, cell size, where the map tile is in a cell, {layer: file} (the\n"
+	text += "; frames it needs, side by side), and its animations: {\"frames\" (in the files),\n"
+	text += "; \"durations\"} when drawn, {\"pose\"} (the frame to animate from the data) when not.\n\n[sprites]\n"
 	for sprite: String in sprites:
 		var s: Dictionary = sprites[sprite]
 		var sub := folder(sprite)
@@ -160,7 +203,7 @@ static func _write(sprites: Dictionary) -> void:
 			var file := "%s/%s.png" % [sub, layer.to_lower()]
 			s.images[layer].save_png(dir.path_join(file))
 			layers[layer] = file
-		var entry := {"sheet": s.sheet, "cell": s.cell, "tile": s.tile, "durations": s.durations, "layers": layers}
+		var entry := {"sheet": s.sheet, "cell": s.cell, "tile": s.tile, "layers": layers, "animations": s.animations}
 		text += "%s=%s\n" % [var_to_str(sprite) if sprite.contains("/") else sprite, var_to_str(entry).replace("\n", " ")]
 	var f := FileAccess.open(dir.path_join("index.cfg"), FileAccess.WRITE)
 	f.store_string(text)

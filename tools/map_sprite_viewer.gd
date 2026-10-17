@@ -2,14 +2,15 @@ extends Control
 ## Map sprite viewer (dev tool): every exported map sprite, animated as on the map, and
 ## the selected one up close with its frames. It watches art/map_sprites/ and
 ## data/map_sprites.cfg and exports again as soon as they change, so keep it open
-## while drawing (or while tuning the [idle] offsets). Run from the project folder:
+## while drawing (or while tuning the animations' data). Run from the project folder:
 ##   godot --path . res://tools/map_sprite_viewer.tscn
-## A sprite drawn with its own frames is shown up close twice: as drawn, and with the
-## data idle on its first frame, to compare. Click a sprite to select it; the mouse
-## wheel (or Page Up/Down, Home) scrolls the grid. Keys: 1-5 side colors, A acted
-## (greyed), D data idle on every sprite, Space pause, Left/Right step a frame (pauses),
-## +/- zoom, E export now, B (twice) bake the selected sprite's data idle into its sheet
-## as frames to draw over (see MapSpriteBaker; the sheet is backed up first).
+## Tab (Shift+Tab back) picks the animation shown: idle, selected, walk_down... A sprite
+## that has drawn it is shown up close twice: as drawn, and the data version on its first
+## frame, to compare. Click a sprite to select it; the mouse wheel (or Page Up/Down,
+## Home) scrolls the grid. Keys: 1-5 side colors, A acted (greyed), D data version on
+## every sprite, Space pause, Left/Right step a frame (pauses), +/- zoom, E export now,
+## B (twice) bake the selected sprite's data version of the animation into its sheet as
+## frames to draw over (see MapSpriteBaker; the sheet is backed up first).
 
 const COLORS: Array[String] = ["blue", "red", "green", "purple", "yellow"]
 ## The close-up panel's share of the width (within PANEL_MIN..PANEL_MAX); the grid gets the rest.
@@ -31,7 +32,9 @@ const GRID_LINE := Color(0, 0, 0, 0.25)
 var zoom := 3
 var color := "blue"
 var acted := false
-var data_idle := false
+var data := false
+## The animation shown (MapSprites.ANIMATION_LIST).
+var anim := "idle"
 var paused := false
 var selected := "Footman"
 ## The step shown while paused (each sprite shows it modulo its own frame count).
@@ -81,12 +84,17 @@ func _export() -> void:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if not event.pressed:
+	# Held keys repeat: ignore that (a held B would bake over and over).
+	if not event.pressed or event.is_echo():
 		return
 	match event.keycode:
 		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5: color = COLORS[event.keycode - KEY_1]
 		KEY_A: acted = not acted
-		KEY_D: data_idle = not data_idle
+		KEY_D: data = not data
+		KEY_TAB:
+			var list := MapSprites.ANIMATION_LIST
+			anim = list[(list.find(anim) + (-1 if event.shift_pressed else 1) + list.size()) % list.size()]
+			_frame = 0
 		KEY_SPACE: paused = not paused
 		KEY_LEFT, KEY_RIGHT:
 			if MapSprites.SPRITES.has(selected):
@@ -105,8 +113,8 @@ func _scroll_by(amount: float) -> void:
 	_scroll = clampf(_scroll + amount, 0.0, maxf(0.0, _grid_height - (size.y - TOP - PAD)))
 
 
-## The first B asks; a second one within CONFIRM_TIME writes the selected sprite's data
-## idle into its sheet.
+## The first B asks; a second one within CONFIRM_TIME writes the data version of the
+## selected sprite's animation into its sheet.
 func _ask_bake() -> void:
 	if not MapSprites.SPRITES.has(selected):
 		return
@@ -114,15 +122,15 @@ func _ask_bake() -> void:
 	var now := Time.get_ticks_msec() / 1000.0
 	if now - _bake_asked > CONFIRM_TIME:
 		_bake_asked = now
-		_status = "Press B again to write %s's data idle into %s (backed up first; close or reload it in the art program)" % [selected, file]
+		_status = "Press B again to write %s's data %s into %s (backed up first; close or reload it in the art program)" % [selected, anim, file]
 		return
 	_bake_asked = -INF
-	var result := MapSpriteBaker.bake(MapSpriteExporter.ART_DIR + file, selected)
+	var result := MapSpriteBaker.bake(MapSpriteExporter.ART_DIR + file, selected, anim)
 	if result.has("error"):
 		_status = "Bake failed: " + result.error
 		return
 	_export()
-	_status = "Baked %s into %s (backup: %s). Reload the sheet in the art program before editing." % [selected, file, result.backup.get_file()]
+	_status = "Baked %s's %s into %s (backup: %s). Reload the sheet in the art program before editing." % [selected, anim, file, result.backup.get_file()]
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -151,11 +159,11 @@ func _draw() -> void:
 		draw_rect(Rect2(_grid_width() + PAD, 0, size.x - _grid_width() - PAD, size.y), BG)
 		_draw_selected()
 	draw_rect(Rect2(0, 0, size.x, TOP), BG)
-	draw_string(font, Vector2(PAD, 22), "%s   side: %s%s%s   zoom %dx%s" % [_status, color,
-		"   ACTED" if acted else "", "   DATA IDLE" if data_idle else "", zoom, "   PAUSED" if paused else ""],
+	draw_string(font, Vector2(PAD, 22), "%s   %s   side: %s%s%s   zoom %dx%s" % [_status, anim, color,
+		"   ACTED" if acted else "", "   DATA" if data else "", zoom, "   PAUSED" if paused else ""],
 		HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.TOMATO if not _errors.is_empty() or _status.begins_with("Bake failed") else Color.WHITE)
 	draw_string(font, Vector2(PAD, 40),
-		"click: select   wheel: scroll   1-5: side   A: acted   D: data idle   Space: pause   Left/Right: frame   +/-: zoom   E: export   B: bake",
+		"click: select   wheel: scroll   Tab: animation   1-5: side   A: acted   D: data   Space: pause   Left/Right: frame   +/-: zoom   E: export   B: bake",
 		HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1, 1, 1, 0.5))
 
 
@@ -172,7 +180,7 @@ func _draw_grid() -> void:
 	var at := Vector2(PAD, TOP + PAD - _scroll)
 	var row_height := 0.0
 	for name: String in MapSprites.SPRITES:
-		var s := _frames(name, data_idle)
+		var s := _frames(name, data)
 		var box := Vector2(s.cell, s.cell) * zoom
 		if at.x + box.x > _grid_width() and at.x > PAD:
 			at = Vector2(PAD, at.y + row_height + PAD)
@@ -192,11 +200,11 @@ func _draw_grid() -> void:
 func _draw_selected() -> void:
 	if not MapSprites.SPRITES.has(selected):
 		return
-	var versions := [_frames(selected, data_idle)]
-	var titles := ["data idle" if MapSprites.uses_idle(selected, data_idle) else "drawn"]
-	if not MapSprites.uses_idle(selected, data_idle):
+	var versions := [_frames(selected, data)]
+	var titles := ["%s, data" % anim if MapSprites.uses_data(selected, anim, data) else "%s, drawn" % anim]
+	if not MapSprites.uses_data(selected, anim, data):
 		versions.append(_frames(selected, true))
-		titles.append("data idle")
+		titles.append("%s, data" % anim)
 	var left := _grid_width() + PAD * 2
 	var width := (size.x - left - PAD * versions.size()) / versions.size()
 	var font := ThemeDB.fallback_font
@@ -221,8 +229,8 @@ func _draw_selected() -> void:
 				draw_rect(Rect2(at - Vector2.ONE * 2, Vector2(cell, cell) * small + Vector2.ONE * 4), Color.GOLD, false, 2.0)
 
 
-func _frames(name: String, idle: bool) -> Dictionary:
-	return MapSprites.frames(name, {"faction": color}, idle)
+func _frames(name: String, data_version: bool) -> Dictionary:
+	return MapSprites.frames(name, {"faction": color}, anim, data_version)
 
 
 ## The frame a sprite shows now: still when acted, the stepped frame when paused.
@@ -245,7 +253,7 @@ func _draw_sprite(s: Dictionary, frame: int, at: Vector2, px: int) -> void:
 	var src := Rect2(frame * cell, 0, cell, cell)
 	var dst := Rect2(at, Vector2(cell, cell) * px)
 	# Mirrored like the side's units on the map.
-	MapSprites.mirror_on_tile(self, MapSprites.mirrored(Factions.ALIASES[color]), tile_at.x, tile * px)
+	MapSprites.mirror_on_tile(self, MapSprites.mirror(s, anim, Factions.ALIASES[color]), tile_at.x, tile * px)
 	if s.shadow:
 		draw_texture_rect_region(s.shadow, dst, src, Color(1, 1, 1, MapSprites.SHADOW_ALPHA))
 	draw_texture_rect_region(s.acted if acted else s.body, dst, src)

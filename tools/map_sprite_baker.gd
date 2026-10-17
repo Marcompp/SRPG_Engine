@@ -1,15 +1,17 @@
 class_name MapSpriteBaker
 extends RefCounted
-## Writes a map sprite's data idle (data/map_sprites.cfg [idle]) into its sheet as drawn
-## frames: a starting point for drawing that sprite's own idle (design:
-## docs/map_sprites.md). Each layer's first frame in the sprite's cell is copied to every
-## frame, moved by that layer's offsets, and the sheet's frame durations become the
-## idle's (durations belong to the whole sheet: other drawn sprites on it take the new
-## timing too). The sheet is copied to art/map_sprites/backups/ first.
+## Writes the data version of a map sprite's animation (data/map_sprites.cfg, the
+## animation's section) into its sheet as drawn frames: a starting point for drawing that
+## sprite's own (design: docs/map_sprites.md). In the animation's frame tag, each layer's
+## first frame in the sprite's cell is copied to every frame of the tag, moved by that
+## layer's offsets, and the tag's frame durations become the data's (durations belong to
+## the whole sheet: other drawn sprites on it take the new timing too). The sheet is
+## copied to art/map_sprites/backups/ first.
 ##
-## Only the cels of the sprite's layers change, and only inside its cell; every other
-## chunk (palette, layers, other cels) is kept byte for byte. Indexed sheets only, with
-## as many frames as the idle has steps. Run from the map sprite viewer (B).
+## Only the cels of the sprite's layers in the tag's frames change, and only inside its
+## cell; every other chunk (palette, layers, tags, other cels) is kept byte for byte.
+## Indexed sheets only, with as many frames in the tag as the data has steps. Run from
+## the map sprite viewer (B).
 
 const BACKUP_DIR := "res://art/map_sprites/backups/"
 const CEL := 0x2005
@@ -17,9 +19,9 @@ const CEL_EXTRA := 0x2006
 const LAYER := 0x2004
 
 
-## Bakes `sprite` into the sheet at `path`. Returns {"backup": the backup's path} or
-## {"error": why nothing was written}.
-static func bake(path: String, sprite: String, backup_dir := BACKUP_DIR) -> Dictionary:
+## Bakes `sprite`'s `anim` into the sheet at `path`. Returns {"backup": the backup's
+## path} or {"error": why nothing was written}.
+static func bake(path: String, sprite: String, anim := "idle", backup_dir := BACKUP_DIR) -> Dictionary:
 	var sheet: Dictionary = MapSprites.SHEETS.get(path.get_file().get_basename(), {})
 	if not sheet.get("sprites", {}).has(sprite):
 		return {"error": "%s isn't on %s (data/map_sprites.cfg [sheets])" % [sprite, path.get_file()]}
@@ -31,9 +33,19 @@ static func bake(path: String, sprite: String, backup_dir := BACKUP_DIR) -> Dict
 	var size := Vector2i(b.decode_u16(8), b.decode_u16(10))
 	var frame_count := b.decode_u16(6)
 	var transparent := b[28]
-	var durations: Array = MapSprites.IDLE.get("durations", [])
-	if durations.size() != frame_count:
-		return {"error": "the sheet has %d frames and [idle] %d steps: make them match first" % [frame_count, durations.size()]}
+	var tag: Dictionary = {}
+	for t in MapSpriteExporter.animation_tags(AseFile.open(path)):
+		if t.name == anim:
+			tag = t
+	if tag.is_empty():
+		return {"error": "%s has no %s frame tag" % [path.get_file(), anim]}
+	var section: Dictionary = MapSprites.ANIMATIONS.get(anim, {})
+	var durations: Array = section.get("durations", [])
+	if durations.is_empty():
+		return {"error": "%s has no data version to bake (data/map_sprites.cfg [%s])" % [anim, anim]}
+	if durations.size() != tag.to - tag.from + 1:
+		return {"error": "the %s tag has %d frames and [%s] %d steps: make them match first" % [anim,
+			tag.to - tag.from + 1, anim, durations.size()]}
 
 	# Every frame's chunks, the layers (index order), and each layer's cel in each frame
 	# as a canvas-sized buffer of palette indices.
@@ -70,19 +82,20 @@ static func bake(path: String, sprite: String, backup_dir := BACKUP_DIR) -> Dict
 	var area := Rect2i(Vector2i(at[0], at[1]) * cell, Vector2i(cell, cell))
 	if not Rect2i(Vector2i.ZERO, size).encloses(area):
 		return {"error": "%s's cell is outside the sheet" % sprite}
-	var baked := {}  # layer -> frame -> cel chunk (or empty: no cel)
+	var baked := {}  # layer -> frame (in the tag) -> cel chunk (or empty: no cel)
 	for layer in layers.size():
 		var info: Dictionary = layers[layer]
 		if info.group or info.name.begins_with("_"):
 			continue
-		var offsets: Array = MapSprites.IDLE.get(info.name, [])
+		var offsets: Array = section.get(info.name, [])
 		var own: Dictionary = cels.get(layer, {})
-		var pose: PackedByteArray = own[0].pixels if own.has(0) else _blank(size, transparent)
+		var pose: PackedByteArray = own[tag.from].pixels if own.has(tag.from) else _blank(size, transparent)
 		baked[layer] = {}
-		for frame in frame_count:
+		for frame in range(tag.from, tag.to + 1):
+			var step: int = frame - tag.from
 			var old: Dictionary = own.get(frame, {})
 			var pixels: PackedByteArray = old.pixels.duplicate() if not old.is_empty() else _blank(size, transparent)
-			var down: int = offsets[frame] if frame < offsets.size() else 0
+			var down: int = offsets[step] if step < offsets.size() else 0
 			for y in cell:
 				for x in cell:
 					pixels[(area.position.y + y) * size.x + area.position.x + x] = transparent
@@ -96,9 +109,15 @@ static func bake(path: String, sprite: String, backup_dir := BACKUP_DIR) -> Dict
 						pixels[(area.position.y + to) * size.x + area.position.x + x] = v
 			baked[layer][frame] = _cel_chunk(layer, pixels, size, transparent, old.get("opacity", 255), old.get("z", 0))
 
-	# The new file: each frame keeps its other chunks and gets the baked cels.
+	# The new file: the tag's frames keep their other chunks and get the baked cels; the
+	# other frames are kept as they are.
 	var out := b.slice(0, 128)
 	for frame in frame_count:
+		if frame < tag.from or frame > tag.to:
+			out.append_array(frames[frame].header)
+			for chunk: PackedByteArray in frames[frame].chunks:
+				out.append_array(chunk)
+			continue
 		var chunks := PackedByteArray()
 		var count := 0
 		var dropped := false
@@ -118,14 +137,13 @@ static func bake(path: String, sprite: String, backup_dir := BACKUP_DIR) -> Dict
 		var header: PackedByteArray = frames[frame].header.duplicate()
 		header.encode_u32(0, 16 + chunks.size())
 		header.encode_u16(6, mini(count, 0xFFFF))
-		header.encode_u16(8, durations[frame])
+		header.encode_u16(8, durations[frame - tag.from])
 		header.encode_u32(12, count if count >= 0xFFFF else 0)
 		out.append_array(header)
 		out.append_array(chunks)
 	out.encode_u32(0, out.size())
 
-	var backup := backup_dir.path_join("%s_%s.ase" % [path.get_file().get_basename(),
-		Time.get_datetime_string_from_system().replace(":", "").replace("T", "_")])
+	var backup := backup_path(path, backup_dir)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(backup_dir))
 	if DirAccess.copy_absolute(ProjectSettings.globalize_path(path), ProjectSettings.globalize_path(backup)) != OK:
 		return {"error": "couldn't back up to " + backup}
@@ -135,6 +153,17 @@ static func bake(path: String, sprite: String, backup_dir := BACKUP_DIR) -> Dict
 	f.store_buffer(out)
 	f.close()
 	return {"backup": backup}
+
+
+## A new backup's path for the sheet at `path`: named by the time, never reusing a name.
+static func backup_path(path: String, backup_dir := BACKUP_DIR) -> String:
+	var stamp := Time.get_datetime_string_from_system().replace(":", "").replace("T", "_")
+	var backup := backup_dir.path_join("%s_%s.ase" % [path.get_file().get_basename(), stamp])
+	var n := 2
+	while FileAccess.file_exists(backup):
+		backup = backup_dir.path_join("%s_%s_%d.ase" % [path.get_file().get_basename(), stamp, n])
+		n += 1
+	return backup
 
 
 ## A cel as {"pixels" (canvas-sized indices), "opacity", "z"}; a linked cel copies the

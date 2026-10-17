@@ -354,6 +354,7 @@ static var speed_boost := 1.0
 ## Game speed comes from Options; holding cancel during the enemy phase multiplies
 ## it by the fast-forward speed (also from Options).
 func _process(_delta: float) -> void:
+	_update_focus()
 	camera.follow(camera_focus())
 	ui.view_origin = camera.origin
 	var ff: float = Settings.value("fast_forward_speed") if enemy_phase and Input.is_action_pressed("cancel") else 1.0
@@ -361,6 +362,30 @@ func _process(_delta: float) -> void:
 	if Engine.time_scale != speed:
 		Engine.time_scale = speed
 		ui.show_fast_forward(ff)
+
+
+## The unit playing its "selected" animation, as in GBA Fire Emblem: the one picked to
+## move, else the player's unit under the cursor while browsing (Unit.animation() checks
+## it can still act).
+var _focus: Unit
+
+
+func _update_focus() -> void:
+	var focus: Unit = null
+	if not enemy_phase:
+		if is_instance_valid(input.selected):
+			focus = input.selected
+		elif state in [State.IDLE, State.FORMATION]:
+			focus = unit_at(cursor.cell)
+	if focus and focus.team != Unit.Team.PLAYER:
+		focus = null
+	if focus == _focus:
+		return
+	if is_instance_valid(_focus):
+		_focus.focused = false
+	_focus = focus
+	if focus:
+		focus.focused = true
 
 
 func _exit_tree() -> void:

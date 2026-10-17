@@ -1,36 +1,56 @@
 # Map sprites (design notes)
 
 Replacing the map's placeholder unit tokens with 32x32 pixel-art map sprites, drawn in
-layers so a unit's look can follow its class, race, character and equipment. Source art
-is in `gitignore/MapSprites/` (`Tier1Idle_anim_go.ase`: the generic human version of
-each tier 1 class, 4 idle frames).
+layers so a unit's look can follow its class, race, character and equipment. The sheets
+are in `art/map_sprites/` (`tier1.ase`: the generic human version of each tier 1 class).
+The first drafts are in `gitignore/MapSprites/`.
 
 ## Workflow
 
 1. Draw in `art/map_sprites/<sheet>.ase` (indexed, the key colors of
-   `data/map_sprites.cfg` [roles]; frame durations set the animation's timing).
+   `data/map_sprites.cfg` [roles]; each animation is a frame tag, and its frames'
+   durations set its timing).
 2. Name each sprite's cell in `data/map_sprites.cfg` [sheets] (a class, or
    `Class/Species` for a mount other than the horse).
 3. Keep `tools/map_sprite_viewer.tscn` open: it exports on every save and shows the
-   sprites animated on a map tile, in any side's colors, greyed, frame by frame.
+   sprites animated on a map tile, any animation (Tab), in any side's colors, greyed,
+   frame by frame.
    Export errors (a color that isn't a key, an unknown layer) show there instead.
 4. The game picks up the export on its next run (and exports itself from the editor).
 
-A sprite drawn as a single pose (every frame the same) gets its idle from
-`data/map_sprites.cfg` [idle]: step durations and how far each layer moves down at each
-step, so held things move with the arms and swapped parts follow along. A sprite with
-frames of its own plays those; the viewer shows it both ways side by side, and D tries
-the data idle on every sprite. Editing [idle] updates the viewer live. The cape stays
-put: moving it looked wrong on almost every sprite.
+## Animations
 
-To draw a sprite's own idle, start from the data one: B (twice) in the viewer writes the
-selected sprite's data idle into its sheet as frames (`tools/map_sprite_baker.gd`),
-after copying the sheet to `art/map_sprites/backups/` (not in git). Only that sprite's
-cell changes, but frame durations are the whole sheet's, so they become the idle's for
+Each animation is a frame tag on the sheet (`data/map_sprites.cfg` [animations]; a sheet
+without tags is all idle). The tier 1 sheet has 20 frames: `idle` (1-4), `selected`
+(5-8), `walk_down` (9-12), `walk_up` (13-16) and `walk_side` (17-20, walking left).
+
+- **idle:** standing. The player's units are mirrored to face right, toward the enemy.
+- **selected:** as in GBA Fire Emblem, the player's unit under the cursor, or picked to
+  move (through its menus), while it can still act. Mirrored like the idle.
+- **walk_down, walk_up, walk_side:** a unit moving along a path, by each step's
+  direction. Walking right is `walk_side` mirrored, for every side; a sheet can draw a
+  `walk_right` tag to override that for its sprites.
+
+Map battle animations (attack, dodge...) can come later as more tags.
+
+A sprite whose frames under a tag are all the same pose (not drawn yet) plays that
+animation's data version, from its section in `data/map_sprites.cfg`: step durations and
+how far each layer moves down at each step, so held things move with the arms and
+swapped parts follow along. A sheet with no tag for an animation plays its data version
+on the idle's first frame. A sprite with frames of its own plays those; the viewer shows
+it both ways side by side, and D tries the data version on every sprite. Editing the
+data updates the viewer live. The cape stays put: moving it looked wrong on almost
+every sprite.
+
+To draw a sprite's own animation, start from the data one: B (twice) in the viewer
+writes the selected sprite's data version of the animation shown into its sheet as
+frames (`tools/map_sprite_baker.gd`), after copying the sheet to
+`art/map_sprites/backups/` (not in git). Only that sprite's cell in that tag's frames
+changes, but frame durations are the whole sheet's, so the tag's become the data's for
 every drawn sprite on it. Reload the sheet in the art program before editing, or saving
 the old copy over it undoes the bake.
 
-Layers in different [idle] groups shift against each other by a pixel, so the one
+Layers in different offset groups shift against each other by a pixel, so the one
 behind needs a hidden pixel of buffer past the edge of the one in front: the torso under
 the arms (both ways), the legs under hands and crossing weapons, whatever passes behind
 the head, and the cape's top under the torso.
@@ -130,13 +150,16 @@ matter. In the tier 1 sheet the roles sit in these palette indices:
    Classes without art keep the token. HP and MP bars and the old marks still sit on
    top in their 16 px places. Recoloring went the portraits' way (key colors, not
    palette indices), so reordering the palette is harmless.
-3. **Anchors and swapping layers:** heads per character, weapon and arms by weapon,
+3. **Animations as frame tags** (done, 2026-10-17): idle, selected and three walk
+   directions (right mirrored), each with a data version until drawn; the baker and
+   the viewer work per animation.
+4. **Anchors and swapping layers:** heads per character, weapon and arms by weapon,
    legs by race or mount; anchors in the exporter.
-4. **Map polish:** data idle for single poses (done, 2026-10-17); HP and MP bars moved
-   to a thin strip along the tile's bottom edge (done). Still to do: the old marks (lord,
-   statuses, badges) over a sprite, enemies flipped (or not), the shadow as its own node.
-5. **Data:** classes name torso, cape and arms; races legs and wings; characters a head
+5. **Map polish:** data idle for single poses, HP and MP bars under the feet, the
+   player's units facing right (done, 2026-10-17). Still to do: the old marks (lord,
+   statuses, badges) over a sprite, the shadow as its own node.
+6. **Data:** classes name torso, cape and arms; races legs and wings; characters a head
    and hair and skin ramps; weapon types their weapon art.
-6. **Later:** race legs, gendered torsos, walk cycles, 32 px terrain tiles.
+7. **Later:** map battle animations, race legs, gendered torsos, 32 px terrain tiles.
 
 Open: whether centaurs can be in mounted classes (if so, race legs override the class's).

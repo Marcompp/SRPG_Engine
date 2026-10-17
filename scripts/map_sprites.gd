@@ -1,11 +1,13 @@
 class_name MapSprites
 extends RefCounted
 ## Units' animated sprites on the map (design: docs/map_sprites.md). They're drawn in
-## layers, in key colors (data/map_sprites.cfg [roles]), in art/map_sprites/*.ase;
-## tools/map_sprite_exporter.gd exports them to map_sprites/. A unit's sprite is its
-## layers stacked back to front and painted from its ramps (for now, its side's
-## faction colors), made once per look and cached. A sprite drawn as a single pose
-## gets its idle animation from IDLE: each layer moved by its own offsets.
+## layers, in key colors (data/map_sprites.cfg [roles]), in art/map_sprites/*.ase, with
+## each animation (idle, selected, walk_down...) a frame tag; tools/map_sprite_exporter.gd
+## exports them to map_sprites/. A unit's sprite is its layers stacked back to front and
+## painted from its ramps (for now, its side's faction colors), made once per look and
+## animation and cached. An animation a sprite hasn't drawn yet (its frames all the same
+## pose) comes from its data/map_sprites.cfg section: that pose, each layer moved by its
+## own offsets.
 ##
 ## Running from the editor (not headless), a stale export is redone on startup, so art
 ## saved in the art program shows up on the next run.
@@ -25,16 +27,19 @@ static var SHADOW_LAYER := ""
 static var ROLES: Dictionary
 static var RAMPS: Dictionary
 static var SHEETS: Dictionary
-## The idle for single poses: {"durations": ms per step, layer: pixels down per step}.
-static var IDLE: Dictionary
-## Exported sprites: {name: {"sheet", "cell", "tile", "durations", "layers": {layer: file}}}.
+## The animations, in order, and each one's data version and mirroring:
+## {name: {"durations": ms per step, layer: pixels down per step, "mirror", "mirror_of"}}.
+static var ANIMATION_LIST: Array[String]
+static var ANIMATIONS: Dictionary
+## Exported sprites: {name: {"sheet", "cell", "tile", "layers": {layer: file},
+## "animations": {name: {"frames", "durations"} or {"pose"}}}} (see the exporter).
 static var SPRITES: Dictionary
 
 ## Key color (as an int) -> [role, shade].
 static var _key_of := {}
 ## Exported file -> Image, loaded once.
 static var _images := {}
-## "name|look" -> frames() result.
+## "name|look|animation|data" -> frames() result.
 static var _frames := {}
 
 
@@ -53,7 +58,10 @@ static func reload() -> void:
 	ROLES = GameData.section("map_sprites", "roles")
 	RAMPS = GameData.entries("map_sprite_ramps")
 	SHEETS = GameData.section("map_sprites", "sheets")
-	IDLE = GameData.section("map_sprites", "idle")
+	ANIMATION_LIST = GameData.strings("map_sprites", "animations", "list")
+	ANIMATIONS = {}
+	for anim in ANIMATION_LIST:
+		ANIMATIONS[anim] = GameData.section("map_sprites", anim)
 	_key_of.clear()
 	for role: String in ROLES:
 		var keys: Array = ROLES[role]["keys"]
@@ -91,22 +99,40 @@ static func look_for(unit: Unit) -> Dictionary:
 	return {"faction": color}
 
 
-## Whether a sprite plays the IDLE offsets (a single pose, or `data_idle` to try them on
-## one drawn with frames: its first frame moves instead).
-static func uses_idle(name: String, data_idle := false) -> bool:
-	return data_idle or SPRITES[name].durations.is_empty()
+## How a sprite plays `anim`: {"entry" (its exported animation to take pixels from),
+## "data" (the section whose data version applies), "flip" (mirrored, as a stand-in)}.
+## An animation the sprite's sheet has no tag for stands in with its mirror_of (walk_right:
+## walk_side, flipped), or else the idle's first frame and the animation's own data.
+static func resolve(name: String, anim: String) -> Dictionary:
+	var anims: Dictionary = SPRITES[name].animations
+	if anims.has(anim):
+		return {"entry": anims[anim], "data": anim, "flip": false}
+	var of: String = ANIMATIONS.get(anim, {}).get("mirror_of", "")
+	if of != "":
+		var r := resolve(name, of)
+		r.flip = not r.flip
+		return r
+	var base: Dictionary = anims.get("idle", anims.values()[0])
+	return {"entry": {"pose": base.frames[0] if base.has("frames") else base.pose}, "data": anim, "flip": false}
 
 
-## A sprite painted for `look`: {"body", "acted" (greyed), "flash" (white), "shadow"
-## (or null): ImageTextures with the frames side by side; "cell" (frame size), "tile"
-## (where the map tile is in a frame), "durations" (ms per frame)}. Cached.
-static func frames(name: String, look: Dictionary, data_idle := false) -> Dictionary:
-	var k := "%s|%s|%s" % [name, var_to_str(look), uses_idle(name, data_idle)]
+## Whether a sprite plays `anim` from the data (not drawn yet, or `data` to try the data
+## version on one drawn with frames: its first frame moves instead).
+static func uses_data(name: String, anim := "idle", data := false) -> bool:
+	return data or not resolve(name, anim).entry.has("frames")
+
+
+## A sprite's `anim` painted for `look`: {"body", "acted" (greyed), "flash" (white),
+## "shadow" (or null): ImageTextures with the frames side by side; "cell" (frame size),
+## "tile" (where the map tile is in a frame), "durations" (ms per frame), "flip" (drawn
+## mirrored as a stand-in; see mirror())}. `data` forces the data version. Cached.
+static func frames(name: String, look: Dictionary, anim := "idle", data := false) -> Dictionary:
+	var k := "%s|%s|%s|%s" % [name, var_to_str(look), anim, uses_data(name, anim, data)]
 	if _frames.has(k):
 		return _frames[k]
 	var info: Dictionary = SPRITES[name]
-	var idle := uses_idle(name, data_idle)
-	var body := compose(name, look, data_idle)
+	var plan := _plan(name, anim, data)
+	var body := compose(name, look, anim, data)
 	var acted := body.duplicate() as Image
 	var flash := body.duplicate() as Image
 	for y in body.get_height():
@@ -118,26 +144,25 @@ static func frames(name: String, look: Dictionary, data_idle := false) -> Dictio
 			acted.set_pixel(x, y, Color(v * 0.85, v * 0.85, v * 0.95))
 			flash.set_pixel(x, y, Color.WHITE)
 	var shadow_file: String = info.layers.get(SHADOW_LAYER, "")
-	var durations: Array = IDLE.get("durations", [0]) if idle else info.durations
 	var result := {
 		"body": ImageTexture.create_from_image(body),
 		"acted": ImageTexture.create_from_image(acted),
 		"flash": ImageTexture.create_from_image(flash),
-		"shadow": ImageTexture.create_from_image(_layer_frames(shadow_file, info.cell, durations.size(), [], idle))
+		"shadow": ImageTexture.create_from_image(_layer_frames(shadow_file, info.cell, plan.frames, []))
 			if shadow_file != "" else null,
 		"cell": info.cell,
 		"tile": info.tile,
-		"durations": durations,
+		"durations": plan.durations,
+		"flip": plan.flip,
 	}
 	_frames[k] = result
 	return result
 
 
 ## The sprite's body layers stacked and painted for `look` (frames side by side).
-static func compose(name: String, look: Dictionary, data_idle := false) -> Image:
+static func compose(name: String, look: Dictionary, anim := "idle", data := false) -> Image:
 	var info: Dictionary = SPRITES[name]
-	var idle := uses_idle(name, data_idle)
-	var count: int = IDLE.get("durations", [0]).size() if idle else info.durations.size()
+	var plan := _plan(name, anim, data)
 	var paint := {}  # key color (int) -> Color
 	for role: String in ROLES:
 		var r: Dictionary = ROLES[role]
@@ -147,17 +172,25 @@ static func compose(name: String, look: Dictionary, data_idle := false) -> Image
 		var keys: Array = r["keys"]
 		for shade in keys.size():
 			paint[Color(keys[shade]).to_rgba32()] = Color(ramp[mini(shade, ramp.size() - 1)])
-	var image := Image.create_empty(info.cell * count, info.cell, false, Image.FORMAT_RGBA8)
+	var image := Image.create_empty(info.cell * plan.frames.size(), info.cell, false, Image.FORMAT_RGBA8)
 	for layer in LAYERS:
 		if not info.layers.has(layer):
 			continue
-		var src := _layer_frames(info.layers[layer], info.cell, count, IDLE.get(layer, []), idle)
+		var src := _layer_frames(info.layers[layer], info.cell, plan.frames, plan.offsets.get(layer, []))
 		for y in src.get_height():
 			for x in src.get_width():
 				var c := src.get_pixel(x, y)
 				if c.a8 != 0:
 					image.set_pixel(x, y, paint.get(c.to_rgba32(), c))
 	return image
+
+
+## Whether a unit of `team` shows `sprite` (a frames() result for `anim`) mirrored: the
+## animation's own rule (mirror="side": the MIRRORED sides face right), flipped again if
+## it's a mirrored stand-in (walk_right from walk_side).
+static func mirror(sprite: Dictionary, anim: String, team: Unit.Team) -> bool:
+	var side: bool = ANIMATIONS.get(anim, {}).get("mirror", "") == "side" and mirrored(team)
+	return side != sprite.flip
 
 
 ## Whether `team`'s sprites are drawn mirrored (see MIRRORED).
@@ -188,16 +221,32 @@ static func frame_at(durations: Array, msec: int) -> int:
 	return 0
 
 
-## A layer's frames: as exported, or (`idle`) its first frame `count` times, each moved
-## down by that step's `offsets` (up if negative; none: it stays put).
-static func _layer_frames(file: String, cell: int, count: int, offsets: Array, idle: bool) -> Image:
+## Which exported frames make `anim`, with the offsets and durations: {"frames"
+## (indices into the exported files), "offsets" ({layer: pixels down per step}, for the
+## data version), "durations", "flip"}.
+static func _plan(name: String, anim: String, data: bool) -> Dictionary:
+	var r := resolve(name, anim)
+	var entry: Dictionary = r.entry
+	if entry.has("frames") and not data:
+		return {"frames": entry.frames, "offsets": {}, "durations": entry.durations, "flip": r.flip}
+	var section: Dictionary = ANIMATIONS.get(r.data, {})
+	var durations: Array = section.get("durations", [0])
+	var pose: int = entry.frames[0] if entry.has("frames") else entry.pose
+	var frames := []
+	frames.resize(durations.size())
+	frames.fill(pose)
+	return {"frames": frames, "offsets": section, "durations": durations, "flip": r.flip}
+
+
+## A layer's `frames` (indices into its exported file) side by side, each moved down by
+## that step's `offsets` (up if negative; none: it stays put).
+static func _layer_frames(file: String, cell: int, frames: Array, offsets: Array) -> Image:
 	var src := _image(file)
-	if not idle:
-		return src
-	var strip := Image.create_empty(cell * count, cell, false, Image.FORMAT_RGBA8)
-	for step in count:
+	var strip := Image.create_empty(cell * frames.size(), cell, false, Image.FORMAT_RGBA8)
+	for step in frames.size():
 		var down: int = offsets[step] if step < offsets.size() else 0
-		strip.blit_rect(src, Rect2i(0, maxi(-down, 0), cell, cell - absi(down)), Vector2i(step * cell, maxi(down, 0)))
+		var from: int = frames[step]
+		strip.blit_rect(src, Rect2i(from * cell, maxi(-down, 0), cell, cell - absi(down)), Vector2i(step * cell, maxi(down, 0)))
 	return strip
 
 

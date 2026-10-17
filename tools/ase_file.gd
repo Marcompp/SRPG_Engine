@@ -1,14 +1,16 @@
 class_name AseFile
 extends RefCounted
 ## Reads Aseprite / LibreSprite .ase files (spec: github.com/aseprite/aseprite,
-## docs/ase-file-specs.md): canvas size, frame durations, layers and their cels as
-## Images. RGBA and indexed sprites; grayscale, tilemaps and blend modes aren't needed
+## docs/ase-file-specs.md): canvas size, frame durations, frame tags, layers and
+## their cels as Images. RGBA and indexed sprites; grayscale, tilemaps and blend modes aren't needed
 ## for portraits or map sprites.
 
 var size := Vector2i.ZERO
 var frame_count := 0
 ## Each frame's duration in milliseconds.
 var durations := PackedInt32Array()
+## Frame tags, in file order: {"name", "from", "to"} (frames, both included).
+var tags: Array[Dictionary] = []
 ## Bottom to top: {"name", "visible", "group" (a group layer: no cels), "level"
 ## (nesting depth), "cels": {frame: {"pos": Vector2i, "image": Image}}}.
 var layers: Array[Dictionary] = []
@@ -54,6 +56,7 @@ func _parse(b: PackedByteArray) -> void:
 			match b.decode_u16(p + 4):
 				0x2004: _read_layer(data)
 				0x2005: _read_cel(data, frame)
+				0x2018: _read_tags(data)
 				0x2019: _read_palette(data)
 			if not error.is_empty():
 				return
@@ -101,6 +104,15 @@ func _read_cel(d: PackedByteArray, frame: int) -> void:
 			if index != _transparent_index and index < _palette.size():
 				image.set_pixel(i % w, i / w, _palette[index])
 	layers[layer].cels[frame] = {"pos": pos, "image": image}
+
+
+func _read_tags(d: PackedByteArray) -> void:
+	var p := 10
+	for _i in d.decode_u16(0):
+		var name_length := d.decode_u16(p + 17)
+		tags.append({"name": d.slice(p + 19, p + 19 + name_length).get_string_from_utf8(),
+			"from": d.decode_u16(p), "to": d.decode_u16(p + 2)})
+		p += 19 + name_length
 
 
 func _read_palette(d: PackedByteArray) -> void:

@@ -141,7 +141,7 @@ var intelligence := 0
 ## they're rebuilt from the fields they read. Add any new computed property here.
 ## Also skipped: transient animation state (see Game feel below).
 const SAVE_SKIP: Array[String] = ["mov", "max_hp", "max_mp", "weapon", "min_range", "max_range", "moving",
-	"lifted", "_shown_hp", "_flash", "_bob", "_sprite", "_sprite_for", "_frame"]
+	"lifted", "_shown_hp", "_flash", "_bob", "_sprite", "_sprite_for", "_frame", "focused", "_walk", "_anim"]
 ## MOV from the roster and level-ups; `mov` adds the race's bonus (see Races).
 var base_mov := 5
 var mov_bonus := 0
@@ -217,6 +217,13 @@ var _bob := 0
 var _sprite := {}
 var _sprite_for := ""
 var _frame := 0
+## The animation showing (MapSprites: idle, selected, walk_down...), and the walk for
+## the step it's taking while it moves along a path ("" when not walking).
+var _anim := "idle"
+var _walk := ""
+## Under the cursor or picked to move while it can act: it plays "selected", as in GBA
+## Fire Emblem (Battle sets it).
+var focused := false
 
 
 static func create(p_name: String, p_team: Team, p_cell: Vector2i, stats: Dictionary) -> Unit:
@@ -602,10 +609,21 @@ func move_along(path: Array[Vector2i]) -> void:
 		return
 	moving = true
 	var tw := create_tween()
-	for c in path.slice(1):
-		tw.tween_property(self, "position", Vector2(c * BattleMap.TILE), 0.07)
+	for i in range(1, path.size()):
+		tw.tween_callback(func() -> void: _walk = walk_toward(path[i] - path[i - 1]))
+		tw.tween_property(self, "position", Vector2(path[i] * BattleMap.TILE), 0.07)
 	await tw.finished
 	moving = false
+	_walk = ""
+
+
+## The walk animation for a step in direction `step`.
+static func walk_toward(step: Vector2i) -> String:
+	if step.y > 0:
+		return "walk_down"
+	if step.y < 0:
+		return "walk_up"
+	return "walk_right" if step.x > 0 else "walk_side"
 
 
 ## Attack motion: a small pull back, then a quick thrust toward `toward`. A crit
@@ -727,14 +745,15 @@ func _process(delta: float) -> void:
 	if _update_sprite():
 		redraw = true
 	# Bobbing and animation run on the wall clock, so every unit moves in step. Units
-	# that can't act stand still; a lifted one (being placed) goes faster.
+	# that can't act stand still (a walking one still walks); a lifted one's token (being
+	# placed) bobs faster.
 	var bob := 0
 	var frame := 0
-	if not has_acted and hp > 0 and not Statuses.restricts(self, "act"):
+	if _walk != "" or not has_acted and hp > 0 and not Statuses.restricts(self, "act"):
 		var period := LIFTED_BOB_PERIOD if lifted else BOB_PERIOD
 		bob = int(Time.get_ticks_msec() / (period * 1000.0)) % 2
 		if not _sprite.is_empty():
-			frame = MapSprites.frame_at(_sprite.durations, Time.get_ticks_msec() * (2 if lifted else 1))
+			frame = MapSprites.frame_at(_sprite.durations, Time.get_ticks_msec())
 	if bob != _bob or frame != _frame:
 		_bob = bob
 		_frame = frame
@@ -743,16 +762,27 @@ func _process(delta: float) -> void:
 		queue_redraw()
 
 
-## Picks up its map sprite when its class, mount or side changes. True if it did.
+## Picks up its map sprite when its class, mount, side or animation changes. True if it did.
 func _update_sprite() -> bool:
 	var name := MapSprites.sprite_name(unit_class, mount.get("species", ""))
 	var look := MapSprites.look_for(self)
-	var made_for := name + "|" + var_to_str(look)
+	_anim = animation()
+	var made_for := "%s|%s|%s" % [name, var_to_str(look), _anim]
 	if made_for == _sprite_for:
 		return false
 	_sprite_for = made_for
-	_sprite = MapSprites.frames(name, look) if name != "" else {}
+	_sprite = MapSprites.frames(name, look, _anim) if name != "" else {}
 	return true
+
+
+## The animation it should show: walking along a path, "selected" when focused (or
+## lifted) and able to act, else idle.
+func animation() -> String:
+	if moving and _walk != "":
+		return _walk
+	if (focused or lifted) and not has_acted and hp > 0 and not Statuses.restricts(self, "act"):
+		return "selected"
+	return "idle"
 
 
 func _draw() -> void:
@@ -808,12 +838,12 @@ func _draw() -> void:
 
 
 ## The map sprite: shadow, body (greyed once it has acted), and the hit flash over it,
-## mirrored for the sides that face right (MapSprites.MIRRORED).
+## mirrored as its animation says (MapSprites.mirror()).
 func _draw_sprite() -> void:
 	var cell: int = _sprite.cell
 	var src := Rect2(_frame * cell, 0, cell, cell)
 	var at := Rect2(-Vector2(_sprite.tile), Vector2(cell, cell))
-	MapSprites.mirror_on_tile(self, MapSprites.mirrored(team))
+	MapSprites.mirror_on_tile(self, MapSprites.mirror(_sprite, _anim, team))
 	if _sprite.shadow:
 		draw_texture_rect_region(_sprite.shadow, at, src, Color(1, 1, 1, MapSprites.SHADOW_ALPHA))
 	draw_texture_rect_region(_sprite.acted if has_acted else _sprite.body, at, src)
