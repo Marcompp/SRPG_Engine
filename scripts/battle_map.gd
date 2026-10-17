@@ -2,7 +2,12 @@ class_name BattleMap
 extends Node2D
 ## Terrain grid, pathfinding and range highlights.
 
-const TILE := 16
+const TILE := 32
+## The placeholder art (terrain doodles, objects, unit tokens, cursor, map markers) was
+## drawn for 16 px tiles. It keeps those coordinates, in LEGACY_TILE cells, and is drawn
+## scaled up by LEGACY_SCALE until real 32 px art replaces it.
+const LEGACY_TILE := 16
+const LEGACY_SCALE := TILE / 16.0
 const DIRS: Array[Vector2i] = [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]
 
 ## Movement types (a class's "move"): what the unit is: foot (most units), heavy
@@ -420,6 +425,7 @@ func clear_ranges() -> void:
 
 
 func _draw() -> void:
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE * LEGACY_SCALE)
 	for y in rows:
 		for x in cols:
 			_draw_tile(Vector2i(x, y))
@@ -428,37 +434,37 @@ func _draw() -> void:
 	_draw_zone(marked_cells, MARKED_COLOR, MARKED_EDGE_COLOR)
 	_draw_zone(deploy_cells, DEPLOY_COLOR, DEPLOY_EDGE_COLOR)
 	for c in move_cells:
-		draw_rect(Rect2(Vector2(c * TILE), Vector2(TILE, TILE)), MOVE_COLOR)
+		draw_rect(Rect2(Vector2(c * LEGACY_TILE), Vector2(LEGACY_TILE, LEGACY_TILE)), MOVE_COLOR)
 	for c in attack_cells:
-		draw_rect(Rect2(Vector2(c * TILE), Vector2(TILE, TILE)), ATTACK_COLOR)
+		draw_rect(Rect2(Vector2(c * LEGACY_TILE), Vector2(LEGACY_TILE, LEGACY_TILE)), ATTACK_COLOR)
 	for c in support_cells:
-		draw_rect(Rect2(Vector2(c * TILE), Vector2(TILE, TILE)), SUPPORT_COLOR)
+		draw_rect(Rect2(Vector2(c * LEGACY_TILE), Vector2(LEGACY_TILE, LEGACY_TILE)), SUPPORT_COLOR)
 	for c in status_cells:
-		draw_rect(Rect2(Vector2(c * TILE), Vector2(TILE, TILE)), STATUS_COLOR)
+		draw_rect(Rect2(Vector2(c * LEGACY_TILE), Vector2(LEGACY_TILE, LEGACY_TILE)), STATUS_COLOR)
 	for c in area_cells:
-		draw_rect(Rect2(Vector2(c * TILE), Vector2(TILE, TILE)), AREA_COLOR)
+		draw_rect(Rect2(Vector2(c * LEGACY_TILE), Vector2(LEGACY_TILE, LEGACY_TILE)), AREA_COLOR)
 	if held_cell.x >= 0:
-		draw_rect(Rect2(Vector2(held_cell * TILE) + Vector2(1, 1), Vector2(TILE - 2, TILE - 2)), ARROW_COLOR, false, 2.0)
+		draw_rect(Rect2(Vector2(held_cell * LEGACY_TILE) + Vector2(1, 1), Vector2(LEGACY_TILE - 2, LEGACY_TILE - 2)), ARROW_COLOR, false, 2.0)
 	_draw_arrow()
 
 
 ## Tinted cells with an outline on the zone's border, so it reads even under other overlays.
 func _draw_zone(cells: Dictionary, fill: Color, edge: Color) -> void:
 	for c in cells:
-		var o := Vector2(c * TILE)
-		draw_rect(Rect2(o, Vector2(TILE, TILE)), fill)
+		var o := Vector2(c * LEGACY_TILE)
+		draw_rect(Rect2(o, Vector2(LEGACY_TILE, LEGACY_TILE)), fill)
 		for d in DIRS:
 			if cells.has(c + d):
 				continue
-			var a := o + Vector2(TILE / 2.0, TILE / 2.0) + Vector2(d) * (TILE / 2.0 - 0.5)
-			var side := Vector2(d.y, d.x) * (TILE / 2.0)
+			var a := o + Vector2(LEGACY_TILE / 2.0, LEGACY_TILE / 2.0) + Vector2(d) * (LEGACY_TILE / 2.0 - 0.5)
+			var side := Vector2(d.y, d.x) * (LEGACY_TILE / 2.0)
 			draw_line(a - side, a + side, edge, 1.0)
 
 
 ## Villages, chests and objective tiles, drawn over the terrain.
 func _draw_objects() -> void:
 	for o in objects:
-		var p := Vector2(o.cell * TILE)
+		var p := Vector2(o.cell * LEGACY_TILE)
 		match o.type:
 			"village":
 				match o.state:
@@ -485,9 +491,9 @@ func _draw_objects() -> void:
 					draw_rect(Rect2(p + Vector2(7, 9), Vector2(2, 2)), Color("f0c030"))
 	var colors := {"seize": Color("f0c030"), "defend": Color("50a0ff"), "escape": Color("50e070")}
 	for c in objective_cells:
-		var p := Vector2(c * TILE)
+		var p := Vector2(c * LEGACY_TILE)
 		var color: Color = Color("e05050") if getaway_cells.has(c) else colors.get(objective_type, Color.WHITE)
-		draw_rect(Rect2(p + Vector2(1, 1), Vector2(TILE - 2, TILE - 2)), color, false, 2.0)
+		draw_rect(Rect2(p + Vector2(1, 1), Vector2(LEGACY_TILE - 2, LEGACY_TILE - 2)), color, false, 2.0)
 
 
 func _draw_arrow() -> void:
@@ -495,7 +501,7 @@ func _draw_arrow() -> void:
 		return
 	var points := PackedVector2Array()
 	for c in arrow_path:
-		points.append(Vector2(c * TILE) + Vector2(TILE / 2.0, TILE / 2.0))
+		points.append(Vector2(c * LEGACY_TILE) + Vector2(LEGACY_TILE / 2.0, LEGACY_TILE / 2.0))
 	draw_polyline(points, ARROW_COLOR, 4.0)
 	# Arrowhead at the destination.
 	var tip := points[-1]
@@ -507,8 +513,8 @@ func _draw_arrow() -> void:
 
 func _draw_tile(cell: Vector2i) -> void:
 	var key: String = grid[cell.y][cell.x]
-	var o := Vector2(cell * TILE)
-	draw_rect(Rect2(o, Vector2(TILE, TILE)), TERRAIN[key].color)
+	var o := Vector2(cell * LEGACY_TILE)
+	draw_rect(Rect2(o, Vector2(LEGACY_TILE, LEGACY_TILE)), TERRAIN[key].color)
 	match key:
 		"F":
 			draw_colored_polygon(PackedVector2Array([o + Vector2(8, 2), o + Vector2(13, 11), o + Vector2(3, 11)]), Color("24572a"))
@@ -605,4 +611,4 @@ func _draw_tile(cell: Vector2i) -> void:
 			draw_rect(Rect2(o + Vector2(0, 3), Vector2(16, 10)), Color("9a6a3a"))
 			for px in [4, 8, 12]:
 				draw_line(o + Vector2(px, 3), o + Vector2(px, 13), Color("6b4423"), 1.0)
-	draw_rect(Rect2(o, Vector2(TILE, TILE)), Color(0, 0, 0, 0.12), false, 1.0)
+	draw_rect(Rect2(o, Vector2(LEGACY_TILE, LEGACY_TILE)), Color(0, 0, 0, 0.12), false, 1.0)

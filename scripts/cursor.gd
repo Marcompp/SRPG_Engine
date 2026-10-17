@@ -36,9 +36,10 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	# Pixel-snapped so the gliding cursor stays crisp.
-	draw_set_transform(position.round() - position)
-	var s := float(BattleMap.TILE)
+	# Pixel-snapped so the gliding cursor stays crisp. Placeholder art for 16 px tiles,
+	# scaled up (see BattleMap.LEGACY_SCALE).
+	draw_set_transform(position.round() - position, 0.0, Vector2.ONE * BattleMap.LEGACY_SCALE)
+	var s := float(BattleMap.LEGACY_TILE)
 	var l := 4.0
 	var i := float(_inset)
 	# A dark outline under the white, so it reads on any terrain.

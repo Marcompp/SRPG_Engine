@@ -8,11 +8,11 @@ extends Camera2D
 ## Tiles kept between the focus and the screen edge.
 const MARGIN := 2
 ## Scroll speed in pixels per second (scaled by game speed, like everything else).
-const SPEED := 600.0
+const SPEED := 1200.0
 
 ## Top-left cell of the view the camera is heading for. UI placement uses this.
 var origin := Vector2i.ZERO
-## Screen size in tiles (15 x 10 at 240 x 160).
+## Screen size in tiles (15 x 10 at 480 x 320).
 var view := Vector2i(15, 10)
 var _map_size := Vector2i(15, 10)
 ## Screen shake strength in pixels, decaying to 0 (see shake()). Uses `offset`, so
@@ -67,14 +67,14 @@ func settle() -> void:
 
 
 ## Shakes the view for impact (crits, kills). Stronger shakes override weaker ones.
-func shake(strength := 2.0) -> void:
+func shake(strength := 4.0) -> void:
 	_shake = maxf(_shake, strength)
 
 
 func _process(delta: float) -> void:
 	position = position.move_toward(_target(), SPEED * delta)
 	if _shake > 0.0:
-		_shake = maxf(0.0, _shake - delta * 12.0)
+		_shake = maxf(0.0, _shake - delta * 24.0)
 		offset = Vector2(randf_range(-1, 1), randf_range(-1, 1)).normalized() * _shake
 		offset = offset.round()
 	elif offset != Vector2.ZERO:

@@ -56,7 +56,7 @@ void fragment() {
 """
 
 const MOTES := 22
-const GLOW_SIZE := 44.0
+const GLOW_SIZE := 88.0
 
 var cursor: Node2D
 var _veil: ColorRect
@@ -70,7 +70,7 @@ func _init(world_cursor: Node2D) -> void:
 	cursor = world_cursor
 	_veil = ColorRect.new()
 	_veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_veil.size = Vector2(240, 160)
+	_veil.size = Vector2(480, 320)
 	var material := ShaderMaterial.new()
 	material.shader = Shader.new()
 	material.shader.code = SHADER
@@ -94,15 +94,15 @@ func _init(world_cursor: Node2D) -> void:
 	_motes.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_motes.material = add
 	_motes.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
-	_motes.emission_rect_extents = Vector2(130, 90)
-	_motes.position = Vector2(120, 90)
+	_motes.emission_rect_extents = Vector2(260, 180)
+	_motes.position = Vector2(240, 180)
 	_motes.direction = Vector2(0.3, -1)
 	_motes.spread = 25.0
 	_motes.gravity = Vector2.ZERO
-	_motes.initial_velocity_min = 1.5
-	_motes.initial_velocity_max = 4.0
-	_motes.scale_amount_min = 0.12
-	_motes.scale_amount_max = 0.3
+	_motes.initial_velocity_min = 3.0
+	_motes.initial_velocity_max = 8.0
+	_motes.scale_amount_min = 0.24
+	_motes.scale_amount_max = 0.6
 	var fade := Gradient.new()
 	fade.offsets = PackedFloat32Array([0.0, 0.3, 0.7, 1.0])
 	fade.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 0.55), Color(1, 1, 1, 0.55), Color(1, 1, 1, 0)])

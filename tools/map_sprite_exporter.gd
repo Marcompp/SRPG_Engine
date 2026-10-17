@@ -1,0 +1,168 @@
+class_name MapSpriteExporter
+extends RefCounted
+## Exports map sprites from art/map_sprites/*.ase to map_sprites/ (design:
+## docs/map_sprites.md). Each sheet's sprites are the cells data/map_sprites.cfg
+## [sheets] names; for each sprite and each layer with pixels in its cell, a PNG of
+## the frames side by side, plus index.cfg with each sprite's cell size, tile position,
+## frame durations and layer files. A sprite whose frames are all the same is a single
+## pose (no durations): the game animates it from data/map_sprites.cfg [idle]. Every pixel must be a key color, fully opaque.
+## Layers starting with "_" and group layers are skipped. Run by
+## tools/export_map_sprites.gd, the map sprite viewer, or on startup from the editor
+## when stale().
+
+const ART_DIR := "res://art/map_sprites/"
+const DATA_FILE := "res://data/map_sprites.cfg"
+
+
+## Exports everything; returns the problems found (nothing is written if there are any).
+static func run() -> Array[String]:
+	MapSprites.reload()
+	var errors: Array[String] = []
+	var sprites := {}  # name -> {"sheet", "cell", "tile", "durations", "images": {layer: Image}}
+	var files := sheet_files()
+	if files.is_empty():
+		errors.append("no .ase files in " + ART_DIR)
+	for file: String in files:
+		var sheet_name := file.get_basename()
+		var sheet: Dictionary = MapSprites.SHEETS.get(sheet_name, {})
+		if sheet.is_empty():
+			errors.append("%s: no \"%s\" in data/map_sprites.cfg [sheets]" % [file, sheet_name])
+			continue
+		var ase := AseFile.open(ART_DIR + file)
+		if not ase.error.is_empty():
+			errors.append("%s: %s" % [file, ase.error])
+			continue
+		var cell: int = sheet.cell
+		var layers := []
+		for layer in ase.layers:
+			if layer.group or layer.name.begins_with("_"):
+				continue
+			if not MapSprites.LAYERS.has(layer.name) and layer.name != MapSprites.SHADOW_LAYER:
+				errors.append("%s: layer \"%s\" isn't in data/map_sprites.cfg [layers] (start it with _ to skip it)" % [file, layer.name])
+				continue
+			layers.append(layer)
+		for sprite: String in sheet.sprites:
+			var at: Array = sheet.sprites[sprite]
+			var area := Rect2i(Vector2i(at[0], at[1]) * cell, Vector2i(cell, cell))
+			var where := "%s, %s (cell %d, %d)" % [file, sprite, at[0], at[1]]
+			if not Rect2i(Vector2i.ZERO, ase.size).encloses(area):
+				errors.append(where + ": outside the sheet")
+				continue
+			if sprites.has(sprite):
+				errors.append("%s: also in %s" % [where, sprites[sprite].sheet])
+				continue
+			var images := {}
+			for layer in layers:
+				var strip := cut(layer, area, ase.frame_count)
+				if strip.is_invisible():
+					continue
+				errors.append_array(check_pixels(strip).map(func(e): return "%s, layer \"%s\": %s" % [where, layer.name, e]))
+				images[layer.name] = strip
+			if images.is_empty():
+				errors.append(where + ": empty")
+				continue
+			var durations := Array(ase.durations)
+			if images.values().all(func(strip: Image) -> bool: return is_still(strip, cell)):
+				durations = []
+				for layer: String in images:
+					images[layer] = images[layer].get_region(Rect2i(0, 0, cell, cell))
+			sprites[sprite] = {"sheet": sheet_name, "cell": cell, "tile": Vector2i(sheet.tile[0], sheet.tile[1]),
+				"durations": durations, "images": images}
+	if errors.is_empty():
+		_write(sprites)
+	return errors
+
+
+## The sheets to export, by file name.
+static func sheet_files() -> Array:
+	var files := Array(DirAccess.get_files_at(ART_DIR)).filter(func(f): return f.ends_with(".ase"))
+	files.sort()
+	return files
+
+
+## Whether the art or its data changed since the last export (or there's none).
+static func stale() -> bool:
+	var exported := FileAccess.get_modified_time(MapSprites.DIR + "index.cfg")
+	if exported == 0 or FileAccess.get_modified_time(DATA_FILE) > exported:
+		return true
+	for file: String in sheet_files():
+		if FileAccess.get_modified_time(ART_DIR + file) > exported:
+			return true
+	return false
+
+
+## One layer's pixels in `area` (a cell of the sheet), every frame side by side.
+static func cut(layer: Dictionary, area: Rect2i, frame_count: int) -> Image:
+	var strip := Image.create_empty(area.size.x * frame_count, area.size.y, false, Image.FORMAT_RGBA8)
+	for frame in frame_count:
+		if not layer.cels.has(frame):
+			continue
+		var cel: Dictionary = layer.cels[frame]
+		var image: Image = cel.image
+		var inside := Rect2i(cel.pos, image.get_size()).intersection(area)
+		if inside.has_area():
+			strip.blit_rect(image, Rect2i(inside.position - cel.pos, inside.size),
+				inside.position - area.position + Vector2i(area.size.x * frame, 0))
+	return strip
+
+
+## Whether every frame of a strip is the same as the first.
+static func is_still(strip: Image, cell: int) -> bool:
+	var first := strip.get_region(Rect2i(0, 0, cell, cell)).get_data()
+	for frame in range(1, strip.get_width() / cell):
+		if strip.get_region(Rect2i(frame * cell, 0, cell, cell)).get_data() != first:
+			return false
+	return true
+
+
+## Pixels that aren't fully opaque key colors.
+static func check_pixels(image: Image) -> Array[String]:
+	var errors: Array[String] = []
+	for y in image.get_height():
+		for x in image.get_width():
+			var c := image.get_pixel(x, y)
+			if c.a8 == 0:
+				continue
+			if c.a8 != 255:
+				errors.append("(%d, %d) is semi-transparent" % [x, y])
+			elif MapSprites.key(c).is_empty():
+				errors.append("(%d, %d) is #%s, not a key color" % [x, y, c.to_html(false)])
+			if errors.size() >= 10:
+				errors.append("...")
+				return errors
+	return errors
+
+
+## A sprite's folder in map_sprites/: "Cavalry/Pegasus" -> "cavalry_pegasus".
+static func folder(sprite: String) -> String:
+	return sprite.to_lower().replace("/", "_").replace(" ", "_")
+
+
+static func _write(sprites: Dictionary) -> void:
+	var dir := ProjectSettings.globalize_path(MapSprites.DIR)
+	DirAccess.make_dir_recursive_absolute(dir)
+	# Clear the last export (sprites and layers can be renamed or removed).
+	for sub in DirAccess.get_directories_at(dir):
+		for f in DirAccess.get_files_at(dir.path_join(sub)):
+			if f.ends_with(".png") or f.ends_with(".png.import"):
+				DirAccess.remove_absolute(dir.path_join(sub).path_join(f))
+		if DirAccess.get_files_at(dir.path_join(sub)).is_empty():
+			DirAccess.remove_absolute(dir.path_join(sub))
+	var text := "; Made by tools/map_sprite_exporter.gd from art/map_sprites/*.ase. Don't edit: export again.\n"
+	text += "; Each sprite: its sheet, cell size, where the map tile is in a cell, ms per frame (none\n"
+	text += "; for a single pose), and {layer: file} (the frames side by side).\n\n[sprites]\n"
+	for sprite: String in sprites:
+		var s: Dictionary = sprites[sprite]
+		var sub := folder(sprite)
+		DirAccess.make_dir_recursive_absolute(dir.path_join(sub))
+		var layers := {}
+		for layer: String in s.images:
+			var file := "%s/%s.png" % [sub, layer.to_lower()]
+			s.images[layer].save_png(dir.path_join(file))
+			layers[layer] = file
+		var entry := {"sheet": s.sheet, "cell": s.cell, "tile": s.tile, "durations": s.durations, "layers": layers}
+		text += "%s=%s\n" % [var_to_str(sprite) if sprite.contains("/") else sprite, var_to_str(entry).replace("\n", " ")]
+	var f := FileAccess.open(dir.path_join("index.cfg"), FileAccess.WRITE)
+	f.store_string(text)
+	f.close()
+	MapSprites.reload()

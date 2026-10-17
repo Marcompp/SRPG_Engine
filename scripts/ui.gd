@@ -72,7 +72,7 @@ var _goal_turn: Label
 
 ## Gap between HUD windows and the screen edge, in HD units.
 const MARGIN := 28
-## Map rows and columns on screen (16 px cells on the 240x160 screen).
+## Map rows and columns on screen (32 px cells on the 480x320 screen).
 const SCREEN_CELLS := Vector2i(15, 10)
 const MENU_ROW_HEIGHT := 44
 const MP_FROM := Color8(84, 132, 220)

@@ -559,7 +559,7 @@ func test_ui_theme() -> void:
 	check(not plate.corners and not plate.inner_line, "the name plate is a plain gold-edged box")
 	var layer := UiLayer.new()
 	check_eq(layer.root.size, Vector2(960, 640), "the HD layer is laid out in 960x640 units")
-	check_eq(layer.scale * UiLayer.SIZE, Vector2(240, 160), "scaled down onto the 240x160 game")
+	check_eq(layer.scale * UiLayer.SIZE, Vector2(480, 320), "scaled down onto the 480x320 game")
 	layer.free()
 	var bar := GildedBar.new()
 	bar.ratio = 1.5

@@ -12,6 +12,7 @@ script = ExtResource("1_battle")
 script = ExtResource("2_map")
 
 [node name="Units" type="Node2D" parent="."]
+y_sort_enabled = true
 
 [node name="Cursor" type="Node2D" parent="."]
 script = ExtResource("3_cursor")

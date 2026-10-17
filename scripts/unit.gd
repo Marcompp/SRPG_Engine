@@ -141,7 +141,7 @@ var intelligence := 0
 ## they're rebuilt from the fields they read. Add any new computed property here.
 ## Also skipped: transient animation state (see Game feel below).
 const SAVE_SKIP: Array[String] = ["mov", "max_hp", "max_mp", "weapon", "min_range", "max_range", "moving",
-	"lifted", "_shown_hp", "_flash", "_bob"]
+	"lifted", "_shown_hp", "_flash", "_bob", "_sprite", "_sprite_for", "_frame"]
 ## MOV from the roster and level-ups; `mov` adds the race's bonus (see Races).
 var base_mov := 5
 var mov_bonus := 0
@@ -198,6 +198,10 @@ const LIFTED_BOB_PERIOD := 0.18
 const BAR_SPEED := 30.0
 const HIT_FLASH_COLOR := Color(1, 1, 1, 0.85)
 const BAR_LOSS_COLOR := Color("f8e070")
+## Damage numbers and other popups (see popup()).
+static var POPUP_FONT := UiTheme.font(UiTheme.DISPLAY_FONT, 700)
+## The HP and MP bars are a little see-through, so they sit lighter on the map.
+const BAR_ALPHA := 0.8
 var lifted := false:
 	set(value):
 		lifted = value
@@ -208,6 +212,11 @@ var _shown_hp := -1.0
 var _flash := 0.0
 ## Current bob frame (0 or 1).
 var _bob := 0
+## Its map sprite (MapSprites.frames()), or {} while its class has none (it's drawn as a
+## token then), and what that was made for, and the frame showing.
+var _sprite := {}
+var _sprite_for := ""
+var _frame := 0
 
 
 static func create(p_name: String, p_team: Team, p_cell: Vector2i, stats: Dictionary) -> Unit:
@@ -607,11 +616,11 @@ func lunge(toward: Vector2i, heavy := false) -> void:
 	var tw := create_tween()
 	if heavy:
 		flash()
-		tw.tween_property(self, "position", base - dir * 3.0, 0.12).set_ease(Tween.EASE_OUT)
+		tw.tween_property(self, "position", base - dir * 6.0, 0.12).set_ease(Tween.EASE_OUT)
 		tw.tween_interval(0.12)
 	else:
-		tw.tween_property(self, "position", base - dir * 1.5, 0.05)
-	tw.tween_property(self, "position", base + dir * (8.0 if heavy else 6.0), 0.06) \
+		tw.tween_property(self, "position", base - dir * 3.0, 0.05)
+	tw.tween_property(self, "position", base + dir * (16.0 if heavy else 12.0), 0.06) \
 		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.tween_property(self, "position", base, 0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	await tw.finished
@@ -619,13 +628,13 @@ func lunge(toward: Vector2i, heavy := false) -> void:
 
 ## Knocked back a little from `from` on a hit (further on a crit).
 func recoil(from: Vector2i, heavy := false) -> void:
-	await _hop(Vector2(cell - from).normalized() * (4.0 if heavy else 2.0), 0.05, 0.14)
+	await _hop(Vector2(cell - from).normalized() * (8.0 if heavy else 4.0), 0.05, 0.14)
 
 
 ## Sidesteps a missed attack from `from`.
 func dodge(from: Vector2i) -> void:
 	var dir := Vector2(cell - from).normalized()
-	await _hop(Vector2(-dir.y, dir.x) * 4.0, 0.07, 0.12)
+	await _hop(Vector2(-dir.y, dir.x) * 8.0, 0.07, 0.12)
 
 
 ## Out to `offset` from the unit's cell and back.
@@ -667,22 +676,26 @@ func use_weapon() -> bool:
 	return w.uses <= 0
 
 
-## Floating text over the unit. `raise` lifts it, so two popups at once don't overlap.
-## It pops up past its resting height and settles back, then fades; `big` (crits) is larger.
+## Floating text over the unit. `raise` lifts it (in 16 px tile pixels: callers stack
+## popups by 10), so two popups at once don't overlap. It pops up past its resting
+## height and settles back, then fades; `big` (crits) is larger. Drawn at the screen's
+## resolution in the HUD's display font, not scaled, so it stays crisp.
 func popup(text: String, color: Color, raise := 0.0, big := false) -> void:
+	var lift := raise * BattleMap.LEGACY_SCALE
 	var label := Label.new()
 	label.text = text
 	label.z_index = 10
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.position = Vector2(-22, -6 - raise)
-	label.size = Vector2(60, 10)
-	label.add_theme_font_size_override("font_size", 10 if big else 8)
+	label.size = Vector2(160, 24)
+	label.position = Vector2(BattleMap.TILE / 2.0 - label.size.x / 2.0, -10 - lift)
+	label.add_theme_font_override("font", POPUP_FONT)
+	label.add_theme_font_size_override("font_size", 15 if big else 12)
 	label.add_theme_color_override("font_color", color)
-	label.add_theme_color_override("font_outline_color", Color.BLACK)
-	label.add_theme_constant_override("outline_size", 3)
+	label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	label.add_theme_constant_override("outline_size", 4)
 	add_child(label)
 	var tw := label.create_tween()
-	tw.tween_property(label, "position:y", -15.0 - raise, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(label, "position:y", -28.0 - lift, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_interval(0.35 if big else 0.25)
 	tw.tween_property(label, "modulate:a", 0.0, 0.25)
 	tw.tween_callback(label.queue_free)
@@ -711,31 +724,56 @@ func _process(delta: float) -> void:
 	if _flash > 0.0:
 		_flash = maxf(0.0, _flash - delta * 5.0)
 		redraw = true
-	# Bobbing runs on the wall clock, so every unit bobs in step.
+	if _update_sprite():
+		redraw = true
+	# Bobbing and animation run on the wall clock, so every unit moves in step. Units
+	# that can't act stand still; a lifted one (being placed) goes faster.
 	var bob := 0
+	var frame := 0
 	if not has_acted and hp > 0 and not Statuses.restricts(self, "act"):
 		var period := LIFTED_BOB_PERIOD if lifted else BOB_PERIOD
 		bob = int(Time.get_ticks_msec() / (period * 1000.0)) % 2
-	if bob != _bob:
+		if not _sprite.is_empty():
+			frame = MapSprites.frame_at(_sprite.durations, Time.get_ticks_msec() * (2 if lifted else 1))
+	if bob != _bob or frame != _frame:
 		_bob = bob
+		_frame = frame
 		redraw = true
 	if redraw:
 		queue_redraw()
 
 
+## Picks up its map sprite when its class, mount or side changes. True if it did.
+func _update_sprite() -> bool:
+	var name := MapSprites.sprite_name(unit_class, mount.get("species", ""))
+	var look := MapSprites.look_for(self)
+	var made_for := name + "|" + var_to_str(look)
+	if made_for == _sprite_for:
+		return false
+	_sprite_for = made_for
+	_sprite = MapSprites.frames(name, look) if name != "" else {}
+	return true
+
+
 func _draw() -> void:
-	# The body bobs; the HP and MP bars underneath stay put.
-	draw_set_transform(Vector2(0, -_bob))
-	var body: Color = ACTED_COLOR if has_acted else Factions.COLORS[team]
-	draw_rect(Rect2(2, 1, 12, 11), body)
-	draw_rect(Rect2(2, 1, 12, 11), Color.BLACK, false, 1.0)
-	# Its class's icon (the marks below stay on top), or its initial if it has none.
-	var icon := ClassIcon.for_class(unit_class)
-	if not icon.is_empty():
-		ClassIcon.paint(self, icon, Vector2(4, 3), 1.0)
+	# The token and the marks are placeholder art for 16 px tiles, scaled up (see
+	# BattleMap.LEGACY_SCALE). The token bobs; the HP and MP bars underneath stay put.
+	var px := BattleMap.LEGACY_SCALE
+	if not _sprite.is_empty():
+		_draw_sprite()
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE * px)
 	else:
-		draw_string(ThemeDB.fallback_font, Vector2(2, 10), token_letter(),
-			HORIZONTAL_ALIGNMENT_CENTER, 12, 9, Color.WHITE)
+		draw_set_transform(Vector2(0, -_bob) * px, 0.0, Vector2.ONE * px)
+		var body: Color = ACTED_COLOR if has_acted else Factions.COLORS[team]
+		draw_rect(Rect2(2, 1, 12, 11), body)
+		draw_rect(Rect2(2, 1, 12, 11), Color.BLACK, false, 1.0)
+		# Its class's icon (the marks below stay on top), or its initial if it has none.
+		var icon := ClassIcon.for_class(unit_class)
+		if not icon.is_empty():
+			ClassIcon.paint(self, icon, Vector2(4, 3), 1.0)
+		else:
+			draw_string(ThemeDB.fallback_font, Vector2(2, 10), token_letter(),
+				HORIZONTAL_ALIGNMENT_CENTER, 12, 9, Color.WHITE)
 	if is_lord:
 		draw_rect(Rect2(5, 0, 6, 2), Color.GOLD)
 	if MOVE_TYPE_BADGES.has(badge_key()):
@@ -753,16 +791,34 @@ func _draw() -> void:
 		var flag: Color = Factions.COLORS[aboard.team]
 		draw_rect(Rect2(3, 2, 3, 3), Color.WHITE)
 		draw_rect(Rect2(3.5, 2.5, 2, 2), flag.lightened(0.3))
-	if _flash > 0.0:
+	if _flash > 0.0 and _sprite.is_empty():
 		draw_rect(Rect2(2, 1, 12, 11), Color(HIT_FLASH_COLOR, HIT_FLASH_COLOR.a * _flash))
 	draw_set_transform(Vector2.ZERO)
-	# HP bar: what's being drained (or filled) shows in BAR_LOSS_COLOR until the bar catches up.
+	# Thin bars near the tile's bottom edge, under the feet. HP: what's being drained (or
+	# filled) shows in BAR_LOSS_COLOR until the bar catches up, and missing HP is dark.
 	var shown := _shown_hp if _shown_hp >= 0.0 else float(hp)
-	_draw_bar(13, 2, maxf(shown, hp) / max_hp, BAR_LOSS_COLOR)
-	_draw_bar(13, 2, minf(shown, hp) / max_hp, HP_COLOR, false)
+	var low := minf(shown, hp) / max_hp
+	var high := maxf(shown, hp) / max_hp
+	_draw_bar(27, 2, 0.0, low, HP_COLOR)
+	_draw_bar(27, 2, low, high, BAR_LOSS_COLOR)
+	_draw_bar(27, 2, high, 1.0, Color.BLACK)
 	if is_caster():
 		# No dark backing for MP, so spent MP doesn't read like missing HP.
-		_draw_bar(15, 1, float(mp) / max_mp, MP_COLOR if can_cast_any() else MP_EMPTY_COLOR, false)
+		_draw_bar(29, 1, 0.0, float(mp) / max_mp, MP_COLOR if can_cast_any() else MP_EMPTY_COLOR)
+
+
+## The map sprite: shadow, body (greyed once it has acted), and the hit flash over it,
+## mirrored for the sides that face right (MapSprites.MIRRORED).
+func _draw_sprite() -> void:
+	var cell: int = _sprite.cell
+	var src := Rect2(_frame * cell, 0, cell, cell)
+	var at := Rect2(-Vector2(_sprite.tile), Vector2(cell, cell))
+	MapSprites.mirror_on_tile(self, MapSprites.mirrored(team))
+	if _sprite.shadow:
+		draw_texture_rect_region(_sprite.shadow, at, src, Color(1, 1, 1, MapSprites.SHADOW_ALPHA))
+	draw_texture_rect_region(_sprite.acted if has_acted else _sprite.body, at, src)
+	if _flash > 0.0:
+		draw_texture_rect_region(_sprite.flash, at, src, Color(1, 1, 1, HIT_FLASH_COLOR.a * _flash))
 
 
 ## Whether the unit has enough MP for at least one of its spells.
@@ -773,7 +829,8 @@ func can_cast_any() -> bool:
 	return false
 
 
-func _draw_bar(y: float, height: float, fraction: float, color: Color, backing := true) -> void:
-	if backing:
-		draw_rect(Rect2(2, y, 12, height), Color.BLACK)
-	draw_rect(Rect2(2, y, 12.0 * fraction, height), color)
+## One segment of a bar, from `from` to `to` (fractions of its width). Segments don't
+## overlap, so the see-through colors don't mix.
+func _draw_bar(y: float, height: float, from: float, to: float, color: Color) -> void:
+	if to > from:
+		draw_rect(Rect2(4 + 24.0 * from, y, 24.0 * (to - from), height), Color(color, color.a * BAR_ALPHA))

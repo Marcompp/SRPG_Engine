@@ -1,11 +1,14 @@
 class_name AseFile
 extends RefCounted
 ## Reads Aseprite / LibreSprite .ase files (spec: github.com/aseprite/aseprite,
-## docs/ase-file-specs.md): canvas size, layers and their cels as Images. RGBA and
-## indexed sprites; grayscale, tilemaps and blend modes aren't needed for portraits.
+## docs/ase-file-specs.md): canvas size, frame durations, layers and their cels as
+## Images. RGBA and indexed sprites; grayscale, tilemaps and blend modes aren't needed
+## for portraits or map sprites.
 
 var size := Vector2i.ZERO
 var frame_count := 0
+## Each frame's duration in milliseconds.
+var durations := PackedInt32Array()
 ## Bottom to top: {"name", "visible", "group" (a group layer: no cels), "level"
 ## (nesting depth), "cels": {frame: {"pos": Vector2i, "image": Image}}}.
 var layers: Array[Dictionary] = []
@@ -40,6 +43,7 @@ func _parse(b: PackedByteArray) -> void:
 	var off := 128
 	for frame in frame_count:
 		var frame_size := b.decode_u32(off)
+		durations.append(b.decode_u16(off + 8))
 		var chunks := b.decode_u32(off + 12)
 		if chunks == 0:
 			chunks = b.decode_u16(off + 6)

@@ -98,10 +98,12 @@ func _draw() -> void:
 	_update_warnings(who)
 	# A 1 px bob, so the contextual marks catch the eye.
 	var bob := -1.0 if fmod(Time.get_ticks_msec() / 500.0, 2.0) < 1.0 else 0.0
+	# Placeholder art for 16 px tiles, scaled up (see BattleMap.LEGACY_SCALE).
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE * BattleMap.LEGACY_SCALE)
 	for u in battle.units():
 		if not u.visible:
 			continue
-		var at := u.position
+		var at := u.position / BattleMap.LEGACY_SCALE
 		if u.is_boss:
 			_crown(at)
 		if has_loot(u):

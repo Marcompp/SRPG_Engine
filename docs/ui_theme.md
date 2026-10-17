@@ -51,6 +51,11 @@ windows 3 units from the edge; `status_screen.gd` hardcodes positions such as
 - **Fallback** (not needed, see step 1): draw the world into a 240x160
   `SubViewport` scaled up by 4, and lay the UI out natively at 960x640.
 
+Since 2026-10-17 the world is 480x320 with 32 px tiles, for the 32x32 map sprites
+([map_sprites.md](map_sprites.md)), and `UiLayer` is scaled by 0.5 instead of 0.25:
+still 960x640 units, still one screen pixel per unit at the 2x window. Below, "240x160"
+and "4x" describe the setup this was built on.
+
 Assumed, to revisit if needed:
 
 - **Letterboxing stays.** Integer scaling keeps map pixels even; filling a 1080p

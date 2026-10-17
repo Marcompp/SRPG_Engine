@@ -659,7 +659,7 @@ func _apply_strike(a: Unit, d: Unit, result: Dictionary, dealt: Array[Unit]) -> 
 		if result.dmg > 0:
 			d.recoil(a.cell, result.crit)
 		if result.crit or d.hp <= 0:
-			battle.camera.shake(3.0 if result.crit else 2.0)
+			battle.camera.shake(6.0 if result.crit else 4.0)
 		if d.hp <= 0 and d.mount.get("skills", []).has("Loyal"):
 			_loyal_save(d)
 		elif d.hp <= 0:
