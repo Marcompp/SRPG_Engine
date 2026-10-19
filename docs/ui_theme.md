@@ -17,7 +17,7 @@ corners, names in engraved capitals (Cinzel), body text in a book serif
   overhanging the panel by about 9 px; soft drop shadow.
 - **Type:** names, labels and tabs in Cinzel (letter-spaced capitals, gold
   243, 220, 154); everything else in EB Garamond (warm white 239, 230, 207;
-  secondary text lavender 169, 160, 196). Sizes in 960x640 units: names 30,
+  secondary text lavender 169, 160, 196). Sizes in HD units: names 30,
   titles 24, body 25, secondary 21, dialogue 28, small capitals 16. The HD layer
   filters textures smoothly (with mipmaps) so text stays clean when the window
   isn't exactly 4x; the world keeps the project's nearest filtering.
@@ -55,6 +55,14 @@ Since 2026-10-17 the world is 480x320 with 32 px tiles, for the 32x32 map sprite
 ([map_sprites.md](map_sprites.md)), and `UiLayer` is scaled by 0.5 instead of 0.25:
 still 960x640 units, still one screen pixel per unit at the 2x window. Below, "240x160"
 and "4x" describe the setup this was built on.
+
+Later on 2026-10-17 the world went 16:9 for PC screens: 640x360, an exact integer scale
+at 720p, 1080p, 1440p and 4K, with `aspect="expand"` so other window shapes (16:10
+laptops, ultrawide) show more map instead of bars. `UiLayer.root` follows the viewport
+(1280x720 units at 16:9); HUD windows, the phase banner and the dialogue box anchor to
+it. Full-screen menus (status, unit list, options, level select, prep) keep their
+960x640 layouts in `UiLayer.frame`, centered, with a `backdrop()` reaching past it;
+laying them out for the wider screen is still to do.
 
 Assumed, to revisit if needed:
 

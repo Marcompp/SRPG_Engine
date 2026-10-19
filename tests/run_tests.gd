@@ -31,6 +31,8 @@ func _initialize() -> void:
 	Campaign.save_prefix = "user://test_campaign_"
 	Campaign.old_path = "user://test_campaign.save"
 	_delete_campaign_saves()
+	# The headless window isn't 16:9, so the viewport would expand: tests see 640x360.
+	root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP
 	_run_all()
 
 func _run_all() -> void:

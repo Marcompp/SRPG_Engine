@@ -3,7 +3,8 @@ extends RefCounted
 ## Mounts: creatures units ride into battle (design: docs/mounts.md).
 ##
 ## A mount is a record (a Dictionary): {"name", "species", "gender" (visible, for
-## flavor), "level", "exp", "stats": {STATS}, "growths": {STATS}, "skills"}.
+## flavor), "level", "exp", "stats": {STATS}, "growths": {STATS}, "skills", "colors":
+## {COLOR_KEYS: color names its sprites are painted with}}.
 ## Mounting reclasses the rider into the mounted class for its foot class
 ## (MOUNTED_CLASS, shared by every species); the species supplies move type, tags,
 ## MOV and the class's display name. While mounted:
@@ -18,6 +19,8 @@ const STATS: Array[String] = ["str", "int", "dex", "agi", "lck", "def"]
 ## Every stat caps at this unless the species says otherwise (a rider's stat caps
 ## at 20, so rider / 2 + mount tops out at 20 too).
 const DEFAULT_CAP := 10
+## A mount's colors (its record's "colors").
+const COLOR_KEYS: Array[String] = ["fur", "mane", "eye"]
 
 ## move:     move type while riding it (BattleMap.MOVE_TYPES).
 ## tags:     effectiveness tags it adds (replacing the mounted class's own).
@@ -26,6 +29,9 @@ const DEFAULT_CAP := 10
 ## exp_rate: multiplier on the EXP the mount earns (see Experience.mount_combat_exp;
 ##           for non-combat EXP like Dance, the fixed amount times this).
 ## riders:   who may ride it: {"gender": [...]} (hidden unit gender).
+## colors:   the pools a new mount's colors are rolled from: {"fur": [...], "mane": [...],
+##           "eye": [...]}, color names (map_sprite_ramps.cfg [fur], [mane], [steed_eye]).
+##           A name listed twice is twice as likely.
 static var SPECIES := GameData.entries("mount_species")
 
 ## Foot class -> its mounted class (one per role, shared by every species).
@@ -49,7 +55,8 @@ static func cap(species: String, stat: String) -> int:
 
 ## A mount of `species` at `level`, with average stats for that level (base plus
 ## growth x levels gained, rounded down), so roster and enemy mounts are predictable.
-## `extra` (a roster "mount" entry) can set "name", "gender", "skills" and "stats".
+## `extra` (a roster "mount" entry) can set "name", "gender", "skills", "stats" and
+## "colors" (any of COLOR_KEYS; the rest are rolled).
 static func generate(species: String, level := 1, extra := {}) -> Dictionary:
 	var data := species_data(species)
 	level = clampi(level, 1, LEVEL_CAP)
@@ -66,7 +73,18 @@ static func generate(species: String, level := 1, extra := {}) -> Dictionary:
 		"stats": stats,
 		"growths": data.growths.duplicate(),
 		"skills": extra.get("skills", []).duplicate(),
+		"colors": roll_colors(species, extra.get("colors", {})),
 	}
+
+
+## A mount's colors (COLOR_KEYS): what `given` sets, the rest picked from the species'
+## pools ("" for an empty pool: the art's own colors).
+static func roll_colors(species: String, given := {}) -> Dictionary:
+	var pools: Dictionary = species_data(species).get("colors", {})
+	var colors := {}
+	for key in COLOR_KEYS:
+		colors[key] = given.get(key, Races.pick_color(pools.get(key, [])))
+	return colors
 
 
 ## The mounted class for `foot_class`, or "" if it can't mount.

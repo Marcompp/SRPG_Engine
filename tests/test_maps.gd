@@ -208,26 +208,29 @@ func test_camera_on_small_and_big_maps() -> void:
 	b.cursor.cell = Vector2i(14, 9)
 	await process_frame
 	check_eq(b.camera.origin, Vector2i.ZERO, "a 15x10 map doesn't scroll")
+	check_eq(b.camera.screen_point(Vector2i.ZERO), Vector2(80, 20), "it sits in the middle of the 640x360 screen")
 	await start_level("great_valley")
-	check_eq(b.camera.view, Vector2i(15, 10), "the view is 15x10 tiles")
-	check_eq(b.camera.origin, Vector2i(0, 10), "starts on the Lord (bottom-left)")
+	check_eq(b.camera.view, Vector2i(20, 11), "the view is 20x11 whole tiles")
+	check_eq(b.camera.origin, Vector2i(0, 9), "starts on the Lord (bottom-left)")
+	check_eq(b.camera.target().y, 20 * 32 - 360.0, "the map's bottom edge on the screen's")
 	check(b.camera.is_settled(), "without scrolling there")
 	# Moving the cursor right scrolls once it's within 2 tiles of the edge.
-	for i in 12:
+	var start_x: int = b.cursor.cell.x
+	for i in 18 - start_x:
 		await press(KEY_RIGHT)
-	check_eq(b.cursor.cell.x, 14, "cursor moved")
-	check_eq(b.camera.origin.x, 2, "the view scrolled to keep 2 tiles of margin")
-	check_eq(b.camera.screen_cell(b.cursor.cell).x, 12, "cursor 2 tiles from the right edge")
+	check_eq(b.cursor.cell.x, 18, "cursor moved")
+	check_eq(b.camera.origin.x, 1, "the view scrolled to keep 2 tiles of margin")
+	check_eq(b.camera.screen_cell(b.cursor.cell).x, 17, "cursor 2 tiles from the right edge")
 	for i in 20:
 		await press(KEY_RIGHT)
 	check_eq(b.cursor.cell.x, 29, "cursor at the map's right edge")
-	check_eq(b.camera.origin.x, 15, "the view stops at the map edge")
+	check_eq(b.camera.origin.x, 10, "the view stops at the map edge")
 	# Panels go to the side of the screen away from the cursor, not the map.
 	b.cursor.cell = Vector2i(17, 15)
 	await process_frame
 	check(b.ui._away_right(b.cursor.cell), "cursor on the left of the screen: panels on the right")
 	await b.camera.settle()
-	check_eq(b.camera.position, Vector2(b.camera.origin * BattleMap.TILE), "scrolling finishes")
+	check_eq(b.camera.position, b.camera.target(), "scrolling finishes")
 	# A moving unit is followed instead of the cursor.
 	var lord := unit_named("Lord")
 	b.cursor.cell = lord.cell

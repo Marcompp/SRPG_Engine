@@ -2,7 +2,7 @@ class_name UnitListScreen
 extends Control
 ## Every unit on the map in one sortable table (player units in blue, enemies in
 ## red, player units that already acted dimmed), in the Gilded Night look
-## (docs/ui_theme.md). Laid out in HD units (960x640): put it on a UiLayer.
+## (docs/ui_theme.md). Laid out in the frame of a UiLayer (960x640 units).
 ## Up/Down: row (scrolls). Left/Right: sort column. Z: put the cursor on the unit.
 ## D: its status screen. X: close. (Input is routed here by Battle.)
 
@@ -44,11 +44,8 @@ var _footer: Label
 func _ready() -> void:
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	size = UiLayer.SIZE
-	var bg := ColorRect.new()
-	bg.color = Color(6 / 255.0, 7 / 255.0, 20 / 255.0, 0.9)
-	bg.size = UiLayer.SIZE
-	add_child(bg)
+	size = UiLayer.FRAME
+	add_child(UiLayer.backdrop(Color(6 / 255.0, 7 / 255.0, 20 / 255.0, 0.9)))
 	_panel = Panel.new()
 	_panel.position = PANEL_RECT.position
 	_panel.size = PANEL_RECT.size

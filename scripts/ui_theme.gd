@@ -1,6 +1,6 @@
 class_name UiTheme
 ## The UI's look, "Gilded Night" (design: docs/ui_theme.md): palette, fonts and the shared
-## Theme, hd(), for screens on a UiLayer (laid out in 960x640 units).
+## Theme, hd(), for screens on a UiLayer (laid out in HD units).
 
 ## Palette.
 const GOLD := Color8(214, 178, 94)  # lines and outlines

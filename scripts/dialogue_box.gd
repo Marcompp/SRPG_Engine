@@ -3,7 +3,8 @@ extends Control
 ## Dialogue (Gilded Night, docs/ui_theme.md): two portrait slots above a full-width text
 ## box at the bottom of the screen, the speaker's name on a plate over the box's top
 ## edge, and text typed out letter by letter, with a gold arrow once the line is done.
-## Laid out in HD units (960x640, on BattleUI's UiLayer). Driven by BattleEvents: say()
+## Laid out in 960x640 HD units (UiLayer.FRAME), at the bottom middle of BattleUI's
+## UiLayer whatever the screen's size. Driven by BattleEvents: say()
 ## shows a line and returns once the player advances.
 ## Z (advance): finishes the line, then moves on. Holding X types faster.
 
@@ -45,12 +46,16 @@ var _time := 0.0
 func _ready() -> void:
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	size = UiLayer.SIZE
-	var box_top := UiLayer.SIZE.y - MARGIN - BOX_HEIGHT
+	set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	offset_left = -UiLayer.FRAME.x / 2.0
+	offset_right = UiLayer.FRAME.x / 2.0
+	offset_top = -UiLayer.FRAME.y
+	offset_bottom = 0.0
+	var box_top := UiLayer.FRAME.y - MARGIN - BOX_HEIGHT
 	for side in 2:
 		var frame := Panel.new()
 		frame.size = PORTRAIT
-		frame.position = Vector2(56 if side == 0 else UiLayer.SIZE.x - 56 - PORTRAIT.x, box_top - PORTRAIT.y + TUCK)
+		frame.position = Vector2(56 if side == 0 else UiLayer.FRAME.x - 56 - PORTRAIT.x, box_top - PORTRAIT.y + TUCK)
 		add_child(frame)
 		var letter := Label.new()
 		letter.add_theme_font_override("font", UiTheme.display(700))
@@ -64,7 +69,7 @@ func _ready() -> void:
 		_letters.append(letter)
 	_box = PanelContainer.new()
 	_box.position = Vector2(MARGIN, box_top)
-	_box.size = Vector2(UiLayer.SIZE.x - 2 * MARGIN, BOX_HEIGHT)
+	_box.size = Vector2(UiLayer.FRAME.x - 2 * MARGIN, BOX_HEIGHT)
 	add_child(_box)
 	_text = Label.new()
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -104,7 +109,7 @@ func say(speaker: Dictionary, side: int, text: String) -> void:
 	if not speaker.is_empty():
 		_name_label.text = speaker.name
 		_name_plate.reset_size()
-		var x := MARGIN + 30 if side == 0 else UiLayer.SIZE.x - MARGIN - 30 - _name_plate.size.x
+		var x := MARGIN + 30 if side == 0 else UiLayer.FRAME.x - MARGIN - 30 - _name_plate.size.x
 		_name_plate.position = Vector2(x, _box.position.y - _name_plate.size.y + TUCK)
 	# Narration is set in italics.
 	_text.add_theme_font_override("font", UiTheme.body(speaker.is_empty()))

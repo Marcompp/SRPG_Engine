@@ -2,8 +2,8 @@ class_name BattleUI
 extends CanvasLayer
 ## HUD: unit/terrain info, action menu, combat forecast, phase banner, end screen, and
 ## the full-screen views (dialogue, unit list, status, options). All of it is on one HD
-## layer (UiLayer, Gilded Night: docs/ui_theme.md), laid out in 960x640 units and
-## stacked in the order it's added.
+## layer (UiLayer, Gilded Night: docs/ui_theme.md), laid out in HD units (1280x720 at
+## 640x360) and stacked in the order it's added.
 
 var menu_options: Array[String] = []
 var menu_index := 0
@@ -13,12 +13,12 @@ var _menu_title := ""
 var level_up_waits := true
 ## Dialogue box for map events (see BattleEvents).
 var dialogue: DialogueBox
-## Top-left map cell on screen (from BattleCamera), for placing panels away from the cursor.
-var view_origin := Vector2i.ZERO
+## The camera, for placing panels away from the cursor (the battle sets it).
+var camera: BattleCamera
 signal level_up_confirmed
 var _fast_forward: Label
 
-## Everything this shows, in 960x640 units.
+## Everything this shows, in HD units.
 var _hd: UiLayer
 ## Unit card: face, side, name, class and level, HP (and MP) bars, then the details.
 var _card: PanelContainer
@@ -72,8 +72,6 @@ var _goal_turn: Label
 
 ## Gap between HUD windows and the screen edge, in HD units.
 const MARGIN := 28
-## Map rows and columns on screen (32 px cells on the 480x320 screen).
-const SCREEN_CELLS := Vector2i(15, 10)
 const MENU_ROW_HEIGHT := 44
 const MP_FROM := Color8(84, 132, 220)
 const MP_TO := Color8(170, 200, 255)
@@ -99,12 +97,13 @@ func _ready() -> void:
 	# Full-screen views over the HUD; the status screen over the unit list, which opens it.
 	dialogue = DialogueBox.new()
 	_hd.root.add_child(dialogue)
+	_hd.root.move_child(_hd.frame, -1)  # the menus' frame over the HUD and dialogue
 	unit_list = UnitListScreen.new()
-	_hd.root.add_child(unit_list)
+	_hd.frame.add_child(unit_list)
 	status_screen = StatusScreen.new()
-	_hd.root.add_child(status_screen)
+	_hd.frame.add_child(status_screen)
 	options_screen = OptionsScreen.new()
-	_hd.root.add_child(options_screen)
+	_hd.frame.add_child(options_screen)
 
 	_fast_forward = Label.new()
 	_fast_forward.visible = false
@@ -353,20 +352,26 @@ func _open(panel: Control) -> void:
 	UiTheme.appear(panel)
 
 
-## Put panels on the side of the screen away from the cursor (map cells are turned
-## into screen cells with view_origin, so this works on scrolled maps).
+## Put panels on the side of the screen away from the cursor (the camera says where
+## the cell is on screen, so this works on scrolled and centered maps).
 func _away_right(cursor_cell: Vector2i) -> bool:
-	return (cursor_cell - view_origin).x < 8
+	return _cell_center(cursor_cell).x <= _hd.root.size.x / UiLayer.UNITS / 2.0
 
 
 ## Whether the cursor is in the top `rows` rows of the screen.
 func _near_top(cursor_cell: Vector2i, rows: int) -> bool:
-	return (cursor_cell - view_origin).y < rows
+	return _cell_center(cursor_cell).y < rows * BattleMap.TILE
 
 
 ## Whether the cursor is in the bottom `rows` rows of the screen.
 func _near_bottom(cursor_cell: Vector2i, rows: int) -> bool:
-	return (cursor_cell - view_origin).y >= SCREEN_CELLS.y - rows
+	return _cell_center(cursor_cell).y >= _hd.root.size.y / UiLayer.UNITS - rows * BattleMap.TILE
+
+
+## Where the middle of `cell` is on screen, in game pixels.
+func _cell_center(cell: Vector2i) -> Vector2:
+	var corner := camera.screen_point(cell) if camera else Vector2(cell * BattleMap.TILE)
+	return corner + Vector2.ONE * BattleMap.TILE / 2.0
 
 
 ## The unit card (when there's a unit) and the terrain window, on the side of the screen

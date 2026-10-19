@@ -11,6 +11,9 @@ extends Control
 ## every sprite, Space pause, Left/Right step a frame (pauses), +/- zoom, E export now,
 ## B (twice) bake the selected sprite's data version of the animation into its sheet as
 ## frames to draw over (see MapSpriteBaker; the sheet is backed up first).
+## Colors: L gives every sprite a rolled look, as units get (its own skin, hair and eyes
+## from a race's pools, its mount's from the species', a random weapon's), or back to
+## the art's own colors; R rolls again; G picks the race (any: each sprite its own).
 
 const COLORS: Array[String] = ["blue", "red", "green", "purple", "yellow"]
 ## The close-up panel's share of the width (within PANEL_MIN..PANEL_MAX); the grid gets the rest.
@@ -37,6 +40,10 @@ var data := false
 var anim := "idle"
 var paused := false
 var selected := "Footman"
+## Rolled looks (L): {sprite: look colors}, from `race` ("" for any).
+var looks := false
+var race := ""
+var _looks := {}
 ## The step shown while paused (each sprite shows it modulo its own frame count).
 var _frame := 0
 var _status := ""
@@ -103,6 +110,14 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		KEY_EQUAL, KEY_KP_ADD: zoom = mini(zoom + 1, 6)
 		KEY_MINUS, KEY_KP_SUBTRACT: zoom = maxi(zoom - 1, 1)
 		KEY_E: _export()
+		KEY_L:
+			looks = not looks
+			_roll_looks()
+		KEY_R: _roll_looks()
+		KEY_G:
+			var races: Array = [""] + Races.DATA.keys()
+			race = races[(races.find(race) + (-1 if event.shift_pressed else 1) + races.size()) % races.size()]
+			_roll_looks()
 		KEY_B: _ask_bake()
 		KEY_PAGEUP: _scroll_by(-(size.y - TOP) * 0.8)
 		KEY_PAGEDOWN: _scroll_by((size.y - TOP) * 0.8)
@@ -159,11 +174,12 @@ func _draw() -> void:
 		draw_rect(Rect2(_grid_width() + PAD, 0, size.x - _grid_width() - PAD, size.y), BG)
 		_draw_selected()
 	draw_rect(Rect2(0, 0, size.x, TOP), BG)
-	draw_string(font, Vector2(PAD, 22), "%s   %s   side: %s%s%s   zoom %dx%s" % [_status, anim, color,
-		"   ACTED" if acted else "", "   DATA" if data else "", zoom, "   PAUSED" if paused else ""],
+	draw_string(font, Vector2(PAD, 22), "%s   %s   side: %s%s%s   zoom %dx%s%s" % [_status, anim, color,
+		"   ACTED" if acted else "", "   DATA" if data else "", zoom, "   PAUSED" if paused else "",
+		"   looks: %s" % (race if race != "" else "any race") if looks else ""],
 		HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.TOMATO if not _errors.is_empty() or _status.begins_with("Bake failed") else Color.WHITE)
 	draw_string(font, Vector2(PAD, 40),
-		"click: select   wheel: scroll   Tab: animation   1-5: side   A: acted   D: data   Space: pause   Left/Right: frame   +/-: zoom   E: export   B: bake",
+		"click: select   wheel: scroll   Tab: animation   1-5: side   A: acted   D: data   Space: pause   Left/Right: frame   +/-: zoom   E: export   B: bake   L: looks   R: reroll   G: race",
 		HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1, 1, 1, 0.5))
 
 
@@ -220,6 +236,11 @@ func _draw_selected() -> void:
 		draw_string(font, Vector2(x, y + 4), "%s, %s" % [selected, titles[v]], HORIZONTAL_ALIGNMENT_LEFT, width, 15)
 		draw_string(font, Vector2(x, y + 22), "frame %d/%d (%d ms)" % [frame + 1, n, s.durations[frame]],
 			HORIZONTAL_ALIGNMENT_LEFT, width, 13, Color(1, 1, 1, 0.7))
+		if looks and v == 0:
+			var lines := _look_text(_looks.get(selected, {}))
+			for i in lines.size():
+				draw_string(font, Vector2(x, size.y - PAD - (lines.size() - 1 - i) * 16), lines[i],
+					HORIZONTAL_ALIGNMENT_LEFT, size.x - x - PAD, 13, Color(1, 1, 1, 0.7))
 		var small := maxi(1, mini(3, int(width / (cell * n + 6 * n))))
 		var columns := maxi(1, int(width / (cell * small + 6)))
 		for i in n:
@@ -230,7 +251,37 @@ func _draw_selected() -> void:
 
 
 func _frames(name: String, data_version: bool) -> Dictionary:
-	return MapSprites.frames(name, {"faction": color}, anim, data_version)
+	var look: Dictionary = _looks.get(name, {}) if looks else {}
+	return MapSprites.frames(name, look.merged({"faction": color}), anim, data_version)
+
+
+## A look for every sprite, as a unit of `race` (any, if "") would roll it: its colors,
+## its mount's (the species in a "Class/Species" name, else the default) and a random
+## weapon's.
+func _roll_looks() -> void:
+	_looks.clear()
+	var weapons := Weapons.DATA.keys().filter(func(w: String) -> bool: return Weapons.DATA[w].has("colors"))
+	for name: String in MapSprites.SPRITES:
+		var r: String = race if race != "" else Races.DATA.keys().pick_random()
+		var look := Races.roll_colors(r)
+		var steed := Mounts.roll_colors(name.get_slice("/", 1) if name.contains("/") else MapSprites.DEFAULT_SPECIES)
+		look.merge({"fur": steed.fur, "mane": steed.mane, "steed_eye": steed.eye})
+		if not weapons.is_empty():
+			var w: String = weapons.pick_random()
+			look.merge(Weapons.DATA[w].colors)
+			look["weapon"] = w
+		look["race"] = r
+		_looks[name] = look
+
+
+## The selected sprite's look, a line per source.
+func _look_text(look: Dictionary) -> Array[String]:
+	if look.is_empty():
+		return []
+	var eyes: String = look.eye_l if look.eye_l == look.eye_r else "%s / %s" % [look.eye_l, look.eye_r]
+	return ["%s: %s skin, %s hair, %s eyes" % [look.race, look.skin, look.hair, eyes],
+		"steed: %s fur, %s mane, %s eyes" % [look.fur, look.mane, look.steed_eye],
+		"%s: %s shaft, %s edge" % [look.get("weapon", "no weapon"), look.get("shaft", ""), look.get("edge", "")]]
 
 
 ## The frame a sprite shows now: still when acted, the stepped frame when paused.

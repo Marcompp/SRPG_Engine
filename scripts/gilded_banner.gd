@@ -15,13 +15,11 @@ var _hint: Label
 
 func _init() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
-	size = Vector2(UiLayer.SIZE.x, HEIGHT)
-	position = Vector2(0, (UiLayer.SIZE.y - HEIGHT) / 2.0)
 	var box := VBoxContainer.new()
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
 	box.add_theme_constant_override("separation", 6)
-	box.size = size
 	add_child(box)
+	box.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_title = Label.new()
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_title.add_theme_font_override("font", UiTheme.display(700, 6))
@@ -35,6 +33,15 @@ func _init() -> void:
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(_hint)
 
+
+
+## Across the middle of the screen, whatever its size (add it to a UiLayer's root).
+func _ready() -> void:
+	set_anchors_preset(Control.PRESET_HCENTER_WIDE)
+	offset_left = 0.0
+	offset_right = 0.0
+	offset_top = -HEIGHT / 2.0
+	offset_bottom = HEIGHT / 2.0
 
 ## `title` and `hint` come translated; `side_color` tints the band.
 func show_text(title: String, hint: String, side_color: Color) -> void:

@@ -2,7 +2,10 @@
 
 Replacing the map's placeholder unit tokens with 32x32 pixel-art map sprites, drawn in
 layers so a unit's look can follow its class, race, character and equipment. The sheets
-are in `art/map_sprites/` (`tier1.ase`: the generic human version of each tier 1 class).
+are in `art/map_sprites/` (`tier1.ase`: the generic human version of each tier 1 class;
+`special.ase`: the special classes, 5x3 cells). A new sheet starts as a copy of an
+existing one with the cels cleared (same palette, layers, tags and legend), plus its own
+line in `data/map_sprites.cfg` [sheets].
 The first drafts are in `gitignore/MapSprites/`.
 
 ## Workflow
@@ -17,6 +20,21 @@ The first drafts are in `gitignore/MapSprites/`.
    frame by frame.
    Export errors (a color that isn't a key, an unknown layer) show there instead.
 4. The game picks up the export on its next run (and exports itself from the editor).
+
+## Drafts and the ramp painter
+
+A new sprite can start as a draft in any colors: an .ase in `art/map_sprites/drafts/` (RGBA
+or indexed, any layers; the first frame counts), which the exporter and the other tools
+ignore. `tools/ramp_painter.tscn` (`RampPainting`) turns it into key colors: paint the
+draft's areas as roles (brush, a fill of touching pixels of one color, or every pixel of
+a color on the layer; on one layer or all), and each role's draft colors map onto its
+shades by brightness ("brightness": for drafts drawn near the ramp's colors), stretched
+over the ramp ("fit": for drafts in other colors) or spread evenly ("spread"), with any
+color sendable to any shade by hand. Pixels already in key colors count as their own
+role. The result previews in any side's colors; Enter (twice) writes `<draft>_keyed.ase`,
+indexed in the sheets' palette, whose layers are copied into a sheet cell. The painting is
+saved beside the draft (`<draft>.roles.json`) and the draft reloads when saved again, so
+it can be redrawn and painted further.
 
 ## Animations
 
@@ -73,9 +91,9 @@ in `art/map_sprites/backups/`.)
 ## Grid and resolution
 
 The figures fill most of their 32x32 cell (about 25-30 px tall), so a tile is 32 px.
-To keep the 15x10 tile view, the game renders at 480x320 (an exact 2x at the 960x640
-window). The HD UI layer (`UiLayer`, [ui_theme.md](ui_theme.md)) stays laid out in
-960x640 units, now scaled by 0.5.
+The game renders at 640x360 (16:9, a 20x11.25 tile view; see [ui_theme.md](ui_theme.md));
+it went to 480x320 first, keeping the old 15x10 view. The HD UI layer (`UiLayer`) is
+scaled by 0.5.
 
 The old placeholder art (terrain doodles, objects, unit tokens, cursor, map markers,
 damage popups) keeps its 16 px coordinates and is drawn scaled up by
@@ -112,7 +130,44 @@ Every pixel is a key color (`data/map_sprites.cfg` [roles]) that says its role a
 shade; a unit's sprite repaints each role from a ramp of the same length
 (`data/map_sprite_ramps.cfg`), the way portraits work. Roles without a ramp keep their
 keys. The exporter refuses colors that aren't keys, so the palette's order doesn't
-matter. In the tier 1 sheet the roles sit in these palette indices:
+matter. In the tier 1 sheet each key color is named in the palette ("skin 0", "faction1
+4"...), and a hidden `_Palette` layer holds a legend (each ramp's name and swatches, in
+the bottom-right cells), which the exporter skips like any layer starting with "_".
+
+### Who picks each ramp
+
+A unit's look names a ramp for each role, by the role's `set_by` key
+(`MapSprites.look_for`):
+
+| Roles | Painted from | Set by |
+|---|---|---|
+| faction 1-3, trim | its side's color | the side |
+| skin, hair, eye_l, eye_r | its colors (`Unit.colors`) | the roster, or rolled from its race's pools (5% odd eyes) |
+| fur, mane, steed_eye | its mount's colors (the record's `colors`) | the roster's `mount`, or rolled from the species' pools |
+| shaft, edge | its equipped weapon's `colors` | the weapon's data (`data/weapons.cfg`) |
+
+The names are shared with the portraits (and later battle sprites): each system has
+its own ramp for each name, so a unit is painted alike everywhere. A look without a
+key (unarmed, no mount) leaves those roles in the art's own colors. A sprite is made
+and cached per look, about 5 ms per animation, so every unit can have its own.
+
+The first ramps for each name were generated from 4-color anchors (the portrait
+ramps where one existed), spaced at each role's key lightness so they keep the art's
+shading; tune them freely. Some art uses hair and mane keys for things that aren't
+hair (the Poacher's legs, the Guard's arms, the Raider's arms, the Battlemage's
+"Other"), so those parts now take the unit's hair or mane color.
+
+The map sprite viewer previews them: L gives every sprite a rolled look (its own
+colors, a mount's and a random weapon's), R rolls again, G picks the race.
+
+To use fewer shades, `tools/ramp_tool.tscn` (`RampMerger`) merges shades of a ramp: pick a
+shade, then the one it goes into, and every sprite previews it, in any side's colors.
+Applying (Enter twice) backs up the sheets and both data files, repaints the merged
+shade's pixels with the other, takes its color out of the palette, drops it from the
+role's keys and from every side's ramp, redoes the palette names and legend, and
+exports again. `AseSheet` is what edits the sheet: it rewrites only the palette and the
+cels, and keeps every other chunk as it was. The roles sat in these palette indices
+before any merges:
 
 | Indices | Ramp | Set by |
 |---|---|---|
@@ -158,8 +213,9 @@ matter. In the tier 1 sheet the roles sit in these palette indices:
 5. **Map polish:** data idle for single poses, HP and MP bars under the feet, the
    player's units facing right (done, 2026-10-17). Still to do: the old marks (lord,
    statuses, badges) over a sprite, the shadow as its own node.
-6. **Data:** classes name torso, cape and arms; races legs and wings; characters a head
-   and hair and skin ramps; weapon types their weapon art.
+6. **Data:** classes name torso, cape and arms; races legs and wings; characters a
+   head; weapon types their weapon art. Colors are done (2026-10-18): units' skin,
+   hair and eyes, mounts' fur, mane and eyes, weapons' shaft and edge.
 7. **Later:** map battle animations, race legs, gendered torsos, 32 px terrain tiles.
 
 Open: whether centaurs can be in mounted classes (if so, race legs override the class's).

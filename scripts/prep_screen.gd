@@ -18,8 +18,9 @@ extends Control
 ## Up/Down: choose. Z: confirm. X: back. D: info (the status screen for a unit, help
 ## for an item; on the status screen, its detail mode). Long lists scroll. Changes
 ## are saved to the campaign at once.
-## Drawn on an HD layer in the Gilded Night look (docs/ui_theme.md), in 960x640 units:
-## each list column is a gilded panel, the highlighted row has the gold band and diamond.
+## Drawn on an HD layer in the Gilded Night look (docs/ui_theme.md), in the frame of a
+## UiLayer (960x640 units): each list column is a gilded panel, the highlighted row has
+## the gold band and diamond.
 
 const BATTLE_SCENE := "res://scenes/main.tscn"
 const LEVEL_SELECT_SCENE := "res://scenes/level_select.tscn"
@@ -79,21 +80,18 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_hd = UiLayer.new(1)
 	add_child(_hd)
-	var bg := ColorRect.new()
-	bg.color = Color(8 / 255.0, 9 / 255.0, 26 / 255.0)
-	bg.size = UiLayer.SIZE
-	_hd.root.add_child(bg)
+	_hd.frame.add_child(UiLayer.backdrop(Color(8 / 255.0, 9 / 255.0, 26 / 255.0)))
 	_title = _label(Vector2(40, 26), &"NameLabel")
 	_title.add_theme_font_size_override("font_size", 34)
 	_objective = _label(Vector2(42, 76), &"SubLabel")
 	_left_panel = Panel.new()
 	_right_panel = Panel.new()
 	for panel in [_left_panel, _right_panel]:
-		_hd.root.add_child(panel)
+		_hd.frame.add_child(panel)
 		var band := Panel.new()
 		band.theme_type_variation = &"SelectedRow"
 		band.visible = false
-		_hd.root.add_child(band)
+		_hd.frame.add_child(band)
 		var diamond := DiamondCursor.new()
 		band.add_child(diamond)
 		_cursors.append(band)
@@ -103,7 +101,7 @@ func _ready() -> void:
 		column_label.clip_text = true
 		column_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_hint = _label(Vector2(40, HINT_TOP + 28), &"SubLabel")
-	_hint.size = Vector2(UiLayer.SIZE.x - 80, 0)
+	_hint.size = Vector2(UiLayer.FRAME.x - 80, 0)
 	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_help_label = Label.new()
 	_help_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -116,7 +114,7 @@ func _ready() -> void:
 	_help.add_theme_stylebox_override("panel", box)
 	_help.visible = false
 	_help.add_child(_help_label)
-	_hd.root.add_child(_help)
+	_hd.frame.add_child(_help)
 	_rename = LineEdit.new()
 	_rename.visible = false
 	_rename.position = Vector2(300, 470)
@@ -131,10 +129,10 @@ func _ready() -> void:
 	_rename.add_theme_stylebox_override("focus", field)
 	_rename.add_theme_color_override("caret_color", UiTheme.GOLD_BRIGHT)
 	_rename.text_submitted.connect(_finish_rename)
-	_hd.root.add_child(_rename)
+	_hd.frame.add_child(_rename)
 	_status = StatusScreen.new()
 	_status.veil_alpha = 1.0
-	_hd.root.add_child(_status)
+	_hd.frame.add_child(_status)
 
 	if not Campaign.load_save():
 		Campaign.start_new()
@@ -148,7 +146,7 @@ func _label(pos: Vector2, variation := &"") -> Label:
 	var label := Label.new()
 	label.position = pos
 	label.theme_type_variation = variation
-	_hd.root.add_child(label)
+	_hd.frame.add_child(label)
 	return label
 
 
@@ -319,7 +317,7 @@ func _info() -> void:
 	if not it.is_empty():
 		_help_label.text = Glossary.item(it)
 		_help.reset_size()
-		_help.position = Vector2(FULL_PANEL.position.x, UiLayer.SIZE.y - 28 - _help.get_combined_minimum_size().y)
+		_help.position = Vector2(FULL_PANEL.position.x, UiLayer.FRAME.y - 28 - _help.get_combined_minimum_size().y)
 		_help.visible = true
 
 

@@ -14,6 +14,9 @@ extends RefCounted
 ## growths:    changes to the unit's growth rates (%): {"str": 5}.
 ## gender_ratio: odds of each hidden gender for units without one in their roster:
 ##             {"female": 70, "male": 30} (default 50:50). "none": no gender.
+## colors:     the pools a unit's colors are rolled from (see roll_colors): {"skin": [...],
+##             "hair": [...], "eye": [...]}, color names (ramps in map_sprite_ramps.cfg
+##             and portrait_ramps.cfg). A name listed twice is twice as likely.
 
 static var DATA := GameData.entries("races")
 
@@ -26,6 +29,12 @@ const MOVE_PRIORITY := {"spirit": 5, "ship": 4, "horse": 3, "drake": 3, "flying"
 	"mermaid": 0}
 
 const DEFAULT_GENDER_RATIO := {"male": 50, "female": 50}
+
+## A unit's colors (Unit.colors): color names its map sprite, portrait and battle sprite
+## are painted with.
+const COLOR_KEYS: Array[String] = ["skin", "hair", "eye_l", "eye_r"]
+## Odds that a unit whose eyes are rolled gets two different eye colors.
+const ODD_EYES_CHANCE := 0.05
 
 
 static func get_data(race: String) -> Dictionary:
@@ -91,3 +100,30 @@ static func roll_gender(race: String) -> String:
 		if pick <= 0:
 			return g
 	return ratio.keys()[-1]
+
+
+## A unit's colors (COLOR_KEYS): what `given` sets (a roster's "colors"; "eye" sets both
+## eyes), the rest picked from the race's pools. Eyes are a pair: set either one and the
+## other matches; rolled, they differ ODD_EYES_CHANCE of the time. An empty pool gives ""
+## (the art's own colors).
+static func roll_colors(race: String, given := {}) -> Dictionary:
+	var pools: Dictionary = get_data(race).get("colors", {})
+	var colors := {"skin": given.get("skin", pick_color(pools.get("skin", []))),
+		"hair": given.get("hair", pick_color(pools.get("hair", [])))}
+	var eye: String = given.get("eye", "")
+	if eye != "" or given.has("eye_l") or given.has("eye_r"):
+		colors["eye_l"] = given.get("eye_l", eye if eye != "" else given.get("eye_r"))
+		colors["eye_r"] = given.get("eye_r", eye if eye != "" else given.get("eye_l"))
+		return colors
+	var eyes: Array = pools.get("eye", [])
+	colors["eye_l"] = pick_color(eyes)
+	colors["eye_r"] = colors.eye_l
+	var others := eyes.filter(func(c: String) -> bool: return c != colors.eye_l)
+	if not others.is_empty() and randf() < ODD_EYES_CHANCE:
+		colors["eye_r"] = pick_color(others)
+	return colors
+
+
+## A random name from a color pool, or "" if it's empty.
+static func pick_color(pool: Array) -> String:
+	return pool.pick_random() if not pool.is_empty() else ""

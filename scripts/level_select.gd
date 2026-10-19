@@ -3,7 +3,7 @@ extends Control
 ## battle was suspended, a "Resume" entry at the top picks it back up; then each
 ## campaign (Chapters.CAMPAIGNS) gets a Continue entry (if it has a save) and a New
 ## one; "Options" at the bottom opens the options menu. Drawn on an HD layer in the
-## Gilded Night look (docs/ui_theme.md), in 960x640 units.
+## Gilded Night look (docs/ui_theme.md), in the frame of a UiLayer (960x640 units).
 
 const BATTLE_SCENE := "res://scenes/main.tscn"
 const PREP_SCENE := "res://scenes/prep.tscn"
@@ -33,18 +33,15 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var hd := UiLayer.new(1)
 	add_child(hd)
-	var screen := hd.root
+	var screen := hd.frame
 
-	var bg := ColorRect.new()
-	bg.color = Color(8 / 255.0, 9 / 255.0, 26 / 255.0)
-	bg.size = UiLayer.SIZE
-	screen.add_child(bg)
+	screen.add_child(UiLayer.backdrop(Color(8 / 255.0, 9 / 255.0, 26 / 255.0)))
 	var title := Label.new()
 	title.text = tr("Level Select")
 	title.add_theme_font_override("font", UiTheme.display(700, 6))
 	title.add_theme_font_size_override("font_size", 44)
 	title.add_theme_color_override("font_color", UiTheme.GOLD_BRIGHT)
-	title.size = Vector2(UiLayer.SIZE.x, 0)
+	title.size = Vector2(UiLayer.FRAME.x, 0)
 	title.position = Vector2(0, 40)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	screen.add_child(title)
@@ -78,8 +75,8 @@ func _ready() -> void:
 	screen.add_child(_description)
 	_hint = Label.new()
 	_hint.theme_type_variation = &"SubLabel"
-	_hint.size = Vector2(UiLayer.SIZE.x, 0)
-	_hint.position = Vector2(0, UiLayer.SIZE.y - 46)
+	_hint.size = Vector2(UiLayer.FRAME.x, 0)
+	_hint.position = Vector2(0, UiLayer.FRAME.y - 46)
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	screen.add_child(_hint)
 

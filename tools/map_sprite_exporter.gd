@@ -7,7 +7,9 @@ extends RefCounted
 ## needs side by side, plus index.cfg with each sprite's cell size, tile position, layer
 ## files and animations: an animation drawn with frames of its own lists them and their
 ## durations; one whose frames are all the same pose (not drawn yet) gives that pose,
-## which the game animates from its data/map_sprites.cfg section. Every pixel must be a
+## which the game animates from its data/map_sprites.cfg section; one with nothing under it
+## for that sprite is left out (the idle's first frame stands in, like a missing tag). An
+## empty frame in a tag counts as its first frame (not drawn yet). Every pixel must be a
 ## key color, fully opaque. Layers and tags starting with "_" and group layers are
 ## skipped. Run by tools/export_map_sprites.gd, the map sprite viewer, or on startup
 ## from the editor when stale().
@@ -71,14 +73,17 @@ static func run() -> Array[String]:
 			var needed: Array[int] = []
 			var animations := {}
 			for tag in tags:
-				var drawn := strips.values().any(func(strip: Image) -> bool: return not is_still(strip, cell, tag.from, tag.to))
-				var frames := range(tag.from, tag.to + 1) if drawn else [tag.from]
+				var steps := tag_frames(strips, cell, tag)
+				var drawn := steps.any(func(f: int) -> bool: return not same_frame(strips, cell, f, tag.from))
+				if not drawn and is_blank(strips, cell, tag.from):
+					continue  # nothing under this tag yet: the idle's first frame stands in
+				var frames: Array = steps if drawn else [tag.from]
 				for f: int in frames:
 					if not needed.has(f):
 						needed.append(f)
 				if drawn:
 					animations[tag.name] = {"frames": frames.map(func(f): return needed.find(f)),
-						"durations": frames.map(func(f): return ase.durations[f])}
+						"durations": range(tag.from, tag.to + 1).map(func(f): return ase.durations[f])}
 				else:
 					animations[tag.name] = {"pose": needed.find(tag.from)}
 			var images := {}
@@ -138,6 +143,25 @@ static func animation_tags(ase: AseFile) -> Array[Dictionary]:
 	if tags.is_empty():
 		tags.append({"name": "idle", "from": 0, "to": ase.frame_count - 1})
 	return tags
+
+
+## The frame each step of `tag` shows: its own, or the tag's first where it's empty (an
+## empty frame isn't drawn yet, so it repeats the first rather than blinking out).
+static func tag_frames(strips: Dictionary, cell: int, tag: Dictionary) -> Array:
+	return range(tag.from, tag.to + 1).map(func(f: int) -> int:
+		return tag.from if f != tag.from and is_blank(strips, cell, f) else f)
+
+
+## Whether frames `a` and `b` are the same on every layer.
+static func same_frame(strips: Dictionary, cell: int, a: int, b: int) -> bool:
+	return strips.values().all(func(strip: Image) -> bool:
+		return strip.get_region(Rect2i(a * cell, 0, cell, cell)).get_data() == strip.get_region(Rect2i(b * cell, 0, cell, cell)).get_data())
+
+
+## Whether every layer's `frame` is empty.
+static func is_blank(strips: Dictionary, cell: int, frame: int) -> bool:
+	return strips.values().all(func(strip: Image) -> bool:
+		return strip.get_region(Rect2i(frame * cell, 0, cell, cell)).is_invisible())
 
 
 ## Whether frames `from` to `to` (default: all) of a strip are the same as the first of them.

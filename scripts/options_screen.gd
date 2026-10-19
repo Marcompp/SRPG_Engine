@@ -2,7 +2,7 @@ class_name OptionsScreen
 extends Control
 ## Options menu (see Settings), in the Gilded Night look (docs/ui_theme.md): Up/Down
 ## picks a row, Left/Right changes it, Z or X closes and saves. Used by both the battle
-## and the level select. Laid out in HD units (960x640): put it on a UiLayer.
+## and the level select. Laid out in the frame of a UiLayer (960x640 units).
 
 const DIM := UiTheme.DIM
 const SELECTED := UiTheme.GOLD_BRIGHT
@@ -26,11 +26,8 @@ var _hint: Label
 func _ready() -> void:
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	size = UiLayer.SIZE
-	var bg := ColorRect.new()
-	bg.color = Color(6 / 255.0, 7 / 255.0, 20 / 255.0, veil_alpha)
-	bg.size = UiLayer.SIZE
-	add_child(bg)
+	size = UiLayer.FRAME
+	add_child(UiLayer.backdrop(Color(6 / 255.0, 7 / 255.0, 20 / 255.0, veil_alpha)))
 	var panel := Panel.new()
 	panel.position = PANEL_RECT.position
 	panel.size = PANEL_RECT.size
@@ -73,7 +70,7 @@ func _ready() -> void:
 	_hint = Label.new()
 	_hint.text = tr("Up/Down: choose  Left/Right: change  Z/X: close")
 	_hint.theme_type_variation = &"SubLabel"
-	_hint.size = Vector2(UiLayer.SIZE.x, 0)
+	_hint.size = Vector2(UiLayer.FRAME.x, 0)
 	_hint.position = Vector2(0, PANEL_RECT.end.y + 10)
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(_hint)

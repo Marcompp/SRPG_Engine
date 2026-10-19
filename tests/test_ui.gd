@@ -403,10 +403,10 @@ func test_objective_window() -> void:
 	check(b.ui.goal_visible(), "shown while browsing the map")
 	check_eq(b.ui._goal_text.text, Objectives.short_text(Objectives.of(Levels.get_level(Levels.selected))), "the goal")
 	check(b.ui._goal_turn.text.begins_with(b.turn_text()), "and the turn")
-	check(b.ui._goal.position.x < 480, "on the cursor's side (left)")
+	check(b.ui._goal.position.x < b.ui._hd.root.size.x / 2.0, "on the cursor's side (left)")
 	b.cursor.cell = Vector2i(12, 5)
 	b.input.refresh_info()
-	check(b.ui._goal.position.x > 480, "it follows the cursor to the right")
+	check(b.ui._goal.position.x > b.ui._hd.root.size.x / 2.0, "it follows the cursor to the right")
 	var lord := unit_named("Lord")
 	b.cursor.cell = lord.cell
 	await press(KEY_Z)
@@ -558,8 +558,9 @@ func test_ui_theme() -> void:
 	var plate := t.get_stylebox("panel", "PlatePanel") as GildedStyleBox
 	check(not plate.corners and not plate.inner_line, "the name plate is a plain gold-edged box")
 	var layer := UiLayer.new()
-	check_eq(layer.root.size, Vector2(960, 640), "the HD layer is laid out in 960x640 units")
-	check_eq(layer.scale * UiLayer.SIZE, Vector2(480, 320), "scaled down onto the 480x320 game")
+	check_eq(layer.root.size, Vector2(1280, 720), "the HD layer is laid out in 1280x720 units")
+	check_eq(layer.scale * layer.root.size, Vector2(640, 360), "scaled down onto the 640x360 game")
+	check_eq(layer.frame.size, UiLayer.FRAME, "full-screen menus get a 960x640 frame")
 	layer.free()
 	var bar := GildedBar.new()
 	bar.ratio = 1.5

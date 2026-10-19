@@ -218,9 +218,11 @@ textures:
  "offsets": {"eyes": [0, -1], "eyes_spacing": 1, "mouth": [0, 1]}}
 ```
 
-- **Generics:** the recipe is rolled from a seed and saved with the unit. Pools
-  come from the unit's race (skin, hair and eye ramps, ears: `docs/races.md`)
-  and faction (cloth colors).
+- **Generics:** the recipe is rolled from a seed and saved with the unit. Skin,
+  hair and iris ramps are the unit's colors (`Unit.colors`, rolled from its race's
+  pools, see `docs/races.md`): the same names as its map sprite's, so every name a
+  race can roll has a ramp in `portrait_ramps.cfg` (the `map_sprites` tests check).
+  Parts (ears...) come from the race too, and cloth colors from the faction.
 - **Named characters:** a recipe in a data file. The offline tool is mainly a
   preview where you pick parts, ramps and offsets and see the result. It can also
   bake a PNG for a character who needs hand-drawn touches, and a baked PNG takes

@@ -56,7 +56,7 @@ func test_data_references_exist() -> void:
 			check(Unit.GENDERS.has(g), "race %s: unknown gender %s" % [id, g])
 		for key: String in r:
 			check(key in ["tags", "skills", "amphibious", "banned", "only", "caps", "growths", "gender_ratio",
-				"description"], "race %s: unknown key %s" % [id, key])
+				"colors", "description"], "race %s: unknown key %s" % [id, key])
 	for id: String in Weapons.DATA:
 		var w: Dictionary = Weapons.DATA[id]
 		for s: String in w.get("skills", []):
@@ -118,8 +118,16 @@ func _check_map(id: String, skill: Callable, item: Callable) -> void:
 			skill.call(s, where)
 		if u.has("ai") and u.ai.has("preset"):
 			check(AIProfiles.PRESETS.has(u.ai.preset), "%s: unknown AI preset %s" % [where, u.ai.preset])
+		for key: String in u.get("colors", {}):
+			var role: String = {"eye": "eye_l"}.get(key, key)
+			check(Races.COLOR_KEYS.has(role) and MapSprites.RAMPS[role].has(u.colors[key]),
+				"%s: color %s %s has a ramp" % [where, key, u.colors[key]])
 		if u.has("mount"):
 			check(Mounts.SPECIES.has(u.mount.species), "%s: unknown mount species" % where)
+			for key: String in u.mount.get("colors", {}):
+				var role: String = {"eye": "steed_eye"}.get(key, key)
+				check(Mounts.COLOR_KEYS.has(key) and MapSprites.RAMPS[role].has(u.mount.colors[key]),
+					"%s: mount color %s %s has a ramp" % [where, key, u.mount.colors[key]])
 	for it: String in level.get("shop", []):
 		item.call(it, "%s: prep shop" % id)
 		check(Items.cost(it) > 0, "%s: prep shop sells %s, which has no price" % [id, it])

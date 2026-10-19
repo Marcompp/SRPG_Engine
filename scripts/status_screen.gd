@@ -1,7 +1,7 @@
 class_name StatusScreen
 extends Control
 ## Full-screen unit info, modeled on GBA Fire Emblem's status screen, in the Gilded Night
-## look (docs/ui_theme.md). Laid out in HD units (960x640): put it on a UiLayer.
+## look (docs/ui_theme.md). Laid out in the frame of a UiLayer (960x640 units).
 ##
 ## Left column (always shown): portrait, name, class, race, level/EXP, HP and MP.
 ## Right panel: pages flipped with Left/Right. Stats (capped stats glow green), Items
@@ -60,11 +60,8 @@ var _desc_label: Label
 func _ready() -> void:
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	size = UiLayer.SIZE
-	var bg := ColorRect.new()
-	bg.color = Color(6 / 255.0, 7 / 255.0, 20 / 255.0, veil_alpha)
-	bg.size = UiLayer.SIZE
-	add_child(bg)
+	size = UiLayer.FRAME
+	add_child(UiLayer.backdrop(Color(6 / 255.0, 7 / 255.0, 20 / 255.0, veil_alpha)))
 
 	_left = Control.new()
 	add_child(_left)
@@ -511,7 +508,7 @@ func _update_detail() -> void:
 	# room), in the page column so the left column stays readable.
 	var box_h := _desc_panel.get_combined_minimum_size().y
 	var y := rect.end.y + 10
-	if y + box_h > UiLayer.SIZE.y - 12:
+	if y + box_h > UiLayer.FRAME.y - 12:
 		y = rect.position.y - box_h - 10
 	_desc_panel.position = Vector2(PANEL_RECT.position.x + 16, y)
 

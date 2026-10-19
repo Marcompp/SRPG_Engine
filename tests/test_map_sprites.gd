@@ -1,7 +1,7 @@
 extends "res://tests/test_base.gd"
 ## Map sprites (MapSprites, tools/map_sprite_exporter.gd, data/map_sprites.cfg): the
-## data, the exported sprites against the art, recoloring, animation, and units
-## drawing them.
+## data, the exported sprites against the art, recoloring, animation, units drawing
+## them, and the colors they're painted with (units', mounts' and weapons').
 
 
 func test_map_sprite_data() -> void:
@@ -71,17 +71,20 @@ func test_map_sprites_match_the_art() -> void:
 				exported[layer] = image
 			for tag in tags:
 				var anim: Dictionary = info.animations.get(tag.name, {})
+				var steps := MapSpriteExporter.tag_frames(strips, cell, tag)
+				var drawn := steps.any(func(f: int) -> bool: return not MapSpriteExporter.same_frame(strips, cell, f, tag.from))
+				if not drawn and MapSpriteExporter.is_blank(strips, cell, tag.from):
+					check(anim.is_empty(), "%s: %s is empty, so it's left out" % [sprite, tag.name])
+					continue
 				check(not anim.is_empty(), "%s: has %s" % [sprite, tag.name])
 				if anim.is_empty():
 					continue
-				var drawn := strips.values().any(func(strip: Image) -> bool:
-					return not MapSpriteExporter.is_still(strip, cell, tag.from, tag.to))
 				check_eq(anim.has("frames"), drawn, "%s: %s is drawn or not, as in the art" % [sprite, tag.name])
 				var pairs := []  # [frame on the sheet, frame in the exported files]
 				if drawn:
 					check_eq(Array(anim.durations), Array(ase.durations.slice(tag.from, tag.to + 1)), "%s: %s's durations" % [sprite, tag.name])
 					for i in anim.frames.size():
-						pairs.append([tag.from + i, anim.frames[i]])
+						pairs.append([steps[i], anim.frames[i]])
 				else:
 					pairs.append([tag.from, anim.pose])
 				for layer: String in strips:
@@ -136,34 +139,39 @@ func test_map_sprite_animation_data() -> void:
 			check_eq(data[key].size(), steps, "[%s] %s: an offset per step" % [anim, key])
 	# A sprite that hasn't drawn an animation plays its data version on the pose.
 	var still := ""
+	var anim := ""
 	for name: String in MapSprites.SPRITES:
-		if MapSprites.SPRITES[name].animations.get("idle", {}).has("pose"):
-			still = name
-			break
-	check(still != "", "some sprite hasn't drawn its idle")
+		for a: String in MapSprites.SPRITES[name].animations:
+			if still == "" and MapSprites.SPRITES[name].animations[a].has("pose") and MapSprites.ANIMATIONS.has(a):
+				still = name
+				anim = a
+	check(still != "", "some sprite hasn't drawn an animation")
 	if still == "":
 		return
-	var idle: Dictionary = MapSprites.ANIMATIONS.idle
-	var steps: int = idle.durations.size()
-	var s := MapSprites.frames(still, {"faction": "blue"})
-	check_eq(Array(s.durations), Array(idle.durations), "the data version's timing")
+	var data: Dictionary = MapSprites.ANIMATIONS[anim]
+	var steps: int = data.durations.size()
+	var s := MapSprites.frames(still, {"faction": "blue"}, anim)
+	check_eq(Array(s.durations), Array(data.durations), "the data version's timing")
 	check_eq(s.body.get_width(), s.cell * steps, "a frame per step")
-	# A layer moved down a pixel at a step: its pose's lowest row ends a row lower.
+	# A layer that moves at some step: its pose shifts by that step's offset there.
 	var layer := ""
 	for l in MapSprites.LAYERS:
-		if layer == "" and idle.has(l) and MapSprites.SPRITES[still].layers.has(l) and idle[l][0] == 0 and idle[l].has(1):
+		if layer == "" and data.has(l) and MapSprites.SPRITES[still].layers.has(l) and data[l][0] == 0 \
+				and data[l].any(func(o): return o != 0):
 			layer = l
-	var moved: int = idle[layer].find(1)
-	var pose: int = MapSprites.SPRITES[still].animations.idle.pose
+	var moved: int = data[layer].find(data[layer].filter(func(o): return o != 0)[0])
+	var shift: int = data[layer][moved]
+	var pose: int = MapSprites.SPRITES[still].animations[anim].pose
 	var poses := []
 	poses.resize(steps)
 	poses.fill(pose)
-	var frames := MapSprites._layer_frames(MapSprites.SPRITES[still].layers[layer], s.cell, poses, idle[layer])
+	var frames := MapSprites._layer_frames(MapSprites.SPRITES[still].layers[layer], s.cell, poses, data[layer])
 	var rest := frames.get_region(Rect2i(0, 0, s.cell, s.cell)).get_used_rect()
-	var down := frames.get_region(Rect2i(moved * s.cell, 0, s.cell, s.cell)).get_used_rect()
-	check_eq(down.position, rest.position + Vector2i(0, 1), "%s moves down at step %d" % [layer, moved])
-	var up := MapSprites._layer_frames(MapSprites.SPRITES[still].layers[layer], s.cell, [pose], [-1])
-	check_eq(up.get_used_rect().position, rest.position - Vector2i(0, 1), "negative offsets move up")
+	var shifted := frames.get_region(Rect2i(moved * s.cell, 0, s.cell, s.cell)).get_used_rect()
+	check_eq(shifted.position, rest.position + Vector2i(0, shift), "%s %s moves %d at step %d" % [anim, layer, shift, moved])
+	var other := MapSprites._layer_frames(MapSprites.SPRITES[still].layers[layer], s.cell, [pose], [-shift])
+	check_eq(other.get_used_rect().position, rest.position - Vector2i(0, shift), "offsets move both ways")
+	var idle: Dictionary = MapSprites.ANIMATIONS.idle
 	# A drawn idle can try the data version on its first frame.
 	check(not MapSprites.uses_data("Footman", "idle"), "the Footman's idle is drawn")
 	check_eq(Array(MapSprites.frames("Footman", {"faction": "blue"}, "idle", true).durations), Array(idle.durations), "data version of a drawn idle")
@@ -201,7 +209,7 @@ func test_map_sprite_baker() -> void:
 	# nothing else on the sheet changes.
 	var dir := "user://test_map_sprite_bake/"
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir))
-	var file: String = MapSpriteExporter.sheet_files()[0]
+	var file := _sheet_with_sprites()
 	var path := dir + file
 	DirAccess.copy_absolute(ProjectSettings.globalize_path(MapSpriteExporter.ART_DIR + file), ProjectSettings.globalize_path(path))
 	var sheet: Dictionary = MapSprites.SHEETS[file.get_basename()]
@@ -248,6 +256,149 @@ func test_map_sprite_baker() -> void:
 	check(MapSpriteBaker.bake(path, sprite, "walk_right", dir + "backups").has("error"), "an animation without a tag is refused")
 
 
+func test_ase_sheet_round_trip() -> void:
+	# Opening a sheet for editing and saving it unchanged keeps every pixel, tag,
+	# duration and palette entry.
+	var dir := "user://test_ase_sheet/"
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir))
+	var src: String = MapSpriteExporter.ART_DIR + _sheet_with_sprites()
+	var sheet := AseSheet.open(src)
+	check_eq(sheet.error, "", "opens")
+	check_eq(sheet.save(dir + "copy.ase"), OK, "saves")
+	var a := AseFile.open(src)
+	var b := AseFile.open(dir + "copy.ase")
+	check_eq(b.error, "", "the copy reads")
+	check_eq([b.tags, Array(b.durations), b.layers.size()], [a.tags, Array(a.durations), a.layers.size()], "tags, durations and layers kept")
+	var full := Rect2i(Vector2i.ZERO, a.size)
+	for i in a.layers.size():
+		check(MapSpriteExporter.cut(a.layers[i], full, a.frame_count).get_data() == MapSpriteExporter.cut(b.layers[i], full, b.frame_count).get_data(),
+			"%s: same pixels" % a.layers[i].name)
+	var again := AseSheet.open(dir + "copy.ase")
+	check(again.colors == sheet.colors and again.names == sheet.names, "same palette and names")
+
+
+func test_ramp_merger() -> void:
+	var roles := MapSprites.ROLES
+	var used := RampMerger.usage([MapSpriteExporter.ART_DIR + _sheet_with_sprites()])
+	var last: int = roles.faction1["keys"].size() - 1
+	while last > 2 and used.get(String(roles.faction1["keys"][last]), 0) == 0:
+		last -= 1  # the lightest shade the sheet uses, so merging it shows
+	check_eq(RampMerger.resolve({"faction1": {last: last - 1, last - 1: last - 2}}), {"faction1": {last: last - 2, last - 1: last - 2}},
+		"chains merge into the last shade")
+	check(RampMerger.resolve({"faction1": {1: 2, 2: 1}}).has("error"), "cycles are refused")
+	check(RampMerger.resolve({"faction1": {99: 1}}).has("error"), "shades the role doesn't have are refused")
+	var merged := RampMerger.merged_roles({"leather": {0: 1}})
+	check_eq(merged.leather["keys"], roles.leather["keys"].slice(1), "a merged shade leaves the keys")
+	check_eq(merged.skin["keys"], roles.skin["keys"], "other roles keep theirs")
+	# The preview paints a merged shade as the one it goes into.
+	var paint := MapSprites.paint_table({"faction": "red"}, {"faction1": {last: last - 1}})
+	check_eq(paint[Color(roles.faction1["keys"][last]).to_rgba32()], Color(MapSprites.RAMPS.faction1.red[last - 1]), "previewed in the side's ramp")
+	# Applied, on copies of the sheets and data.
+	var dir := "user://test_ramp_merger/"
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir))
+	var file := _sheet_with_sprites()
+	var sheet := dir + file
+	for pair in [[MapSpriteExporter.ART_DIR + file, sheet], [RampMerger.ROLES_FILE, dir + "map_sprites.cfg"],
+			[RampMerger.RAMPS_FILE, dir + "map_sprite_ramps.cfg"]]:
+		DirAccess.copy_absolute(ProjectSettings.globalize_path(pair[0]), ProjectSettings.globalize_path(pair[1]))
+	var keys: Array = roles.faction1["keys"]
+	var before := RampMerger.usage([sheet])
+	var colors_before := AseSheet.open(sheet).colors.size()
+	var result := RampMerger.apply({"faction1": {last: last - 1}}, [sheet], dir + "map_sprites.cfg", dir + "map_sprite_ramps.cfg", dir + "backups")
+	check(not result.has("error"), "applies: %s" % result.get("error", ""))
+	check_eq(result.get("backups", []).size(), 3, "backs up the sheet and both data files")
+	var after := RampMerger.usage([sheet])
+	check(before.get(keys[last], 0) > 0, "the merged shade is used (or the test proves little)")
+	check_eq(after.get(keys[last - 1], 0), before.get(keys[last - 1], 0) + before.get(keys[last], 0), "the merged shade's pixels join the other")
+	check_eq(after.get(keys[last], 0), 0, "none of it is left")
+	var edited := AseSheet.open(sheet)
+	check_eq(edited.colors.size(), colors_before - 1, "its color leaves the palette")
+	check(not Array(edited.names).has("faction1 %d" % (keys.size() - 1)), "the names follow the shorter ramp")
+	var config := ConfigFile.new()
+	config.load(dir + "map_sprites.cfg")
+	check_eq(config.get_value("roles", "faction1")["keys"], _without(keys, last), "the role's keys lose it")
+	var ramps := ConfigFile.new()
+	ramps.load(dir + "map_sprite_ramps.cfg")
+	for ramp: String in MapSprites.RAMPS.faction1:
+		check_eq(ramps.get_value("faction1", ramp), _without(MapSprites.RAMPS.faction1[ramp], last), "%s ramp loses it" % ramp)
+	check_eq(ramps.get_value("faction2", "red"), MapSprites.RAMPS.faction2.red, "other roles' ramps are kept")
+	check(FileAccess.get_file_as_string(dir + "map_sprites.cfg").contains("; What a pixel can be"), "comments are kept")
+	# Adding a lightest shade, on fresh copies.
+	for pair in [[MapSpriteExporter.ART_DIR + file, sheet], [RampMerger.ROLES_FILE, dir + "map_sprites.cfg"],
+			[RampMerger.RAMPS_FILE, dir + "map_sprite_ramps.cfg"]]:
+		DirAccess.copy_absolute(ProjectSettings.globalize_path(pair[0]), ProjectSettings.globalize_path(pair[1]))
+	var colors := AseSheet.open(sheet).colors.size()
+	var trim_ramps := {}
+	for ramp: String in MapSprites.RAMPS.trim:
+		trim_ramps[ramp] = "0b0c0d"
+	check(RampMerger.add_shades({"trim": {"key": "0a0b0c"}}, [sheet], dir + "map_sprites.cfg", dir + "map_sprite_ramps.cfg",
+		dir + "backups").has("error"), "a role with ramps needs a color for each")
+	check(RampMerger.add_shades({"skin": {"key": roles.hair["keys"][0]}}, [sheet], dir + "map_sprites.cfg", dir + "map_sprite_ramps.cfg",
+		dir + "backups").has("error"), "a key can't be another role's")
+	result = RampMerger.add_shades({"trim": {"key": "0a0b0c", "ramps": trim_ramps}}, [sheet], dir + "map_sprites.cfg",
+		dir + "map_sprite_ramps.cfg", dir + "backups")
+	check(not result.has("error"), "adds: %s" % result.get("error", ""))
+	edited = AseSheet.open(sheet)
+	check_eq(edited.colors.size(), colors + 1, "the key joins the palette")
+	check(Array(edited.names).has("trim %d" % roles.trim["keys"].size()), "named as the new shade")
+	config.load(dir + "map_sprites.cfg")
+	check_eq(config.get_value("roles", "trim")["keys"][-1], "0a0b0c", "the role gets the key")
+	ramps.load(dir + "map_sprite_ramps.cfg")
+	check_eq(ramps.get_value("trim", "red")[-1], "0b0c0d", "each ramp gets its color")
+
+
+func test_ramp_painting() -> void:
+	# A small draft in free colors: a layer with a dark, a mid and a light color in a row,
+	# then a gap and the same mid color again.
+	var dir := "user://test_ramp_painting/"
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir))
+	for f in DirAccess.get_files_at(dir):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(dir + f))
+	var palette := PackedColorArray([Color(0, 0, 0, 0), Color("301010"), Color("a04040"), Color("f0c0c0")])
+	var draft := AseSheet.create(Vector2i(6, 1), palette, PackedStringArray(["", "", "", ""]), ["Torso"])
+	var pixels := draft.blank()
+	pixels.encode_u8(0, 1)
+	pixels.encode_u8(1, 2)
+	pixels.encode_u8(2, 3)
+	pixels.encode_u8(4, 2)
+	draft.cels[0] = {0: {"pixels": pixels, "opacity": 255, "z": 0, "link": -1}}
+	check_eq(draft.save(dir + "draft.ase"), OK, "a draft can be written")
+	var p := RampPainting.open(dir + "draft.ase")
+	check_eq(p.error, "", "opens")
+	var template: String = MapSpriteExporter.ART_DIR + _sheet_with_sprites()
+	check(p.write_keyed(dir + "draft_keyed.ase", template).contains("aren't painted"), "an unpainted draft isn't written")
+	var cloth := p.role_names.find("cloth")
+	p.fill([0], Vector2i(1, 0), cloth, true)
+	check_eq([p.role_at(0, Vector2i(1, 0)), p.role_at(0, Vector2i(4, 0))], [cloth, -1], "fill paints the touching pixels of that color only")
+	p.fill([0], Vector2i(1, 0), cloth, false)
+	check_eq(p.role_at(0, Vector2i(4, 0)), cloth, "...the color fill reaches every one")
+	p.brush([0], Vector2i(1, 0), cloth, 1)
+	check_eq(p.sources(cloth).keys(), ["301010", "a04040", "f0c0c0"], "a role's draft colors, darkest first")
+	var keys: Array = MapSprites.ROLES.cloth["keys"]
+	var mapping := p.mapping(cloth)
+	check(mapping["301010"] <= mapping["a04040"] and mapping["a04040"] <= mapping["f0c0c0"], "brightness keeps the order")
+	p.settings["cloth"] = {"mode": "fit"}
+	mapping = p.mapping(cloth)
+	check_eq([mapping["301010"], mapping["f0c0c0"]], [0, keys.size() - 1], "fit stretches the colors over the ramp")
+	check(mapping["301010"] < mapping["a04040"] and mapping["a04040"] < mapping["f0c0c0"], "...keeping them apart")
+	p.settings["cloth"] = {"mode": "spread"}
+	mapping = p.mapping(cloth)
+	check_eq([mapping["301010"], mapping["f0c0c0"]], [0, keys.size() - 1], "spread reaches both ends of the ramp")
+	p.settings["cloth"].overrides = {"a04040": 2}
+	check_eq(p.mapping(cloth)["a04040"], 2, "a color can be sent to any shade")
+	p.save_roles()
+	var again := RampPainting.open(dir + "draft.ase")
+	check(again.painted == p.painted and again.mapping(cloth) == p.mapping(cloth), "the painting is saved beside the draft")
+	check_eq(p.write_keyed(dir + "draft_keyed.ase", template), "", "a painted draft is written")
+	var out := AseFile.open(dir + "draft_keyed.ase")
+	check_eq(out.error, "", "the keyed draft reads")
+	var image: Image = out.layers[0].cels[0].image
+	check_eq(MapSpriteExporter.check_pixels(image), [] as Array[String], "every pixel is a key color")
+	var cel_x: int = out.layers[0].cels[0].pos.x
+	check_eq(image.get_pixel(1 - cel_x, 0), Color(keys[2]), "in the shade it maps to")
+	check(AseSheet.open(dir + "draft_keyed.ase").colors == AseSheet.open(template).colors, "in the sheets' palette")
+
+
 func test_map_sprite_animation() -> void:
 	var d := [100, 200, 100]
 	check_eq([MapSprites.frame_at(d, 0), MapSprites.frame_at(d, 99), MapSprites.frame_at(d, 100),
@@ -268,10 +419,12 @@ func test_units_draw_their_sprites() -> void:
 	await process_frame
 	await process_frame
 	check(not u._sprite.is_empty(), "a Footman has a sprite")
-	check_eq(u._sprite_for, "Footman|%s|idle" % var_to_str({"faction": "red"}), "painted in its side's colors")
+	check_eq(MapSprites.look_for(u).faction, "red", "painted in its side's colors")
+	check_eq(u._sprite_for, "Footman|%s|idle" % var_to_str(MapSprites.look_for(u)), "made for its look")
 	u.team = Unit.Team.PLAYER
 	await process_frame
-	check_eq(u._sprite_for, "Footman|%s|idle" % var_to_str({"faction": "blue"}), "repainted when it changes sides")
+	check_eq(u._sprite_for, "Footman|%s|idle" % var_to_str(MapSprites.look_for(u)), "repainted when it changes sides")
+	check_eq(MapSprites.look_for(u).faction, "blue", "in its new side's colors")
 	var w := Unit.create("Ghost", Unit.Team.ENEMY, Vector2i(2, 1), stats.merged({"class": "Wraith"}))
 	b.units_root.add_child(w)
 	await process_frame
@@ -315,6 +468,21 @@ func test_units_animate() -> void:
 	check_eq(u.animation(), "idle", "stopped")
 
 
+## `list` without its item at `index`.
+func _without(list: Array, index: int) -> Array:
+	var result := list.duplicate()
+	result.remove_at(index)
+	return result
+
+
+## The first sheet in art/map_sprites/ that has sprites.
+func _sheet_with_sprites() -> String:
+	for file: String in MapSpriteExporter.sheet_files():
+		if not MapSprites.SHEETS.get(file.get_basename(), {}).get("sprites", {}).is_empty():
+			return file
+	return MapSpriteExporter.sheet_files()[0]
+
+
 func _colors(image: Image) -> Dictionary:
 	var seen := {}
 	for y in image.get_height():
@@ -323,3 +491,108 @@ func _colors(image: Image) -> Dictionary:
 			if c.a8 != 0:
 				seen[c] = true
 	return seen
+
+
+# --- Colors ----------------------------------------------------------------------
+
+## The roles each kind of color name paints: {pool key: [map sprite roles]}.
+const _UNIT_ROLES := {"skin": ["skin"], "hair": ["hair"], "eye": ["eye_l", "eye_r"]}
+const _MOUNT_ROLES := {"fur": ["fur"], "mane": ["mane"], "eye": ["steed_eye"]}
+## The portrait families a unit's color names must have ramps in too.
+const _PORTRAIT_FAMILIES := {"skin": "skin", "hair": "hair", "eye": "iris"}
+
+
+func test_color_names_have_ramps() -> void:
+	check_eq(MapSprites.RAMPS.eye_l.keys(), MapSprites.RAMPS.eye_r.keys(), "both eyes offer the same colors")
+	for race: String in Races.DATA:
+		var pools: Dictionary = Races.DATA[race].get("colors", {})
+		for key: String in _UNIT_ROLES:
+			check(not pools.get(key, []).is_empty(), "%s: a %s pool" % [race, key])
+			for name: String in pools.get(key, []):
+				for role: String in _UNIT_ROLES[key]:
+					check(MapSprites.RAMPS[role].has(name), "%s %s: %s has a map sprite %s ramp" % [race, key, name, role])
+				check(Portraits.RAMPS[_PORTRAIT_FAMILIES[key]].has(name), "%s %s: %s has a portrait ramp" % [race, key, name])
+		for key: String in pools:
+			check(_UNIT_ROLES.has(key), "%s: unknown color pool %s" % [race, key])
+	for species: String in Mounts.SPECIES:
+		var pools: Dictionary = Mounts.SPECIES[species].get("colors", {})
+		for key: String in _MOUNT_ROLES:
+			check(not pools.get(key, []).is_empty(), "%s: a %s pool" % [species, key])
+			for name: String in pools.get(key, []):
+				check(MapSprites.RAMPS[_MOUNT_ROLES[key][0]].has(name), "%s %s: %s has a ramp" % [species, key, name])
+	for weapon: String in Weapons.DATA:
+		var colors: Dictionary = Weapons.DATA[weapon].get("colors", {})
+		for role in ["shaft", "edge"]:
+			check(MapSprites.RAMPS[role].has(colors.get(role, "")), "%s: a %s color with a ramp" % [weapon, role])
+
+
+func test_units_roll_their_colors() -> void:
+	var pools: Dictionary = Races.DATA.Human.colors
+	var odd := 0
+	var runs := 2000
+	for i in runs:
+		var c := Races.roll_colors("Human")
+		if not (pools.skin.has(c.skin) and pools.hair.has(c.hair) and pools.eye.has(c.eye_l) and pools.eye.has(c.eye_r)):
+			check(false, "rolled from the race's pools: %s" % c)
+			break
+		if c.eye_l != c.eye_r:
+			odd += 1
+	check_eq(Races.roll_colors("Human").keys(), Array(Races.COLOR_KEYS), "every color")
+	# 5% of 2000 is 100 (a little less: an odd roll can't land on the same color);
+	# this range fails by chance far less than once in a million runs.
+	check(odd > 50 and odd < 160, "odd eyes about %d%% of the time (%d of %d)" % [Races.ODD_EYES_CHANCE * 100, odd, runs])
+	var set := Races.roll_colors("Human", {"hair": "teal", "skin": "frost"})
+	check(set.hair == "teal" and set.skin == "frost", "hand-set colors win, even off the race's pools")
+	for i in 50:
+		var both := Races.roll_colors("Human", {"eye": "red"})
+		var left := Races.roll_colors("Human", {"eye_l": "gold"})
+		if both.eye_l != "red" or both.eye_r != "red" or left.eye_r != "gold":
+			check(false, "\"eye\" sets both eyes, and one eye set makes the other match")
+			break
+	var mixed := Races.roll_colors("Human", {"eye_l": "gold", "eye_r": "violet"})
+	check(mixed.eye_l == "gold" and mixed.eye_r == "violet", "hand-set odd eyes")
+	var stats := {"class": "Footman", "items": [], "hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5, "mov": 5}
+	var u := Unit.create("Lizal", Unit.Team.ENEMY, Vector2i.ZERO, stats.merged({"race": "Lizal", "colors": {"hair": "red"}}))
+	check(u.colors.hair == "red" and Races.DATA.Lizal.colors.skin.has(u.colors.skin), "a roster unit: set and rolled")
+	u.free()
+
+
+func test_mounts_roll_their_colors() -> void:
+	var m := Mounts.generate("Pegasus", 1)
+	var pools: Dictionary = Mounts.SPECIES.Pegasus.colors
+	check(pools.fur.has(m.colors.fur) and pools.mane.has(m.colors.mane) and pools.eye.has(m.colors.eye),
+		"rolled from the species' pools")
+	var set := Mounts.generate("Horse", 1, {"colors": {"fur": "red"}})
+	check(set.colors.fur == "red" and Mounts.SPECIES.Horse.colors.mane.has(set.colors.mane), "hand-set and rolled")
+
+
+func test_units_wear_their_colors() -> void:
+	var stats := {"class": "Footman", "items": ["Iron Spear", "Silver Spear"], "hp": 20, "str": 5, "dex": 5,
+		"agi": 5, "lck": 5, "def": 5, "mov": 5,
+		"colors": {"skin": "dark", "hair": "red", "eye_l": "green", "eye_r": "blue"},
+		"mount": {"species": "Horse", "colors": {"fur": "grey", "mane": "white", "eye": "black"}}}
+	var u := Unit.create("Rider", Unit.Team.PLAYER, Vector2i.ZERO, stats)
+	check_eq(MapSprites.look_for(u), {"faction": "blue", "skin": "dark", "hair": "red", "eye_l": "green",
+		"eye_r": "blue", "fur": "grey", "mane": "white", "steed_eye": "black", "shaft": "wood", "edge": "iron"},
+		"its look: its side, its colors, its mount's and its weapon's")
+	var rider := _colors(MapSprites.compose("Swordsman", MapSprites.look_for(u)))
+	var steed := _colors(MapSprites.compose("Cavalry", MapSprites.look_for(u)))
+	check(rider.has(Color(MapSprites.RAMPS.hair.red[4])) and steed.has(Color(MapSprites.RAMPS.fur.grey[2])),
+		"sprites are painted with them")
+	check(not rider.has(Color(MapSprites.ROLES.hair["keys"][4])), "not the art's own hair")
+	u.equip(1)
+	check_eq(MapSprites.look_for(u).edge, "silver", "the equipped weapon's colors")
+	u.items.clear()
+	check(not MapSprites.look_for(u).has("edge"), "unarmed: the art's own")
+	# Saves keep them; saves from before colors roll them once.
+	var data := SaveGame.unit_to_dict(u)
+	var back := SaveGame.unit_from_dict(data)
+	check_eq(back.colors, u.colors, "saved")
+	check_eq(back.mount.colors, u.mount.colors, "the mount's too")
+	data.erase("colors")
+	data.mount.erase("colors")
+	var old := SaveGame.unit_from_dict(data)
+	check(Races.DATA.Human.colors.hair.has(old.colors.hair) and Mounts.SPECIES.Horse.colors.fur.has(old.mount.colors.fur),
+		"an old save rolls them")
+	for x in [u, back, old]:
+		x.free()

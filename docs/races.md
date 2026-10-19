@@ -147,6 +147,22 @@ mounts that accept only some genders, and get names from any list.
 Generic name pools are per race (a section of `data/names.cfg`); every race uses
 the default list for now.
 
+### Colors
+
+Every unit has four colors: skin, hair, left eye and right eye (`Unit.colors`), each
+a color name ("tan", "black", "green"). Its map sprite, portrait and (later) battle
+sprite are all painted from them, each art system with its own ramp for each name
+(`data/map_sprite_ramps.cfg`, `data/portrait_ramps.cfg`). A roster can set any of
+them (`"colors": {"hair": "red", "eye": "blue"}`; `eye` sets both); the rest are
+rolled from the race's pools (`colors` in `data/races.cfg`), which follow the looks
+below. Rolled eyes differ 5% of the time (`Races.ODD_EYES_CHANCE`); set one eye and
+the other matches.
+
+Until subraces are in the data, Elves roll from every subrace's colors, weighted
+toward the ones that aren't extinct. Bodies that aren't skin use the skin color too
+(Lizal scales, Ent bark, Stoneborn stone, Skeleton bone), and Lizal "hair" is their
+crest. Other factors (faction, region, subrace) could narrow the pools later.
+
 ## Racial skills
 
 | Skill | Effect | Races | Status |

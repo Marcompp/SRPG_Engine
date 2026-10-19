@@ -118,7 +118,17 @@ static func unit_from_dict(data: Dictionary) -> Unit:
 	u.name = data.unit_name
 	_apply(u, data, [])
 	_migrate_mount(u)
+	if u.colors.is_empty():
+		u.colors = Races.roll_colors(u.race)
+	migrate_mount_colors(u.mount)
 	return u
+
+
+## Saves from before colors: a mount record without them rolls its own (the unit's
+## are rolled in unit_from_dict).
+static func migrate_mount_colors(record: Dictionary) -> void:
+	if not record.is_empty() and not record.has("colors"):
+		record["colors"] = Mounts.roll_colors(record.species)
 
 
 ## Saves from before mounts: units on a mounted class (or the old Flier/Whitewing)

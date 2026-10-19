@@ -53,6 +53,11 @@ const GENDERS: Array[String] = ["male", "female", "none"]
 ## accept some riders). Roster "gender"; units without one roll it from their race's
 ## gender ratio (see Races.roll_gender).
 var gender := "male"
+## Color names its map sprite, portrait and battle sprite are painted with:
+## {Races.COLOR_KEYS: "skin", "hair", "eye_l", "eye_r"}. Roster "colors" sets any of
+## them ("eye" sets both eyes); the rest are rolled from its race's pools (see
+## Races.roll_colors).
+var colors := {}
 ## Generic units (roster "generic": true) get a random name (see Names) and show
 ## their class's initial on the map instead of their name's.
 var generic := false
@@ -237,6 +242,7 @@ static func create(p_name: String, p_team: Team, p_cell: Vector2i, stats: Dictio
 	u.gold = stats.get("gold", 0)
 	u.gender = stats.get("gender", Races.roll_gender(u.race))
 	assert(GENDERS.has(u.gender), "unknown gender: " + u.gender)
+	u.colors = Races.roll_colors(u.race, stats.get("colors", {}))
 	u.generic = stats.get("generic", false)
 	if u.generic:
 		u.unit_name = Names.random(u.race, u.gender)
@@ -264,7 +270,7 @@ static func create(p_name: String, p_team: Team, p_cell: Vector2i, stats: Dictio
 	for item_name in stats.get("items", []).slice(0, MAX_ITEMS):
 		u.items.append(Items.make(item_name))
 	# Roster "mount": {"species", optional "level" (default: half the rider's), "name",
-	# "gender", "skills", "stats"}: it starts the battle riding it.
+	# "gender", "skills", "stats", "colors"}: it starts the battle riding it.
 	if stats.has("mount"):
 		var m: Dictionary = stats.mount
 		u.mount_up(Mounts.generate(m.species, m.get("level", maxi(1, u.level / 2)), m))
@@ -762,7 +768,8 @@ func _process(delta: float) -> void:
 		queue_redraw()
 
 
-## Picks up its map sprite when its class, mount, side or animation changes. True if it did.
+## Picks up its map sprite when its class, mount, side, colors, weapon or animation
+## changes. True if it did.
 func _update_sprite() -> bool:
 	var name := MapSprites.sprite_name(unit_class, mount.get("species", ""))
 	var look := MapSprites.look_for(self)

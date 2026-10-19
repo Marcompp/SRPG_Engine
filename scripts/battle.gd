@@ -62,6 +62,7 @@ func _ready() -> void:
 	camera = BattleCamera.new()
 	camera.name = "Camera"
 	add_child(camera)
+	ui.camera = camera
 	# Light and depth on the map, between it and the UI (docs/ui_theme.md).
 	add_child(Atmosphere.new(cursor))
 	markers = MapMarkers.new()
@@ -110,7 +111,6 @@ func _start_camera() -> void:
 	camera.setup(map.cols, map.rows)
 	camera.snap(cursor.cell)
 	cursor.snap()
-	ui.view_origin = camera.origin
 
 
 ## The cell the camera keeps in view: a unit while it moves, otherwise the cursor.
@@ -356,7 +356,6 @@ static var speed_boost := 1.0
 func _process(_delta: float) -> void:
 	_update_focus()
 	camera.follow(camera_focus())
-	ui.view_origin = camera.origin
 	var ff: float = Settings.value("fast_forward_speed") if enemy_phase and Input.is_action_pressed("cancel") else 1.0
 	var speed: float = Settings.value("game_speed") * ff * speed_boost
 	if Engine.time_scale != speed:

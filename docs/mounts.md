@@ -158,6 +158,262 @@ Notes:
 - Today's Flier and Whitewing classes become Cavalry and Gendarme on a pegasus;
   existing roster units that use them get a "mount" in their roster entry instead.
 
+## Proposal: species roster (2026-10-18, brain dump, to approve)
+
+This changes the 2026-10-09 decision. Sharing mounted classes was meant to stop a
+class explosion (every species times every weapon combination), but it wore down
+class identity. Instead, each family uses rider rules (weapon, tier, gender) to keep
+its own classes to **one to three**. **Horses and their variants** keep the shared
+horse classes, with the split promotions drafted in [classes.md](classes.md).
+
+**Scope.** This is a roster for the engine and the setting, not for one campaign. A
+given campaign uses only a fraction of it.
+
+### Rarity
+
+Rarity, more than balance, decides where a mount shows up:
+
+| Rarity | Examples | How it shows up |
+|---|---|---|
+| Common | Horse breeds, mules, donkeys | Bought, captured, generated on enemies; free reclassing |
+| Uncommon | Pegasi, pygmy drakes, wargs, kelpies, deer | Usually comes with its rider, often bonded |
+| Rare (promoted-only families) | Gryphon, Thestral, Elephant, Beasts | Late game, at a decent level or bonded to a pre-promote |
+| One of a kind | Magitek Horse, Night Mare | A single reward, a bonded character, or a boss's mount |
+
+So the promoted-only families don't have the "fresh level 1 mount drags a promoted
+rider down" problem: they rarely arrive fresh.
+
+**Flying, lore-wise.** Pegasi are the only mount humans have tamed that flies, so
+nothing outclasses Fliers (no Wyvern Rider equivalent). Gryphons are wild beasts that
+can't be reliably tamed: gryphon riders appear once in a blue moon. Thestrals are
+Underworld hellhorses seen as omens of death. Both are limited late-game
+alternatives, not upgrades. Pegasi normally come with their riders, usually bonded,
+rather than being widely available for reclassing; the narrow rider rules matter
+less for that reason.
+
+### Bond skill (Soul Bond / Ridersbond / Inseparable, name tbd)
+
+- The unit is immune to Unhorse.
+- Its mount can't be unequipped: the stable shows it grayed out, and prep says why.
+- Mainly a **personal skill**: characters whose plot or characterization centers on
+  their mount, or who ride a one-of-a-kind mount, join with it.
+- Maybe also the **mastery skill** (learned at max level) of mounted classes.
+- **Incompatible with Loyal:** a unit never has both. If it would get both, Bond
+  overrides Loyal (exact rule tbd).
+- **Resurrected together:** if the rider is resurrected, so is the mount. If that
+  resurrection makes the rider undead, the mount comes back undead too (see Undead
+  mounts).
+
+### Family rules
+
+Every family has default **tags** (weaknesses), a **move type**, **rider rules**
+and a **class line**. A variant changes only what it lists.
+
+| Family | Tags | Move | Riders | Canto | Class line |
+|---|---|---|---|---|---|
+| Horse | Horse | horse | Anyone but banned races and special classes | Yes | Shared (below) |
+| Pegasus | Horse, Flying | flying | Female; spear users | Yes | Flier → Whitewing (Spear + Sword) / Skysinger (Spear + Staff) |
+| Thestral (name tbd) | Flying | flying | Promoted; axe users (?) | ? | Reaper (Axe + ?) |
+| Gryphon | Flying | flying | Promoted; sword users (?) | ? | Gryffnight (name tbd) (Sword + Axe?) |
+| Elephant | Heavy | horse + heavy (like Cataphract) | Promoted; bow users | No | Mahout (Bow) |
+| Drake | Reptile | climbing + swimming | tbd | ? | tbd, maybe a full class tree |
+| Beast | – | ? (Forester) | Promoted; bow users | No | Beastmaster (Spear + Bow) |
+| Warg | – | ? (Forester) | Tier 1 bow users | No | Wolfrider → Alpha (Bow + Axe?) / Beastmaster |
+| Fish (maybe) | Aquatic | aquatic | Aquatic races and peoples (Sea Elves, Tritons, coastal and river humans) | ? | ? |
+
+**Weapon rules and promotion.** A weapon rule counts the weapons the rider's class
+can use. So a unit that gains a weapon type when it promotes can also take the mounts
+that need it (a Swashbuckler, which gains axes, could take an axe mount). Units may
+lose weapon types when they mount or dismount. Two-weapon classes are always
+tier 2; which mounted class they become probably depends on the unit's tier 1 class
+(needs more thought).
+
+**Weakness tags (rough).** Today the `horse` tag covers mounted horses, Centaurs
+(Equine) and Minotaurs (Half-Equine), and the Pike is effective against it. That
+already matches the idea: horse units are mounted units, and pikes hit them plus
+Centaurs and Minotaurs. The built Pegasus only has `flying`; the proposal adds
+`horse`. Later, maybe a narrow **Beast** tag: Beast mounts, wargs, gryphons,
+werewolves. Not horses, not reptiles. Effectiveness tags stay narrow, so one
+counter-weapon never answers half the roster.
+
+Horse class line (tier 1 foot class by weapon → mounted base → promotions):
+
+| Foot weapon | Mounted base | Promotes to |
+|---|---|---|
+| Sword | Equestrian | Gendarme, Spellknight / Sagittari |
+| Spear | Cavalry | Gendarme, Paladin / Hussar |
+| Axe | Outrider | Cataphract, Raider / Warlord |
+| Bow | Nomad (or Scout) | Hussar, Raider / Sagittari |
+| Staff | Pilgrim | Spellknight, Paladin / Warlord |
+
+Beasts and Wargs have Forester and Drag Back innate, instead of Canto. The
+Beastmaster gets utility skills built around the mount mechanic.
+
+**Natural attacks.** Some mounts let the unit fight unarmed, as mount skills that
+work like the racial attacks already built (Fire Breath, in `spells.cfg`):
+
+| Mounts | Attack |
+|---|---|
+| Deer, Elk, Reindeer... | Horns |
+| Elephant, Mammoth | Tusks, plus **Trample** (an AoE attack) |
+| Drakes, Beasts, Wargs | Fangs (claws?) |
+
+These could also be the natural attacks the planned Beast class needs for Trolls and
+Minotaurs ([classes.md](classes.md)).
+
+### Variants
+
+Each variant changes the family's caps, bases and growths slightly, and may add
+skills. Ordinary breeds (Destrier, Gelding...) are deliberately unremarkable: they
+play about the same, with minor variation, next to the fantasy variants. Colors are for the palette swaps in [map_sprites.md](map_sprites.md);
+"custom sprite" means the horse body can't be reused. Mounts may need one more color
+slot for **hooves**.
+
+Only **pygmy drakes** are planned for now.
+
+| Family | Variant | Changes | Colors |
+|---|---|---|---|
+| Horse | Destrier, Gelding, Warhorse... (3+) | Stats, maybe a skill each | Realistic: brown, grey, white, beige... |
+| Horse | Mule, Donkey, Zebra | Stats, maybe skills | Natural |
+| Horse | Deer, Elk, Reindeer | Stats; horn attack; custom sprite | Natural |
+| Horse | Twinkling Reindeer | Very rare, gentle, fairly tame magical creature from snowy regions; flying; horn attack; custom sprite | Glowing nose |
+| Horse | Skeleton horse (name tbd) | Undead tags, own stats | White, fiery purple mane |
+| Horse | Zombie horse (name tbd) | Undead tags, own stats | Green or sick-gray, green/moss mane |
+| Horse | Ghost horse (name tbd) | Undead, spirit move; spirit races only (by race, not move type). Mostly thematic: gives mounted ghost enemies something to ride. Most other mounts refuse spirit races | – |
+| Horse | Unicorn | Female riders; good magic stats; innate healing skill | White/silver, golden mane |
+| Horse | Kelpie | Swimming, Aquatic tags; custom sprite | Dark teal, ocean green or blue |
+| Horse | Night Mare | Single-digit numbers in the world, can't breed; always female; flying + a shadow-teleport action skill. Comes pre-bonded (an Athos-type character) or on a boss, maybe as a very hard bonus reward | Black, purple mane |
+| Horse | Magitek Horse | One of a kind, a singular reward. A robot horse: the theme is the draw. Also counts as heavy (mostly a downside); genderless | – |
+| Pegasus | Standard (name tbd) | – | White, light mane |
+| Pegasus | Ravenwing (name tbd) | – | Black/dark, dark mane |
+| Pegasus | Pegahorse (name tbd) | – | Brown, horse mane |
+| Thestral | – | Carnivorous hellhorse; custom sprite | Black, fiery mane |
+| Gryphon | Gryphon, Hippogryph | – | – |
+| Elephant | Elephant, Mammoth | Very high stats, unique skills | – |
+| Drake | Pygmy drakes (the only rideable drakes) | Different innate skill per color | Several colors |
+| Beast | Bear | Heavy, slow | – |
+| Beast | Jaguar, Tiger... (maybe) | – | – |
+| Warg | – | High AGI; very hard to tame | – |
+
+### Undead mounts
+
+Bond resurrects the mount with the rider, so any rideable species can become undead:
+zombie pegasi, zombie drakes and so on. Rather than one undead entry per species,
+undeath could be a **template** applied to any species (tentative; not sold on it
+yet):
+
+- Adds the Undead tags; overrides the mount's palette (skeleton: white, fiery
+  purple mane; zombie: green or sick-gray, moss mane) without erasing it, so the
+  original comes back if the mount stops being undead; shifts stats.
+- Keeps the species' move, rider rules and class line (a zombie pegasus still
+  makes a Flier).
+- Infertile.
+- A per-species flag turns it off where undeath makes no sense: **Magitek Horse,
+  Night Mare**.
+
+The skeleton and zombie horses in the Variants table are then this template applied
+to Horse. The ghost horse stays its own variant, since it changes movement and
+riders.
+
+### Clashes with what's built or decided
+
+- **Shared classes.** Pegasi are spear-only here, so the Pegasus column of the
+  `[display]` table in `data/mounts.cfg` (Sky Knight, Sky Mage...) goes away. Pegasus
+  and the other families need their own `mounted_class` maps, keyed by species.
+- **Drake movement.** The built Drake uses a new `drake` move type (mountains). The
+  proposal says climbing + swimming instead, and limits rideable drakes to pygmy
+  drakes.
+- **Rider rules.** `riders` only filters by gender today. It also needs weapon type,
+  tier (promoted only) and race (ghost horse; most mounts refuse spirit races).
+- **Mount gender.** Every mount has a visible gender today. Magitek Horses have none,
+  and Night Mares are always female, so species need a gender rule.
+- **Mount skills that modify movement** (Kelpie's Swimming, Night Mare's flying).
+  Today Swimming, Climbing and Forester are dropped when a unit mounts, because the
+  mount moves for it. These three are due for a rework, which should settle how they
+  combine with mounts.
+- **"Nomads/Scouts".** "Scouts" is already a class group in classes.md.
+- **Thestral** is a Harry Potter coinage; rename before release.
+
+### Open
+
+- The Beast tag: whether it exists, and what's effective against it.
+- Which mounted class a two-weapon (tier 2) foot class becomes: by its tier 1 class?
+- Promoted-only families: the mounted class has no tier 1 version. Switching
+  follows the branch-picking rule in [classes.md](classes.md) (mounting or
+  dismounting picks among the other configuration's promotions).
+- Bond vs Loyal: how Bond overrides it, and whether Bond is a mounted mastery skill.
+- Resurrection itself isn't designed yet; Bond's revive-together rule depends on it.
+- Natural attacks: STR-based like Fire Breath? Do they stack with the rider's
+  weapon, or replace it?
+- Warg taming ties into capture, which is still open below.
+- Naga have no legs, so they can't ride any mount, aquatic ones included. This is
+  permanent.
+
+### Breeding (low priority)
+
+If it happens, compatibility is by **breeding group**, plus a **fertile** flag and a
+table of crosses. Recorded here for later; not in the data yet.
+
+| Breeding group | Members | Infertile |
+|---|---|---|
+| Horse | Horse breeds, Donkey, Zebra, Unicorn?, Kelpie? | Mule, Gelding, Night Mare, Magitek Horse, undead |
+| Pegasus | Pegasus variants | Pegahorse |
+| Drake | All drakes | – |
+| Gryphon | Gryphon, Hippogryph? | – |
+| Deer, Elk, Reindeer... | Each its own group | – |
+| Each Beast kind (Bear, Warg, big cats...) | Its own kind | – |
+| Elephant | Elephant, Mammoth? | – |
+
+| Cross | Result |
+|---|---|
+| Horse + Donkey | Mule (infertile) |
+| Pegasus + Horse | Pegahorse (infertile) |
+| Gryphon + Horse | Hippogryph |
+
+Crosses double as the lore origin of some variants. "?" = not stated yet.
+
+## Implementation notes (2026-10-18)
+
+How the proposal maps onto the built code (`scripts/mounts.gd`,
+`data/mount_species.cfg`, `data/mounts.cfg`).
+
+- **Class switching** follows the branch-picking rule in [classes.md](classes.md):
+  a mounted Swordsman is always an Equestrian; a promoted unit that mounts or
+  dismounts picks among the other configuration's promotions. The mounted-class
+  lookup becomes (family, foot class) → mounted class, replacing the single
+  `[mounted_class]` map.
+- **Layered species data:** family (class line, rider rules, default tags and move,
+  Canto, natural attack, breeding group) → variant (stat changes, skills, palette
+  options, gender ratio, can become undead) → individual mount record. The undead
+  template, if kept, sits between variant and record.
+- **Palette lives on the mount record** (built: the record's `colors`, fur, mane and
+  eye, rolled from the species' `colors` pools or set in the roster's `mount`). The
+  variant lists the options that auto-generated mounts pick from. An undead override is stored separately from the
+  base palette, which is kept. Mount palettes may need a **hoof** slot, best added
+  before more mount sprites are drawn.
+- **Rider rules as data:** gender, races allowed/refused (families refuse spirit
+  races by default), weapon, tier. Replaces the hardcoded Centaur check in
+  `ride_problem`, possibly with a "can't ride" flag on races. Checked in a fixed
+  order; prep shows the first rule that fails.
+- **Gender ratio per species:** default 50 male / 50 female / 0 other. Examples:
+  Night Mare 0/100/0, Gelding 100/0/0, Magitek Horse 0/0/100. Replaces the random
+  male/female pick in `Mounts.generate`.
+- **Stat caps:** 20 is the global cap for humans for now, and things can nudge caps a
+  little. Effective stats aren't hard-clamped at 20; a mount with nudged caps may
+  push slightly past it.
+- **Natural attacks:** racial attacks split into **magical** (breath; blocked by
+  Silence) and **physical** (horns, tusks, fangs; not blocked). They're an option
+  next to the rider's weapon, not a replacement. Area attacks already exist, so
+  Trample needs no new support.
+- **Bond and death:** a bonded mount stays attached to the dead rider's record, so
+  any resurrection brings both back (and an undead one makes both undead). Future
+  edge cases where the rider dies but the mount doesn't are left open. Bond vs
+  Loyal: a general `excludes` field on skills (granting Bond removes Loyal; Loyal
+  can't be learned on top of it).
+- **Class names:** variants within a mount family share classes and class names;
+  another family means another class and name. The `[display]` table goes away
+  once families have their own class lines.
+
 ## Open questions
 
 ### Mounted classes
@@ -209,7 +465,7 @@ Needs more work. Options so far:
   movement but Spirit, and boats don't fit raising, renaming, gender or mount EXP. Could come
   back later as a separate "vehicle" idea tied to Rescue.
 - **Raising** between chapters (training in the stable, feed items).
-- **Breeding** (possible later): two mounts produce a foal that inherits growths or
+- **Breeding** (possible later; compatibility rules in the species roster proposal): two mounts produce a foal that inherits growths or
   skills. Mount gender would then matter.
 - **Mount skills** depend on the skill system from the feature list.
 

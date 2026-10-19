@@ -4,8 +4,8 @@ extends RefCounted
 ## layers, in key colors (data/map_sprites.cfg [roles]), in art/map_sprites/*.ase, with
 ## each animation (idle, selected, walk_down...) a frame tag; tools/map_sprite_exporter.gd
 ## exports them to map_sprites/. A unit's sprite is its layers stacked back to front and
-## painted from its ramps (for now, its side's faction colors), made once per look and
-## animation and cached. An animation a sprite hasn't drawn yet (its frames all the same
+## painted from its ramps (its side's faction colors; its own, its mount's and its
+## weapon's color names: see look_for), made once per look and animation and cached. An animation a sprite hasn't drawn yet (its frames all the same
 ## pose) comes from its data/map_sprites.cfg section: that pose, each layer moved by its
 ## own offsets.
 ##
@@ -90,13 +90,22 @@ static func sprite_name(class_id: String, species := "") -> String:
 	return ""
 
 
-## A unit's look: which ramp each kind of role ("set_by") is painted from.
+## A unit's look: which ramp each role is painted from, by its "set_by" key: "faction"
+## (its side's color), its colors (skin, hair, eye_l, eye_r), its mount's (fur, mane,
+## steed_eye) and its equipped weapon's (shaft, edge). Keys it has no color for are left
+## out, so their roles keep the art's own colors.
 static func look_for(unit: Unit) -> Dictionary:
-	var color := ""
+	var look := {}
 	for alias: String in Factions.ALIASES:
 		if Factions.ALIASES[alias] == unit.team:
-			color = alias
-	return {"faction": color}
+			look["faction"] = alias
+	var steed: Dictionary = unit.mount.get("colors", {})
+	var colors: Dictionary = unit.colors.merged({"fur": steed.get("fur", ""), "mane": steed.get("mane", ""),
+		"steed_eye": steed.get("eye", "")}).merged(Weapons.colors(unit.weapon))
+	for key: String in colors:
+		if colors[key] != "":
+			look[key] = colors[key]
+	return look
 
 
 ## How a sprite plays `anim`: {"entry" (its exported animation to take pixels from),
@@ -163,15 +172,7 @@ static func frames(name: String, look: Dictionary, anim := "idle", data := false
 static func compose(name: String, look: Dictionary, anim := "idle", data := false) -> Image:
 	var info: Dictionary = SPRITES[name]
 	var plan := _plan(name, anim, data)
-	var paint := {}  # key color (int) -> Color
-	for role: String in ROLES:
-		var r: Dictionary = ROLES[role]
-		var ramp: Array = RAMPS.get(role, {}).get(look.get(r.get("set_by", ""), ""), [])
-		if r.get("fixed", false) or ramp.is_empty():
-			continue
-		var keys: Array = r["keys"]
-		for shade in keys.size():
-			paint[Color(keys[shade]).to_rgba32()] = Color(ramp[mini(shade, ramp.size() - 1)])
+	var paint := paint_table(look)
 	var image := Image.create_empty(info.cell * plan.frames.size(), info.cell, false, Image.FORMAT_RGBA8)
 	for layer in LAYERS:
 		if not info.layers.has(layer):
@@ -183,6 +184,25 @@ static func compose(name: String, look: Dictionary, anim := "idle", data := fals
 				if c.a8 != 0:
 					image.set_pixel(x, y, paint.get(c.to_rgba32(), c))
 	return image
+
+
+## How `look` repaints key colors: {key color (as an int): Color}; keys not in it keep
+## their color. `merges` ({role: {shade: shade it goes into}}, see RampMerger) previews
+## merged shades: a merged shade paints as the one it goes into.
+static func paint_table(look: Dictionary, merges := {}) -> Dictionary:
+	var paint := {}
+	for role: String in ROLES:
+		var r: Dictionary = ROLES[role]
+		var ramp: Array = RAMPS.get(role, {}).get(look.get(r.get("set_by", ""), ""), [])
+		var painted: bool = not r.get("fixed", false) and not ramp.is_empty()
+		var merged: Dictionary = merges.get(role, {})
+		if not painted and merged.is_empty():
+			continue
+		var keys: Array = r["keys"]
+		for shade in keys.size():
+			var to: int = merged.get(shade, shade)
+			paint[Color(keys[shade]).to_rgba32()] = Color(ramp[mini(to, ramp.size() - 1)]) if painted else Color(keys[to])
+	return paint
 
 
 ## Whether a unit of `team` shows `sprite` (a frames() result for `anim`) mirrored: the

@@ -6,6 +6,9 @@ extends RefCounted
 ## silver:    spirits don't resist it (they halve damage from other weapons).
 ## inflict:   {"status", "chance"}: each hit that lands gives the target that status
 ##            (see Statuses) with `chance`% odds.
+## colors:    {"shaft", "edge"}: color names its sprites are painted with
+##            (map_sprite_ramps.cfg [shaft]: hilts, shafts, bow arcs; [edge]: blades,
+##            heads, gems, strings, arrows).
 
 static var DATA := GameData.entries("weapons")
 
@@ -18,6 +21,12 @@ const BROKEN_HIT_PENALTY := 30
 
 static func is_broken(w: Dictionary) -> bool:
 	return w.has("uses") and w.uses <= 0
+
+
+## A weapon's colors ({"shaft", "edge"}), from its data, so saved weapons follow edits
+## to it; {} when unarmed.
+static func colors(w: Dictionary) -> Dictionary:
+	return DATA[w.name].get("colors", {}) if DATA.has(w.get("name", "")) else w.get("colors", {})
 
 
 static func max_uses(w: Dictionary) -> int:

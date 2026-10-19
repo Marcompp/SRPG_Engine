@@ -55,6 +55,7 @@ void fragment() {
 }
 """
 
+## Light motes per 480x320 pixels of screen.
 const MOTES := 22
 const GLOW_SIZE := 88.0
 
@@ -70,7 +71,7 @@ func _init(world_cursor: Node2D) -> void:
 	cursor = world_cursor
 	_veil = ColorRect.new()
 	_veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_veil.size = Vector2(480, 320)
+	_veil.set_anchors_preset(Control.PRESET_FULL_RECT)
 	var material := ShaderMaterial.new()
 	material.shader = Shader.new()
 	material.shader.code = SHADER
@@ -87,15 +88,12 @@ func _init(world_cursor: Node2D) -> void:
 	add_child(_glow)
 
 	_motes = CPUParticles2D.new()
-	_motes.amount = MOTES
 	_motes.lifetime = 9.0
 	_motes.preprocess = 9.0
 	_motes.texture = _soft_dot(16, Color(1.0, 0.92, 0.7))
 	_motes.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_motes.material = add
 	_motes.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
-	_motes.emission_rect_extents = Vector2(260, 180)
-	_motes.position = Vector2(240, 180)
 	_motes.direction = Vector2(0.3, -1)
 	_motes.spread = 25.0
 	_motes.gravity = Vector2.ZERO
@@ -108,6 +106,19 @@ func _init(world_cursor: Node2D) -> void:
 	fade.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 0.55), Color(1, 1, 1, 0.55), Color(1, 1, 1, 0)])
 	_motes.color_ramp = fade
 	add_child(_motes)
+
+
+func _ready() -> void:
+	get_viewport().size_changed.connect(_fit_motes)
+	_fit_motes()
+
+
+## Spreads the motes over the screen (and a little past it, lower down, as they rise).
+func _fit_motes() -> void:
+	var screen := get_viewport().get_visible_rect().size
+	_motes.amount = maxi(1, roundi(MOTES * screen.x * screen.y / (480.0 * 320.0)))
+	_motes.emission_rect_extents = screen * Vector2(0.54, 0.5625)
+	_motes.position = screen * Vector2(0.5, 0.5625)
 
 
 func _process(delta: float) -> void:
