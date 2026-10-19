@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b0c82gqqp2g5c"
-path="res://.godot/imported/head.png-70422e84d3dac8de8de7495e3da0baf6.ctex"
+uid="uid://wytwv8k0dyv3"
+path="res://.godot/imported/head.png-74a0badd5fe42c4d1fda8553b775ecef.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://map_sprites/cavalry/head.png"
-dest_files=["res://.godot/imported/head.png-70422e84d3dac8de8de7495e3da0baf6.ctex"]
+source_file="res://map_sprites/jouster/head.png"
+dest_files=["res://.godot/imported/head.png-74a0badd5fe42c4d1fda8553b775ecef.ctex"]
 
 [params]
 

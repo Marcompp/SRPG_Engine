@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://djvhmi30bhmvo"
-path="res://.godot/imported/shadow.png-185b035667ae1c6b0d0f9c47d26d1fa4.ctex"
+uid="uid://bvaowa1nvrlff"
+path="res://.godot/imported/legs.png-71fd6dcbed21b430d935f505ec12d1d3.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://map_sprites/cavalry/shadow.png"
-dest_files=["res://.godot/imported/shadow.png-185b035667ae1c6b0d0f9c47d26d1fa4.ctex"]
+source_file="res://map_sprites/jouster/legs.png"
+dest_files=["res://.godot/imported/legs.png-71fd6dcbed21b430d935f505ec12d1d3.ctex"]
 
 [params]
 

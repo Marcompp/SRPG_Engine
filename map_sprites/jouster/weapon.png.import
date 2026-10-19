@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dm6r24h382tb1"
-path="res://.godot/imported/weapon.png-9c099128b1ad8f9d640972d7f3343fc0.ctex"
+uid="uid://dtiree6rrsqhq"
+path="res://.godot/imported/weapon.png-254efac33c1c645e3fca967de69d4a84.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://map_sprites/cavalry/weapon.png"
-dest_files=["res://.godot/imported/weapon.png-9c099128b1ad8f9d640972d7f3343fc0.ctex"]
+source_file="res://map_sprites/jouster/weapon.png"
+dest_files=["res://.godot/imported/weapon.png-254efac33c1c645e3fca967de69d4a84.ctex"]
 
 [params]
 

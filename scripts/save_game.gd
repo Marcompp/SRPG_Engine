@@ -142,9 +142,8 @@ const _OLD_MOUNTED := {"Equestrian": ["Swordsman", "Horse"], "Cavalry": ["Footma
 
 
 ## Renamed classes and mount families take their new names (Classes.current_id,
-## Mounts.current_family). Saves from before base
-## classes and branches rebuild them from the unit's foot class, then ride again as
-## whatever that gives now. A mount it can't ride any more is left in the unit's
+## Mounts.current_family). Saves from before base classes and branches rebuild them
+## from the unit's foot class, then ride again as whatever that gives now. A mount it can't ride any more is left in the unit's
 ## "lost_mount" meta (Campaign.load_save stables it).
 static func _migrate_classes(u: Unit, data: Dictionary) -> void:
 	for table: Dictionary in [u.branches, u.mount_classes]:
@@ -174,12 +173,18 @@ static func _migrate_classes(u: Unit, data: Dictionary) -> void:
 
 
 static func _migrate_mount(u: Unit) -> void:
-	if not u.mount.is_empty() or not _OLD_MOUNTED.has(u.unit_class):
+	# The old ids, as they're called now (renames ran first, in _migrate_classes).
+	var old := ""
+	for id: String in _OLD_MOUNTED:
+		if Classes.current_id(id) == u.unit_class:
+			old = id
+	if not u.mount.is_empty() or old == "":
 		return
-	var foot: String = _OLD_MOUNTED[u.unit_class][0]
-	var species: String = _OLD_MOUNTED[u.unit_class][1]
-	if species == "Pegasus":
-		u.gender = "female"
+	var foot := Classes.current_id(_OLD_MOUNTED[old][0])
+	var species := Mounts.current_species(_OLD_MOUNTED[old][1])
+	var genders: Array = Mounts.species_data(species).riders.get("gender", [])
+	if not genders.is_empty() and not genders.has(u.gender):
+		u.gender = genders[0]  # pegasi took any rider back then
 	var record := Mounts.generate(species, maxi(1, u.level / 2))
 	for s in Mounts.STATS:
 		var prop: String = Experience.STATS[s]

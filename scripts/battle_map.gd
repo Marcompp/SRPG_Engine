@@ -11,10 +11,10 @@ const LEGACY_SCALE := TILE / 16.0
 const DIRS: Array[Vector2i] = [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]
 
 ## Movement types (a class's "move"): what the unit is: foot (most units), heavy
-## (armor), horse, drake (mounted on a drake: foot costs, but hills and mountains
-## like a climber), mermaid (aquatic), ship (seafaring), flying, spirit. A unit's race
+## (armor), horse, drake (mounted on a drake: easy on hills, mountains and sand, as
+## slow as a horse in forests), mermaid (aquatic), ship (seafaring), flying, spirit. A unit's race
 ## can override its class's move type (see Races). Terrain specialties (Swimming,
-## Climbing, Forester) are skills with "terrain_costs" (see Skills, unit_cost()).
+## Climbing, Forester) are skills with "terrain_ratios" (see Skills, unit_cost()).
 const MOVE_TYPES: Array[String] = ["foot", "heavy", "horse", "drake", "mermaid", "ship", "flying", "spirit"]
 ## Move types that get no DEF/AVO from terrain (they pass over it).
 const NO_TERRAIN_BONUS: Array[String] = ["flying", "spirit"]
@@ -282,17 +282,26 @@ func healing_cells() -> Array[Vector2i]:
 
 ## Dijkstra limited by the unit's MOV. Allies can be passed through but not
 ## stopped on; enemies block. Returns {"cells": {cell: cost}, "parents": {cell: prev}}.
-## What entering `cell` costs `u`: its move type's cost, or less with terrain skills
-## (Swimming, Climbing, Forester), or 1 with Pathfinder.
+## What entering `cell` costs `u`: its move type's cost, changed by its terrain
+## skills' ratio r (Swimming, Climbing, Forester; see Skills.terrain_ratio): below 1,
+## min(cost, max(1, cost x r)), so never under 1 MOV nor dearer; above 1, cost x r.
+## Impassable stays impassable. 1 with Pathfinder.
 func unit_cost(u: Unit, cell: Vector2i) -> float:
 	var cost := move_cost(cell, u.move_type)
-	if in_bounds(cell):
-		var special := Skills.terrain_cost(u, terrain_key(cell))
-		if special >= 0 and (cost < 0 or special < cost):
-			cost = special
+	if in_bounds(cell) and cost > 0:
+		cost = ratio_cost(cost, Skills.terrain_ratio(u, terrain_key(cell)))
 	if cost > 0 and Skills.map_rules(u).has("pathfinder"):
 		return 1.0
 	return cost
+
+
+## A move cost changed by a terrain skills' ratio (see unit_cost), to the hundredth (so a
+## mountain's 7 x 0.5714 is 4).
+static func ratio_cost(cost: float, ratio: float) -> float:
+	var changed := snappedf(cost * ratio, 0.01)
+	if ratio < 1.0:
+		return minf(cost, maxf(1.0, changed))
+	return changed
 
 
 ## Cells `unit` can reach with `budget` MOV (default: its MOV): {"cells": {cell: cost},

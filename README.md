@@ -165,7 +165,7 @@ Innate skills come with the class (a promoted class lists its own full set); Lv 
 | | Wayfarer | Staff | horse | Canto | | Spellknight (Staff, Sword; Canto), Paladin, Warlord |
 | Pegasus | Flier | Spear | flying | Canto | | Whitewing (Spear, Sword; Canto), Skysinger (Spear, Staff; Canto) |
 | Drake | Charger | Axe | drake | Canto | | Dragoon (Axe, Spear; Canto), Drakeknight (Sword, Axe; Canto; also counts as heavy) |
-| Beast | Wolfrider | Bow | foot | Forester | | Alpha (Bow, Axe; Forester), Beastmaster (Spear, Bow; Forester) |
+| Beast | Wolfrider | Bow | foot | (Forester, from the mount) | | Alpha (Bow, Axe), Beastmaster (Spear, Bow) |
 | Promoted riders only | Reaper (Thestral) | Axe | flying | Canto | | |
 | | Gryffnight (Gryphon) | Sword, Axe | flying | Canto | | |
 | | Mahout (Elephant) | Bow | horse | | | |
@@ -215,7 +215,7 @@ A unit's class sets its movement type. Costs live in `data/terrain.cfg` (– = i
 
 A unit's body skills can propose another one, and the highest in the movement priority wins (see Races).
 
-Movement types: **foot** (most units), **heavy** (armor), **horse**, **mermaid** (aquatic), **ship** (seafaring), **flying**, **spirit**. Terrain specialties are skills that make their own terrain cheaper and nothing else: **Forester** (forest 1.5, thicket 6: scouts), **Climbing** (hill 2, mountain 4: Brigands), **Swimming** (river/lake/sea 2, waterfall 6: Corsairs); Berserkers and amphibious races in foot classes have both Swimming and Climbing. **Pathfinder** makes every enterable tile cost 1. Fliers and spirits get no terrain DEF/AVO. Fliers pay 1 MOV anywhere a tile doesn't list them, and spirits always pay 1 MOV, even through walls, abysses and fences.
+Movement types: **foot** (most units), **heavy** (armor), **horse**, **mermaid** (aquatic), **ship** (seafaring), **flying**, **spirit**. Terrain specialties are skills that multiply their own terrain's cost by a ratio (`terrain_ratios`), on top of whatever movement type the unit has: below 1 the tile gets cheaper, never under 1 MOV; above 1 (a penalty) it gets dearer; different skills' ratios multiply. **Forester** (forest x0.75, thicket x0.6: 1.5 and 6 on foot; scouts, and Beast mounts), **Climbing** (hill x0.5, mountain x4/7: 2 and 4 on foot; Thugs), **Swimming** (river/lake/sea x1/3, waterfall x0.3: 2 and 6 on foot; Corsairs); Berserkers and amphibious races in foot classes have both Swimming and Climbing. A horse with Swimming pays a third of its 8 in a river. **Pathfinder** makes every enterable tile cost 1. Fliers and spirits get no terrain DEF/AVO. Fliers pay 1 MOV anywhere a tile doesn't list them, and spirits always pay 1 MOV, even through walls, abysses and fences.
 
 | Terrain | DEF | AVO | foot | heavy | horse | mermaid | ship | flying |
 |---|---|---|---|---|---|---|---|---|

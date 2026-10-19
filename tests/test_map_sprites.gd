@@ -404,8 +404,8 @@ func test_map_sprite_animation() -> void:
 	check_eq([MapSprites.frame_at(d, 0), MapSprites.frame_at(d, 99), MapSprites.frame_at(d, 100),
 		MapSprites.frame_at(d, 299), MapSprites.frame_at(d, 300), MapSprites.frame_at(d, 400)], [0, 0, 1, 1, 2, 0],
 		"frames last their durations, then loop")
-	check_eq(MapSprites.sprite_name("Cavalry"), "Cavalry", "a class's sprite")
-	check_eq(MapSprites.sprite_name("Cavalry", "Horse"), "Cavalry", "a mounted class rides its family's species")
+	check_eq(MapSprites.sprite_name("Jouster"), "Jouster", "a class's sprite")
+	check_eq(MapSprites.sprite_name("Jouster", "Horse"), "Jouster", "a mounted class rides its family's species")
 	check_eq(MapSprites.sprite_name("Flier", "Pegasus"), "Flier", "each family has its own classes")
 	check_eq(MapSprites.sprite_name("Wraith"), "", "no sprite: the token")
 
@@ -575,7 +575,7 @@ func test_units_wear_their_colors() -> void:
 		"eye_r": "blue", "fur": "grey", "mane": "white", "steed_eye": "black", "hoof": "tan", "shaft": "wood", "edge": "iron"},
 		"its look: its side, its colors, its mount's and its weapon's")
 	var rider := _colors(MapSprites.compose("Swordsman", MapSprites.look_for(u)))
-	var steed := _colors(MapSprites.compose("Cavalry", MapSprites.look_for(u)))
+	var steed := _colors(MapSprites.compose("Jouster", MapSprites.look_for(u)))
 	check(rider.has(Color(MapSprites.RAMPS.hair.red[4])) and steed.has(Color(MapSprites.RAMPS.fur.grey[2])),
 		"sprites are painted with them")
 	check(not rider.has(Color(MapSprites.ROLES.hair["keys"][4])), "not the art's own hair")

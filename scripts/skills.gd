@@ -16,8 +16,10 @@ extends RefCounted
 ## turn_start: at the start of its side's phase: {"heal": fraction of max HP, "mp": MP,
 ##             "mp_fraction": fraction of max MP, "heal_allies": fraction of max HP for
 ##             adjacent allies}.
-## terrain_costs: {terrain key: MOV}: it pays this instead when it's cheaper than its
-##             move type's cost (Swimming, Climbing, Forester).
+## terrain_ratios: {terrain key: ratio}: multiplies its move type's cost there (see
+##             BattleMap.unit_cost). Below 1 it's cheaper, never under 1 MOV (Swimming,
+##             Climbing, Forester); above 1, dearer. Different skills' ratios multiply;
+##             the same skill from two sources (class and mount) counts once.
 ## range:      max range bonus by weapon type, or "spell" for every spell: {"bow": 1}.
 ## abilities:  racial attacks it can use (Spells entries with "ability"): each gets
 ##             its own unit menu entry.
@@ -76,11 +78,11 @@ const PROC_EFFECTS: Array[String] = ["pierce", "drain", "damage_bonus", "lethal"
 const CONDITIONS: Array[String] = ["initiating", "defending", "phase", "hp_below", "hp_above", "range",
 	"weapon_type", "foe_weapon_type", "foe_tag", "terrain", "adjacent_ally", "no_adjacent_ally", "killed"]
 const EFFECT_KEYS: Array[String] = ["description", "stats", "command", "turn_start", "exp", "immune", "battle",
-	"rules", "proc", "after_combat", "map", "aura", "growths", "terrain_costs", "range", "weight_relief", "abilities", "if",
+	"rules", "proc", "after_combat", "map", "aura", "growths", "terrain_ratios", "range", "weight_relief", "abilities", "if",
 	"hidden", "move", "tags", "foot_mov", "handling"]
 const AFTER_EFFECTS: Array[String] = ["heal", "refresh", "damage_foe", "damage_near_foe", "inflict"]
 const MAP_RULES: Array[String] = ["pass", "pathfinder", "canto", "footwork"]
-## Skills that make terrain cheaper (see terrain_costs): innate to scouts, climbers and
+## Skills that make terrain cheaper (see terrain_ratios): innate to scouts, climbers and
 ## swimmers, and what amphibious races get in foot classes.
 const TERRAIN_SKILLS: Array[String] = ["Forester", "Climbing", "Swimming"]
 
@@ -221,14 +223,12 @@ static func ally_turn_heal(u: Unit) -> float:
 	return total
 
 
-## Cheapest MOV cost `u`'s terrain skills give for terrain `key`, or -1 when none apply.
-static func terrain_cost(u: Unit, key: String) -> float:
-	var best := -1.0
+## What `u`'s terrain skills multiply terrain `key`'s cost by (1.0: nothing).
+static func terrain_ratio(u: Unit, key: String) -> float:
+	var ratio := 1.0
 	for skill in of(u):
-		var costs: Dictionary = get_data(skill).get("terrain_costs", {})
-		if costs.has(key) and (best < 0 or costs[key] < best):
-			best = costs[key]
-	return best
+		ratio *= get_data(skill).get("terrain_ratios", {}).get(key, 1.0)
+	return ratio
 
 
 ## Terrain skills a class gives (its scout/climber/swimmer identity).
@@ -533,9 +533,11 @@ static func problems_in(skill: String, d: Dictionary) -> Array[String]:
 				problems.append("%s: unknown aura battle key %s" % [skill, key])
 		if not d.aura.get("affects", "") in ["allies", "enemies"] or not d.aura.has("radius"):
 			problems.append("%s: aura needs radius and affects: allies/enemies" % skill)
-	for key: String in d.get("terrain_costs", {}):
+	for key: String in d.get("terrain_ratios", {}):
 		if not BattleMap.TERRAIN.has(key):
 			problems.append("%s: unknown terrain %s" % [skill, key])
+		elif not d.terrain_ratios[key] > 0:
+			problems.append("%s: terrain ratio for %s must be above 0" % [skill, key])
 	for key: String in d.get("range", {}):
 		if not ["sword", "spear", "axe", "bow", "staff", "spell"].has(key):
 			problems.append("%s: unknown range kind %s" % [skill, key])

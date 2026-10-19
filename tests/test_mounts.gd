@@ -27,7 +27,7 @@ func test_mounted_classes_and_stats() -> void:
 	check(knight.move_type == "flying" and knight.tags.has("flying") and not knight.tags.has("horse"),
 		"the species decides movement and tags")
 	ride(knight, "Horse", "Footman")
-	check_eq(knight.unit_class, "Cavalry", "and on a horse, Cavalry")
+	check_eq(knight.unit_class, "Jouster", "and on a horse, a Jouster")
 	# Innate skills: the foot class's stay, except terrain movement.
 	var rogue := unit_named("Archer")
 	rogue.set_class("Rogue")
@@ -256,7 +256,7 @@ func test_promoted_units_pick_branches() -> void:
 	lancer.promote("Hoplite")
 	check_eq([lancer.base_class, lancer.branches], ["Footman", {"foot": "Hoplite"}], "promoted on foot")
 	check_eq(lancer.mount_options("Pegasus"), ["Whitewing", "Skysinger"], "the Flier's promotions to pick from")
-	check_eq(lancer.mount_options("Horse"), ["Gendarme", "Paladin", "Hussar"], "and the Cavalry's")
+	check_eq(lancer.mount_options("Horse"), ["Gendarme", "Paladin", "Hussar"], "and the Jouster's")
 	lancer.mount_up(Mounts.generate("Pegasus"), "Skysinger")
 	check_eq(lancer.unit_class, "Skysinger", "picked on mounting")
 	check(lancer.weapon_types.has("staff") and lancer.weapon_types.has("spear"), "with its weapons")

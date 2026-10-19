@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ie55dptal3wm"
-path="res://.godot/imported/arms.png-d9f22512d242226c774fc9449edfa624.ctex"
+uid="uid://btk7m0d0blcwi"
+path="res://.godot/imported/torso.png-e6135fa345c2206a806128927b893761.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://map_sprites/cavalry/arms.png"
-dest_files=["res://.godot/imported/arms.png-d9f22512d242226c774fc9449edfa624.ctex"]
+source_file="res://map_sprites/jouster/torso.png"
+dest_files=["res://.godot/imported/torso.png-e6135fa345c2206a806128927b893761.ctex"]
 
 [params]
 

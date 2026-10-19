@@ -218,8 +218,8 @@ and a **class line**. A variant changes only what it lists.
 written: the class lines are in [classes.md](classes.md). Drake: axe users, Charger →
 Dragoon / Drakeknight. Warg is a variant of the Beast family for now (with Bear), so
 its class line is the Beast one and tier 1 bow users can ride bears too; rider rules
-are to move to the variant later. Beasts and Wargs have Forester (Drag Back isn't
-designed yet). Rider rules are still per class (`mounts`), not per family.*
+are to move to the variant later. Beasts and Wargs have Forester as a family skill
+(Drag Back isn't designed yet). Rider rules are still per class (`mounts`), not per family.*
 
 | Family | Tags | Move | Riders | Canto | Class line |
 |---|---|---|---|---|---|
@@ -343,9 +343,11 @@ riders.
 - **Mount gender.** Every mount has a visible gender today. Magitek Horses have none,
   and Night Mares are always female, so species need a gender rule.
 - **Mount skills that modify movement** (Kelpie's Swimming, Night Mare's flying).
-  Today Swimming, Climbing and Forester are dropped when a unit mounts, because the
-  mount moves for it. These three are due for a rework, which should settle how they
-  combine with mounts.
+  *Resolved 2026-10-19:* terrain skills multiply the move type's cost by a ratio
+  instead of replacing it, so they work for any mount (a horse with Swimming pays a
+  third of its river cost). The rider's foot-class and racial terrain skills still
+  drop while mounted; its own (personal, learned, equipment) and the mount's apply.
+  Flying variants set `move="flying"`.
 - **"Nomads/Scouts".** "Scouts" is already a class group in classes.md.
 - **Thestral** is a Harry Potter coinage; rename before release.
 

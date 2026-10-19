@@ -248,7 +248,7 @@ func _field(key: String, label: String, kind: String, value: Variant, inherited:
 			var from_family := "family: " if CHANGES_OF.has(key) else ""
 			t.placeholder_text = from_family + _format(inherited, kind) if inherited != null else \
 				{"list": "e.g. a, b (comma-separated)", "stats": "e.g. str: 2, agi: 3",
-				"ratio": "male: 50, female: 50 (the default)", "line": "e.g. sword: Equestrian, spear: Cavalry"}.get(kind, "")
+				"ratio": "male: 50, female: 50 (the default)", "line": "e.g. sword: Equestrian, spear: Jouster"}.get(kind, "")
 			var apply := func(text: String) -> void:
 				var parsed: Variant = _parse(text, kind)
 				if parsed is String and parsed.begins_with("!"):

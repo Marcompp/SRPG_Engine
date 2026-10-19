@@ -252,7 +252,7 @@ names (a Cavalry on a pegasus used to show as "Flier").
 or Drakeknight (Sword, Axe; counts as heavy). Names provisional.
 
 **Beast** (wargs and bears): Wolfrider (Bow; rides for Archer, Poacher) → Alpha (Bow,
-Axe) or Beastmaster (Spear, Bow). Forester, no Canto. Bears take promoted riders
+Axe) or Beastmaster (Spear, Bow). Forester (from the mount), no Canto. Bears take promoted riders
 only and give Beastmasters only (the Bear variant's own line).
 
 **Promoted riders only.** These families' lines point straight at a promoted class,

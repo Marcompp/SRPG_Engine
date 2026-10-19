@@ -239,7 +239,7 @@ func test_royal_guard_catches_the_lord() -> void:
 	check_eq(Objectives.result(b), "", "two tiles away isn't caught")
 	# Nor is she while an ally carries her.
 	var bex := unit_named("Bex")
-	bex.set_class("Cavalry")
+	bex.set_class("Jouster")
 	bex.set_cell(rosalind.cell + Vector2i.DOWN)
 	await b.actions.do_rescue(bex, rosalind)
 	pell.set_cell(bex.cell + Vector2i.LEFT)

@@ -143,13 +143,20 @@ a new foot class rides whatever matches its weapons with nothing to pair by hand
 
 ## Phase 2: movement
 
-### 6. [ ] Terrain skills and mounts
+### 6. [x] Terrain skills and mounts
 
 - Today the rider's Swimming, Climbing and Forester are dropped when it rides (the
   mount moves for it). Decide how rider and mount terrain skills combine, so mounts
   can carry them (Kelpie swims, Beasts have Forester, Night Mare flies).
-- *Ask then:* mount skills only, or the rider's too? Does a mount skill change the
-  move type, or only terrain costs?
+- Built 2026-10-19. Terrain skills are now ratios (`terrain_ratios`) on the move
+  type's cost: below 1, min(cost, max(1, cost x ratio)); above 1, a penalty (cost x
+  ratio); different skills' ratios multiply. Foot units keep their old costs
+  (Forester x0.75/x0.6, Climbing x0.5/x4/7, Swimming x1/3/x0.3).
+- While riding: the foot class's and race's terrain skills drop; the rider's own
+  (personal, learned, equipment), the mounted class's and the mount's apply.
+  Forester moved from the Beast classes to the Beast family.
+- Mount skills only change terrain costs; a variant that moves differently sets
+  `move` (Night Mare: flying).
 
 ### 7. [x] Drake movement
 

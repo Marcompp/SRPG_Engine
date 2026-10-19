@@ -456,7 +456,7 @@ func test_max_hp_weight_and_crit_skills() -> void:
 	# Impale: crit against mounted foes.
 	brig.personal_skills.clear()
 	lord.personal_skills.assign(["Impale"])
-	brig.set_class("Cavalry")
+	brig.set_class("Jouster")
 	brig.items.assign([Items.make("Iron Spear")])
 	brig.equip(0)
 	var vs_horse: int = Combat.forecast(lord, brig, b.map).atk.crit

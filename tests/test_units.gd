@@ -136,7 +136,7 @@ func test_mounted_units_cannot_shove() -> void:
 	fighter.set_cell(Vector2i(4, 6))
 	knight.set_cell(Vector2i(5, 6))
 	check(b.actions.can_shove(fighter, knight), "two foot units can shove")
-	fighter.set_class("Cavalry")
+	fighter.set_class("Jouster")
 	check(not b.actions.can_shove(fighter, knight), "a mounted unit can't shove")
 	check(not b.actions.can_shove(knight, fighter), "a mounted unit can't be shoved")
 	ride(knight, "Pegasus")
@@ -158,7 +158,7 @@ func test_rescue_rules() -> void:
 	knight.set_cell(Vector2i(5, 6))
 	archer.set_cell(Vector2i(3, 6))
 	check(b.actions.rescue_targets(fighter).is_empty(), "foot units can't rescue")
-	fighter.set_class("Cavalry")
+	fighter.set_class("Jouster")
 	check_eq(b.actions.rescue_targets(fighter).size(), 2, "a mounted unit can rescue adjacent foot allies")
 	ride(archer, "Pegasus")
 	check_eq(b.actions.rescue_targets(fighter), [knight], "mounted allies can't be rescued")
@@ -179,7 +179,7 @@ func test_rescue_and_drop_ferry() -> void:
 	isolate([fighter, lord, archer, brig])
 	archer.set_cell(Vector2i(0, 0))
 	brig.set_cell(Vector2i(14, 9))
-	ride(fighter, "Horse")  # Cavalry, with the horse's Canto
+	ride(fighter, "Horse")  # a Jouster, with the horse's Canto
 	fighter.set_cell(Vector2i(4, 6))
 	lord.set_cell(Vector2i(5, 6))
 	var as_before := Combat.attack_speed(fighter)
@@ -190,7 +190,7 @@ func test_rescue_and_drop_ferry() -> void:
 	await pick("Rescue")
 	check_eq(b.map.area_cells, [lord.cell], "rescue target previewed")
 	await press(KEY_Z)
-	check(b.input.canto_move, "Cavalry has Canto")
+	check(b.input.canto_move, "a Jouster has Canto")
 	await press(KEY_X)  # stay put
 	check(fighter.carrying == lord and lord.carried_by == fighter, "Lord is being carried")
 	check(not b.units().has(lord), "carried units are off the map")
@@ -225,7 +225,7 @@ func test_fallen_carrier_drops_passenger() -> void:
 	var lord := unit_named("Lord")
 	var brig := unit_named("Brigand", Unit.Team.ENEMY)
 	isolate([fighter, lord, brig])
-	fighter.set_class("Cavalry")
+	fighter.set_class("Jouster")
 	fighter.set_cell(Vector2i(4, 6))
 	lord.set_cell(Vector2i(5, 6))
 	await b.actions.do_rescue(fighter, lord)
@@ -307,11 +307,19 @@ func test_swim_and_climb_costs() -> void:
 	# Scouts: Forester.
 	brig.set_class("Rogue")
 	check_eq(m.unit_cost(brig, Vector2i(4, 5)), 1.5, "Forester: forests cost 1.5")
-	# Terrain skills only lower costs: a horse with Swimming still pays 4 in forests.
-	brig.set_class("Cavalry")
+	# Terrain skills multiply the move type's cost: a horse with Swimming still pays 4 in
+	# forests, and a third of its 8 in rivers.
+	brig.set_class("Jouster")
 	brig.learned.assign(["Swimming"])
 	check_eq(m.unit_cost(brig, Vector2i(4, 5)), 4.0, "a swimming horse is still slow in forests")
-	check_eq(m.unit_cost(brig, Vector2i(7, 0)), 2.0, "but swims")
+	check_eq(m.unit_cost(brig, Vector2i(7, 0)), 2.67, "but swims: a third of its river cost")
+	# Ratios: never under 1 MOV nor dearer when below 1; above 1, a penalty; they multiply.
+	check_eq(BattleMap.ratio_cost(1.5, 0.5), 1.0, "a bonus never takes a cost under 1")
+	check_eq(BattleMap.ratio_cost(0.7, 0.5), 0.7, "nor raises a cost already under 1")
+	check_eq(BattleMap.ratio_cost(2.0, 2.0), 4.0, "a ratio above 1 is a penalty")
+	brig.set_class("Rogue")
+	brig.learned.assign(["Forester"])
+	check_eq(m.unit_cost(brig, Vector2i(4, 5)), 1.5, "the same skill from two sources counts once")
 
 
 func test_inspire_buffs_adjacent_allies() -> void:
@@ -530,11 +538,11 @@ func test_ai_prefers_effective_weapon() -> void:
 
 func test_race_class_bans() -> void:
 	for c in [
-		["Naga", "Cavalry", false], ["Naga", "Outrider", false], ["Naga", "Footman", true],
+		["Naga", "Jouster", false], ["Naga", "Outrider", false], ["Naga", "Footman", true],
 		["Centaur", "Guard", true], ["Minotaur", "Nomad", false],
-		["Harpy", "Guard", false], ["Harpy", "Cavalry", true], ["Ent", "Equestrian", false],
+		["Harpy", "Guard", false], ["Harpy", "Jouster", true], ["Ent", "Equestrian", false],
 		["Ent", "Rogue", false], ["Ent", "Archer", true], ["Ent", "Turret", true],
-		["Stoneborn", "Rogue", false], ["Stoneborn", "Cavalry", false], ["Stoneborn", "Guard", true],
+		["Stoneborn", "Rogue", false], ["Stoneborn", "Jouster", false], ["Stoneborn", "Guard", true],
 		["Stoneborn", "Axeman", true], ["Human", "Wayfarer", true],
 	]:
 		check_eq(Races.allows(c[0], c[1]), c[2], "%s %s allowed" % [c[0], c[1]])
@@ -567,11 +575,11 @@ func test_race_movement_and_tags() -> void:
 	check(is_equal_approx(b.map.unit_cost(thief, Vector2i(4, 5)), 1.5)
 		and is_equal_approx(b.map.unit_cost(thief, Vector2i(7, 0)), 2.0)
 		and is_equal_approx(b.map.unit_cost(thief, Vector2i(2, 3)), 4.0), "cheapest of the three")
-	knight.set_class("Cavalry")
+	knight.set_class("Jouster")
 	check(knight.move_type == "horse" and not Skills.has(knight, "Swimming"), "a Lizal rider just rides")
 	fighter.set_race("Harpy")
 	check_eq(fighter.move_type, "flying", "Harpies fly")
-	fighter.set_class("Cavalry")
+	fighter.set_class("Jouster")
 	check_eq(fighter.move_type, "horse", "unless mounted")
 	check(fighter.tags.has("flying"), "but still count as fliers")
 	fighter.set_race("Ghost")
@@ -700,10 +708,10 @@ func test_race_carry_and_shove() -> void:
 	check(b.actions.can_shove(fighter, knight), "Centaurs can shove")
 	check(not b.actions.can_shove(knight, fighter), "but can't be shoved")
 	check_eq(b.actions.rescue_targets(fighter).size(), 2, "and can carry allies on foot")
-	archer.set_class("Cavalry")
+	archer.set_class("Jouster")
 	check(not b.actions.rescue_targets(archer).has(fighter), "but can't be carried")
 	fighter.set_race("Human")
-	fighter.set_class("Cavalry")
+	fighter.set_class("Jouster")
 	knight.set_race("Ent")
 	check(not b.actions.rescue_targets(fighter).has(knight), "Ents can't be carried")
 	fighter.set_class("Axeman")

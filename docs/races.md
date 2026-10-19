@@ -114,9 +114,9 @@ the Hammer are effective against it. A race can also **add** to movement (Lizal)
 **ban** classes it can't take. This is a rule of thumb: the exact order may need
 refining case by case.
 
-- **Swimming, Climbing and Forester are modifiers**, not overrides: they change
-  terrain costs on top of whatever movement type wins, so they don't follow the
-  order. Their exact implementation may be rethought.
+- **Swimming, Climbing and Forester are modifiers**, not overrides: they multiply
+  terrain costs by a ratio on top of whatever movement type wins, so they don't
+  follow the order (built 2026-10-19; see `BattleMap.unit_cost`).
 - **Winged units keep the flying tag** (and its weaknesses, like bows) even when
   they aren't moving as fliers.
 
