@@ -75,7 +75,7 @@ static func unit_class(unit: Unit) -> String:
 		"movement": unit.move_type.capitalize()})
 	if not unit.mount.is_empty():
 		text += " " + TranslationServer.translate("Riding {mount} ({species}, Lv {level}); on foot: {class}.").format({"mount": unit.mount.name,
-			"species": unit.mount.species, "level": unit.mount.level, "class": " / ".join(unit.class_options("foot"))})
+			"species": unit.mount.species, "level": unit.mount.level, "class": " / ".join(unit.foot_options())})
 	var promotions := unit.promotion_options()
 	if not promotions.is_empty():
 		text += " " + TranslationServer.translate("Promotes to %s.") % ", ".join(promotions)

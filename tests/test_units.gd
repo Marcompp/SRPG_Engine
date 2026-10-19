@@ -179,8 +179,7 @@ func test_rescue_and_drop_ferry() -> void:
 	isolate([fighter, lord, archer, brig])
 	archer.set_cell(Vector2i(0, 0))
 	brig.set_cell(Vector2i(14, 9))
-	fighter.set_class("Cavalry")
-	fighter.mov = 7
+	ride(fighter, "Horse")  # Cavalry, with the horse's Canto
 	fighter.set_cell(Vector2i(4, 6))
 	lord.set_cell(Vector2i(5, 6))
 	var as_before := Combat.attack_speed(fighter)
@@ -608,9 +607,7 @@ func test_movement_priority() -> void:
 	fighter.dismount()
 	fighter.personal_skills.clear()
 	fighter.set_race("Ghost")
-	fighter.mount_up(Mounts.generate("Horse"))
-	check_eq(fighter.move_type, "spirit", "a Ghost rides as a spirit")
-	fighter.dismount()
+	check(fighter.ride_problem("Horse") != "", "a Ghost doesn't ride: horses shy away from spirits")
 	fighter.set_race("Human")
 	fighter.items.append(Items.make("Power Ring"))
 	check(Skills.innate(fighter).size() < Skills.of(fighter).size(), "equipment skills aren't innate")

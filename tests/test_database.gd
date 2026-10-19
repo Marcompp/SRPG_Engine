@@ -32,17 +32,19 @@ func test_class_table_checks_out() -> void:
 	check_eq(db.problems(), [] as Array[String], "the shipped classes have no problems")
 	check_eq(db.ids(), Array(Classes.DATA.keys()), "in file order")
 	db.set_field("Swordsman", "promotes_to", ["Gendarme", "Nobody"])
-	db.set_field("Swordsman", "mounts", {"Pegasus": "Cavalry"})
+	db.set_field("Equestrian", "weapons", ["spear"])
 	db.set_field("Swordsman", "skills", ["Not A Skill"])
 	var found := "\n".join(db.problems())
 	for expected in ["promotes to Gendarme, which isn't a promoted foot class", "unknown class Nobody",
-			"rides Pegasus as Cavalry", "unknown skill Not A Skill"]:
+			"Horse line: sword riders become Equestrian, which can't wield sword", "unknown skill Not A Skill"]:
 		check(found.contains(expected), "flags: " + expected)
 	check(db.dirty, "unsaved changes")
 	db.set_field("Swordsman", "skills", [])
 	check(not db.get_entry("Swordsman").has("skills"), "an empty value removes the field")
 	check(db.name_problem("Guard") != "" and db.name_problem("A/B") != "" and db.name_problem("Fencer") == "", "names")
-	check(db.references("Equestrian").size() >= 4, "Equestrian is used by its riders and promotions")
+	check(db.is_mounted("Equestrian") and db.is_mounted("Gendarme") and not db.is_mounted("Swordsman"),
+		"mounted classes come from the mount lines")
+	check("\n".join(db.references("Equestrian")).contains("sword riders of Horse"), "Equestrian is used by the Horse line")
 	check_eq(db.delete("Equestrian"), db.references("Equestrian"), "and can't be deleted while it is")
 
 
@@ -52,11 +54,11 @@ func test_rename_is_exact() -> void:
 	check_eq(result.errors, [], "no errors")
 	var texts: Dictionary = result.texts
 	check_eq(texts.keys().map(func(p: String) -> String: return p.get_file()).filter(func(f: String) -> bool:
-		return f != "renames.cfg"), ["map_sprites.cfg", "classes.cfg"], "only the files that use the class")
+		return f != "renames.cfg"), ["map_sprites.cfg", "mount_families.cfg", "classes.cfg"], "only the files that use the class")
+	check(texts["res://data/mount_families.cfg"].contains("\"staff\": \"Pilgrim\"}"), "the Horse line")
 	var classes := CfgDocument.new()
 	classes.parse(texts[ClassDatabase.CLASSES_FILE])
 	check(classes.has_section("Pilgrim") and not classes.has_section("Wayfarer"), "the class is renamed")
-	check_eq(classes.values("Mage").mounts, {"Horse": "Pilgrim"}, "and its riders' pairing")
 	check_eq(classes.section_names().find("Pilgrim"), Classes.DATA.keys().find("Wayfarer"), "in its place")
 	var before := FileAccess.get_file_as_string(ClassDatabase.CLASSES_FILE).split("
 ")
@@ -66,7 +68,7 @@ func test_rename_is_exact() -> void:
 	for i in mini(before.size(), after.size()):
 		if before[i] != after[i]:
 			changed.append(after[i])
-	check_eq(changed, ["mounts={\"Horse\": \"Pilgrim\"}", "mounts={\"Horse\": \"Pilgrim\"}", "[Pilgrim]"],
+	check_eq(changed, ["[Pilgrim]"],
 		"nothing else in classes.cfg changes")
 	check(texts[ClassDatabase.SPRITES_FILE].contains("\"Pilgrim\": [4, 3]"), "its sprite")
 	var renames: Dictionary = ClassDatabase._parsed(texts[ClassDatabase.RENAMES_FILE]).classes

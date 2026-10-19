@@ -144,6 +144,7 @@ static func _sources(u: Unit, equipment: bool) -> Array:
 		add.call(kept, "Class")  # i18n
 	if not u.mount.is_empty():
 		add.call(u.mount.get("skills", []), u.mount.name)
+		add.call(Mounts.species_data(u.mount.species).get("skills", []), u.mount.species)
 	add.call(Races.get_data(u.race).get("skills", []), "Race")  # i18n
 	if Races.get_data(u.race).get("amphibious", false) and Classes.DATA.has(u.unit_class) \
 			and Classes.get_data(u.unit_class).move == "foot" and u.mount.is_empty():

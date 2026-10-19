@@ -29,8 +29,8 @@ var _icon: OptionButton
 var _move: OptionButton
 var _weapons: HFlowContainer
 var _promoted: CheckBox
-var _family: OptionButton
-var _mounts: VBoxContainer
+## Read-only: what the mount lines say about the class (they're the mounts' data).
+var _mount_info: Label
 var _promotes: HFlowContainer
 var _skills: LineEdit
 var _learn: LineEdit
@@ -136,11 +136,10 @@ func _build() -> void:
 	_promoted.text = "Promoted (second tier)"
 	_promoted.toggled.connect(func(on: bool): _set_field("promoted", on))
 	_row("Tier").add_child(_promoted)
-	_family = _options(_row("Mounted"), ["(foot class)"] + Array(db.families()), func(v):
-		_set_field("family", "" if v == "(foot class)" else v))
-	var mounts_row := _row("Rides as")
-	_mounts = VBoxContainer.new()
-	mounts_row.add_child(_mounts)
+	_mount_info = Label.new()
+	_mount_info.autowrap_mode = TextServer.AUTOWRAP_WORD
+	_mount_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_row("Mounts").add_child(_mount_info)
 	_promotes = _checks(_row("Promotes to"))
 	_skills = _text(_row("Innate skills"), LIST_HINT, func(t): _set_field("skills", _split(t)))
 	_learn = _text(_row("Learned"), "level: skill, ...", _set_learn)
@@ -262,9 +261,10 @@ func _fill_list() -> void:
 	_list.clear()
 	_listed.clear()
 	var filter := _filter.text.strip_edges().to_lower()
+	var all_lines := ClassDatabase.lines()
 	for id in db.ids():
 		var c := db.get_entry(id)
-		var tag: String = c.get("family", "")
+		var tag: String = "mounted" if db.is_mounted(id, all_lines) else ""
 		if c.get("promoted", false):
 			tag = (tag + " promoted").strip_edges()
 		if filter != "" and not (id + " " + tag).to_lower().contains(filter):
@@ -295,40 +295,26 @@ func _fill_form() -> void:
 	for w in ClassDatabase.weapon_types():
 		_check(_weapons, w, func(_on): _set_field("weapons", _checked(_weapons)), c.get("weapons", []).has(w))
 	_promoted.button_pressed = c.get("promoted", false)
-	var family: String = c.get("family", "")
-	_pick(_family, family if family != "" else "(foot class)")
-	# A foot class pairs with a mounted class of each family, of its own tier.
-	_clear(_mounts)
-	var promoted: bool = c.get("promoted", false)
-	for f in db.families() if family == "" else []:
-		var row := HBoxContainer.new()
-		var l := Label.new()
-		l.text = f
-		l.custom_minimum_size.x = 90
-		row.add_child(l)
-		var choices := ["(can't ride)"] + db.ids().filter(func(id: String) -> bool:
-			var m := db.get_entry(id)
-			return m.get("family", "") == f and m.get("promoted", false) == promoted)
-		var o := _options(row, choices, func(v):
-			var pairs: Dictionary = db.get_entry(current).get("mounts", {}).duplicate()
-			if v == "(can't ride)":
-				pairs.erase(f)
-			else:
-				pairs[f] = v
-			_set_field("mounts", pairs))
-		_pick(o, c.get("mounts", {}).get(f, "(can't ride)"))
-		_mounts.add_child(row)
-	if family != "" or promoted:
-		var note := Label.new()
-		note.text = "Mounted classes don't pair." if family != "" else 			"Promoted units also get what their tier 1 class pairs with; pair here for the rest (promoted-only families)."
-		note.modulate = Color(1, 1, 1, 0.6)
-		_mounts.add_child(note)
-	# Promotions: promoted classes of the same family (and whatever it lists already).
+	# Who rides what is the mounts' data (data/mount_families.cfg, mount_species.cfg).
+	var all_lines := ClassDatabase.lines()
+	var mounted := db.is_mounted(current, all_lines)
+	var info: Array[String] = []
+	for owner: String in all_lines:
+		for w: String in all_lines[owner]:
+			var target: String = all_lines[owner][w]
+			if target == current:
+				info.append("%s riders of %s become it" % [w, owner])
+			elif not mounted and not c.get("promoted", false) and c.get("weapons", []).has(w):
+				var later := " once promoted" if db.get_entry(target).get("promoted", false) else ""
+				info.append("on %s: %s (%s)%s" % [owner, target, w, later])
+	_mount_info.text = "\n".join(info) if not info.is_empty() else \
+		("A promotion of a mounted class." if mounted else "No mount line matches its weapons.")
+	# Promotions: promoted classes, mounted like it (and whatever it lists already).
 	_clear(_promotes)
 	var listed: Array = c.get("promotes_to", [])
 	for id in db.ids():
 		var p := db.get_entry(id)
-		if listed.has(id) or (p.get("promoted", false) and p.get("family", "") == family and not c.get("promoted", false)):
+		if listed.has(id) or (p.get("promoted", false) and db.is_mounted(id, all_lines) == mounted and not c.get("promoted", false)):
 			_check(_promotes, id, func(_on): _set_field("promotes_to", _checked(_promotes)), listed.has(id))
 	_skills.text = ", ".join(c.get("skills", []))
 	var learn: Dictionary = c.get("learn", {})

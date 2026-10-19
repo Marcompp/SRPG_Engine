@@ -29,11 +29,12 @@ FE Fates' seals.
 
 ### Foot and mounted classes (built 2026-10-19)
 
-- **Base tier:** each base foot class names its mounted counterpart, per mount
-  family (`mounts` in `data/classes.cfg`; several can share one: Swordsman, Rogue and
-  Corsair all ride a horse as Equestrian). A family it doesn't list, it can't ride:
-  that's how pegasi take spear users only. A roster entry may override the pairing
-  for a special character (`"mounts"`).
+- **Base tier:** the mounts decide (built 2026-10-19, see [mounts_roadmap.md](mounts_roadmap.md)
+  steps 1-2): each mount family's `line` maps a weapon to the mounted class a rider
+  with it becomes (on a horse, every sword user is an Equestrian), and its rider
+  rules (tags, tier, gender) say who may ride at all. A new foot class rides whatever
+  matches its weapons. A roster entry may override the pairing for a special
+  character (`"mounts"`).
 - **Promotion picks only the current configuration's branch.** A unit on foot picks
   among its foot class's promotions; a mounted unit picks among its mounted class's.
   One decision at a time.
@@ -250,19 +251,19 @@ names (a Cavalry on a pegasus used to show as "Flier").
 **Drake** (axe users): Charger (Axe; rides for Axeman, Thug) → Dragoon (Axe, Spear)
 or Drakeknight (Sword, Axe; counts as heavy). Names provisional.
 
-**Beast** (wargs and bears are one family for now, so tier 1 archers can ride bears
-too; riding rules are to move to the mount variant later): Wolfrider (Bow; rides for
-Archer, Poacher) → Alpha (Bow, Axe) or Beastmaster (Spear, Bow). Forester, no Canto.
+**Beast** (wargs and bears): Wolfrider (Bow; rides for Archer, Poacher) → Alpha (Bow,
+Axe) or Beastmaster (Spear, Bow). Forester, no Canto. Bears take promoted riders
+only and give Beastmasters only (the Bear variant's own line).
 
-**Promoted riders only.** These families have no tier 1 class: a promoted foot class
-pairs with them directly (its own `mounts`), by weapon.
+**Promoted riders only.** These families' lines point straight at a promoted class,
+so only promoted riders wielding that weapon get it.
 
 | Family | Class | Weapons | Rides for |
 |---|---|---|---|
 | Thestral | Reaper | Axe | Berserker, Swashbuckler, Reaver |
 | Gryphon | Gryffnight | Sword, Axe | Swordsmaster, Assassin, Swashbuckler, Sorcerer |
 | Elephant | Mahout | Bow | Marksman, Assassin, Reaver |
-| Beast | Beastmaster | Spear, Bow | Marksman, Assassin, Reaver (Marksman and Reaver can also pick Alpha, through their tier 1 class) |
+| Beast (bears) | Beastmaster | Spear, Bow | Marksman, Assassin, Reaver; on a warg, Marksman and Reaver can also pick Alpha, through their tier 1 class |
 
 ## Promotion tree (draft)
 

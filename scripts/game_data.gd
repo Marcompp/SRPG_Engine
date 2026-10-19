@@ -58,6 +58,12 @@ static func _section(config: ConfigFile, name: String) -> Dictionary:
 	return result
 
 
+## Makes `value` and everything in it read-only, like the tables (for tables a
+## module builds from others).
+static func frozen(value: Variant) -> Variant:
+	return _frozen(value)
+
+
 ## Makes `value` and everything in it read-only.
 static func _frozen(value: Variant) -> Variant:
 	if value is Dictionary:

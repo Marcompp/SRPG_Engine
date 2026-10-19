@@ -149,27 +149,25 @@ static func all_mounts() -> Array:
 	return result
 
 
-## An army unit record's classes in `config` (see Classes.class_options).
-static func class_options(d: Dictionary, config: String) -> Array:
-	return Classes.class_options(d.base_class, d.branches, d.get("mount_classes", {}), config)
-
-
-## Why `unit_name` can't ride `mount`, or "".
+## Why `unit_name` can't ride `mount`, or "" (see Unit.ride_problem).
 static func ride_problem(unit_name: String, mount: Dictionary) -> String:
-	var d := army_unit(unit_name)
-	var label: String = d.unit_class if d.mount.is_empty() else " / ".join(class_options(d, "foot"))
-	return Mounts.ride_problem(label, d.race, d.gender, mount.species, class_options(d, Mounts.family(mount.species)))
+	var u := SaveGame.unit_from_dict(army_unit(unit_name))
+	var problem := u.ride_problem(mount.species)
+	u.free()
+	return problem
 
 
-## The classes `unit_name` could ride `mount` as: more than one when a promoted unit
-## picks its class for that mount family now (prep asks).
+## The classes `unit_name` could ride `mount` as: more than one when there's a choice
+## (prep asks).
 static func mount_options(unit_name: String, mount: Dictionary) -> Array:
-	return class_options(army_unit(unit_name), Mounts.family(mount.species))
+	var d := army_unit(unit_name)
+	return Classes.mount_options(d.base_class, d.branches, d.get("mount_classes", {}), mount.species)
 
 
 ## The foot classes `unit_name` could get off its mount into (as mount_options).
 static func dismount_options(unit_name: String) -> Array:
-	return class_options(army_unit(unit_name), "foot")
+	var d := army_unit(unit_name)
+	return Classes.foot_options(d.base_class, d.branches)
 
 
 ## Puts `unit_name` on a stable mount, as `pick` (one of mount_options; default the

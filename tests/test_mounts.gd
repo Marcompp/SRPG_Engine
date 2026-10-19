@@ -68,28 +68,41 @@ func test_status_screen_mount_page() -> void:
 
 
 func test_who_can_ride() -> void:
-	check(Mounts.ride_problem("Guard", "Human", "male", "Horse") != "", "heavy armor can't ride")
-	check(Mounts.ride_problem("Swordsman", "Human", "female", "Pegasus") != "", "pegasi take spear users only")
-	check(Mounts.ride_problem("Footman", "Human", "female", "Drake") != "", "no class line for drakes yet")
-	check(Mounts.ride_problem("Footman", "Centaur", "male", "Horse") != "", "Centaurs don't ride")
-	check(Mounts.ride_problem("Footman", "Naga", "male", "Horse") != "", "races banned from mounted classes")
-	var why := Mounts.ride_problem("Footman", "Human", "male", "Pegasus")
+	check(Mounts.ride_problem({"class": "Guard", "race": "Human", "gender": "male"}, "Horse") != "", "heavy armor can't ride")
+	check(Mounts.ride_problem({"class": "Swordsman", "race": "Human", "gender": "female"}, "Pegasus") != "", "pegasi take spear users only")
+	check(Mounts.ride_problem({"class": "Footman", "race": "Human", "gender": "female"}, "Drake") != "", "drakes take axe users only")
+	check(Mounts.ride_problem({"class": "Galley", "race": "Human", "gender": "male"}, "Horse") != "", "ships don't ride")
+	check(Mounts.ride_problem({"class": "Footman", "race": "Ghost", "gender": "male"}, "Horse") != "", "spirits don't ride")
+	check(Mounts.ride_problem({"class": "Footman", "race": "Centaur", "gender": "male"}, "Horse") != "", "Centaurs don't ride")
+	check(Mounts.ride_problem({"class": "Footman", "race": "Naga", "gender": "male"}, "Horse") != "", "races banned from mounted classes")
+	var why := Mounts.ride_problem({"class": "Footman", "race": "Human", "gender": "male"}, "Pegasus")
 	check(why.contains("female"), "pegasi say why they refuse: %s" % why)
-	check_eq(Mounts.ride_problem("Footman", "Human", "female", "Pegasus"), "", "a female Footman can")
-	check_eq(Mounts.ride_problem("Mage", "Elf", "male", "Horse"), "", "casters can ride")
-	# Class lines: a tier 1 foot class pairs with a tier 1 class of each family it
-	# rides, and mounted classes promote within their family.
+	check_eq(Mounts.ride_problem({"class": "Footman", "race": "Human", "gender": "female"}, "Pegasus"), "", "a female Footman can")
+	check_eq(Mounts.ride_problem({"class": "Mage", "race": "Elf", "gender": "male"}, "Horse"), "", "casters can ride")
+	# Class lines: every line names a mounted class; mounted classes promote into
+	# mounted classes; a tier 1 target is tier 1 unless the line is for promoted riders.
+	for species: String in Mounts.SPECIES:
+		for weapon: String in Mounts.species_data(species).line:
+			var target: String = Mounts.species_data(species).line[weapon]
+			check(Classes.DATA.has(target) and Classes.get_data(target).weapons.has(weapon),
+				"%s: %s riders become %s, which wields it" % [species, weapon, target])
 	for id: String in Classes.DATA:
-		var c: Dictionary = Classes.DATA[id]
-		for family: String in c.get("mounts", {}):
-			var mounted: Dictionary = Classes.get_data(c.mounts[family])
-			check(not c.has("family"), "%s: only foot classes pair" % id)
-			check(mounted.get("family", "") == family and mounted.get("promoted", false) == c.get("promoted", false),
-				"%s on a %s: %s, a class of that family and the same tier" % [id, family, c.mounts[family]])
 		for p: String in Classes.promotions(id):
-			var promo: Dictionary = Classes.get_data(p)
-			check(promo.get("promoted", false) and promo.get("family", "") == c.get("family", ""),
-				"%s -> %s: a promoted class of the same family" % [id, p])
+			check(Classes.get_data(p).get("promoted", false) and Classes.is_mounted(p) == Classes.is_mounted(id),
+				"%s -> %s: a promoted class, mounted like it" % [id, p])
+
+
+func test_families_and_variants() -> void:
+	var hippogryph := Mounts.species_data("Hippogryph")
+	check_eq(hippogryph.family, "Gryphon", "a variant names its family")
+	check_eq(hippogryph.tags, ["flying", "beast", "horse"], "its tags add to the family's")
+	check_eq(hippogryph.base.str, Mounts.species_data("Gryphon").base.str - 1, "its stats adjust the family's")
+	check_eq(hippogryph.line, Mounts.FAMILIES.Gryphon.line, "the rest is inherited")
+	check(Array(Mounts.species_data("Horse").skills).has("Canto"), "Canto comes from the family")
+	check(not Array(Mounts.species_data("Warg").get("skills", [])).has("Canto"), "Beasts have none")
+	check_eq(Mounts.species_data("Pegasus").riders.refuse_tags, Mounts.DEFAULT_REFUSED, "default refused tags")
+	check(Mounts.species_data("Bear").riders.tier == "promoted" and Mounts.species_data("Bear").riders.refuse_tags.size() > 0,
+		"a variant's rider rules merge per rule")
 
 
 func test_mount_exp_and_loyal() -> void:
@@ -170,9 +183,9 @@ func test_stable_and_mounted_promotion() -> void:
 
 
 func test_family_lines() -> void:
-	check_eq(Mounts.ride_problem("Axeman", "Human", "male", "Drake"), "", "axe users ride drakes...")
-	check(Mounts.ride_problem("Footman", "Human", "male", "Drake") != "", "...others don't")
-	check(Mounts.ride_problem("Archer", "Human", "male", "Elephant") != "", "elephants take promoted riders only")
+	check_eq(Mounts.ride_problem({"class": "Axeman", "race": "Human", "gender": "male"}, "Drake"), "", "axe users ride drakes...")
+	check(Mounts.ride_problem({"class": "Footman", "race": "Human", "gender": "male"}, "Drake") != "", "...others don't")
+	check(Mounts.ride_problem({"class": "Archer", "race": "Human", "gender": "male"}, "Elephant") != "", "elephants take promoted riders only")
 	var rider := unit_named("Fighter")  # an Axeman
 	ride(rider, "Drake", "Axeman")
 	check_eq(rider.unit_class, "Charger", "an Axeman on a drake is a Charger")
@@ -189,14 +202,15 @@ func test_family_lines() -> void:
 	var assassin := unit_named("Archer")
 	assassin.set_class("Rogue")
 	assassin.promote("Assassin")
-	check_eq(assassin.class_options("Gryphon"), ["Gryffnight"], "an Assassin rides a gryphon as a Gryffnight")
-	check_eq(assassin.class_options("Beast"), ["Beastmaster"], "and a bear as a Beastmaster")
+	check_eq(assassin.mount_options("Gryphon"), ["Gryffnight"], "an Assassin rides a gryphon as a Gryffnight")
+	check_eq(assassin.mount_options("Bear"), ["Beastmaster"], "and a bear as a Beastmaster")
 	assassin.mount_up(Mounts.generate("Elephant"))
 	check(assassin.unit_class == "Mahout" and assassin.tags.has("heavy"), "and an elephant as a heavy Mahout")
 	var marksman := unit_named("Lord")
 	marksman.set_class("Archer")
 	marksman.promote("Marksman")
-	check_eq(marksman.class_options("Beast"), ["Alpha", "Beastmaster"], "a Marksman picks from the Wolfrider's line")
+	check_eq(marksman.mount_options("Warg"), ["Alpha", "Beastmaster"], "a Marksman on a warg picks from the Wolfrider's line")
+	check_eq(marksman.mount_options("Bear"), ["Beastmaster"], "but bears give no Alphas")
 
 
 func test_prep_asks_for_a_branch() -> void:
@@ -235,8 +249,8 @@ func test_promoted_units_pick_branches() -> void:
 	lancer.set_class("Footman")
 	lancer.promote("Hoplite")
 	check_eq([lancer.base_class, lancer.branches], ["Footman", {"foot": "Hoplite"}], "promoted on foot")
-	check_eq(lancer.class_options("Pegasus"), ["Whitewing", "Skysinger"], "the Flier's promotions to pick from")
-	check_eq(lancer.class_options("Horse"), ["Gendarme", "Paladin", "Hussar"], "and the Cavalry's")
+	check_eq(lancer.mount_options("Pegasus"), ["Whitewing", "Skysinger"], "the Flier's promotions to pick from")
+	check_eq(lancer.mount_options("Horse"), ["Gendarme", "Paladin", "Hussar"], "and the Cavalry's")
 	lancer.mount_up(Mounts.generate("Pegasus"), "Skysinger")
 	check_eq(lancer.unit_class, "Skysinger", "picked on mounting")
 	check(lancer.weapon_types.has("staff") and lancer.weapon_types.has("spear"), "with its weapons")

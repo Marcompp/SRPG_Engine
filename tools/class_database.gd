@@ -6,8 +6,9 @@ extends RefCounted
 ## (loaded once, read-only): the game sees the changes when it next starts.
 ##
 ## Renaming changes, besides classes.cfg: promotion_bonuses.cfg, map_sprites.cfg's
-## sheets (then exports the sprites again), every roster in data/levels/ and the
-## campaigns' chapters ("class", "base_class", a mount's "class", "mounts"),
+## sheets (then exports the sprites again), the mount lines (mount_families.cfg,
+## mount_species.cfg), every roster in data/levels/ and the campaigns' chapters
+## ("class", "base_class", a mount's "class", "mounts"),
 ## renames.cfg (so saves follow) and locale/messages.pot. Each file is checked after
 ## its edit: read back, it must hold exactly the old data with the name changed, or
 ## nothing is written. Code, tests, docs and events aren't changed; mentions() lists
@@ -17,12 +18,14 @@ const CLASSES_FILE := "res://data/classes.cfg"
 const RENAMES_FILE := "res://data/renames.cfg"
 const BONUSES_FILE := "res://data/promotion_bonuses.cfg"
 const SPRITES_FILE := "res://data/map_sprites.cfg"
+## Mount data whose "line" names classes.
+const LINE_FILES: Array[String] = ["res://data/mount_families.cfg", "res://data/mount_species.cfg"]
 const ROSTER_DIRS: Array[String] = ["res://data/levels/", "res://data/campaigns/"]
 const MENTION_DIRS: Array[String] = ["res://scripts/", "res://tests/", "res://tools/", "res://docs/", "res://events/"]
 const MENTION_FILES: Array[String] = ["res://README.md"]
 const ABILITIES: Array[String] = ["ship"]
 ## Every field a class can have (see Classes), in the order a changed class writes them.
-const FIELDS: Array[String] = ["icon", "weapons", "move", "tags", "mounts", "family", "abilities", "capacity",
+const FIELDS: Array[String] = ["icon", "weapons", "move", "tags", "abilities", "capacity",
 	"skills", "learn", "promoted", "promotes_to", "caps"]
 
 var doc := CfgDocument.open(CLASSES_FILE)
@@ -104,6 +107,30 @@ func name_problem(id: String) -> String:
 
 # --- Checks ---------------------------------------------------------------------------
 
+## The mount lines (see Mounts): {"family" or "species (family)": {weapon: class}}, as
+## the files have them now.
+static func lines() -> Dictionary:
+	var result := {}
+	var families := _parsed(FileAccess.get_file_as_string(LINE_FILES[0]))
+	for f: String in families:
+		if families[f].has("line"):
+			result[f] = families[f].line
+	var species := _parsed(FileAccess.get_file_as_string(LINE_FILES[1]))
+	for sp: String in species:
+		if species[sp].has("line"):
+			result["%s (%s)" % [sp, species[sp].get("family", sp)]] = species[sp].line
+	return result
+
+
+## Whether `id` is a mounted class: a line names it, or it promotes from one that is.
+func is_mounted(id: String, all_lines := lines()) -> bool:
+	for line: Dictionary in all_lines.values():
+		for target: String in line.values():
+			if target == id or get_entry(target).get("promotes_to", []).has(id):
+				return true
+	return false
+
+
 ## Mount families (see Mounts.family).
 func families() -> Array[String]:
 	var result: Array[String] = []
@@ -126,7 +153,14 @@ static func weapon_types() -> Array[String]:
 func problems() -> Array[String]:
 	var result: Array[String] = []
 	var types := weapon_types()
-	var fams := families()
+	var all_lines := lines()
+	for owner: String in all_lines:
+		for w: String in all_lines[owner]:
+			var target: String = all_lines[owner][w]
+			if not doc.has_section(target):
+				result.append("%s line: %s riders become unknown class %s" % [owner, w, target])
+			elif not get_entry(target).get("weapons", []).has(w):
+				result.append("%s line: %s riders become %s, which can't wield %s" % [owner, w, target, w])
 	for id in ids():
 		var c := get_entry(id)
 		var say := func(text: String) -> void: result.append("%s: %s" % [id, text])
@@ -152,28 +186,15 @@ func problems() -> Array[String]:
 		for stat in c.get("caps", {}):
 			if not Experience.STATS.has(stat):
 				say.call("unknown stat %s in caps" % stat)
-		var family: String = c.get("family", "")
-		if family != "" and not fams.has(family):
-			say.call("unknown mount family %s" % family)
+		var mounted := is_mounted(id, all_lines)
 		for p in c.get("promotes_to", []):
 			var promo := get_entry(p)
 			if not doc.has_section(p):
 				say.call("promotes to unknown class %s" % p)
-			elif not promo.get("promoted", false) or promo.get("family", "") != family:
-				say.call("promotes to %s, which isn't a promoted %s class" % [p, family + " mounted" if family != "" else "foot"])
+			elif not promo.get("promoted", false) or is_mounted(p, all_lines) != mounted:
+				say.call("promotes to %s, which isn't a promoted %s class" % [p, "mounted" if mounted else "foot"])
 		if c.get("promoted", false) and c.has("promotes_to"):
 			say.call("a promoted class doesn't promote again")
-		var tier := "promoted" if c.get("promoted", false) else "tier 1"
-		for f in c.get("mounts", {}):
-			var m: String = c.mounts[f]
-			if family != "":
-				say.call("only foot classes pair with mounted classes")
-			if not fams.has(f):
-				say.call("unknown mount family %s" % f)
-			elif not doc.has_section(m):
-				say.call("rides %s as unknown class %s" % [f, m])
-			elif get_entry(m).get("family", "") != f or get_entry(m).get("promoted", false) != c.get("promoted", false):
-				say.call("rides %s as %s, which isn't a %s %s class" % [f, m, tier, f])
 	return result
 
 
@@ -186,9 +207,11 @@ func references(id: String) -> Array[String]:
 		var c := get_entry(other)
 		if c.get("promotes_to", []).has(id):
 			result.append("classes.cfg: %s promotes to it" % other)
-		for f in c.get("mounts", {}):
-			if c.mounts[f] == id:
-				result.append("classes.cfg: %s rides %s as it" % [other, f])
+	var all_lines := lines()
+	for owner: String in all_lines:
+		for w: String in all_lines[owner]:
+			if all_lines[owner][w] == id:
+				result.append("mount lines: %s riders of %s become it" % [w, owner])
 	if CfgDocument.open(BONUSES_FILE).has_section(id):
 		result.append("promotion_bonuses.cfg: its promotion bonus")
 	for sprite in _sprite_names(_parsed(FileAccess.get_file_as_string(SPRITES_FILE))):
@@ -251,6 +274,14 @@ func rename(old: String, new: String, dry_run := false) -> Dictionary:
 	_stage(texts, out, SPRITES_FILE, source,
 		_regex_replace(source, "%s(\\s*:)" % q, wanted + "$1").replace("\"%s/" % old, "\"%s/" % new),
 		_rename_sprites(_parsed(source), old, new))
+	# The mount lines: weapon -> class.
+	for path in LINE_FILES:
+		source = FileAccess.get_file_as_string(path)
+		var text := source
+		var line := RegEx.create_from_string("(?m)(^line=\\{[^\\n]*?:\\s*)%s" % q)
+		while line.search(text):
+			text = line.sub(text, "$1" + wanted)
+		_stage(texts, out, path, source, text, _rename_lines(_parsed(source), old, new))
 	# Rosters.
 	for path in roster_files():
 		source = FileAccess.get_file_as_string(path)
@@ -284,11 +315,6 @@ func rename(old: String, new: String, dry_run := false) -> Dictionary:
 			var list: Array = c.promotes_to
 			list[list.find(old)] = new
 			set_field(id, "promotes_to", list)
-		var pairs: Dictionary = c.get("mounts", {})
-		for f in pairs:
-			if pairs[f] == old:
-				pairs[f] = new
-				set_field(id, "mounts", pairs)
 	texts[CLASSES_FILE] = doc.text()
 	if dry_run:
 		doc = real
@@ -360,6 +386,16 @@ static func _rename_section(data: Dictionary, old: String, new: String) -> Dicti
 	var result := {}
 	for section: String in data:
 		result[new if section == old else section] = data[section]
+	return result
+
+
+static func _rename_lines(data: Dictionary, old: String, new: String) -> Dictionary:
+	var result := data.duplicate(true)
+	for section: String in result:
+		var line: Dictionary = result[section].get("line", {})
+		for w in line:
+			if line[w] == old:
+				line[w] = new
 	return result
 
 

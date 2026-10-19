@@ -73,8 +73,8 @@ var biography: Array = []
 ## Mounted units can Rescue allies, and can't Shove, be Shoved or be Rescued.
 var mounted := false
 ## The mount it's riding (see Mounts for the record), or {}. Riding reclasses it into
-## its class for the mount's family; getting off, back into its foot class (see
-## class_options).
+## the class its mount's line gives (see Classes.mount_options); getting off, back
+## into its foot class.
 var mount := {}
 ## Its tier 1 foot class: what its foot and mounted classes come from (see Classes).
 ## Roster "base_class"; by default its roster class, or for a promoted one the first
@@ -339,7 +339,7 @@ func set_class(class_id: String) -> void:
 	for tag: String in more:
 		if not tags.has(tag):
 			tags.append(tag)
-	mounted = data.has("family")
+	mounted = Classes.is_mounted(class_id)
 	weapon_types.assign(data.weapons)
 	abilities.assign(data.get("abilities", []))
 	queue_redraw()
@@ -354,10 +354,14 @@ func is_promoted() -> bool:
 	return not branches.is_empty()
 
 
-## The classes it can take in `config` ("foot" or a mount family): see
-## Classes.class_options.
-func class_options(config: String) -> Array:
-	return Classes.class_options(base_class, branches, mount_classes, config)
+## The foot classes it can take: see Classes.foot_options.
+func foot_options() -> Array:
+	return Classes.foot_options(base_class, branches)
+
+
+## The classes it could ride `species` as: see Classes.mount_options.
+func mount_options(species: String) -> Array:
+	return Classes.mount_options(base_class, branches, mount_classes, species)
 
 
 ## The foot class it goes back to while mounted ("" on foot): its own, or while it
@@ -365,27 +369,41 @@ func class_options(config: String) -> Array:
 func foot_class() -> String:
 	if mount.is_empty():
 		return ""
-	var options := class_options("foot")
+	return _foot_now()
+
+
+## Its foot class: the current one on foot; mounted (or placed in a mounted class),
+## the one it goes back to, or its base class if that's still to pick.
+func _foot_now() -> String:
+	if not Classes.is_mounted(unit_class):
+		return unit_class
+	var options := foot_options()
 	return options[0] if options.size() == 1 else base_class
+
+
+## Its tags as they are on foot, which mounts' rider rules check (see Mounts).
+func rider_tags() -> Array:
+	if not Classes.is_mounted(unit_class):
+		return tags.duplicate()
+	return Mounts.rider_tags(_foot_now(), race) + Skills.body_tags(self)
 
 
 ## Why it can't ride `species` (translated), or "".
 func ride_problem(species: String) -> String:
-	var label := unit_class if mount.is_empty() else foot_class()
-	return Mounts.ride_problem(label, race, gender, species, class_options(Mounts.family(species)))
+	return Mounts.ride_problem({"class": _foot_now(), "race": race, "gender": gender, "tags": rider_tags(),
+		"promoted": is_promoted(), "options": mount_options(species)}, species)
 
 
-## Rides `record` (see Mounts), reclassing into its class for the mount's family:
-## `pick` (one of class_options) when a promoted unit picks that class now, by
-## default the first. Riding another mount just swaps it. Returns the mount it rode
-## before, or {}.
+## Rides `record` (see Mounts), reclassing into the class its line gives: `pick` (one
+## of mount_options) when there's a choice (prep asks), by default the first. A
+## promoted unit keeps that pick for the family. Riding another mount just swaps it.
+## Returns the mount it rode before, or {}.
 func mount_up(record: Dictionary, pick := "") -> Dictionary:
 	var before := mount
-	mount = {}
 	var problem := ride_problem(record.species)
 	assert(problem == "", "%s: %s" % [unit_name, problem])
 	var family := Mounts.family(record.species)
-	var options := class_options(family)
+	var options := mount_options(record.species)
 	var new_class: String = pick if options.has(pick) else options[0]
 	if is_promoted():
 		branches[family] = new_class
@@ -400,7 +418,7 @@ func dismount(pick := "") -> Dictionary:
 	var record := mount
 	if record.is_empty():
 		return record
-	var options := class_options("foot")
+	var options := foot_options()
 	mount = {}
 	var back: String = pick if options.has(pick) else (options[0] if not options.is_empty() else base_class)
 	if back != "":

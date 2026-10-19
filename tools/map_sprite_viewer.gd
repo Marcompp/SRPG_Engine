@@ -264,7 +264,7 @@ func _roll_looks() -> void:
 	for name: String in MapSprites.SPRITES:
 		var r: String = race if race != "" else Races.DATA.keys().pick_random()
 		var look := Races.roll_colors(r)
-		var family: String = Classes.DATA.get(name, {}).get("family", "Horse")
+		var family: String = Mounts.class_family(name) if Mounts.class_family(name) != "" else "Horse"
 		var steed := Mounts.roll_colors(name.get_slice("/", 1) if name.contains("/") else Mounts.family_species(family))
 		look.merge({"fur": steed.fur, "mane": steed.mane, "steed_eye": steed.eye})
 		if not weapons.is_empty():

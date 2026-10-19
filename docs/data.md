@@ -21,7 +21,8 @@ and per-campaign feature toggles.
 | `spells.cfg` | `Spells.DATA` | spells and racial attacks |
 | `skills.cfg` | `Skills.DATA` | skills |
 | `statuses.cfg` | `Statuses.DATA` | status effects |
-| `mount_species.cfg` | `Mounts.SPECIES` | mount species |
+| `mount_families.cfg` | `Mounts.FAMILIES` | mount families: defaults, class `line`, rider rules |
+| `mount_species.cfg` | `Mounts.SPECIES` | mount species: variants of a family, merged with it |
 | `mounts.cfg` | `Mounts.NAMES` | `[names]` |
 | `renames.cfg` | `Classes.RENAMED` | `[classes]`: old id -> new id, written by the database editor so older saves load |
 | `names.cfg` | `Names.BY_RACE`, `Names.DEFAULT` | generic unit names: `[default]`, plus a section per race with its own |
@@ -112,7 +113,8 @@ A class's data lives in `ClassDatabase` (`tools/class_database.gd`): its checks 
 same rules `tests/test_data.gd` and `tests/test_mounts.gd` hold the shipped data to)
 and **renaming**. Ids are names, so renaming a class rewrites every file that uses it:
 `promotion_bonuses.cfg`, `map_sprites.cfg`'s sheets (then the sprites are exported
-again), the rosters in `levels/` and the campaigns' chapters (`"class"`,
+again), the mount lines (`mount_families.cfg`, `mount_species.cfg`), the rosters in
+`levels/` and the campaigns' chapters (`"class"`,
 `"base_class"`, a mount's `"class"`, `"mounts"`), and `locale/messages.pot`. Each file is
 read back after its edit and must hold exactly the old data with the name changed, or
 nothing is written (a unit *named* Raider stays Raider). `renames.cfg` remembers old ids

@@ -6,9 +6,11 @@ extends RefCounted
 ## renames a class everywhere it's used.
 ##
 ## Every unit has a foot and a mounted configuration (see Mounts): riding reclasses it
-## into the mounted class its tier 1 foot class pairs with for that mount family, and
-## each configuration promotes along its own tree. A promoted unit picks the other
-## configuration's promoted class the first time it switches (see class_options).
+## into the class its mount's line gives for its weapons (see mount_options), and each
+## configuration promotes along its own tree. A promoted unit picks the other
+## configuration's promoted class the first time it switches. Which classes are
+## mounted, and who rides what, is the mounts' data: a mounted class is one a line
+## names, or a promotion of one.
 ##
 ## weapons:     weapon types the class can equip (see Weapons).
 ## icon:        its placeholder icon on map tokens (data/icons.cfg; see ClassIcon).
@@ -16,17 +18,10 @@ extends RefCounted
 ##              (see Unit.tags); the unit's race may change how it moves. Scouts,
 ##              climbers and swimmers are "foot" with a terrain skill (Forester,
 ##              Climbing, Swimming). A mounted class's only applies to a unit placed
-##              in it without a mount: riding, the species decides.
-## tags:        more effectiveness tags (the Cataphract counts as heavy on a horse).
-## mounts:      foot classes: {mount family: the mounted class it becomes on that
-##              family's mounts}. Families it doesn't list, it can't ride (Pegasi take
-##              spear users only). A tier 1 class pairs with a tier 1 mounted class; a
-##              promoted one with promoted mounted classes, for families that take
-##              promoted riders only (Gryphon...) or that it doesn't reach through its
-##              tier 1 class (an Assassin on a bear). A roster "mounts" overrides it for
-##              one unit.
-## family:      mounted classes: the mount family they ride (Mounts.family). Mounted
-##              units can Rescue allies; can't Shove, be Shoved or be Rescued.
+##              in it without a mount: riding, the species decides. Mounted units
+##              can Rescue allies; can't Shove, be Shoved or be Rescued.
+## tags:        more tags: effectiveness (the Cataphract counts as heavy on a horse),
+##              and the ones mounts' rider rules check (a heavy class rides nothing).
 ## abilities:   "ship" = allies can Board it; it Unloads them without ending its
 ##              turn. Can't Shove or be Shoved.
 ## skills:      innate skills: every unit of the class has them (see Skills). A
@@ -36,7 +31,7 @@ extends RefCounted
 ## capacity:    passengers a ship can hold.
 ## promoted:    second-tier class.
 ## promotes_to: classes this one can promote into: foot classes into foot classes,
-##              mounted into mounted ones of the same family. Promotion happens in the
+##              mounted into mounted ones. Promotion happens in the
 ##              battle prep screen and keeps the unit's level.
 
 static var DATA := GameData.entries("classes")
@@ -88,14 +83,18 @@ static func current_id(id: String) -> String:
 	return id
 
 
+## Mounted classes: those a mount line names, and their promotions (see Mounts).
+static var _mounted := {}
+
+
 static func is_mounted(class_id: String) -> bool:
-	return DATA.get(class_id, {}).has("family")
-
-
-## The mounted class tier 1 `foot_class` becomes on `family`'s mounts, or "" if it
-## can't ride them. `overrides`: one unit's own pairing (roster "mounts").
-static func mounted_class(foot_class: String, family: String, overrides := {}) -> String:
-	return overrides.get(family, DATA.get(foot_class, {}).get("mounts", {}).get(family, ""))
+	if _mounted.is_empty():
+		for species: String in Mounts.SPECIES:
+			for target: String in Mounts.SPECIES[species].get("line", {}).values():
+				_mounted[target] = true
+				for p in promotions(target):
+					_mounted[p] = true
+	return _mounted.has(class_id)
 
 
 ## Tier 1 classes that promote into `class_id`, in file order.
@@ -103,25 +102,48 @@ static func bases_of(class_id: String) -> Array:
 	return DATA.keys().filter(func(id: String) -> bool: return promotions(id).has(class_id))
 
 
-## A unit's classes in `config` ("foot" or a mount family), from its tier 1 foot class
-## `base`, the promoted classes it has picked (`branches`, by configuration) and its
-## own pairing (`overrides`): one when that's settled; several when a promoted unit
-## hasn't picked that configuration's class yet (it picks among the promotions of the
-## tier 1 class it would have there, plus what its promoted foot class pairs with
-## directly); none when it can't take it.
-static func class_options(base: String, branches: Dictionary, overrides: Dictionary, config: String) -> Array:
-	if branches.has(config):
-		return [branches[config]]
-	var tier1 := base if config == "foot" else mounted_class(base, config, overrides)
+## A unit's foot classes, from its tier 1 foot class `base` and the promoted classes
+## it has picked (`branches`: "foot" and mount families): its own, or while a promoted
+## unit hasn't picked one yet, its base class's promotions.
+static func foot_options(base: String, branches: Dictionary) -> Array:
+	if branches.has("foot"):
+		return [branches.foot]
+	if not DATA.has(base):
+		return []
+	return promotions(base) if not branches.is_empty() else [base]
+
+
+## The classes a unit (as in foot_options; `overrides`: its roster "mounts", {family:
+## class}) could ride `species` as, from the species' line (weapon type -> class):
+## - tier 1 targets, by its base class's weapons: a tier 1 unit becomes one; a
+##   promoted unit picks among its promotions;
+## - promoted targets, by the weapons of its base and promoted foot classes: promoted
+##   units only (an Assassin, with bows, rides a bear as a Beastmaster).
+## A family it has picked a class for gives that one, if this species' line allows it.
+## Several are options (prep asks); none: it can't ride it.
+static func mount_options(base: String, branches: Dictionary, overrides: Dictionary, species: String) -> Array:
+	var family := Mounts.family(species)
+	var line: Dictionary = Mounts.species_data(species).get("line", {})
+	var promoted := not branches.is_empty()
 	var result: Array = []
-	if DATA.has(tier1):
-		result = promotions(tier1).duplicate() if not branches.is_empty() else [tier1]
-	# Promoted-only families (Gryphon...): a promoted foot class pairs directly.
-	if config != "foot" and not branches.is_empty():
-		for foot in class_options(base, branches, overrides, "foot"):
-			var direct := mounted_class(foot, config)
-			if direct != "" and not result.has(direct):
-				result.append(direct)
+	var targets: Array = [overrides[family]] if overrides.has(family) else \
+		DATA.get(base, {}).get("weapons", []).map(func(w): return line.get(w, ""))
+	if promoted and not overrides.has(family):
+		for foot in foot_options(base, branches):
+			targets.append_array(DATA.get(foot, {}).get("weapons", []).map(func(w): return line.get(w, "")))
+	for target: String in targets:
+		if not DATA.has(target):
+			continue
+		var found: Array = []
+		if DATA[target].get("promoted", false):
+			found = [target] if promoted else []
+		elif DATA.get(base, {}).get("weapons", []).any(func(w): return line.get(w, "") == target) or overrides.has(family):
+			found = promotions(target) if promoted else [target]
+		for c in found:
+			if not result.has(c):
+				result.append(c)
+	if branches.has(family):
+		return [branches[family]] if result.has(branches[family]) else []
 	return result
 
 

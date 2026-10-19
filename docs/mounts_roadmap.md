@@ -26,12 +26,13 @@ Check a step off (`[x]`) once it's built and mounts.md is updated.
 
 ## Phase 1: data foundations
 
-### 1. [ ] Family table
+### 1. [x] Family table
 
 - New `data/mount_families.cfg`, one section per family. `mount_species.cfg` entries
   become variants: `family` plus what they change. `Mounts.species_data()` returns
   the merged result, so callers don't change.
-- Canto moves from the mounted classes to the family (Beasts and Elephants have none).
+- Canto moves from the mounted classes to the family, as a family skill (`skills=["Canto"]`;
+  Beasts and Elephants have none, and a variant can drop it with `"-Canto"`).
 - The class line moves here too (see "Class lines" below); the classes' `mounts`
   pairings and mounted classes' `family` field go away.
 - Tests: every variant's family exists; merged data is complete; removals ("-tag")
@@ -96,10 +97,9 @@ a new foot class rides whatever matches its weapons with nothing to pair by hand
   and the pick is kept for good, like a promoted branch.
 - Roster `"mounts"` overrides stay, for special characters.
 - Mounted classes no longer say which family they belong to: a class is mounted if
-  some line names it, or its promotions come from one that is. The checks warn about
-  a mounted class no line reaches.
+  some line names it, or it's a promotion of one that is.
 
-### 2. [ ] Rider rules as data
+### 2. [x] Rider rules as data
 
 - Rules on the family, overridable per rule by a variant: `gender`, `tier` (tier 1 /
   promoted), and tags: `refuse_tags` / `require_tags`, checked against the rider's
@@ -113,8 +113,10 @@ a new foot class rides whatever matches its weapons with nothing to pair by hand
   refuses or requires. The editor shows them as a comma list; the checks warn about a
   tag nothing uses.
 - Checked in a fixed order; prep shows the first rule that fails.
-- *Ask then:* exact rule order and messages; do the races' "mounted" bans stay, or
-  become tag rules too?
+- Built order: refused tags, required tags, tier, a class for its weapons, the race's
+  "mounted" ban (kept on races for now), gender.
+- No Warg tier rule: a Wolfrider that promotes on its warg must be able to get back
+  on it, so wargs take any bow user and bears (promoted only) give Beastmasters.
 
 ### 3. [ ] Mount gender rule
 
