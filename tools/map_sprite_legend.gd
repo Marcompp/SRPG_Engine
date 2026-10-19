@@ -2,7 +2,8 @@ class_name MapSpriteLegend
 extends RefCounted
 ## The palette legend on a map sprite sheet: a hidden "_Palette" layer where each role
 ## of data/map_sprites.cfg [roles] has a row with its name, in a 3x5 pixel font, and its
-## key colors in shade order, drawn in the sheet's own palette over a dark panel. Its
+## key colors in shade order right after it, drawn in the sheet's own palette over a
+## dark panel, in as many columns as the panel's height needs. Its
 ## cel sits on the first frame, linked on the others, so it shows on any frame. The
 ## exporter skips it, like any layer starting with "_". The ramp tool redraws it.
 
@@ -11,7 +12,8 @@ const PANEL := "101010"
 const TEXT := "efffef"
 const ROW := 6
 const SWATCH := 4
-const NAME_WIDTH := 38
+## Space after a role's name, before its swatches.
+const NAME_GAP := 2
 
 ## 3x5 glyphs, rows top to bottom.
 const FONT := {
@@ -66,7 +68,8 @@ static func draw(sheet: AseSheet, area: Rect2i, roles: Dictionary) -> String:
 	for role: String in roles:
 		var keys: Array = roles[role]["keys"]
 		var at := area.position + Vector2i(2 + (n / per_column) * column_width, 2 + (n % per_column) * ROW)
-		if at.x + NAME_WIDTH + keys.size() * (SWATCH + 1) > area.end.x:
+		var name_width := role.length() * 4 + NAME_GAP
+		if at.x + name_width + keys.size() * (SWATCH + 1) > mini(area.end.x, at.x - 2 + column_width):
 			return "the legend doesn't fit (%s)" % role
 		for c in role.length():
 			var glyph: String = FONT.get(role[c].to_upper(), "")
@@ -80,7 +83,7 @@ static func draw(sheet: AseSheet, area: Rect2i, roles: Dictionary) -> String:
 				continue
 			for sy in SWATCH:
 				for sx in SWATCH:
-					pixels[(at.y + 1 + sy) * sheet.size.x + at.x + NAME_WIDTH + shade * (SWATCH + 1) + sx] = swatch
+					pixels[(at.y + 1 + sy) * sheet.size.x + at.x + name_width + shade * (SWATCH + 1) + sx] = swatch
 		n += 1
 	var layer := sheet.layer_index(LAYER_NAME)
 	if layer < 0:

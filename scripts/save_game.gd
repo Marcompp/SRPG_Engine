@@ -124,11 +124,11 @@ static func unit_from_dict(data: Dictionary) -> Unit:
 	return u
 
 
-## Saves from before colors: a mount record without them rolls its own (the unit's
-## are rolled in unit_from_dict).
+## Saves from before colors (or before a color key, like hooves): a mount record rolls
+## the ones it's missing (the unit's are rolled in unit_from_dict).
 static func migrate_mount_colors(record: Dictionary) -> void:
-	if not record.is_empty() and not record.has("colors"):
-		record["colors"] = Mounts.roll_colors(record.species)
+	if not record.is_empty() and not Mounts.COLOR_KEYS.all(func(k): return record.get("colors", {}).has(k)):
+		record["colors"] = Mounts.roll_colors(record.species, record.get("colors", {}))
 
 
 ## Saves from before mounts: units on a mounted class (or the old Flier/Whitewing)

@@ -569,10 +569,10 @@ func test_units_wear_their_colors() -> void:
 	var stats := {"class": "Footman", "items": ["Iron Spear", "Silver Spear"], "hp": 20, "str": 5, "dex": 5,
 		"agi": 5, "lck": 5, "def": 5, "mov": 5,
 		"colors": {"skin": "dark", "hair": "red", "eye_l": "green", "eye_r": "blue"},
-		"mount": {"species": "Horse", "colors": {"fur": "grey", "mane": "white", "eye": "black"}}}
+		"mount": {"species": "Horse", "colors": {"fur": "grey", "mane": "white", "eye": "black", "hoof": "tan"}}}
 	var u := Unit.create("Rider", Unit.Team.PLAYER, Vector2i.ZERO, stats)
 	check_eq(MapSprites.look_for(u), {"faction": "blue", "skin": "dark", "hair": "red", "eye_l": "green",
-		"eye_r": "blue", "fur": "grey", "mane": "white", "steed_eye": "black", "shaft": "wood", "edge": "iron"},
+		"eye_r": "blue", "fur": "grey", "mane": "white", "steed_eye": "black", "hoof": "tan", "shaft": "wood", "edge": "iron"},
 		"its look: its side, its colors, its mount's and its weapon's")
 	var rider := _colors(MapSprites.compose("Swordsman", MapSprites.look_for(u)))
 	var steed := _colors(MapSprites.compose("Cavalry", MapSprites.look_for(u)))

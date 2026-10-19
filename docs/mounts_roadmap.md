@@ -125,12 +125,15 @@ a new foot class rides whatever matches its weapons with nothing to pair by hand
   Horse genderless. Built 2026-10-19 (same format as races'); the variants that need
   it come in step 12.
 
-### 4. [ ] Hoof color slot
+### 4. [x] Hoof color slot
 
 - A `hoof` color key and ramp next to fur, mane and eye; pools per variant.
 - **Art:** you add hoof key colors to the mount cells in the sheets; best before more
   mount sprites are drawn.
-- *Ask then:* which key colors, and the default hoof ramps.
+- Built 2026-10-19: role `hoof`, 4 shades, keys `2a2420`, `4a4038`, `6e6258`,
+  `958878` (darkest to lightest); ramps black, grey, tan, gold; pools per species. The
+  hoof pixels of the existing mount sprites are still to repaint with these keys (by
+  hand); until then they keep their current colors.
 
 ### 5. [ ] Database editor: Mounts tab
 

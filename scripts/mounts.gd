@@ -20,7 +20,7 @@ const STATS: Array[String] = ["str", "int", "dex", "agi", "lck", "def"]
 ## at 20, so rider / 2 + mount tops out at 20 too).
 const DEFAULT_CAP := 10
 ## A mount's colors (its record's "colors").
-const COLOR_KEYS: Array[String] = ["fur", "mane", "eye"]
+const COLOR_KEYS: Array[String] = ["fur", "mane", "eye", "hoof"]
 
 ## Families (data/mount_families.cfg) hold the defaults; each species
 ## (data/mount_species.cfg) is a variant of one, inheriting everything and listing only
@@ -48,8 +48,9 @@ const COLOR_KEYS: Array[String] = ["fur", "mane", "eye"]
 ##              "gender": [...] (hidden unit gender). A variant sets only the rules
 ##              it changes.
 ## colors:      species only: the pools a new mount's colors are rolled from: {"fur":
-##              [...], "mane": [...], "eye": [...]}, color names (map_sprite_ramps.cfg
-##              [fur], [mane], [steed_eye]). A name listed twice is twice as likely.
+##              [...], "mane": [...], "eye": [...], "hoof": [...]}, color names
+##              (map_sprite_ramps.cfg [fur], [mane], [steed_eye], [hoof]). A name
+##              listed twice is twice as likely.
 ## description: species only.
 static var FAMILIES := GameData.entries("mount_families")
 static var SPECIES := _merge_species(GameData.entries("mount_species"))

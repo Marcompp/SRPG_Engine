@@ -266,7 +266,7 @@ func _roll_looks() -> void:
 		var look := Races.roll_colors(r)
 		var family: String = Mounts.class_family(name) if Mounts.class_family(name) != "" else "Horse"
 		var steed := Mounts.roll_colors(name.get_slice("/", 1) if name.contains("/") else Mounts.family_species(family))
-		look.merge({"fur": steed.fur, "mane": steed.mane, "steed_eye": steed.eye})
+		look.merge({"fur": steed.fur, "mane": steed.mane, "steed_eye": steed.eye, "hoof": steed.hoof})
 		if not weapons.is_empty():
 			var w: String = weapons.pick_random()
 			look.merge(Weapons.DATA[w].colors)

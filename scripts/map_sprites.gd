@@ -101,7 +101,7 @@ static func look_for(unit: Unit) -> Dictionary:
 			look["faction"] = alias
 	var steed: Dictionary = unit.mount.get("colors", {})
 	var colors: Dictionary = unit.colors.merged({"fur": steed.get("fur", ""), "mane": steed.get("mane", ""),
-		"steed_eye": steed.get("eye", "")}).merged(Weapons.colors(unit.weapon))
+		"steed_eye": steed.get("eye", ""), "hoof": steed.get("hoof", "")}).merged(Weapons.colors(unit.weapon))
 	for key: String in colors:
 		if colors[key] != "":
 			look[key] = colors[key]

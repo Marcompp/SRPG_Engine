@@ -143,7 +143,7 @@ A unit's look names a ramp for each role, by the role's `set_by` key
 |---|---|---|
 | faction 1-3, trim | its side's color | the side |
 | skin, hair, eye_l, eye_r | its colors (`Unit.colors`) | the roster, or rolled from its race's pools (5% odd eyes) |
-| fur, mane, steed_eye | its mount's colors (the record's `colors`) | the roster's `mount`, or rolled from the species' pools |
+| fur, mane, steed_eye, hoof | its mount's colors (the record's `colors`) | the roster's `mount`, or rolled from the species' pools |
 | shaft, edge | its equipped weapon's `colors` | the weapon's data (`data/weapons.cfg`) |
 
 The names are shared with the portraits (and later battle sprites): each system has
@@ -215,7 +215,7 @@ before any merges:
    statuses, badges) over a sprite, the shadow as its own node.
 6. **Data:** classes name torso, cape and arms; races legs and wings; characters a
    head; weapon types their weapon art. Colors are done (2026-10-18): units' skin,
-   hair and eyes, mounts' fur, mane and eyes, weapons' shaft and edge.
+   hair and eyes, mounts' fur, mane, eyes and hooves, weapons' shaft and edge.
 7. **Later:** map battle animations, race legs, gendered torsos, 32 px terrain tiles.
 
 Open: whether centaurs can be in mounted classes (if so, race legs override the class's).
