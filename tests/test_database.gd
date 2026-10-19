@@ -5,7 +5,7 @@ extends "res://tests/test_base.gd"
 
 
 func test_documents_keep_their_text() -> void:
-	for path in ClassDatabase._files("res://data/", ["cfg"]):
+	for path in ClassDatabase.files("res://data/", ["cfg"]):
 		var source := FileAccess.get_file_as_string(path)
 		var doc := CfgDocument.new()
 		doc.parse(source)
@@ -71,7 +71,7 @@ func test_rename_is_exact() -> void:
 	check_eq(changed, ["[Pilgrim]"],
 		"nothing else in classes.cfg changes")
 	check(texts[ClassDatabase.SPRITES_FILE].contains("\"Pilgrim\": [4, 3]"), "its sprite")
-	var renames: Dictionary = ClassDatabase._parsed(texts[ClassDatabase.RENAMES_FILE]).classes
+	var renames: Dictionary = ClassDatabase.parsed(texts[ClassDatabase.RENAMES_FILE]).classes
 	check(renames.get("Wayfarer") == "Pilgrim" and renames.get("Battlemage") == "Pilgrim" and not renames.has("Pilgrim"),
 		"saves follow, older renames lead to the new name, and an old name that's a class again stops being renamed")
 	check(not db.dirty and db.doc.has_section("Wayfarer"), "a dry run changes nothing")
@@ -102,3 +102,57 @@ func test_renamed_classes_load() -> void:
 	var u := SaveGame.unit_from_dict(data)
 	check_eq(u.unit_class, Classes.current_id(old), "a save from before a rename loads the new class")
 	u.free()
+
+
+func test_mount_tables() -> void:
+	var db := MountDatabase.new()
+	check_eq(db.problems(), [] as Array[String], "the shipped mounts have no problems")
+	check_eq(db.merged(), Mounts.SPECIES, "merged as the game loads them")
+	check_eq(db.species_of("Beast"), ["Bear", "Warg"] as Array[String], "a family's variants")
+	check_eq(db.family_of("Horse"), "Horse", "a plain variant's family is the one named like it")
+	db.set_field(false, "Warg", "mov", 8)
+	check_eq(db.merged().Warg.mov, 8, "a variant's change shows in the preview")
+	db.set_field(false, "Warg", "mov", null)
+	check_eq(db.merged().Warg.mov, db.get_family("Beast").mov, "and clearing it inherits again")
+	db.set_field(false, "Warg", "tags", ["-horse"])
+	db.set_field(false, "Warg", "colors", {"fur": ["plaid"]})
+	var found := "\n".join(db.problems())
+	check(found.contains("removes horse, which Beast doesn't have") and found.contains("no fur ramp called plaid"), "flags bad changes")
+	check(db.references("Beast", true).size() == 2 and not db.delete("Beast", true).is_empty(), "a family with species stays")
+
+
+func test_mount_renames() -> void:
+	var db := MountDatabase.new()
+	var result := db.rename("Pegasus", "Skyhorse", false, true)
+	check_eq(result.errors, [], "renaming a species: no errors")
+	var texts: Dictionary = result.texts
+	check(texts[MountDatabase.SPECIES_FILE].contains("[Skyhorse]\nfamily=\"Pegasus\""), "the plain variant now names its family")
+	var castle: String = texts.get("res://data/levels/castle_keep.cfg", "")
+	check(castle.contains("\"species\": \"Skyhorse\"") and castle.contains("\"name\": \"Pegasus\""),
+		"rosters ride it under its new name; a unit named Pegasus keeps its name")
+	check(ClassDatabase.parsed(texts[ClassDatabase.RENAMES_FILE]).species == {"Pegasus": "Skyhorse"}, "saves follow")
+	check(db.species.has_section("Pegasus") and not db.dirty, "a dry run changes nothing")
+	result = db.rename("Gryphon", "Griffin", true, true)
+	check_eq(result.errors, [], "renaming a family: no errors")
+	var sp := ClassDatabase.parsed(result.texts[MountDatabase.SPECIES_FILE])
+	check(sp.Gryphon.family == "Griffin" and sp.Hippogryph.family == "Griffin", "its variants follow")
+	check(ClassDatabase.parsed(result.texts[MountDatabase.FAMILIES_FILE]).has("Griffin"), "the family is renamed")
+	check_eq(MountDatabase._renamed({"mounts": {"Gryphon": "Gryffnight"}}, "Gryphon", "Griffin", true),
+		{"mounts": {"Griffin": "Gryffnight"}}, "roster pairings follow a family")
+	check_eq(Mounts._current("Old", {"New": {}}, {"Old": "New"}), "New", "saved mounts take the new name")
+
+
+func test_mount_editor_tab() -> void:
+	var tab := MountEditorTab.new()
+	root.add_child(tab)
+	await process_frame
+	tab._select("Warg", false)
+	tab._set_value("mov", 9)
+	await process_frame
+	check(tab.db.dirty and tab.db.merged().Warg.mov == 9, "a field edit changes the preview")
+	check(tab._result.text.contains("MOV 9"), "the Result panel shows the merged variant")
+	tab._set_value("riders.tier", "promoted")
+	await process_frame
+	check_eq(tab.db.get_species("Warg").riders, {"tier": "promoted"}, "a rider rule is set on its own")
+	check_eq(MountEditorTab._parse("str: 2, agi: x", "stats"), "!agi needs a whole number.", "bad input is refused")
+	tab.queue_free()

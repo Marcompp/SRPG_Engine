@@ -53,7 +53,11 @@ const COLOR_KEYS: Array[String] = ["fur", "mane", "eye", "hoof"]
 ##              listed twice is twice as likely.
 ## description: species only.
 static var FAMILIES := GameData.entries("mount_families")
-static var SPECIES := _merge_species(GameData.entries("mount_species"))
+static var SPECIES: Dictionary = GameData.frozen(merge(FAMILIES, GameData.entries("mount_species")))
+
+## Renamed species and families: old id -> new id (data/renames.cfg), for saves.
+static var RENAMED_SPECIES := GameData.section("renames", "species")
+static var RENAMED_FAMILIES := GameData.section("renames", "families")
 
 ## Riders no mount takes unless it says otherwise: heavy units, ships, spirits, and
 ## those who are horses themselves (Centaurs).
@@ -74,14 +78,15 @@ static func species_data(species: String) -> Dictionary:
 	return SPECIES[species]
 
 
-## Each species merged with its family (see the fields above).
-static func _merge_species(variants: Dictionary) -> Dictionary:
+## Each of `variants` merged with its family in `families` (see the fields above). The
+## database editor previews unsaved data with it too.
+static func merge(families: Dictionary, variants: Dictionary) -> Dictionary:
 	var result := {}
 	for species: String in variants:
 		var v: Dictionary = variants[species]
 		var fam: String = v.get("family", species)
-		assert(FAMILIES.has(fam), "%s: unknown mount family %s" % [species, fam])
-		var data: Dictionary = FAMILIES[fam].duplicate(true)
+		assert(families.has(fam), "%s: unknown mount family %s" % [species, fam])
+		var data: Dictionary = families.get(fam, {}).duplicate(true)
 		data["family"] = fam
 		for key: String in v:
 			match key:
@@ -102,7 +107,7 @@ static func _merge_species(variants: Dictionary) -> Dictionary:
 			riders["refuse_tags"] = DEFAULT_REFUSED.duplicate()
 		data["riders"] = riders
 		result[species] = data
-	return GameData.frozen(result)
+	return result
 
 
 ## `base` plus `changes`, minus the names `changes` lists as "-name".
@@ -152,6 +157,24 @@ static func roll_colors(species: String, given := {}) -> Dictionary:
 	for key in COLOR_KEYS:
 		colors[key] = given.get(key, Races.pick_color(pools.get(key, [])))
 	return colors
+
+
+## `id` (a species), or what it was renamed to if it's no longer one (see RENAMED_SPECIES).
+static func current_species(id: String) -> String:
+	return _current(id, SPECIES, RENAMED_SPECIES)
+
+
+## `id` (a family), or what it was renamed to if it's no longer one.
+static func current_family(id: String) -> String:
+	return _current(id, FAMILIES, RENAMED_FAMILIES)
+
+
+static func _current(id: String, table: Dictionary, renamed: Dictionary) -> String:
+	var seen := {}
+	while not table.has(id) and renamed.has(id) and not seen.has(id):
+		seen[id] = true
+		id = renamed[id]
+	return id
 
 
 static func family(species: String) -> String:

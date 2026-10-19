@@ -115,13 +115,14 @@ static func load_save() -> bool:
 	fallen = data.fallen
 	recruited = data.recruited
 	stable = data.get("stable", [])
-	# Saves from before colors: each unit and mount rolls its own, once, here.
+	# Older mount records (renamed species, missing colors) are brought up to date, and
+	# units without colors roll their own, once, here.
 	for m: Dictionary in stable:
-		SaveGame.migrate_mount_colors(m)
+		SaveGame.migrate_mount(m)
 	for unit: Dictionary in army:
 		if not unit.has("colors"):
 			unit["colors"] = Races.roll_colors(unit.get("race", "Human"))
-		SaveGame.migrate_mount_colors(unit.get("mount", {}))
+		SaveGame.migrate_mount(unit.get("mount", {}))
 	# Older saves (renamed classes, from before mounts or mounted promotion trees): each
 	# unit goes through SaveGame's migrations. A mount its rider can't take now is stabled.
 	for i in army.size():

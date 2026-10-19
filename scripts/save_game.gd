@@ -120,14 +120,17 @@ static func unit_from_dict(data: Dictionary) -> Unit:
 	_migrate_mount(u)
 	if u.colors.is_empty():
 		u.colors = Races.roll_colors(u.race)
-	migrate_mount_colors(u.mount)
 	return u
 
 
-## Saves from before colors (or before a color key, like hooves): a mount record rolls
-## the ones it's missing (the unit's are rolled in unit_from_dict).
-static func migrate_mount_colors(record: Dictionary) -> void:
-	if not record.is_empty() and not Mounts.COLOR_KEYS.all(func(k): return record.get("colors", {}).has(k)):
+## Older mount records: a renamed species takes its new name (Mounts.current_species);
+## one from before colors (or before a color key, like hooves) rolls the ones it's
+## missing (the unit's are rolled in unit_from_dict).
+static func migrate_mount(record: Dictionary) -> void:
+	if record.is_empty():
+		return
+	record["species"] = Mounts.current_species(record.species)
+	if not Mounts.COLOR_KEYS.all(func(k): return record.get("colors", {}).has(k)):
 		record["colors"] = Mounts.roll_colors(record.species, record.get("colors", {}))
 
 
@@ -138,11 +141,18 @@ const _OLD_MOUNTED := {"Equestrian": ["Swordsman", "Horse"], "Cavalry": ["Footma
 	"Flier": ["Footman", "Pegasus"], "Whitewing": ["Hoplite", "Pegasus"]}
 
 
-## Renamed classes take their new names (Classes.current_id). Saves from before base
+## Renamed classes and mount families take their new names (Classes.current_id,
+## Mounts.current_family). Saves from before base
 ## classes and branches rebuild them from the unit's foot class, then ride again as
 ## whatever that gives now. A mount it can't ride any more is left in the unit's
 ## "lost_mount" meta (Campaign.load_save stables it).
 static func _migrate_classes(u: Unit, data: Dictionary) -> void:
+	for table: Dictionary in [u.branches, u.mount_classes]:
+		for family: String in table.keys():
+			var now := family if family == "foot" else Mounts.current_family(family)
+			if now != family:
+				table[now] = table[family]
+				table.erase(family)
 	u.unit_class = Classes.current_id(u.unit_class)
 	u.base_class = Classes.current_id(u.base_class)
 	for config in u.branches:
@@ -182,6 +192,7 @@ static func _migrate_mount(u: Unit) -> void:
 static func _apply(u: Unit, data: Dictionary, all: Array[Unit]) -> void:
 	for name in data:
 		_set_property(u, name, _decode(data[name], all))
+	migrate_mount(u.mount)
 	_migrate_classes(u, data)
 	u.set_cell(u.cell)
 	u.visible = u.carried_by == null and not u.escaped

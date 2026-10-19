@@ -102,7 +102,8 @@ The English text is the key, as everywhere else.
 
 ## Database editor
 
-`godot --path . res://tools/database_editor.tscn` edits the tables (classes for now)
+`godot --path . res://tools/database_editor.tscn` edits the tables (classes, and mount
+families and species)
 without touching the files by hand. It edits them through `CfgDocument`
 (`tools/cfg_document.gd`) rather than `ConfigFile`, which would drop the comments and
 reflow every value: keys nobody touched keep their text as written, and a changed key
@@ -122,8 +123,15 @@ for saves; an old id that becomes a class again is taken off it. Code, tests, do
 events are left alone: the editor lists the lines that still mention the old name.
 `tools/rename_class.gd` does the same from the command line.
 
+The Mounts tab works the same way (`MountDatabase`, `tools/mount_database.gd`, and
+`MountEditorTab`): a variant's preview merges it with its family through
+`Mounts.merge`, as the game does. Renaming a species changes rosters' `"species"`,
+`"Class/Species"` sprites and `renames.cfg [species]`; renaming a family changes its
+variants, rosters' `"mounts"` keys and `renames.cfg [families]` (saved units keep their
+picked classes by family).
+
 To give another table an editor: a `*Database` like `ClassDatabase` for its rules and
-references, and a tab in `tools/database_editor.gd`.
+references, and a tab like `MountEditorTab`.
 
 ## Exporting
 

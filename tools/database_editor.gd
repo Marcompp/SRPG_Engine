@@ -2,8 +2,9 @@ extends Control
 ## Database editor (dev tool): edit the game's data tables without touching the
 ## .cfg files by hand. Run from the project folder:
 ##   godot --path . res://tools/database_editor.tscn
-## Classes for now (see ClassDatabase): pick one on the left, change its fields on the
-## right, Save (Ctrl+S) writes data/classes.cfg, keeping its comments and layout.
+## Tabs: Classes (see ClassDatabase) and Mounts (MountEditorTab). Pick an entry on the
+## left, change its fields on the right; Save (Ctrl+S) writes the open tab's files,
+## keeping their comments and layout.
 ## "Rename everywhere" renames a class in every data file that uses it (rosters,
 ## sprites, promotion bonuses, saves) and lists where code and docs still mention the
 ## old name. The checks at the bottom update as you edit. The game reads the data when
@@ -15,6 +16,8 @@ const LABEL_WIDTH := 130
 const LIST_HINT := "comma-separated"
 
 var db := ClassDatabase.new()
+var _tabs: TabContainer
+var _mount_tab: MountEditorTab
 ## The class being edited.
 var current := ""
 ## Set while the form is being filled in, so its signals don't change the data.
@@ -63,7 +66,7 @@ func _ready() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
-		if db.dirty:
+		if db.dirty or _mount_tab.db.dirty:
 			_ask("Quit without saving?", "There are unsaved changes.", func(): get_tree().quit())
 		else:
 			get_tree().quit()
@@ -71,7 +74,10 @@ func _notification(what: int) -> void:
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if event.pressed and event.ctrl_pressed and event.keycode == KEY_S:
-		_save()
+		if _tabs.get_current_tab_control() == _mount_tab:
+			_mount_tab.save()
+		else:
+			_save()
 
 
 # --- Layout ---------------------------------------------------------------------------
@@ -86,11 +92,15 @@ func _build() -> void:
 	for side in ["left", "right", "top", "bottom"]:
 		margin.add_theme_constant_override("margin_" + side, 12)
 	add_child(margin)
-	var tabs := TabContainer.new()
-	margin.add_child(tabs)
+	_tabs = TabContainer.new()
+	margin.add_child(_tabs)
 	var page := VBoxContainer.new()
 	page.name = "Classes"
-	tabs.add_child(page)
+	_tabs.add_child(page)
+	_mount_tab = MountEditorTab.new()
+	_mount_tab.name = "Mounts"
+	_mount_tab.dirty_changed.connect(_refresh_title)
+	_tabs.add_child(_mount_tab)
 
 	var columns := HBoxContainer.new()
 	columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -355,7 +365,7 @@ func _refresh_problems() -> void:
 
 
 func _refresh_title() -> void:
-	get_window().title = "Database editor" + (" *" if db.dirty else "")
+	get_window().title = "Database editor" + (" *" if db.dirty or (_mount_tab != null and _mount_tab.db.dirty) else "")
 
 
 # --- Changing ---------------------------------------------------------------------------

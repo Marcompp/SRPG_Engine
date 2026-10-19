@@ -111,11 +111,11 @@ func name_problem(id: String) -> String:
 ## the files have them now.
 static func lines() -> Dictionary:
 	var result := {}
-	var families := _parsed(FileAccess.get_file_as_string(LINE_FILES[0]))
+	var families := parsed(FileAccess.get_file_as_string(LINE_FILES[0]))
 	for f: String in families:
 		if families[f].has("line"):
 			result[f] = families[f].line
-	var species := _parsed(FileAccess.get_file_as_string(LINE_FILES[1]))
+	var species := parsed(FileAccess.get_file_as_string(LINE_FILES[1]))
 	for sp: String in species:
 		if species[sp].has("line"):
 			result["%s (%s)" % [sp, species[sp].get("family", sp)]] = species[sp].line
@@ -214,11 +214,11 @@ func references(id: String) -> Array[String]:
 				result.append("mount lines: %s riders of %s become it" % [w, owner])
 	if CfgDocument.open(BONUSES_FILE).has_section(id):
 		result.append("promotion_bonuses.cfg: its promotion bonus")
-	for sprite in _sprite_names(_parsed(FileAccess.get_file_as_string(SPRITES_FILE))):
+	for sprite in _sprite_names(parsed(FileAccess.get_file_as_string(SPRITES_FILE))):
 		if sprite == id or sprite.begins_with(id + "/"):
 			result.append("map_sprites.cfg: sprite %s" % sprite)
 	for path in roster_files():
-		var count := _count_refs(_parsed(FileAccess.get_file_as_string(path)), id)
+		var count := _count_refs(parsed(FileAccess.get_file_as_string(path)), id)
 		if count > 0:
 			result.append("%s: %d roster unit(s)" % [path.trim_prefix("res://data/"), count])
 	return result
@@ -227,22 +227,22 @@ func references(id: String) -> Array[String]:
 ## Lines in code, tests, docs and events that mention `id` as a word: ["path:line: text"...].
 func mentions(id: String) -> Array[String]:
 	var result: Array[String] = []
-	var word := RegEx.create_from_string("\\b%s\\b" % _escape(id))
-	var files: Array[String] = MENTION_FILES.duplicate()
+	var word := RegEx.create_from_string("\\b%s\\b" % escape(id))
+	var paths: Array[String] = MENTION_FILES.duplicate()
 	for dir in MENTION_DIRS:
-		files.append_array(_files(dir, ["gd", "md", "txt"]))
-	for path in files:
-		var lines := FileAccess.get_file_as_string(path).split("\n")
-		for i in lines.size():
-			if word.search(lines[i]):
-				result.append("%s:%d: %s" % [path.trim_prefix("res://"), i + 1, lines[i].strip_edges().left(120)])
+		paths.append_array(files(dir, ["gd", "md", "txt"]))
+	for path in paths:
+		var text_lines := FileAccess.get_file_as_string(path).split("\n")
+		for i in text_lines.size():
+			if word.search(text_lines[i]):
+				result.append("%s:%d: %s" % [path.trim_prefix("res://"), i + 1, text_lines[i].strip_edges().left(120)])
 	return result
 
 
 static func roster_files() -> Array[String]:
 	var result: Array[String] = []
 	for dir in ROSTER_DIRS:
-		result.append_array(_files(dir, ["cfg"]).filter(func(p: String) -> bool:
+		result.append_array(files(dir, ["cfg"]).filter(func(p: String) -> bool:
 			return not p.get_file() in ["index.cfg", "campaign.cfg"]))
 	return result
 
@@ -263,17 +263,17 @@ func rename(old: String, new: String, dry_run := false) -> Dictionary:
 		return out
 	# New texts by file, each checked before anything is written.
 	var texts := {}
-	var q := "\"%s\"" % _escape(old)
+	var q := "\"%s\"" % escape(old)
 	var wanted := "\"" + new.c_escape() + "\""
 	# promotion_bonuses.cfg: its section.
 	var source := FileAccess.get_file_as_string(BONUSES_FILE)
-	_stage(texts, out, BONUSES_FILE, source, _regex_replace(source, "(?m)^\\[%s\\](\\s*)$" % _escape(old), "[%s]$1" % new),
-		_rename_section(_parsed(source), old, new))
+	stage(texts, out, BONUSES_FILE, source, regex_replace(source, "(?m)^\\[%s\\](\\s*)$" % escape(old), "[%s]$1" % new),
+		_rename_section(parsed(source), old, new))
 	# map_sprites.cfg: its sprites, "Old" and "Old/Species".
 	source = FileAccess.get_file_as_string(SPRITES_FILE)
-	_stage(texts, out, SPRITES_FILE, source,
-		_regex_replace(source, "%s(\\s*:)" % q, wanted + "$1").replace("\"%s/" % old, "\"%s/" % new),
-		_rename_sprites(_parsed(source), old, new))
+	stage(texts, out, SPRITES_FILE, source,
+		regex_replace(source, "%s(\\s*:)" % q, wanted + "$1").replace("\"%s/" % old, "\"%s/" % new),
+		_rename_sprites(parsed(source), old, new))
 	# The mount lines: weapon -> class.
 	for path in LINE_FILES:
 		source = FileAccess.get_file_as_string(path)
@@ -281,15 +281,15 @@ func rename(old: String, new: String, dry_run := false) -> Dictionary:
 		var line := RegEx.create_from_string("(?m)(^line=\\{[^\\n]*?:\\s*)%s" % q)
 		while line.search(text):
 			text = line.sub(text, "$1" + wanted)
-		_stage(texts, out, path, source, text, _rename_lines(_parsed(source), old, new))
+		stage(texts, out, path, source, text, _rename_lines(parsed(source), old, new))
 	# Rosters.
 	for path in roster_files():
 		source = FileAccess.get_file_as_string(path)
-		var text := _regex_replace(source, "(\"(?:class|base_class)\"\\s*:\\s*)%s" % q, "$1" + wanted)
+		var text := regex_replace(source, "(\"(?:class|base_class)\"\\s*:\\s*)%s" % q, "$1" + wanted)
 		var mounts := RegEx.create_from_string("(\"mounts\"\\s*:\\s*\\{[^{}]*?:\\s*)%s" % q)
 		while mounts.search(text):
 			text = mounts.sub(text, "$1" + wanted)
-		_stage(texts, out, path, source, text, _renamed_refs(_parsed(source), old, new))
+		stage(texts, out, path, source, text, _renamed_refs(parsed(source), old, new))
 	# renames.cfg: old -> new, and earlier renames into old now lead to new.
 	var renames := CfgDocument.open(RENAMES_FILE)
 	var table := renames.values("classes")
@@ -323,13 +323,13 @@ func rename(old: String, new: String, dry_run := false) -> Dictionary:
 		out.mentions = mentions(old)
 		return out
 	for path: String in texts:
-		_write(path, texts[path])
+		write_file(path, texts[path])
 		out.changed.append(path.trim_prefix("res://"))
 	dirty = false
 	if texts.has(SPRITES_FILE):
 		for e in MapSpriteExporter.run():
 			out.warnings.append("map sprite export: " + e)
-	out.warnings.append_array(_write_pot())
+	out.warnings.append_array(write_pot())
 	out.mentions = mentions(old)
 	return out
 
@@ -358,19 +358,19 @@ func _sort_fields(id: String) -> void:
 
 
 ## Keeps `text` as `path`'s new text if, read back, it holds `expected`; else an error.
-func _stage(texts: Dictionary, out: Dictionary, path: String, source: String, text: String, expected: Dictionary) -> void:
+static func stage(texts: Dictionary, out: Dictionary, path: String, source: String, text: String, expected: Dictionary) -> void:
 	if text == source:
-		if _parsed(source) != expected:
+		if parsed(source) != expected:
 			out.errors.append("%s uses the class in a way the editor can't rename: edit it by hand." % path.trim_prefix("res://"))
 		return
-	if _parsed(text) != expected:
+	if parsed(text) != expected:
 		out.errors.append("%s: renaming changed more than the class name, so it was left alone: edit it by hand." % path.trim_prefix("res://"))
 		return
 	texts[path] = text
 
 
 ## A file's data: {section: {key: value}} ("" for keys outside sections).
-static func _parsed(text: String) -> Dictionary:
+static func parsed(text: String) -> Dictionary:
 	var config := ConfigFile.new()
 	if config.parse(text) != OK:
 		return {"__unreadable": true}
@@ -458,25 +458,25 @@ static func _count_refs(value: Variant, id: String) -> int:
 	return count
 
 
-static func _regex_replace(text: String, pattern: String, replacement: String) -> String:
+static func regex_replace(text: String, pattern: String, replacement: String) -> String:
 	return RegEx.create_from_string(pattern).sub(text, replacement, true)
 
 
-static func _escape(text: String) -> String:
+static func escape(text: String) -> String:
 	var out := ""
 	for c in text:
 		out += "\\" + c if "\\^$.|?*+()[]{}".contains(c) else c
 	return out
 
 
-static func _write(path: String, text: String) -> void:
+static func write_file(path: String, text: String) -> void:
 	var f := FileAccess.open(path, FileAccess.WRITE)
 	f.store_string(text)
 	f.close()
 
 
 ## Writes locale/messages.pot again (tools/extract_strings.gd); returns any problem.
-static func _write_pot() -> Array[String]:
+static func write_pot() -> Array[String]:
 	var extractor = load("res://tools/extract_strings.gd")
 	var f := FileAccess.open(extractor.OUTPUT, FileAccess.WRITE)
 	if f == null:
@@ -486,11 +486,11 @@ static func _write_pot() -> Array[String]:
 	return []
 
 
-static func _files(dir: String, extensions: Array) -> Array[String]:
+static func files(dir: String, extensions: Array) -> Array[String]:
 	var result: Array[String] = []
 	for f in DirAccess.get_files_at(dir):
 		if extensions.has(f.get_extension()):
 			result.append(dir.path_join(f))
 	for sub in DirAccess.get_directories_at(dir):
-		result.append_array(_files(dir.path_join(sub), extensions))
+		result.append_array(files(dir.path_join(sub), extensions))
 	return result

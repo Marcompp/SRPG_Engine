@@ -135,7 +135,7 @@ a new foot class rides whatever matches its weapons with nothing to pair by hand
   hoof pixels of the existing mount sprites are still to repaint with these keys (by
   hand); until then they keep their current colors.
 
-### 5. [ ] Database editor: Mounts tab
+### 5. [x] Database editor: Mounts tab
 
 - Families and variants: fields, inherited values shown greyed, checks, rename
   everywhere (rosters' `"species"`, map sprite names, stable saves).
