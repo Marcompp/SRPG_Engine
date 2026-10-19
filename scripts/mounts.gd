@@ -39,6 +39,9 @@ const COLOR_KEYS: Array[String] = ["fur", "mane", "eye"]
 ##              for non-combat EXP like Dance, the fixed amount times this).
 ## line:        weapon type -> the mounted class a rider wielding it becomes (see
 ##              Classes.mount_options). A variant's replaces the family's.
+## gender_ratio: odds of each visible gender for a new mount ({gender: weight}, genders
+##              as in Unit.GENDERS, "none" for genderless ones); default 50/50 male
+##              and female. A variant's replaces the family's (Gelding: all male).
 ## riders:      who may ride it, checked in this order (see ride_problem):
 ##              "refuse_tags" (default DEFAULT_REFUSED) and "require_tags", against
 ##              the rider's tags before mounting; "tier": "tier1" or "promoted";
@@ -130,7 +133,7 @@ static func generate(species: String, level := 1, extra := {}) -> Dictionary:
 	return {
 		"name": extra.get("name", NAMES.pick_random()),
 		"species": species,
-		"gender": extra.get("gender", ["male", "female"].pick_random()),
+		"gender": extra.get("gender", Races.pick_gender(data.get("gender_ratio", Races.DEFAULT_GENDER_RATIO))),
 		"level": level,
 		"exp": 0,
 		"stats": stats,

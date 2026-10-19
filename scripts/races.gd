@@ -90,7 +90,11 @@ static func growth_change(race: String, stat: String) -> int:
 
 ## A random hidden gender for a unit of `race`, by its gender_ratio.
 static func roll_gender(race: String) -> String:
-	var ratio: Dictionary = get_data(race).get("gender_ratio", DEFAULT_GENDER_RATIO)
+	return pick_gender(get_data(race).get("gender_ratio", DEFAULT_GENDER_RATIO))
+
+
+## A gender picked by `ratio` ({gender: weight}). Mounts roll theirs this way too.
+static func pick_gender(ratio: Dictionary) -> String:
 	var total := 0
 	for g in ratio:
 		total += ratio[g]

@@ -118,11 +118,12 @@ a new foot class rides whatever matches its weapons with nothing to pair by hand
 - No Warg tier rule: a Wolfrider that promotes on its warg must be able to get back
   on it, so wargs take any bow user and bears (promoted only) give Beastmasters.
 
-### 3. [ ] Mount gender rule
+### 3. [x] Mount gender rule
 
 - `gender_ratio` per family/variant (default 50 male / 50 female / 0 none), replacing
   the coin flip in `Mounts.generate`. Night Mare 0/100/0, Gelding 100/0/0, Magitek
-  Horse genderless.
+  Horse genderless. Built 2026-10-19 (same format as races'); the variants that need
+  it come in step 12.
 
 ### 4. [ ] Hoof color slot
 

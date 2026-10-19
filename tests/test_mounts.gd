@@ -103,6 +103,12 @@ func test_families_and_variants() -> void:
 	check_eq(Mounts.species_data("Pegasus").riders.refuse_tags, Mounts.DEFAULT_REFUSED, "default refused tags")
 	check(Mounts.species_data("Bear").riders.tier == "promoted" and Mounts.species_data("Bear").riders.refuse_tags.size() > 0,
 		"a variant's rider rules merge per rule")
+	# Gender: 50/50 unless the species says otherwise.
+	var genders := {}
+	for i in 60:
+		genders[Mounts.generate("Horse").gender] = true
+	check(genders.has("male") and genders.has("female") and genders.size() == 2, "horses are male or female")
+	check_eq(Races.pick_gender({"none": 1}), "none", "a ratio with one gender always gives it")
 
 
 func test_mount_exp_and_loyal() -> void:

@@ -83,7 +83,9 @@ func test_data_references_exist() -> void:
 		var sp: Dictionary = Mounts.species_data(species)
 		for key: String in sp:
 			check(key in ["family", "move", "tags", "skills", "mov", "exp_rate", "base", "growths", "caps", "line",
-				"riders", "colors", "description"], "mount species %s: unknown key %s" % [species, key])
+				"riders", "gender_ratio", "colors", "description"], "mount species %s: unknown key %s" % [species, key])
+		for g: String in sp.get("gender_ratio", {}):
+			check(Unit.GENDERS.has(g), "mount species %s: unknown gender %s" % [species, g])
 		for s: String in sp.get("skills", []):
 			skill.call(s, "mount species " + species)
 		check(BattleMap.MOVE_TYPES.has(sp.move), "mount species %s: unknown move type %s" % [species, sp.move])
