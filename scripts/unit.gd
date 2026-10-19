@@ -73,9 +73,19 @@ var biography: Array = []
 ## Mounted units can Rescue allies, and can't Shove, be Shoved or be Rescued.
 var mounted := false
 ## The mount it's riding (see Mounts for the record), or {}. Riding reclasses it into
-## its foot class's mounted class; `foot_class` is what it goes back to.
+## its class for the mount's family; getting off, back into its foot class (see
+## class_options).
 var mount := {}
-var foot_class := ""
+## Its tier 1 foot class: what its foot and mounted classes come from (see Classes).
+## Roster "base_class"; by default its roster class, or for a promoted one the first
+## class that promotes into it.
+var base_class := ""
+## The promoted classes it has picked, by configuration ("foot", or a mount family).
+## Empty while unpromoted. A promoted unit picks the other configuration's class the
+## first time it switches (prep asks; losing the mount in battle takes the first).
+var branches := {}
+## Roster "mounts": {family: mounted class}, overriding its base class's pairing.
+var mount_classes := {}
 ## Weapon types the unit can equip (see Weapons). Others can still be carried.
 var weapon_types: Array[String] = []
 ## Class abilities: "ship" (see Classes). Other special commands are skills.
@@ -250,6 +260,8 @@ static func create(p_name: String, p_team: Team, p_cell: Vector2i, stats: Dictio
 	u.biography.assign(stats.get("bio", []))
 	u.personal_skills.assign(stats.get("skills", []))
 	u.learn_table = stats.get("learn", {})
+	u.base_class = stats.get("base_class", "")
+	u.mount_classes = stats.get("mounts", {})
 	u.set_class(stats["class"])
 	u.ai = AIProfiles.resolve(stats.get("ai", {}))
 	u.anchor = p_cell
@@ -270,10 +282,11 @@ static func create(p_name: String, p_team: Team, p_cell: Vector2i, stats: Dictio
 	for item_name in stats.get("items", []).slice(0, MAX_ITEMS):
 		u.items.append(Items.make(item_name))
 	# Roster "mount": {"species", optional "level" (default: half the rider's), "name",
-	# "gender", "skills", "stats", "colors"}: it starts the battle riding it.
+	# "gender", "skills", "stats", "colors", and "class": which of its promoted
+	# classes a promoted unit rides as (default: the first)}: it starts riding it.
 	if stats.has("mount"):
 		var m: Dictionary = stats.mount
-		u.mount_up(Mounts.generate(m.species, m.get("level", maxi(1, u.level / 2)), m))
+		u.mount_up(Mounts.generate(m.species, m.get("level", maxi(1, u.level / 2)), m), m.get("class", ""))
 	# Starting above level 1: it already knows what its learn tables teach by now.
 	for lv in range(1, u.level + 1):
 		for skill in u.skills_learned_at(lv):
@@ -293,66 +306,121 @@ func reaches(w: Dictionary, dist: int) -> bool:
 	return not w.is_empty() and dist >= w.min_rng and dist <= w.max_rng + Skills.range_bonus(self, w.type)
 
 
-## Applies a class (also how promotion will change it; the level is kept).
+## Applies a class (also how promotion will change it; the level is kept). A foot
+## class on foot also sets what its classes come from: a tier 1 one becomes its base
+## class (a new one forgets its branches), a promoted one its foot branch.
 func set_class(class_id: String) -> void:
 	var data := Classes.get_data(class_id)
 	assert(Races.allows(race, class_id), "%s can't be a %s" % [race, class_id])
 	unit_class = class_id
+	if mount.is_empty() and not Classes.is_mounted(class_id):
+		if data.get("promoted", false):
+			branches["foot"] = class_id
+			var bases := Classes.bases_of(class_id)
+			if not bases.has(base_class):
+				base_class = bases[0] if not bases.is_empty() else class_id
+		elif base_class != class_id:
+			base_class = class_id
+			branches = {}
 	var own_move: String = data.move
 	var class_tag: String = data.move
 	if not mount.is_empty():
 		# The species decides how a mounted unit moves and what it counts as.
 		var species := Mounts.species_data(mount.species)
 		own_move = species.move
-		class_tag = species.tags[0]
+		class_tag = species.get("tags", [species.move])[0]
 	move_type = Races.winning_move([own_move] + Skills.moves(self))
 	assert(BattleMap.MOVE_TYPES.has(move_type), "unknown move type: " + move_type)
 	mov_bonus = Skills.foot_mov(self) if Races.FOOT_MOVES.has(data.move) else 0
 	tags.assign([class_tag])
-	var more: Array = Races.get_data(race).get("tags", []) + Skills.body_tags(self)
+	var more: Array = data.get("tags", []) + Races.get_data(race).get("tags", []) + Skills.body_tags(self)
 	if not mount.is_empty():
-		more = Mounts.species_data(mount.species).tags + more
+		more = Mounts.species_data(mount.species).get("tags", []) + more
 	for tag: String in more:
 		if not tags.has(tag):
 			tags.append(tag)
-	mounted = data.get("mounted", false)
+	mounted = data.has("family")
 	weapon_types.assign(data.weapons)
 	abilities.assign(data.get("abilities", []))
 	queue_redraw()
 
 
-## Rides `record` (see Mounts): reclasses into the mounted class for its foot class.
-## Riding another mount first gets off the current one.
-func mount_up(record: Dictionary) -> void:
-	if not mount.is_empty():
-		dismount()
-	var problem := Mounts.ride_problem(unit_class, race, gender, record.species)
-	assert(problem == "", "%s: %s" % [unit_name, problem])
-	foot_class = unit_class
-	mount = record
-	set_class(Mounts.mounted_class(foot_class))
+## "foot", or the family of the mount it rides.
+func configuration() -> String:
+	return "foot" if mount.is_empty() else Mounts.family(mount.species)
 
 
-## Gets off its mount (back to its foot class) and returns the mount record.
-func dismount() -> Dictionary:
-	var record := mount
+func is_promoted() -> bool:
+	return not branches.is_empty()
+
+
+## The classes it can take in `config` ("foot" or a mount family): see
+## Classes.class_options.
+func class_options(config: String) -> Array:
+	return Classes.class_options(base_class, branches, mount_classes, config)
+
+
+## The foot class it goes back to while mounted ("" on foot): its own, or while it
+## still has to pick one, its base class.
+func foot_class() -> String:
+	if mount.is_empty():
+		return ""
+	var options := class_options("foot")
+	return options[0] if options.size() == 1 else base_class
+
+
+## Why it can't ride `species` (translated), or "".
+func ride_problem(species: String) -> String:
+	var label := unit_class if mount.is_empty() else foot_class()
+	return Mounts.ride_problem(label, race, gender, species, class_options(Mounts.family(species)))
+
+
+## Rides `record` (see Mounts), reclassing into its class for the mount's family:
+## `pick` (one of class_options) when a promoted unit picks that class now, by
+## default the first. Riding another mount just swaps it. Returns the mount it rode
+## before, or {}.
+func mount_up(record: Dictionary, pick := "") -> Dictionary:
+	var before := mount
 	mount = {}
-	var back := foot_class
-	foot_class = ""
+	var problem := ride_problem(record.species)
+	assert(problem == "", "%s: %s" % [unit_name, problem])
+	var family := Mounts.family(record.species)
+	var options := class_options(family)
+	var new_class: String = pick if options.has(pick) else options[0]
+	if is_promoted():
+		branches[family] = new_class
+	mount = record
+	set_class(new_class)
+	return before
+
+
+## Gets off its mount, back into its foot class (`pick` as in mount_up), and returns
+## the mount record.
+func dismount(pick := "") -> Dictionary:
+	var record := mount
+	if record.is_empty():
+		return record
+	var options := class_options("foot")
+	mount = {}
+	var back: String = pick if options.has(pick) else (options[0] if not options.is_empty() else base_class)
 	if back != "":
+		if is_promoted():
+			branches["foot"] = back
 		set_class(back)
 	return record
 
 
-## The class name shown to the player: mounted classes are named by species
-## ("Cavalry" on a pegasus is a "Flier").
-func class_display_name() -> String:
-	return Mounts.display_name(unit_class, mount.species) if not mount.is_empty() else unit_class
+## Classes it can promote into: its current class's, foot or mounted (see
+## Classes.promotion_options).
+func promotion_options() -> Array:
+	return Classes.promotion_options(base_class, branches, unit_class)
 
 
-## The class its promotions come from: its foot class while mounted.
-func promotion_class() -> String:
-	return foot_class if foot_class != "" else unit_class
+## Promotes into `new_class` (one of promotion_options): its class in this
+## configuration from now on. The level is kept; the bonus is Campaign.promote's.
+func promote(new_class: String) -> void:
+	branches[configuration()] = new_class
+	set_class(new_class)
 
 
 ## A stat as it works in combat before skills: while mounted, the rider's own value

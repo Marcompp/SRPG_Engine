@@ -48,7 +48,7 @@ func test_level_select_loads_coastal_raid() -> void:
 	var siren := unit_named("Siren")
 	var lord := unit_named("Lord")
 	check(pegasus != null and pegasus.move_type == "flying", "roster loaded with move types")
-	check(pegasus.is_mounted() and pegasus.class_display_name() == "Flier", "and classes (Cavalry on a pegasus)")
+	check(pegasus.is_mounted() and pegasus.unit_class == "Flier", "and classes (a Footman on a pegasus)")
 	var galley: Unit = unit_named("Galley")
 	check(galley != null and galley.is_ship(), "player Galley is a ship")
 	# The island is out of reach on foot (sea costs 6 > MOV 5), but not for fliers and mermaids.
@@ -531,12 +531,12 @@ func test_ai_prefers_effective_weapon() -> void:
 
 func test_race_class_bans() -> void:
 	for c in [
-		["Naga", "Cavalry", false], ["Naga", "Raider", false], ["Naga", "Footman", true],
+		["Naga", "Cavalry", false], ["Naga", "Outrider", false], ["Naga", "Footman", true],
 		["Centaur", "Guard", true], ["Minotaur", "Nomad", false],
 		["Harpy", "Guard", false], ["Harpy", "Cavalry", true], ["Ent", "Equestrian", false],
 		["Ent", "Rogue", false], ["Ent", "Archer", true], ["Ent", "Turret", true],
 		["Stoneborn", "Rogue", false], ["Stoneborn", "Cavalry", false], ["Stoneborn", "Guard", true],
-		["Stoneborn", "Axeman", true], ["Human", "Battlemage", true],
+		["Stoneborn", "Axeman", true], ["Human", "Wayfarer", true],
 	]:
 		check_eq(Races.allows(c[0], c[1]), c[2], "%s %s allowed" % [c[0], c[1]])
 	for r in Races.DATA:
@@ -741,12 +741,12 @@ func test_race_regen_and_exp() -> void:
 
 
 func test_generic_names() -> void:
-	var data := {"class": "Brigand", "items": ["Iron Axe"], "hp": 20, "str": 5, "dex": 1, "agi": 4,
+	var data := {"class": "Thug", "items": ["Iron Axe"], "hp": 20, "str": 5, "dex": 1, "agi": 4,
 		"lck": 0, "def": 3, "mov": 5, "generic": true, "gender": "female"}
 	var u := Unit.create("Brigand", Unit.Team.ENEMY, Vector2i.ZERO, data)
 	check(u.generic, "marked generic")
 	check(Names.DEFAULT.female.has(u.unit_name), "a random name for its gender (%s)" % u.unit_name)
-	check_eq(u.token_letter(), "B", "its map token shows the class's initial")
+	check_eq(u.token_letter(), "T", "its map token shows the class's initial")
 	u.free()
 	data.erase("generic")
 	u = Unit.create("Brigand", Unit.Team.ENEMY, Vector2i.ZERO, data)

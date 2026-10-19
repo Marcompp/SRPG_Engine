@@ -5,9 +5,9 @@ extends RefCounted
 ## A mount is a record (a Dictionary): {"name", "species", "gender" (visible, for
 ## flavor), "level", "exp", "stats": {STATS}, "growths": {STATS}, "skills", "colors":
 ## {COLOR_KEYS: color names its sprites are painted with}}.
-## Mounting reclasses the rider into the mounted class for its foot class
-## (MOUNTED_CLASS, shared by every species); the species supplies move type, tags,
-## MOV and the class's display name. While mounted:
+## Mounting reclasses the rider into its class for the species' family (see
+## Classes: each family has its own class line); the species supplies move type, tags
+## and MOV. While mounted:
 ##   effective STR/INT/DEX/AGI/LCK/DEF = rider's stat / 2 (rounded down) + mount's;
 ##   HP and MP stay the rider's own; MOV is the species'.
 ## In the campaign, mounts live in the stable (Campaign.stable) or on their rider.
@@ -22,8 +22,12 @@ const DEFAULT_CAP := 10
 ## A mount's colors (its record's "colors").
 const COLOR_KEYS: Array[String] = ["fur", "mane", "eye"]
 
+## family:   the family whose class line its riders take (Classes "mounts" and
+##           "family"); default: the species itself. A variant (a Kelpie) names its
+##           family ("Horse") and shares its classes.
 ## move:     move type while riding it (BattleMap.MOVE_TYPES).
-## tags:     effectiveness tags it adds (replacing the mounted class's own).
+## tags:     effectiveness tags it adds (replacing the mounted class's own; with none,
+##           its move type is its tag, as a class's is).
 ## mov:      MOV while riding it.
 ## base:     stats at level 1; growths: % per level; caps: per stat (default DEFAULT_CAP).
 ## exp_rate: multiplier on the EXP the mount earns (see Experience.mount_combat_exp;
@@ -33,13 +37,6 @@ const COLOR_KEYS: Array[String] = ["fur", "mane", "eye"]
 ##           "eye": [...]}, color names (map_sprite_ramps.cfg [fur], [mane], [steed_eye]).
 ##           A name listed twice is twice as likely.
 static var SPECIES := GameData.entries("mount_species")
-
-## Foot class -> its mounted class (one per role, shared by every species).
-## Classes not listed (heavy armor, ships, spirits) can't mount.
-static var MOUNTED_CLASS := GameData.section("mounts", "mounted_class")
-
-## What a mounted class is called on each species.
-static var DISPLAY := GameData.section("mounts", "display")
 
 static var NAMES := GameData.strings("mounts", "names", "list")
 
@@ -87,23 +84,31 @@ static func roll_colors(species: String, given := {}) -> Dictionary:
 	return colors
 
 
-## The mounted class for `foot_class`, or "" if it can't mount.
-static func mounted_class(foot_class: String) -> String:
-	return MOUNTED_CLASS.get(foot_class, "")
+static func family(species: String) -> String:
+	return species_data(species).get("family", species)
 
 
-static func display_name(mounted_class_id: String, species: String) -> String:
-	return DISPLAY.get(mounted_class_id, {}).get(species, mounted_class_id)
+## The species that stands for `family` (its sprites' default): the one named after
+## it, or the first of that family.
+static func family_species(family_id: String) -> String:
+	if SPECIES.has(family_id):
+		return family_id
+	for species: String in SPECIES:
+		if family(species) == family_id:
+			return species
+	return ""
 
 
-## Why a unit (foot class, race, hidden gender) can't ride `species` (translated), or "" if it can.
-static func ride_problem(foot_class: String, race: String, gender: String, species: String) -> String:
-	var mounted := mounted_class(foot_class)
-	if mounted == "":
-		return TranslationServer.translate("A {class} can't ride.").format({"class": foot_class})
+## Why a unit can't ride `species` (translated), or "" if it can. `foot_class` names it
+## in the message; `options` are the classes it could ride as (see
+## Classes.class_options), by default tier 1 `foot_class`'s for that family.
+static func ride_problem(foot_class: String, race: String, gender: String, species: String, options: Variant = null) -> String:
+	var classes: Array = options if options != null else Classes.class_options(foot_class, {}, {}, family(species))
+	if classes.is_empty():
+		return TranslationServer.translate("A {class} can't ride a {species}.").format({"class": foot_class, "species": species})
 	if race == "Centaur":
 		return TranslationServer.translate("Centaurs don't ride: they're mounted already.")
-	if not Races.allows(race, mounted):
+	if not Races.allows(race, classes[0]):
 		return TranslationServer.translate("{race}s can't ride.").format({"race": race})
 	var genders: Array = species_data(species).get("riders", {}).get("gender", [])
 	if not genders.is_empty() and not genders.has(gender):

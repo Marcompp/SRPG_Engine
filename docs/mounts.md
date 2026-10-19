@@ -1,7 +1,7 @@
 # Mounts (design notes)
 
-Design for the mount system. The first version is built (see "Decided later" and
-`scripts/mounts.gd`, data in `data/mount_species.cfg`); capture, raising and breeding are still open.
+Design for the mount system (build plan: [mounts_roadmap.md](mounts_roadmap.md)). The first version is built (see "Decided later" and
+`scripts/mounts.gd`, data in `data/mount_species.cfg`, class lines in `data/classes.cfg`); capture, raising and breeding are still open.
 
 Mounts are creatures a unit rides into battle. Equipping one in battle prep reclasses
 the unit into a mounted class. Mounts have their own stats, levels and skills, and
@@ -97,7 +97,8 @@ Name, species, gender, level, EXP, stats, growths, skills, current rider.
 
 - **Shared mounted classes** (model 2 below): one mounted class per role, shared by
   every species; the species supplies move type and tags, plus a display name per
-  (class, species) pair.
+  (class, species) pair. *Superseded on 2026-10-19: each family has its own class
+  line (see the species roster below and [classes.md](classes.md)).*
 - **Who mounts:** every foot class, including casters, rogues and the specials; heavy
   armor (Guard, Turret, Juggernaut) can't. Race bans and species rules still apply.
 - **Stats:** STR, INT, DEX, AGI, LCK and DEF use rider / 2 + mount. **HP and MP stay
@@ -109,7 +110,11 @@ Name, species, gender, level, EXP, stats, growths, skills, current rider.
   level-ups, dying together and Loyal, generated enemy mounts, the status screen.
   Capture (Unhorse, fleeing mounts), raising items and breeding come later.
 
-### Proposal: mounted classes (to approve)
+### Proposal: mounted classes (superseded)
+
+*Built differently on 2026-10-19: mounted classes promote along their own tree, not
+through the foot class, and the per-species display names are gone (each family has
+its own classes). See [classes.md](classes.md), "Foot and mounted classes".*
 
 A mounted unit remembers its foot class; unmounting returns it there. Rules:
 
@@ -209,6 +214,13 @@ less for that reason.
 Every family has default **tags** (weaknesses), a **move type**, **rider rules**
 and a **class line**. A variant changes only what it lists.
 
+*Built 2026-10-19 with placeholder species (stats to tune), "?" guesses taken as
+written: the class lines are in [classes.md](classes.md). Drake: axe users, Charger →
+Dragoon / Drakeknight. Warg is a variant of the Beast family for now (with Bear), so
+its class line is the Beast one and tier 1 bow users can ride bears too; rider rules
+are to move to the variant later. Beasts and Wargs have Forester (Drag Back isn't
+designed yet). Rider rules are still per class (`mounts`), not per family.*
+
 | Family | Tags | Move | Riders | Canto | Class line |
 |---|---|---|---|---|---|
 | Horse | Horse | horse | Anyone but banned races and special classes | Yes | Shared (below) |
@@ -216,7 +228,7 @@ and a **class line**. A variant changes only what it lists.
 | Thestral (name tbd) | Flying | flying | Promoted; axe users (?) | ? | Reaper (Axe + ?) |
 | Gryphon | Flying | flying | Promoted; sword users (?) | ? | Gryffnight (name tbd) (Sword + Axe?) |
 | Elephant | Heavy | horse + heavy (like Cataphract) | Promoted; bow users | No | Mahout (Bow) |
-| Drake | Reptile | climbing + swimming | tbd | ? | tbd, maybe a full class tree |
+| Drake | Reptile | `drake` (see Clashes) | Axe users | Yes | Charger → Dragoon / Drakeknight |
 | Beast | – | ? (Forester) | Promoted; bow users | No | Beastmaster (Spear + Bow) |
 | Warg | – | ? (Forester) | Tier 1 bow users | No | Wolfrider → Alpha (Bow + Axe?) / Beastmaster |
 | Fish (maybe) | Aquatic | aquatic | Aquatic races and peoples (Sea Elves, Tritons, coastal and river humans) | ? | ? |
@@ -232,8 +244,9 @@ tier 2; which mounted class they become probably depends on the unit's tier 1 cl
 (Equine) and Minotaurs (Half-Equine), and the Pike is effective against it. That
 already matches the idea: horse units are mounted units, and pikes hit them plus
 Centaurs and Minotaurs. The built Pegasus only has `flying`; the proposal adds
-`horse`. Later, maybe a narrow **Beast** tag: Beast mounts, wargs, gryphons,
-werewolves. Not horses, not reptiles. Effectiveness tags stay narrow, so one
+`horse`. **Beast** tag (built 2026-10-19): weak to Fire, resists Ice. Beast mounts (bears,
+wargs), gryphons, later werewolves; hippogryphs are beast and horse. Not horses, not
+reptiles. Effectiveness tags stay narrow, so one
 counter-weapon never answers half the roster.
 
 Horse class line (tier 1 foot class by weapon → mounted base → promotions):
@@ -317,12 +330,14 @@ riders.
 
 ### Clashes with what's built or decided
 
-- **Shared classes.** Pegasi are spear-only here, so the Pegasus column of the
-  `[display]` table in `data/mounts.cfg` (Sky Knight, Sky Mage...) goes away. Pegasus
-  and the other families need their own `mounted_class` maps, keyed by species.
-- **Drake movement.** The built Drake uses a new `drake` move type (mountains). The
-  proposal says climbing + swimming instead, and limits rideable drakes to pygmy
-  drakes.
+- **Shared classes.** *Resolved 2026-10-19:* the `[display]` and `[mounted_class]`
+  tables are gone; each tier 1 foot class lists its mounted class per family
+  (`mounts` in `classes.cfg`), and Pegasi have their own line (Flier → Whitewing,
+  Skysinger); the other families followed the same day.
+- **Drake movement.** *Resolved 2026-10-19:* drakes keep their own `drake` move type
+  (they're land dragons: no swimming). Hills 2, mountains 4, sand 0.7, dunes 1; as bad
+  as a horse in forests, snow, ice, water and indoors. Rideable drakes are still
+  limited to pygmy drakes.
 - **Rider rules.** `riders` only filters by gender today. It also needs weapon type,
   tier (promoted only) and race (ghost horse; most mounts refuse spirit races).
 - **Mount gender.** Every mount has a visible gender today. Magitek Horses have none,
@@ -337,7 +352,8 @@ riders.
 ### Open
 
 - The Beast tag: whether it exists, and what's effective against it.
-- Which mounted class a two-weapon (tier 2) foot class becomes: by its tier 1 class?
+- ~~Which mounted class a two-weapon (tier 2) foot class becomes~~: by its tier 1
+  class (built: a promoted unit picks among its tier 1 mounted class's promotions).
 - Promoted-only families: the mounted class has no tier 1 version. Switching
   follows the branch-picking rule in [classes.md](classes.md) (mounting or
   dismounting picks among the other configuration's promotions).
@@ -377,14 +393,15 @@ Crosses double as the lore origin of some variants. "?" = not stated yet.
 How the proposal maps onto the built code (`scripts/mounts.gd`,
 `data/mount_species.cfg`, `data/mounts.cfg`).
 
-- **Class switching** follows the branch-picking rule in [classes.md](classes.md):
+- **Class switching** (built) follows the branch-picking rule in [classes.md](classes.md):
   a mounted Swordsman is always an Equestrian; a promoted unit that mounts or
   dismounts picks among the other configuration's promotions. The mounted-class
   lookup becomes (family, foot class) → mounted class, replacing the single
-  `[mounted_class]` map.
+  `[mounted_class]` map. Species have a `family` field (default: the species itself).
 - **Layered species data:** family (class line, rider rules, default tags and move,
   Canto, natural attack, breeding group) → variant (stat changes, skills, palette
-  options, gender ratio, can become undead) → individual mount record. The undead
+  options, gender ratio, can become undead) → individual mount record. Field by
+  field split: [mounts_roadmap.md](mounts_roadmap.md), step 1. The undead
   template, if kept, sits between variant and record.
 - **Palette lives on the mount record** (built: the record's `colors`, fur, mane and
   eye, rolled from the species' `colors` pools or set in the roster's `mount`). The
@@ -411,8 +428,7 @@ How the proposal maps onto the built code (`scripts/mounts.gd`,
   Loyal: a general `excludes` field on skills (granting Bond removes Loyal; Loyal
   can't be learned on top of it).
 - **Class names:** variants within a mount family share classes and class names;
-  another family means another class and name. The `[display]` table goes away
-  once families have their own class lines.
+  another family means another class and name. The `[display]` table is gone (built).
 
 ## Open questions
 
@@ -431,7 +447,8 @@ Two models:
 Leaning: shared classes, maybe split into a **ground set** (horse, drake, variants)
 and an **air set** (pegasus, later griffon or wyvern). Flying changes play much more
 than a horse variant does (terrain stops mattering, bows deal x3), so pegasi may need
-their own classes. Not settled.
+their own classes. *Settled 2026-10-18: model 1, a class line per family, kept to one
+to three classes by rider rules (built 2026-10-19).*
 
 Also to decide:
 - The mounted equivalent of every foot class (Mage, Cleric, Rogue, Corsair,

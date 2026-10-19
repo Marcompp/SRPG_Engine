@@ -129,7 +129,7 @@ func _sort() -> void:
 func _value(u: Unit, key: String) -> Variant:
 	match key:
 		"name": return u.unit_name
-		"class": return u.class_display_name()
+		"class": return u.unit_class
 		"lv": return u.level
 		"hp": return u.hp
 		"str": return u.strength
@@ -161,7 +161,7 @@ func _render() -> void:
 		var color: Color = ENEMY_TEXT if u.team == Unit.Team.ENEMY \
 			else (Factions.COLORS[u.team].lightened(0.4) if u.team != Unit.Team.PLAYER \
 			else (ACTED_TEXT if u.has_acted else PLAYER_TEXT))
-		var values := [u.unit_name, u.class_display_name(), u.level, "%d/%d" % [u.hp, u.max_hp],
+		var values := [u.unit_name, u.unit_class, u.level, "%d/%d" % [u.hp, u.max_hp],
 			u.strength, u.dexterity, u.agility, u.defense, u.mov]
 		var text_color := ACTED_TEXT if u.team == Unit.Team.PLAYER and u.has_acted else UiTheme.TEXT
 		for c in COLUMNS.size():

@@ -1,6 +1,6 @@
 extends "res://tests/test_base.gd"
-## Mounts: species, mounted classes, the stat formula, rider rules, mount EXP, Loyal,
-## the stable and promotion while mounted, and old saves.
+## Mounts: species, mounted classes and their families, the stat formula, rider rules,
+## mount EXP, Loyal, the stable, promotion and branches, and old saves.
 
 
 func test_mounted_classes_and_stats() -> void:
@@ -10,7 +10,7 @@ func test_mounted_classes_and_stats() -> void:
 	var horse := Mounts.generate("Horse", 1, {"name": "Bayard"})
 	lord.mount_up(horse)
 	check_eq(lord.unit_class, "Equestrian", "a Swordsman on a horse is an Equestrian")
-	check_eq(lord.foot_class, "Swordsman", "and remembers its foot class")
+	check_eq(lord.foot_class(), "Swordsman", "and remembers its foot class")
 	check(lord.is_mounted() and lord.move_type == "horse", "rides as a horse")
 	check(lord.tags.has("horse"), "and counts as one (Pikes)")
 	check_eq(lord.mov, 7, "MOV comes from the mount")
@@ -20,18 +20,14 @@ func test_mounted_classes_and_stats() -> void:
 	var back := lord.dismount()
 	check_eq(back.name, "Bayard", "dismounting hands back the mount")
 	check(lord.unit_class == "Swordsman" and lord.mov == 5 and lord.combat_str() == 9, "back on foot")
-	# Pegasi: flying, female riders only, named per class.
+	# Pegasi: their own class line, flying, female spear users only.
 	var knight := unit_named("Fighter")  # an Axeman
 	ride(knight, "Pegasus", "Footman")
-	check_eq(knight.class_display_name(), "Flier", "Cavalry on a pegasus is a Flier")
+	check_eq(knight.unit_class, "Flier", "a Footman on a pegasus is a Flier")
 	check(knight.move_type == "flying" and knight.tags.has("flying") and not knight.tags.has("horse"),
 		"the species decides movement and tags")
-	# Drakes: the new drake move type climbs.
-	ride(knight, "Drake", "Axeman")
-	check_eq(knight.class_display_name(), "Drake Raider", "an Axeman on a drake")
-	check(knight.tags.has("reptile"), "reptile tag")
-	check_eq(b.map.unit_cost(knight, Vector2i(2, 3)), 4.0, "mountains cost a drake 4")
-	check_eq(knight.mov, 5, "less MOV than a horse")
+	ride(knight, "Horse", "Footman")
+	check_eq(knight.unit_class, "Cavalry", "and on a horse, Cavalry")
 	# Innate skills: the foot class's stay, except terrain movement.
 	var rogue := unit_named("Archer")
 	rogue.set_class("Rogue")
@@ -73,21 +69,27 @@ func test_status_screen_mount_page() -> void:
 
 func test_who_can_ride() -> void:
 	check(Mounts.ride_problem("Guard", "Human", "male", "Horse") != "", "heavy armor can't ride")
+	check(Mounts.ride_problem("Swordsman", "Human", "female", "Pegasus") != "", "pegasi take spear users only")
+	check(Mounts.ride_problem("Footman", "Human", "female", "Drake") != "", "no class line for drakes yet")
 	check(Mounts.ride_problem("Footman", "Centaur", "male", "Horse") != "", "Centaurs don't ride")
 	check(Mounts.ride_problem("Footman", "Naga", "male", "Horse") != "", "races banned from mounted classes")
 	var why := Mounts.ride_problem("Footman", "Human", "male", "Pegasus")
 	check(why.contains("female"), "pegasi say why they refuse: %s" % why)
 	check_eq(Mounts.ride_problem("Footman", "Human", "female", "Pegasus"), "", "a female Footman can")
-	check_eq(Mounts.ride_problem("Mage", "Elf", "male", "Drake"), "", "casters can ride")
-	# Every mountable class's mounted class exists, and promotions stay consistent:
-	# mounting then promoting gives the same class as promoting then mounting.
-	for foot: String in Mounts.MOUNTED_CLASS:
-		var mounted: String = Mounts.MOUNTED_CLASS[foot]
-		check(Classes.DATA.has(mounted) and Classes.get_data(mounted).get("mounted", false), "%s exists" % mounted)
-		for promo in Classes.promotions(foot):
-			check(Classes.promotions(mounted).has(Mounts.mounted_class(promo)),
-				"%s -> %s: %s promotes to %s" % [foot, promo, mounted, Mounts.mounted_class(promo)])
-		check(Mounts.DISPLAY.has(mounted), "%s has display names" % mounted)
+	check_eq(Mounts.ride_problem("Mage", "Elf", "male", "Horse"), "", "casters can ride")
+	# Class lines: a tier 1 foot class pairs with a tier 1 class of each family it
+	# rides, and mounted classes promote within their family.
+	for id: String in Classes.DATA:
+		var c: Dictionary = Classes.DATA[id]
+		for family: String in c.get("mounts", {}):
+			var mounted: Dictionary = Classes.get_data(c.mounts[family])
+			check(not c.has("family"), "%s: only foot classes pair" % id)
+			check(mounted.get("family", "") == family and mounted.get("promoted", false) == c.get("promoted", false),
+				"%s on a %s: %s, a class of that family and the same tier" % [id, family, c.mounts[family]])
+		for p: String in Classes.promotions(id):
+			var promo: Dictionary = Classes.get_data(p)
+			check(promo.get("promoted", false) and promo.get("family", "") == c.get("family", ""),
+				"%s -> %s: a promoted class of the same family" % [id, p])
 
 
 func test_mount_exp_and_loyal() -> void:
@@ -125,7 +127,7 @@ func test_mount_exp_and_loyal() -> void:
 	var nomad := Unit.create("Nomad", Unit.Team.ENEMY, Vector2i.ZERO, {"class": "Archer", "items": ["Iron Bow"],
 		"lv": 8, "hp": 20, "str": 6, "dex": 6, "agi": 6, "lck": 2, "def": 4, "mov": 5, "mount": {"species": "Horse"}})
 	check_eq(nomad.mount.level, 4, "level 8 rider, level 4 horse")
-	check_eq(nomad.class_display_name(), "Nomad", "an Archer on a horse is a Nomad")
+	check_eq(nomad.unit_class, "Nomad", "an Archer on a horse is a Nomad")
 	nomad.free()
 
 
@@ -140,17 +142,22 @@ func test_stable_and_mounted_promotion() -> void:
 	check_eq(Campaign.stable, [horse], "the horse waits in the stable")
 	check_eq(Campaign.ride_problem("Fighter", horse), "", "the Fighter can take it")
 	Campaign.assign_mount("Fighter", horse)
-	check_eq(Campaign.class_label(Campaign.army_unit("Fighter")), "Raider", "an Axeman on a horse is a Raider")
+	check_eq(Campaign.army_unit("Fighter").unit_class, "Outrider", "an Axeman on a horse is an Outrider")
 	check(Campaign.stable.is_empty(), "out of the stable")
-	# A mounted unit promotes through its foot class and stays mounted.
+	# A mounted unit promotes along its mounted class's tree.
 	var fighter := Campaign.army_unit("Fighter")
 	fighter.level = Classes.PROMOTION_LEVEL
 	check(Campaign.can_promote(fighter), "can promote")
-	check_eq(Campaign.promotion_options(fighter), ["Berserker"], "the Axeman's promotion")
-	Campaign.promote("Fighter", "Berserker")
+	check_eq(Campaign.promotion_options(fighter), ["Cataphract", "Raider", "Warlord"], "the Outrider's promotions")
+	Campaign.promote("Fighter", "Cataphract")
 	fighter = Campaign.army_unit("Fighter")
-	check_eq(fighter.foot_class, "Berserker", "promoted on foot")
-	check_eq(fighter.unit_class, "Warlord", "and still mounted: a Warlord")
+	check_eq(fighter.unit_class, "Cataphract", "promoted while mounted")
+	check(fighter.tags.has("horse") and fighter.tags.has("heavy"), "a Cataphract counts as a horse and as heavy")
+	check_eq(fighter.branches, {"Horse": "Cataphract"}, "its foot class isn't picked yet")
+	check_eq(Campaign.dismount_options("Fighter"), ["Berserker"], "on foot it would be the Axeman's promotion")
+	Campaign.unassign_mount("Fighter")
+	check_eq(Campaign.army_unit("Fighter").unit_class, "Berserker", "the only one: no need to ask")
+	check(not Campaign.can_promote(Campaign.army_unit("Fighter")), "promoted once, in both configurations")
 	# The prep screen has a Stable.
 	Campaign.save()
 	var prep: Control = load("res://scenes/prep.tscn").instantiate()
@@ -162,6 +169,94 @@ func test_stable_and_mounted_promotion() -> void:
 	prep.queue_free()
 
 
+func test_family_lines() -> void:
+	check_eq(Mounts.ride_problem("Axeman", "Human", "male", "Drake"), "", "axe users ride drakes...")
+	check(Mounts.ride_problem("Footman", "Human", "male", "Drake") != "", "...others don't")
+	check(Mounts.ride_problem("Archer", "Human", "male", "Elephant") != "", "elephants take promoted riders only")
+	var rider := unit_named("Fighter")  # an Axeman
+	ride(rider, "Drake", "Axeman")
+	check_eq(rider.unit_class, "Charger", "an Axeman on a drake is a Charger")
+	check_eq(Classes.promotions("Charger"), ["Dragoon", "Drakeknight"], "with its own promotions")
+	# Wargs and bears are one family (Beast).
+	ride(rider, "Warg", "Archer")
+	check(rider.unit_class == "Wolfrider" and Skills.has(rider, "Forester"), "a Wolfrider")
+	check(not Skills.has(rider, "Canto"), "Beasts don't Canto")
+	check(rider.tags.has("beast"), "and count as beasts")
+	check_eq(Combat.TAG_TRAITS.beast, {"weak": ["fire"], "resist": ["ice"]}, "weak to Fire, resistant to Ice")
+	check_eq(Mounts.family("Hippogryph"), "Gryphon", "a hippogryph is a gryphon...")
+	check(Array(Mounts.species_data("Hippogryph").tags).has("horse"), "...and a horse (Pikes)")
+	# Promoted-only families: a promoted foot class pairs directly.
+	var assassin := unit_named("Archer")
+	assassin.set_class("Rogue")
+	assassin.promote("Assassin")
+	check_eq(assassin.class_options("Gryphon"), ["Gryffnight"], "an Assassin rides a gryphon as a Gryffnight")
+	check_eq(assassin.class_options("Beast"), ["Beastmaster"], "and a bear as a Beastmaster")
+	assassin.mount_up(Mounts.generate("Elephant"))
+	check(assassin.unit_class == "Mahout" and assassin.tags.has("heavy"), "and an elephant as a heavy Mahout")
+	var marksman := unit_named("Lord")
+	marksman.set_class("Archer")
+	marksman.promote("Marksman")
+	check_eq(marksman.class_options("Beast"), ["Alpha", "Beastmaster"], "a Marksman picks from the Wolfrider's line")
+
+
+func test_prep_asks_for_a_branch() -> void:
+	await start_chapter(0)
+	var i := Campaign.army.find(Campaign.army_unit("Fighter"))
+	var u := SaveGame.unit_from_dict(Campaign.army[i])
+	u.gender = "female"
+	u.set_class("Footman")
+	u.promote("Hoplite")
+	Campaign.army[i] = SaveGame.unit_to_dict(u)
+	u.free()
+	var pegasus := Mounts.generate("Pegasus", 1, {"name": "Gale"})
+	Campaign.stable.append(pegasus)
+	Campaign.save()
+	var prep: Control = load("res://scenes/prep.tscn").instantiate()
+	root.add_child(prep)
+	await process_frame
+	prep._enter("stable")
+	prep.index = Campaign.all_mounts().size() - 1
+	prep._accept()
+	prep.index = prep._army_names().find("Fighter")
+	prep._accept()
+	check_eq(prep.mode, "stable_class", "a promoted Hoplite picks its pegasus class first")
+	check_eq(prep._switch_options(), ["Whitewing", "Skysinger"], "among the Flier's promotions")
+	prep._render()
+	prep.index = 1
+	prep._accept()
+	check_eq(Campaign.army_unit("Fighter").unit_class, "Skysinger", "rides as the one picked")
+	check_eq(prep.mode, "stable", "back to the stable")
+	prep.queue_free()
+
+
+func test_promoted_units_pick_branches() -> void:
+	var lancer := unit_named("Fighter")
+	lancer.gender = "female"
+	lancer.set_class("Footman")
+	lancer.promote("Hoplite")
+	check_eq([lancer.base_class, lancer.branches], ["Footman", {"foot": "Hoplite"}], "promoted on foot")
+	check_eq(lancer.class_options("Pegasus"), ["Whitewing", "Skysinger"], "the Flier's promotions to pick from")
+	check_eq(lancer.class_options("Horse"), ["Gendarme", "Paladin", "Hussar"], "and the Cavalry's")
+	lancer.mount_up(Mounts.generate("Pegasus"), "Skysinger")
+	check_eq(lancer.unit_class, "Skysinger", "picked on mounting")
+	check(lancer.weapon_types.has("staff") and lancer.weapon_types.has("spear"), "with its weapons")
+	lancer.dismount()
+	lancer.mount_up(Mounts.generate("Pegasus"))
+	check_eq(lancer.unit_class, "Skysinger", "and kept for good")
+	check_eq(lancer.foot_class(), "Hoplite", "getting off goes back to the Hoplite")
+	check(lancer.promotion_options().is_empty(), "no second promotion")
+	# Specials don't promote, mounted or not; a roster can pair a unit its own way.
+	var dancer := unit_named("Archer")
+	dancer.set_class("Performer")
+	dancer.mount_up(Mounts.generate("Horse"))
+	check(dancer.promotion_options().is_empty(), "a mounted Performer doesn't promote")
+	var odd := Unit.create("Odd", Unit.Team.PLAYER, Vector2i.ZERO, {"class": "Hoplite", "mounts": {"Horse": "Nomad"},
+		"items": [], "lv": 5, "hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5, "mov": 5,
+		"mount": {"species": "Horse"}})
+	check_eq([odd.base_class, odd.unit_class], ["Footman", "Hussar"], "a pre-promote rides its own pairing's promotion")
+	odd.free()
+
+
 func test_old_saves_get_mounts() -> void:
 	var lord := unit_named("Lord")
 	var data := SaveGame.unit_to_dict(lord)
@@ -170,11 +265,30 @@ func test_old_saves_get_mounts() -> void:
 	data.foot_class = ""
 	data.gender = "male"
 	data.strength = 7
+	data.erase("base_class")
 	var u := SaveGame.unit_from_dict(data)
-	check_eq(u.unit_class, "Cavalry", "an old Flier is now Cavalry...")
+	check_eq(u.unit_class, "Flier", "an old Flier is a Footman...")
 	check_eq(u.mount.species, "Pegasus", "...on a pegasus")
 	check_eq(u.gender, "female", "pegasus riders are female")
 	check_eq(u.combat_str(), 7, "effective STR kept")
+	u.free()
+	# Saves from before branches: rebuilt from the foot class.
+	data = SaveGame.unit_to_dict(lord)
+	for key in ["base_class", "branches", "mount_classes"]:
+		data.erase(key)
+	data.unit_class = "Gendarme"
+	data.foot_class = "Swordsmaster"
+	data.mount = Mounts.generate("Horse")
+	u = SaveGame.unit_from_dict(data)
+	check_eq([u.base_class, u.branches, u.unit_class], ["Swordsman", {"foot": "Swordsmaster", "Horse": "Gendarme"}, "Gendarme"],
+		"an old mounted Swordsmaster")
+	u.free()
+	data.unit_class = "Cavalry"
+	data.foot_class = "Swordsman"
+	data.mount = Mounts.generate("Pegasus")
+	u = SaveGame.unit_from_dict(data)
+	check(u.mount.is_empty() and u.unit_class == "Swordsman" and u.has_meta("lost_mount"),
+		"a pegasus a Swordsman can't ride any more is handed back")
 	u.free()
 
 

@@ -3,7 +3,7 @@
 The game's database lives in `data/`: classes, races, weapons, items, spells, skills,
 statuses, mounts, terrain, AI presets, prices and the maps. The scripts hold the
 rules and read the data; editing a stat, adding a weapon or drawing a map shouldn't
-mean touching code. This is the groundwork for a database editor, several campaigns
+mean touching code. The database editor (below) builds on it, as will several campaigns
 and per-campaign feature toggles.
 
 ## Files
@@ -22,7 +22,8 @@ and per-campaign feature toggles.
 | `skills.cfg` | `Skills.DATA` | skills |
 | `statuses.cfg` | `Statuses.DATA` | status effects |
 | `mount_species.cfg` | `Mounts.SPECIES` | mount species |
-| `mounts.cfg` | `Mounts.MOUNTED_CLASS`, `DISPLAY`, `NAMES` | `[mounted_class]`, `[display]`, `[names]` |
+| `mounts.cfg` | `Mounts.NAMES` | `[names]` |
+| `renames.cfg` | `Classes.RENAMED` | `[classes]`: old id -> new id, written by the database editor so older saves load |
 | `names.cfg` | `Names.BY_RACE`, `Names.DEFAULT` | generic unit names: `[default]`, plus a section per race with its own |
 | `ai_presets.cfg` | `AIProfiles.PRESETS` | enemy behavior presets |
 | `weapon_traits.cfg` | `WeaponTraits.LEANINGS`, `GENERIC` | `[leanings]`, `[generic]` |
@@ -95,8 +96,32 @@ and objects. The older suites check the rest (`Skills.validate()`,
 `docs/translation.md`): entry names in the files whose entries are shown by name
 (weapons, items, classes, races, spells, skills, statuses, mount species), the
 `name`, `description` and `cured_text` keys of an entry (so terrain and map names
-too, but not a roster unit's name), and the mounted class names in `mounts.cfg`.
+too, but not a roster unit's name).
 The English text is the key, as everywhere else.
+
+## Database editor
+
+`godot --path . res://tools/database_editor.tscn` edits the tables (classes for now)
+without touching the files by hand. It edits them through `CfgDocument`
+(`tools/cfg_document.gd`) rather than `ConfigFile`, which would drop the comments and
+reflow every value: keys nobody touched keep their text as written, and a changed key
+is written on one line. Comments before a section belong to it (a group comment like
+`; Horse` stays at the top of its group when entries move).
+
+A class's data lives in `ClassDatabase` (`tools/class_database.gd`): its checks (the
+same rules `tests/test_data.gd` and `tests/test_mounts.gd` hold the shipped data to)
+and **renaming**. Ids are names, so renaming a class rewrites every file that uses it:
+`promotion_bonuses.cfg`, `map_sprites.cfg`'s sheets (then the sprites are exported
+again), the rosters in `levels/` and the campaigns' chapters (`"class"`,
+`"base_class"`, a mount's `"class"`, `"mounts"`), and `locale/messages.pot`. Each file is
+read back after its edit and must hold exactly the old data with the name changed, or
+nothing is written (a unit *named* Raider stays Raider). `renames.cfg` remembers old ids
+for saves; an old id that becomes a class again is taken off it. Code, tests, docs and
+events are left alone: the editor lists the lines that still mention the old name.
+`tools/rename_class.gd` does the same from the command line.
+
+To give another table an editor: a `*Database` like `ClassDatabase` for its rules and
+references, and a tab in `tools/database_editor.gd`.
 
 ## Exporting
 
@@ -108,6 +133,3 @@ to the export preset's "Filters to export non-resource files", and `portraits/*`
 - **Per-campaign data:** campaigns have their own folders now (chapters, settings); a
   campaign folder could also override or add to the shared tables (classes, items...).
   `GameData` is the one place that would need to know.
-- **Database editor:** it can read and write these files with `ConfigFile`. Saving
-  through `ConfigFile` drops comments and reflows values, so the editor should keep
-  them some other way, or this format's comments become the editor's notes field.

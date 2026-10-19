@@ -1,0 +1,460 @@
+class_name ClassDatabase
+extends RefCounted
+## The class table (data/classes.cfg) for the database editor
+## (tools/database_editor.tscn): read and change classes, check them, and rename or
+## delete one everywhere the data uses it. It works on the files, not on Classes.DATA
+## (loaded once, read-only): the game sees the changes when it next starts.
+##
+## Renaming changes, besides classes.cfg: promotion_bonuses.cfg, map_sprites.cfg's
+## sheets (then exports the sprites again), every roster in data/levels/ and the
+## campaigns' chapters ("class", "base_class", a mount's "class", "mounts"),
+## renames.cfg (so saves follow) and locale/messages.pot. Each file is checked after
+## its edit: read back, it must hold exactly the old data with the name changed, or
+## nothing is written. Code, tests, docs and events aren't changed; mentions() lists
+## where the old name still shows up there.
+
+const CLASSES_FILE := "res://data/classes.cfg"
+const RENAMES_FILE := "res://data/renames.cfg"
+const BONUSES_FILE := "res://data/promotion_bonuses.cfg"
+const SPRITES_FILE := "res://data/map_sprites.cfg"
+const ROSTER_DIRS: Array[String] = ["res://data/levels/", "res://data/campaigns/"]
+const MENTION_DIRS: Array[String] = ["res://scripts/", "res://tests/", "res://tools/", "res://docs/", "res://events/"]
+const MENTION_FILES: Array[String] = ["res://README.md"]
+const ABILITIES: Array[String] = ["ship"]
+## Every field a class can have (see Classes), in the order a changed class writes them.
+const FIELDS: Array[String] = ["icon", "weapons", "move", "tags", "mounts", "family", "abilities", "capacity",
+	"skills", "learn", "promoted", "promotes_to", "caps"]
+
+var doc := CfgDocument.open(CLASSES_FILE)
+## Changes not saved yet (renames and deletes save at once).
+var dirty := false
+
+
+func ids() -> Array[String]:
+	return doc.section_names()
+
+
+func get_entry(id: String) -> Dictionary:
+	return doc.values(id)
+
+
+## Sets a field; an empty value (false, 0, "", [], {}) removes it. Unchanged fields keep
+## their text; the class's fields are kept in FIELDS order.
+func set_field(id: String, field: String, value: Variant) -> void:
+	var empty: bool = value == null or (value is bool and not value) or (value is int and value == 0) \
+		or ((value is String or value is Array or value is Dictionary) and value.is_empty())
+	if get_entry(id).get(field) == value and not empty:
+		return
+	doc.set_value(id, field, null if empty else value)
+	_sort_fields(id)
+	dirty = true
+
+
+## Adds a class after `after` (default: at the end): a foot class with a sword.
+func create(id: String, after := "") -> String:
+	var problem := name_problem(id)
+	if problem != "":
+		return problem
+	doc.add_section(id, after)
+	for field in ["icon", "weapons", "move"]:
+		doc.set_value(id, field, {"icon": "sword", "weapons": ["sword"], "move": "foot"}[field])
+	dirty = true
+	return ""
+
+
+func duplicate_entry(id: String, new_id: String) -> String:
+	var problem := create(new_id, id)
+	if problem != "":
+		return problem
+	var data := get_entry(id)
+	for field: String in data:
+		doc.set_value(new_id, field, data[field])
+	return ""
+
+
+func move(id: String, by: int) -> void:
+	doc.move_section(id, by)
+	dirty = true
+
+
+## Writes classes.cfg. An old id in renames.cfg that's a class again stops being renamed.
+func save() -> Error:
+	var err := doc.save()
+	if err != OK:
+		return err
+	dirty = false
+	var renames := CfgDocument.open(RENAMES_FILE)
+	var reused := renames.values("classes").keys().filter(func(old: String) -> bool: return doc.has_section(old))
+	for old: String in reused:
+		renames.set_value("classes", old, null)
+	return renames.save() if not reused.is_empty() else OK
+
+
+## Why `id` can't be a new class name, or "".
+func name_problem(id: String) -> String:
+	if id.strip_edges() != id or id == "":
+		return "A class name can't be empty or start or end with a space."
+	for c in ["[", "]", "\"", "=", ";", "/", "\\", "#"]:
+		if id.contains(c):
+			return "A class name can't contain %s." % c
+	if doc.has_section(id):
+		return "There's already a class called %s." % id
+	return ""
+
+
+# --- Checks ---------------------------------------------------------------------------
+
+## Mount families (see Mounts.family).
+func families() -> Array[String]:
+	var result: Array[String] = []
+	for species: String in Mounts.SPECIES:
+		if not result.has(Mounts.family(species)):
+			result.append(Mounts.family(species))
+	return result
+
+
+## Weapon types the weapons use.
+static func weapon_types() -> Array[String]:
+	var result: Array[String] = []
+	for w: String in Weapons.DATA:
+		if not result.has(Weapons.DATA[w].type):
+			result.append(Weapons.DATA[w].type)
+	return result
+
+
+## Everything wrong with the table: ["Class: problem"...].
+func problems() -> Array[String]:
+	var result: Array[String] = []
+	var types := weapon_types()
+	var fams := families()
+	for id in ids():
+		var c := get_entry(id)
+		var say := func(text: String) -> void: result.append("%s: %s" % [id, text])
+		for key: String in c:
+			if not FIELDS.has(key):
+				say.call("unknown field \"%s\"" % key)
+		if not BattleMap.MOVE_TYPES.has(c.get("move", "")):
+			say.call("move must be one of %s" % ", ".join(BattleMap.MOVE_TYPES))
+		if c.has("icon") and not ClassIcon.ICONS.has(c.icon):
+			say.call("unknown icon %s" % c.icon)
+		for w in c.get("weapons", []):
+			if not types.has(w):
+				say.call("no weapon is of type %s" % w)
+		for s in c.get("skills", []) + c.get("learn", {}).values():
+			if not Skills.DATA.has(s):
+				say.call("unknown skill %s" % s)
+		for lv in c.get("learn", {}):
+			if not lv is int:
+				say.call("learn levels must be numbers (%s)" % lv)
+		for a in c.get("abilities", []):
+			if not ABILITIES.has(a):
+				say.call("unknown ability %s" % a)
+		for stat in c.get("caps", {}):
+			if not Experience.STATS.has(stat):
+				say.call("unknown stat %s in caps" % stat)
+		var family: String = c.get("family", "")
+		if family != "" and not fams.has(family):
+			say.call("unknown mount family %s" % family)
+		for p in c.get("promotes_to", []):
+			var promo := get_entry(p)
+			if not doc.has_section(p):
+				say.call("promotes to unknown class %s" % p)
+			elif not promo.get("promoted", false) or promo.get("family", "") != family:
+				say.call("promotes to %s, which isn't a promoted %s class" % [p, family + " mounted" if family != "" else "foot"])
+		if c.get("promoted", false) and c.has("promotes_to"):
+			say.call("a promoted class doesn't promote again")
+		var tier := "promoted" if c.get("promoted", false) else "tier 1"
+		for f in c.get("mounts", {}):
+			var m: String = c.mounts[f]
+			if family != "":
+				say.call("only foot classes pair with mounted classes")
+			if not fams.has(f):
+				say.call("unknown mount family %s" % f)
+			elif not doc.has_section(m):
+				say.call("rides %s as unknown class %s" % [f, m])
+			elif get_entry(m).get("family", "") != f or get_entry(m).get("promoted", false) != c.get("promoted", false):
+				say.call("rides %s as %s, which isn't a %s %s class" % [f, m, tier, f])
+	return result
+
+
+# --- References -----------------------------------------------------------------------
+
+## Where the data uses class `id` (not counting its own entry): ["file: what"...].
+func references(id: String) -> Array[String]:
+	var result: Array[String] = []
+	for other in ids():
+		var c := get_entry(other)
+		if c.get("promotes_to", []).has(id):
+			result.append("classes.cfg: %s promotes to it" % other)
+		for f in c.get("mounts", {}):
+			if c.mounts[f] == id:
+				result.append("classes.cfg: %s rides %s as it" % [other, f])
+	if CfgDocument.open(BONUSES_FILE).has_section(id):
+		result.append("promotion_bonuses.cfg: its promotion bonus")
+	for sprite in _sprite_names(_parsed(FileAccess.get_file_as_string(SPRITES_FILE))):
+		if sprite == id or sprite.begins_with(id + "/"):
+			result.append("map_sprites.cfg: sprite %s" % sprite)
+	for path in roster_files():
+		var count := _count_refs(_parsed(FileAccess.get_file_as_string(path)), id)
+		if count > 0:
+			result.append("%s: %d roster unit(s)" % [path.trim_prefix("res://data/"), count])
+	return result
+
+
+## Lines in code, tests, docs and events that mention `id` as a word: ["path:line: text"...].
+func mentions(id: String) -> Array[String]:
+	var result: Array[String] = []
+	var word := RegEx.create_from_string("\\b%s\\b" % _escape(id))
+	var files: Array[String] = MENTION_FILES.duplicate()
+	for dir in MENTION_DIRS:
+		files.append_array(_files(dir, ["gd", "md", "txt"]))
+	for path in files:
+		var lines := FileAccess.get_file_as_string(path).split("\n")
+		for i in lines.size():
+			if word.search(lines[i]):
+				result.append("%s:%d: %s" % [path.trim_prefix("res://"), i + 1, lines[i].strip_edges().left(120)])
+	return result
+
+
+static func roster_files() -> Array[String]:
+	var result: Array[String] = []
+	for dir in ROSTER_DIRS:
+		result.append_array(_files(dir, ["cfg"]).filter(func(p: String) -> bool:
+			return not p.get_file() in ["index.cfg", "campaign.cfg"]))
+	return result
+
+
+# --- Rename and delete ----------------------------------------------------------------
+
+## Renames class `old` to `new` everywhere the data uses it, saving pending changes too.
+## Returns {"errors": [...] (nothing was written if any), "changed": [files],
+## "warnings": [...], "mentions": mentions(old)}. `dry_run`: write nothing; "texts"
+## holds each file's new text instead.
+func rename(old: String, new: String, dry_run := false) -> Dictionary:
+	var out := {"errors": [], "changed": [], "warnings": [], "mentions": [], "texts": {}}
+	var problem := name_problem(new)
+	if not doc.has_section(old):
+		problem = "There's no class called %s." % old
+	if problem != "":
+		out.errors.append(problem)
+		return out
+	# New texts by file, each checked before anything is written.
+	var texts := {}
+	var q := "\"%s\"" % _escape(old)
+	var wanted := "\"" + new.c_escape() + "\""
+	# promotion_bonuses.cfg: its section.
+	var source := FileAccess.get_file_as_string(BONUSES_FILE)
+	_stage(texts, out, BONUSES_FILE, source, _regex_replace(source, "(?m)^\\[%s\\](\\s*)$" % _escape(old), "[%s]$1" % new),
+		_rename_section(_parsed(source), old, new))
+	# map_sprites.cfg: its sprites, "Old" and "Old/Species".
+	source = FileAccess.get_file_as_string(SPRITES_FILE)
+	_stage(texts, out, SPRITES_FILE, source,
+		_regex_replace(source, "%s(\\s*:)" % q, wanted + "$1").replace("\"%s/" % old, "\"%s/" % new),
+		_rename_sprites(_parsed(source), old, new))
+	# Rosters.
+	for path in roster_files():
+		source = FileAccess.get_file_as_string(path)
+		var text := _regex_replace(source, "(\"(?:class|base_class)\"\\s*:\\s*)%s" % q, "$1" + wanted)
+		var mounts := RegEx.create_from_string("(\"mounts\"\\s*:\\s*\\{[^{}]*?:\\s*)%s" % q)
+		while mounts.search(text):
+			text = mounts.sub(text, "$1" + wanted)
+		_stage(texts, out, path, source, text, _renamed_refs(_parsed(source), old, new))
+	# renames.cfg: old -> new, and earlier renames into old now lead to new.
+	var renames := CfgDocument.open(RENAMES_FILE)
+	var table := renames.values("classes")
+	for key: String in table:
+		if table[key] == old:
+			renames.set_value("classes", key, new)
+	renames.set_value("classes", new, null)
+	renames.set_value("classes", old, new)
+	texts[RENAMES_FILE] = renames.text()
+	if not out.errors.is_empty():
+		return out
+	# classes.cfg itself (a copy of it on a dry run).
+	var real := doc
+	var was_dirty := dirty
+	if dry_run:
+		doc = CfgDocument.new()
+		doc.path = real.path
+		doc.parse(real.text())
+	doc.rename_section(old, new)
+	for id in ids():
+		var c := get_entry(id)
+		if c.get("promotes_to", []).has(old):
+			var list: Array = c.promotes_to
+			list[list.find(old)] = new
+			set_field(id, "promotes_to", list)
+		var pairs: Dictionary = c.get("mounts", {})
+		for f in pairs:
+			if pairs[f] == old:
+				pairs[f] = new
+				set_field(id, "mounts", pairs)
+	texts[CLASSES_FILE] = doc.text()
+	if dry_run:
+		doc = real
+		dirty = was_dirty
+		out.texts = texts
+		out.mentions = mentions(old)
+		return out
+	for path: String in texts:
+		_write(path, texts[path])
+		out.changed.append(path.trim_prefix("res://"))
+	dirty = false
+	if texts.has(SPRITES_FILE):
+		for e in MapSpriteExporter.run():
+			out.warnings.append("map sprite export: " + e)
+	out.warnings.append_array(_write_pot())
+	out.mentions = mentions(old)
+	return out
+
+
+## Deletes class `id` (and its promotion bonus), saving pending changes too. Refused,
+## with the reasons, while anything else uses it.
+func delete(id: String) -> Array[String]:
+	var blockers: Array[String] = references(id).filter(func(r: String) -> bool:
+		return not r.begins_with("promotion_bonuses.cfg"))
+	if not blockers.is_empty():
+		return blockers
+	var bonuses := CfgDocument.open(BONUSES_FILE)
+	if bonuses.has_section(id):
+		bonuses.remove_section(id)
+		bonuses.save()
+	doc.remove_section(id)
+	save()
+	return []
+
+
+# --- Helpers --------------------------------------------------------------------------
+
+func _sort_fields(id: String) -> void:
+	doc.section_keys(id).sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return FIELDS.find(a.key) < FIELDS.find(b.key) if FIELDS.has(a.key) and FIELDS.has(b.key) else FIELDS.has(a.key))
+
+
+## Keeps `text` as `path`'s new text if, read back, it holds `expected`; else an error.
+func _stage(texts: Dictionary, out: Dictionary, path: String, source: String, text: String, expected: Dictionary) -> void:
+	if text == source:
+		if _parsed(source) != expected:
+			out.errors.append("%s uses the class in a way the editor can't rename: edit it by hand." % path.trim_prefix("res://"))
+		return
+	if _parsed(text) != expected:
+		out.errors.append("%s: renaming changed more than the class name, so it was left alone: edit it by hand." % path.trim_prefix("res://"))
+		return
+	texts[path] = text
+
+
+## A file's data: {section: {key: value}} ("" for keys outside sections).
+static func _parsed(text: String) -> Dictionary:
+	var config := ConfigFile.new()
+	if config.parse(text) != OK:
+		return {"__unreadable": true}
+	var result := {}
+	for section in config.get_sections():
+		result[section] = {}
+		for key in config.get_section_keys(section):
+			result[section][key] = config.get_value(section, key)
+	return result
+
+
+static func _rename_section(data: Dictionary, old: String, new: String) -> Dictionary:
+	var result := {}
+	for section: String in data:
+		result[new if section == old else section] = data[section]
+	return result
+
+
+static func _sprite_names(data: Dictionary) -> Array:
+	var names := []
+	for sheet: String in data.get("sheets", {}):
+		names.append_array(data.sheets[sheet].get("sprites", {}).keys())
+	return names
+
+
+static func _rename_sprites(data: Dictionary, old: String, new: String) -> Dictionary:
+	var result := data.duplicate(true)
+	for sheet: String in result.get("sheets", {}):
+		var sprites: Dictionary = result.sheets[sheet].get("sprites", {})
+		var renamed := {}
+		for sprite: String in sprites:
+			var key := sprite
+			if sprite == old or sprite.begins_with(old + "/"):
+				key = new + sprite.substr(old.length())
+			renamed[key] = sprites[sprite]
+		if result.sheets[sheet].has("sprites"):
+			result.sheets[sheet].sprites = renamed
+	return result
+
+
+## `value` with every roster use of class `old` changed to `new`.
+static func _renamed_refs(value: Variant, old: String, new: String) -> Variant:
+	if value is Dictionary:
+		var out := {}
+		for k in value:
+			var v: Variant = value[k]
+			if k in ["class", "base_class"] and v is String:
+				out[k] = new if v == old else v
+			elif k == "mounts" and v is Dictionary:
+				var pairs := {}
+				for f in v:
+					pairs[f] = new if v[f] is String and v[f] == old else v[f]
+				out[k] = pairs
+			else:
+				out[k] = _renamed_refs(v, old, new)
+		return out
+	if value is Array:
+		return value.map(func(v): return _renamed_refs(v, old, new))
+	return value
+
+
+static func _count_refs(value: Variant, id: String) -> int:
+	var count := 0
+	if value is Dictionary:
+		for k in value:
+			if k in ["class", "base_class"] and value[k] is String and value[k] == id:
+				count += 1
+			elif k == "mounts" and value[k] is Dictionary:
+				count += value[k].values().count(id)
+			else:
+				count += _count_refs(value[k], id)
+	elif value is Array:
+		for v in value:
+			count += _count_refs(v, id)
+	return count
+
+
+static func _regex_replace(text: String, pattern: String, replacement: String) -> String:
+	return RegEx.create_from_string(pattern).sub(text, replacement, true)
+
+
+static func _escape(text: String) -> String:
+	var out := ""
+	for c in text:
+		out += "\\" + c if "\\^$.|?*+()[]{}".contains(c) else c
+	return out
+
+
+static func _write(path: String, text: String) -> void:
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string(text)
+	f.close()
+
+
+## Writes locale/messages.pot again (tools/extract_strings.gd); returns any problem.
+static func _write_pot() -> Array[String]:
+	var extractor = load("res://tools/extract_strings.gd")
+	var f := FileAccess.open(extractor.OUTPUT, FileAccess.WRITE)
+	if f == null:
+		return ["couldn't write %s" % extractor.OUTPUT]
+	f.store_string(extractor.to_pot(extractor.collect()))
+	f.close()
+	return []
+
+
+static func _files(dir: String, extensions: Array) -> Array[String]:
+	var result: Array[String] = []
+	for f in DirAccess.get_files_at(dir):
+		if extensions.has(f.get_extension()):
+			result.append(dir.path_join(f))
+	for sub in DirAccess.get_directories_at(dir):
+		result.append_array(_files(dir.path_join(sub), extensions))
+	return result

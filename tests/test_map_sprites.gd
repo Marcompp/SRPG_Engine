@@ -405,9 +405,8 @@ func test_map_sprite_animation() -> void:
 		MapSprites.frame_at(d, 299), MapSprites.frame_at(d, 300), MapSprites.frame_at(d, 400)], [0, 0, 1, 1, 2, 0],
 		"frames last their durations, then loop")
 	check_eq(MapSprites.sprite_name("Cavalry"), "Cavalry", "a class's sprite")
-	check_eq(MapSprites.sprite_name("Cavalry", "Horse"), "Cavalry", "a mounted class rides a horse by default")
-	check_eq(MapSprites.sprite_name("Cavalry", "Pegasus"), "Cavalry/Pegasus", "...or its own species")
-	check_eq(MapSprites.sprite_name("Cavalry", "Drake"), "", "no drake yet: the token")
+	check_eq(MapSprites.sprite_name("Cavalry", "Horse"), "Cavalry", "a mounted class rides its family's species")
+	check_eq(MapSprites.sprite_name("Flier", "Pegasus"), "Flier", "each family has its own classes")
 	check_eq(MapSprites.sprite_name("Wraith"), "", "no sprite: the token")
 
 

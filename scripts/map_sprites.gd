@@ -15,8 +15,8 @@ extends RefCounted
 const DIR := "res://map_sprites/"
 ## How opaque the shadow layer is drawn.
 const SHADOW_ALPHA := 0.7
-## The species a mounted class's own sprite rides (others are "Class/Species").
-const DEFAULT_SPECIES := "Horse"
+## A mounted class's own sprite rides its family's species (Mounts.family_species);
+## another species of the family can have its own, "Class/Species".
 ## Sides whose idle sprites are mirrored. The art faces left; the player's units face
 ## right, toward the enemy.
 const MIRRORED: Array[Unit.Team] = [Unit.Team.PLAYER]
@@ -85,7 +85,7 @@ static func key(color: Color) -> Array:
 static func sprite_name(class_id: String, species := "") -> String:
 	if species != "" and SPRITES.has(class_id + "/" + species):
 		return class_id + "/" + species
-	if (species == "" or species == DEFAULT_SPECIES) and SPRITES.has(class_id):
+	if SPRITES.has(class_id):
 		return class_id
 	return ""
 

@@ -122,13 +122,16 @@ static func load_save() -> bool:
 		if not unit.has("colors"):
 			unit["colors"] = Races.roll_colors(unit.get("race", "Human"))
 		SaveGame.migrate_mount_colors(unit.get("mount", {}))
-	# Saves from before mounts: units on the old mounted classes get a mount.
+	# Older saves (renamed classes, from before mounts or mounted promotion trees): each
+	# unit goes through SaveGame's migrations. A mount its rider can't take now is stabled.
 	for i in army.size():
-		if not Classes.DATA.has(army[i].unit_class) or (Classes.get_data(army[i].unit_class).get("mounted", false)
-				and army[i].get("mount", {}).is_empty()):
-			var u := SaveGame.unit_from_dict(army[i])
-			army[i] = SaveGame.unit_to_dict(u)
-			u.free()
+		var u := SaveGame.unit_from_dict(army[i])
+		if u.has_meta("lost_mount"):
+			stable.append(u.get_meta("lost_mount"))
+		army[i] = SaveGame.unit_to_dict(u)
+		u.free()
+	for f: Dictionary in fallen:
+		f.unit.unit_class = Classes.current_id(f.unit.unit_class)
 	return true
 
 
@@ -146,38 +149,50 @@ static func all_mounts() -> Array:
 	return result
 
 
+## An army unit record's classes in `config` (see Classes.class_options).
+static func class_options(d: Dictionary, config: String) -> Array:
+	return Classes.class_options(d.base_class, d.branches, d.get("mount_classes", {}), config)
+
+
 ## Why `unit_name` can't ride `mount`, or "".
 static func ride_problem(unit_name: String, mount: Dictionary) -> String:
 	var d := army_unit(unit_name)
-	var foot: String = d.get("foot_class", "")
-	return Mounts.ride_problem(foot if foot != "" else d.unit_class, d.race, d.gender, mount.species)
+	var label: String = d.unit_class if d.mount.is_empty() else " / ".join(class_options(d, "foot"))
+	return Mounts.ride_problem(label, d.race, d.gender, mount.species, class_options(d, Mounts.family(mount.species)))
 
 
-## Puts `unit_name` on a stable mount; a mount it was riding goes back to the stable.
-static func assign_mount(unit_name: String, mount: Dictionary) -> void:
+## The classes `unit_name` could ride `mount` as: more than one when a promoted unit
+## picks its class for that mount family now (prep asks).
+static func mount_options(unit_name: String, mount: Dictionary) -> Array:
+	return class_options(army_unit(unit_name), Mounts.family(mount.species))
+
+
+## The foot classes `unit_name` could get off its mount into (as mount_options).
+static func dismount_options(unit_name: String) -> Array:
+	return class_options(army_unit(unit_name), "foot")
+
+
+## Puts `unit_name` on a stable mount, as `pick` (one of mount_options; default the
+## first); a mount it was riding goes back to the stable.
+static func assign_mount(unit_name: String, mount: Dictionary, pick := "") -> void:
 	var i := army.find(army_unit(unit_name))
 	var u := SaveGame.unit_from_dict(army[i])
-	if not u.mount.is_empty():
-		stable.append(u.dismount())
 	stable.erase(mount)
-	u.mount_up(mount)
+	var before := u.mount_up(mount, pick)
+	if not before.is_empty():
+		stable.append(before)
 	army[i] = SaveGame.unit_to_dict(u)
 	u.free()
 
 
-## Takes `unit_name` off its mount, back to its foot class; the mount goes to the stable.
-static func unassign_mount(unit_name: String) -> void:
+## Takes `unit_name` off its mount, back into its foot class (`pick` as in
+## assign_mount); the mount goes to the stable.
+static func unassign_mount(unit_name: String, pick := "") -> void:
 	var i := army.find(army_unit(unit_name))
 	var u := SaveGame.unit_from_dict(army[i])
-	stable.append(u.dismount())
+	stable.append(u.dismount(pick))
 	army[i] = SaveGame.unit_to_dict(u)
 	u.free()
-
-
-## The class name to show for an army unit record (mounted classes by species).
-static func class_label(d: Dictionary) -> String:
-	var m: Dictionary = d.get("mount", {})
-	return Mounts.display_name(d.unit_class, m.species) if not m.is_empty() else d.unit_class
 
 
 ## Forgets the picks and placement of the chapter being prepared. Not done by
@@ -276,11 +291,10 @@ static func can_promote(data: Dictionary) -> bool:
 	return data.level >= Classes.PROMOTION_LEVEL and not promotion_options(data).is_empty()
 
 
-## Classes an army unit can promote into: its foot class's promotions (a mounted
-## unit promotes on foot, then rides again: see Mounts).
+## Classes an army unit can promote into: its current class's, foot or mounted (see
+## Classes.promotion_options).
 static func promotion_options(data: Dictionary) -> Array:
-	var foot: String = data.get("foot_class", "")
-	return Classes.promotions(foot if foot != "" else data.unit_class)
+	return Classes.promotion_options(data.base_class, data.branches, data.unit_class)
 
 
 ## Promotes an army unit (prep screen): new class, same level, plus the new class's
@@ -288,11 +302,7 @@ static func promotion_options(data: Dictionary) -> Array:
 static func promote(unit_name: String, new_class: String) -> Dictionary:
 	var i := army.find(army_unit(unit_name))
 	var u := SaveGame.unit_from_dict(army[i])
-	if u.mount.is_empty():
-		u.set_class(new_class)
-	else:
-		u.foot_class = new_class
-		u.set_class(Mounts.mounted_class(new_class))
+	u.promote(new_class)
 	var gains := {}
 	var bonus := Classes.promotion_bonus(new_class)
 	for key in bonus:

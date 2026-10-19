@@ -9,7 +9,9 @@ extends Control
 ##   Repair:     restore any worn weapon in the army or convoy to full uses, for the
 ##               price of the uses it restores (Items.repair_cost).
 ##   Stable:     every mount: Z on a ridden one takes its rider off; Z on a free one
-##               picks a rider (riding reclasses the unit; see Mounts). D: rename.
+##               picks a rider (riding reclasses the unit; see Mounts). D: rename. A
+##               promoted unit switching for the first time picks its class for the
+##               other configuration then, for good (see Classes).
 ##   Promote:    units at Classes.PROMOTION_LEVEL+ change into a promoted class.
 ##   Status:     the status screen for any army unit.
 ##   Check Map:  the chapter's map, to look around and swap the deployed units'
@@ -39,7 +41,7 @@ const MENU: Array[String] = ["Pick Units", "Items", "Trade", "Shop", "Repair", "
 	"Level Select"]
 
 ## "menu", "pick", "items_unit", "items", "trade_unit", "trade_partner", "trade", "shop", "repair",
-## "promote_unit", "promote_class", "status_unit", "status"
+## "stable", "stable_rider", "stable_class", "promote_unit", "promote_class", "status_unit", "status"
 var mode := "menu"
 var index := 0
 ## Items mode: 0 = the unit's inventory, 1 = the convoy. Trade: 0 = current_unit, 1 = the partner.
@@ -70,7 +72,8 @@ var _status_return := "status_unit"
 ## Item help (D on an item); any key closes it.
 var _help: PanelContainer
 var _help_label: Label
-## Stable: the mount being given a rider, and the name editor.
+## Stable: the mount being given a rider ({} in stable_class: getting off it), and the
+## name editor.
 var _mount: Dictionary = {}
 var _rename: LineEdit
 
@@ -276,9 +279,12 @@ func _accept() -> void:
 			var mounts := Campaign.all_mounts()
 			if index < mounts.size():
 				if mounts[index].rider != "":
-					Campaign.unassign_mount(mounts[index].rider)
-					Campaign.save()
-					message = tr("{mount} is back in the stable.").format({"mount": mounts[index].mount.name})
+					current_unit = mounts[index].rider
+					_mount = {}
+					if Campaign.dismount_options(current_unit).size() > 1:
+						_enter("stable_class")
+					else:
+						_switch("")
 				else:
 					_mount = mounts[index].mount
 					_enter("stable_rider")
@@ -288,10 +294,13 @@ func _accept() -> void:
 			if problem != "":
 				message = problem
 			else:
-				Campaign.assign_mount(names[index], _mount)
-				Campaign.save()
-				message = tr("{unit} now rides {mount}.").format({"unit": names[index], "mount": _mount.name})
-				_enter("stable")
+				current_unit = names[index]
+				if Campaign.mount_options(current_unit, _mount).size() > 1:
+					_enter("stable_class")
+				else:
+					_switch("")
+		"stable_class":
+			_switch(_switch_options()[index])
 		"promote_unit":
 			var eligible := _promotable()
 			if not eligible.is_empty():
@@ -371,6 +380,8 @@ func _back() -> void:
 			_enter("promote_unit")
 		"stable_rider":
 			_enter("stable")
+		"stable_class":
+			_enter("stable" if _mount.is_empty() else "stable_rider")
 		_:
 			_enter("menu")
 
@@ -568,6 +579,27 @@ func _army_names() -> Array:
 	return Campaign.army.map(func(d): return d.unit_name)
 
 
+## Stable: what current_unit can become getting on _mount (or off its own, when _mount is {}).
+func _switch_options() -> Array:
+	return Campaign.dismount_options(current_unit) if _mount.is_empty() else Campaign.mount_options(current_unit, _mount)
+
+
+## Stable: puts current_unit on _mount, or takes it off its own (_mount is {}), as
+## `pick` (see Campaign.assign_mount).
+func _switch(pick: String) -> void:
+	if _mount.is_empty():
+		var mount: Dictionary = Campaign.army_unit(current_unit).mount
+		Campaign.unassign_mount(current_unit, pick)
+		message = tr("{mount} is back in the stable.").format({"mount": mount.name})
+	else:
+		Campaign.assign_mount(current_unit, _mount, pick)
+		message = tr("{unit} now rides {mount}.").format({"unit": current_unit, "mount": _mount.name})
+	Campaign.save()
+	if pick != "":
+		message = tr("{unit} is now a {class}!").format({"unit": current_unit, "class": pick})
+	_enter("stable")
+
+
 func _promotable() -> Array:
 	return Campaign.army.filter(func(d): return Campaign.can_promote(d)).map(func(d): return d.unit_name)
 
@@ -594,6 +626,8 @@ func _row_count() -> int:
 			return Campaign.all_mounts().size()
 		"stable_rider":
 			return Campaign.army.size()
+		"stable_class":
+			return _switch_options().size()
 		"promote_unit":
 			return _promotable().size()
 		"promote_class":
@@ -616,7 +650,7 @@ func _render() -> void:
 	var lines: Array[String] = []
 	var side: Array[String] = []
 	# Lines at the top of a column that stay put while its rows scroll.
-	var left_head := 1 if mode in ["items", "trade_partner", "trade", "shop", "repair", "stable_rider", "promote_class"] else 0
+	var left_head := 1 if mode in ["items", "trade_partner", "trade", "shop", "repair", "stable_rider", "stable_class", "promote_class"] else 0
 	var side_head := 1 if mode in ["items", "trade_unit", "trade_partner", "trade", "shop"] else 0
 	match mode:
 		"menu":
@@ -633,7 +667,7 @@ func _render() -> void:
 			for i in names.size():
 				lines.append("%s  %s" % ["◆" if picked.has(names[i]) else "◇", names[i]])  # deployed / benched
 			var d := Campaign.army_unit(names[index])
-			side.append(tr("%s  Lv %d") % [Campaign.class_label(d), d.level])
+			side.append(tr("%s  Lv %d") % [d.unit_class, d.level])
 			side.append(tr("Deployed %d/%d") % [picked.size(), chapter.deploy.size()])
 		"items_unit", "status_unit":
 			var names := _army_names()
@@ -717,14 +751,23 @@ func _render() -> void:
 				var d := Campaign.army_unit(names[i])
 				# × marks those the mount refuses (Z on one says why).
 				var mark := "◇" if Campaign.ride_problem(names[i], _mount) == "" else "×"
-				lines.append("%s  %s  %s" % [mark, names[i], Campaign.class_label(d)])
+				lines.append("%s  %s  %s" % [mark, names[i], d.unit_class])
+		"stable_class":
+			var options := _switch_options()
+			lines.append(tr("{unit} on foot becomes:").format({"unit": current_unit}) if _mount.is_empty()
+				else tr("{unit} riding {mount} becomes:").format({"unit": current_unit, "mount": _mount.name}))
+			for option: String in options:
+				lines.append(option)
+			var data := Classes.get_data(options[index])
+			side.append(tr("Weapons: %s") % ", ".join(data.weapons.map(func(w): return str(w).capitalize())))
+			side.append(tr("A promoted unit picks this once, for good."))
 		"promote_unit":
 			var eligible := _promotable()
 			if eligible.is_empty():
 				lines.append(tr("No unit has reached Lv %d.") % Classes.PROMOTION_LEVEL)
 			for i in eligible.size():
 				var d := Campaign.army_unit(eligible[i])
-				lines.append(tr("%s  %s Lv %d") % [eligible[i], Campaign.class_label(d), d.level])
+				lines.append(tr("%s  %s Lv %d") % [eligible[i], d.unit_class, d.level])
 		"promote_class":
 			var options := Campaign.promotion_options(Campaign.army_unit(current_unit))
 			lines.append(tr("Promote {unit} to:").format({"unit": current_unit}))
@@ -753,6 +796,7 @@ func _render() -> void:
 		"repair": "Z: repair  D: info  X: back",
 		"stable": "Z: assign / unassign  D: rename  X: back",
 		"stable_rider": "Z: ride  D: info  X: back",
+		"stable_class": "Z: pick  X: back",
 	}
 	_hint.text = message if message != "" else tr(hints.get(mode, "Z: select  X: back"))
 	# The status screen has its own hint; item help covers it.

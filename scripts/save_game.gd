@@ -135,7 +135,32 @@ static func migrate_mount_colors(record: Dictionary) -> void:
 ## become their foot class riding a fresh mount, keeping their effective stats.
 const _OLD_MOUNTED := {"Equestrian": ["Swordsman", "Horse"], "Cavalry": ["Footman", "Horse"],
 	"Nomad": ["Archer", "Horse"], "Gendarme": ["Swordsmaster", "Horse"], "Hussar": ["Marksman", "Horse"],
-	"Flier": ["Footman", "Pegasus"], "Whitewing": ["Swordsmaster", "Pegasus"]}
+	"Flier": ["Footman", "Pegasus"], "Whitewing": ["Hoplite", "Pegasus"]}
+
+
+## Renamed classes take their new names (Classes.current_id). Saves from before base
+## classes and branches rebuild them from the unit's foot class, then ride again as
+## whatever that gives now. A mount it can't ride any more is left in the unit's
+## "lost_mount" meta (Campaign.load_save stables it).
+static func _migrate_classes(u: Unit, data: Dictionary) -> void:
+	u.unit_class = Classes.current_id(u.unit_class)
+	u.base_class = Classes.current_id(u.base_class)
+	for config in u.branches:
+		u.branches[config] = Classes.current_id(u.branches[config])
+	if data.has("base_class") or not Classes.DATA.has(u.unit_class):
+		return
+	var foot := Classes.current_id(data.get("foot_class", "")) if not u.mount.is_empty() else u.unit_class
+	if not Classes.DATA.has(foot) or Classes.is_mounted(foot):
+		return  # a mounted class with no mount: see _migrate_mount
+	var record := u.mount
+	u.mount = {}
+	u.set_class(foot)
+	if record.is_empty():
+		return
+	if u.ride_problem(record.species) == "":
+		u.mount_up(record)
+	else:
+		u.set_meta("lost_mount", record)
 
 
 static func _migrate_mount(u: Unit) -> void:
@@ -157,6 +182,7 @@ static func _migrate_mount(u: Unit) -> void:
 static func _apply(u: Unit, data: Dictionary, all: Array[Unit]) -> void:
 	for name in data:
 		_set_property(u, name, _decode(data[name], all))
+	_migrate_classes(u, data)
 	u.set_cell(u.cell)
 	u.visible = u.carried_by == null and not u.escaped
 	u.queue_redraw()

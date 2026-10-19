@@ -255,7 +255,7 @@ func _render_left() -> void:
 	var name_label := _label(_left, unit.unit_name, Vector2(MARGIN, 312), &"NameLabel")
 	name_label.add_theme_font_size_override("font_size", 36)
 	name_label.size.x = LEFT_WIDTH
-	_entry(_label(_left, unit.class_display_name(), Vector2(x, 362)), Glossary.unit_class(unit))
+	_entry(_label(_left, unit.unit_class, Vector2(x, 362)), Glossary.unit_class(unit))
 	_entry(_label(_left, unit.race, Vector2(x, 394), &"SubLabel"), Glossary.race(unit))
 	_entry(_label(_left, tr("Lv %d") % unit.level, Vector2(x, 432)), Glossary.stat("lv", unit))
 	if unit.team == Unit.Team.PLAYER:

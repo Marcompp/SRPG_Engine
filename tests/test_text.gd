@@ -123,7 +123,7 @@ players=[
 	var all: Dictionary = extractor.collect()
 	for key in ["Wait", "Player Phase", "Seized {map}.", "Fell in {map}, turn {turn}.", "Game speed",
 			"Raiders from the east! Keep them off the Elder!", "Killing Edge", "Swordsmaster", "Poison Immunity",
-			"Woke up", "Sky Knight", "Thicket", "River Crossing", "Chapter 1: Border Village"]:
+			"Woke up", "Skysinger", "Thicket", "River Crossing", "Chapter 1: Border Village"]:
 		check(all.has(key), "project has %s" % key)
 	for key in ["sword", "river_crossing"]:
 		check(not all.has(key), "project skips %s" % key)

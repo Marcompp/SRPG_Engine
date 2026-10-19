@@ -46,7 +46,7 @@ static func collect() -> Dictionary:
 			_add(messages, found, path)
 	for path in _files_deep(DATA_DIR, "cfg"):
 		var file := path.trim_prefix(DATA_DIR).get_basename()
-		for found in scan_data(FileAccess.get_file_as_string(path), NAMED_DATA.has(file), file == "mounts"):
+		for found in scan_data(FileAccess.get_file_as_string(path), NAMED_DATA.has(file)):
 			_add(messages, found, path)
 	return messages
 
@@ -101,8 +101,8 @@ static func scan_events(source: String) -> Array:
 
 
 ## Texts in a data file: [{"text", "line"}]. `named`: its entry names are display
-## names (NAMED_DATA). `mounts`: its [display] section holds mounted class names.
-static func scan_data(source: String, named: bool, mounts := false) -> Array:
+## names (NAMED_DATA).
+static func scan_data(source: String, named: bool) -> Array:
 	var result := []
 	var section := ""
 	var header := RegEx.create_from_string("^\\[(.+)\\]$")
@@ -123,11 +123,6 @@ static func scan_data(source: String, named: bool, mounts := false) -> Array:
 			var value = str_to_var(m.get_string(2))
 			if value is String:
 				result.append({"text": value, "line": i + 1})
-		elif mounts and section == "display":
-			var names = str_to_var(m.get_string(2))
-			if names is Dictionary:
-				for display_name in names.values():
-					result.append({"text": display_name, "line": i + 1})
 	return result
 
 

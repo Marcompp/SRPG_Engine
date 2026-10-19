@@ -410,7 +410,7 @@ func _fill_card(unit: Unit) -> void:
 	_card_side.text = tr(Factions.NAMES[unit.team])
 	_card_side.add_theme_color_override("font_color", Factions.COLORS[unit.team].lerp(Color.WHITE, 0.5))
 	_card_name.text = unit.unit_name
-	var sub: Array[String] = [unit.class_display_name(), tr("Lv %d") % unit.level]
+	var sub: Array[String] = [unit.unit_class, tr("Lv %d") % unit.level]
 	if unit.team == Unit.Team.PLAYER:
 		sub.append(tr("EXP %d") % unit.exp_points)
 	_card_sub.text = " · ".join(sub)

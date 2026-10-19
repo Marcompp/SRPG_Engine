@@ -112,7 +112,7 @@ Not translated yet, but ready for it: player-facing text goes through `tr()` wit
 - Trade with adjacent allies any number of times before acting (trading commits the move)
 - Shove (FE9-style): any unit that isn't mounted or a ship can push an adjacent ally (also not mounted or a ship) one tile away, onto walkable empty ground; ends the shover's turn. Centaurs can shove; Centaurs, Ents and Stoneborn can't be shoved
 - Weapon traits (`scripts/weapon_traits.gd`): every weapon keeps a kill history (who it killed: foe tags and weapon types; how: crits, counters or its own attacks, at range, bosses; and its wielder's state: low HP, no ally adjacent, under a status). On its 50th kill it earns one trait, a skill granted while it's equipped, rolled with weights from that history (an armor-killer leans to Armorbane, a weapon of desperate last stands to Wrath or Vantage). New trait skills: the -bane family (+5 Atk against a kind of foe) and Far Shot. The trait stays with the weapon; the description shows kills toward it, and the wielder's biography notes it
-- Mounts (design: [docs/mounts.md](docs/mounts.md), data: `data/mount_species.cfg`, `data/mounts.cfg`): Horse, Pegasus (flying, female riders only) and Drake (new `drake` move type: foot costs, but hills and mountains like a climber; reptile). Riding reclasses a unit into its foot class's mounted class (Swordsman/Rogue/Corsair/Performer: Equestrian; Footman/Bannerman: Cavalry; Axeman/Brigand: Raider; Archer/Poacher: Nomad; Mage/Cleric: Battlemage; promotions likewise), keeping the foot class's innate skills except terrain movement. Heavy armor can't ride. While mounted, STR/INT/DEX/AGI/LCK/DEF are the rider's / 2 + the mount's, HP and MP stay the rider's, and MOV is the species'. Mounts have levels (cap 10), growths, EXP worked out on their own (the combat formula with the mount's level, counted double, against the foe's, times a species rate; non-combat EXP is the fixed amount times the rate), so a young mount under a veteran levels fast, with their own level-up popup; a level 20 rider's mount keeps earning EXP, a visible gender and skills; **Loyal** lets the mount take a fatal blow once (the rider survives on foot at 1 HP). Rosters give units a `"mount": {"species": ...}` (level defaults to half the rider's); promotion goes through the foot class and stays mounted. In the campaign, mounts ride with their unit or wait in the stable
+- Mounts (design: [docs/mounts.md](docs/mounts.md), data: `data/mount_species.cfg`, `data/mounts.cfg`): Horse, Pegasus (flying, female riders only), Drake (`drake` move type, land dragons: hills 2, mountains 4, sand 0.7, dunes 1, but as slow as a horse in forests, snow, water and indoors; reptile; axe users), and placeholders to tune: Thestral and Gryphon (flying; Hippogryph is a Gryphon that also counts as a horse), Elephant (moves as a horse, counts as heavy), Bear and Warg (the Beast family; Forester instead of Canto). Bears, Wargs, Gryphons and Hippogryphs carry the `beast` tag: weak to Fire, resistant to Ice. Each mount family has its own class line: riding reclasses a unit into the mounted class its tier 1 foot class pairs with for that family (see Classes), keeping the foot class's innate skills except terrain movement. Heavy armor can't ride; pegasi take spear users only. While mounted, STR/INT/DEX/AGI/LCK/DEF are the rider's / 2 + the mount's, HP and MP stay the rider's, and MOV is the species'. Mounts have levels (cap 10), growths, EXP worked out on their own (the combat formula with the mount's level, counted double, against the foe's, times a species rate; non-combat EXP is the fixed amount times the rate), so a young mount under a veteran levels fast, with their own level-up popup; a level 20 rider's mount keeps earning EXP, a visible gender and skills; **Loyal** lets the mount take a fatal blow once (the rider survives on foot at 1 HP). Rosters give units a `"mount": {"species": ...}` (level defaults to half the rider's; `"class"` picks a promoted rider's mounted class). A unit promotes in whichever configuration it's in, along that tree; a promoted unit picks the other configuration's class the first time it mounts or dismounts in prep, for good (losing a mount in battle takes the first). In the campaign, mounts ride with their unit or wait in the stable
 - Rescue/Drop (Thracia 776-style): mounted units and Centaurs can carry an adjacent ally off the map (not a mounted unit, ship, Centaur, Ent or Stoneborn) (carrier's DEX/AGI halved) and set it down on an adjacent tile later. Each action ends the carrier's turn, but a dropped ally that hasn't acted can still move, so mounted units can ferry others. A fallen carrier's passenger is set down where it fell.
 - EXP and level-ups with growth rates
 - MP-based magic: Heal, Restore (cures statuses), Fire, Firestorm (area), Earth Spike (raises a mountain). Damage spells have an element (Fire, Earth...)
@@ -138,7 +138,9 @@ Not translated yet, but ready for it: player-facing text goes through `tr()` wit
 
 ## Classes
 
-Set with `"class"` in a unit's roster entry (required); defined in `data/classes.cfg`. Stats stay per unit. Promotion is data only for now (it will happen in a battle prep screen and keep the unit's level).
+Set with `"class"` in a unit's roster entry (required); defined in `data/classes.cfg` (design: [docs/classes.md](docs/classes.md)). Stats stay per unit. Units promote in the campaign's prep screen from Lv 15, keeping their level.
+
+The dev tool `godot --path . res://tools/database_editor.tscn` edits the class table: every field, checked as you type, saved without losing the file's comments. **Rename everywhere** renames a class in every data file that uses it (rosters, sprites, promotion bonuses, the translation template) and records it in `data/renames.cfg` so older saves still load; it then lists where code and docs still mention the old name. From the command line: `godot --headless --path . --script res://tools/rename_class.gd -- Old New` (`--dry-run` to preview).
 
 Innate skills come with the class (a promoted class lists its own full set); Lv 10 skills are learned for good on reaching level 10 in the class (see Skills). Scouts, climbers and swimmers move as foot units with a terrain skill.
 
@@ -150,22 +152,28 @@ Innate skills come with the class (a promoted class lists its own full set); Lv 
 | | Archer | Bow | foot | | Skill +4 | Marksman (Bow; Bow Range +1) |
 | Rogue | Rogue | Sword | foot | Forester, Steal, Lockpick | Evasion | Assassin (Sword, Bow; Forester, Steal, Lockpick, Lethality) |
 | | Corsair | Sword | foot | Swimming | Sea Legs | Swashbuckler (Sword, Axe; Swimming, Pass) |
-| | Brigand | Axe | foot | Climbing | Highlander | Berserker |
+| | Thug | Axe | foot | Climbing | Highlander | Berserker |
 | | Poacher | Bow | foot | Forester | Ambush | Reaver (Bow, Axe; Forester, Brawn) |
 | Armor | Guard | Spear | heavy | | Defense +2 | Juggernaut (Spear, Axe, Bow; Warding) |
 | | Turret | Bow | heavy | | Max HP +5 | Juggernaut |
 | Mage | Mage | Staff | foot | | Magic +2 | Sorcerer (Staff, Sword; Spell Range +1) |
 | | Cleric | Staff | foot | | Max MP +5 | Bishop (Staff, Spear; Prayer) |
-| Mounted | Equestrian | Sword | mount's | Canto | | Gendarme (Sword, Spear; Canto) |
-| | Cavalry | Spear | mount's | Canto | | Gendarme |
-| | Raider | Axe | mount's | Canto | | Warlord (Axe, Spear; Canto) |
-| | Nomad | Bow | mount's | Canto | | Hussar (Bow, Spear; Canto) |
-| | Battlemage | Staff | mount's | Canto | | Spellknight (Staff, Sword; Canto) |
+| Horse | Equestrian | Sword | horse | Canto | | Gendarme (Sword, Spear; Canto), Spellknight, Sagittari (Sword, Bow; Canto) |
+| | Cavalry | Spear | horse | Canto | | Gendarme, Paladin (Spear, Staff; Canto), Hussar |
+| | Outrider | Axe | horse | Canto | | Cataphract (Axe, Spear; Canto; also counts as heavy), Raider (Bow, Axe; Canto), Warlord (Axe, Staff; Canto; also counts as heavy) |
+| | Nomad | Bow | horse | Canto | | Hussar (Bow, Spear; Canto), Raider, Sagittari |
+| | Wayfarer | Staff | horse | Canto | | Spellknight (Staff, Sword; Canto), Paladin, Warlord |
+| Pegasus | Flier | Spear | flying | Canto | | Whitewing (Spear, Sword; Canto), Skysinger (Spear, Staff; Canto) |
+| Drake | Charger | Axe | drake | Canto | | Dragoon (Axe, Spear; Canto), Drakeknight (Sword, Axe; Canto; also counts as heavy) |
+| Beast | Wolfrider | Bow | foot | Forester | | Alpha (Bow, Axe; Forester), Beastmaster (Spear, Bow; Forester) |
+| Promoted riders only | Reaper (Thestral) | Axe | flying | Canto | | |
+| | Gryffnight (Gryphon) | Sword, Axe | flying | Canto | | |
+| | Mahout (Elephant) | Bow | horse | | | |
 | Ship | Galley | Bow | ship | (Board/Unload, holds 2) | | |
 | Special | Performer | Sword | foot | Dance | Footwork | |
 | | Bannerman | Spear | foot | Inspire | | |
 
-Mounted classes are what a unit becomes on a mount (see Mounts); they're shared by every species, which sets their movement, tags and name ("Cavalry" on a pegasus is a "Flier", "Gendarme" a "Whitewing").
+Mounted classes are what a unit becomes on a mount (see Mounts); the species sets their movement and tags. Each foot class names its mounted class per family (`mounts`). Tier 1: on a horse, Swordsman, Rogue, Corsair and Performer ride as Equestrians, Footman and Bannerman as Cavalry, Axeman and Thug as Outriders, Archer and Poacher as Nomads, Mage and Cleric as Wayfarers; on a pegasus, Footman and Bannerman as Fliers; on a drake, Axeman and Thug as Chargers; on a warg or bear, Archer and Poacher as Wolfriders. Promoted units follow their tier 1 class (`base_class`), and promoted foot classes pair directly with the promoted-only families by weapon: axes ride Thestrals (Reaper), swords Gryphons (Gryffnight), bows Elephants (Mahout) and Beasts (Beastmaster). A roster's `"mounts"` can pair one unit differently. Special classes don't promote, mounted or not.
 
 Spells are separate from classes: any unit with `"spells"` in its roster entry can cast them.
 

@@ -52,7 +52,7 @@ static func allows(race: String, class_id: String) -> bool:
 	if r.has("only") and not Skills.innate_terrain_skills(c).is_empty():
 		return false
 	for ban: String in r.get("banned", []):
-		if (ban == "mounted" and c.get("mounted", false)) or ban == c.move:
+		if (ban == "mounted" and c.has("family")) or ban == c.move:
 			return false
 	return true
 

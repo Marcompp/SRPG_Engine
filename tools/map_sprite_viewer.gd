@@ -256,7 +256,7 @@ func _frames(name: String, data_version: bool) -> Dictionary:
 
 
 ## A look for every sprite, as a unit of `race` (any, if "") would roll it: its colors,
-## its mount's (the species in a "Class/Species" name, else the default) and a random
+## its mount's (the species in a "Class/Species" name, else its family's) and a random
 ## weapon's.
 func _roll_looks() -> void:
 	_looks.clear()
@@ -264,7 +264,8 @@ func _roll_looks() -> void:
 	for name: String in MapSprites.SPRITES:
 		var r: String = race if race != "" else Races.DATA.keys().pick_random()
 		var look := Races.roll_colors(r)
-		var steed := Mounts.roll_colors(name.get_slice("/", 1) if name.contains("/") else MapSprites.DEFAULT_SPECIES)
+		var family: String = Classes.DATA.get(name, {}).get("family", "Horse")
+		var steed := Mounts.roll_colors(name.get_slice("/", 1) if name.contains("/") else Mounts.family_species(family))
 		look.merge({"fur": steed.fur, "mane": steed.mane, "steed_eye": steed.eye})
 		if not weapons.is_empty():
 			var w: String = weapons.pick_random()

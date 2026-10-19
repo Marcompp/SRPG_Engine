@@ -14,7 +14,7 @@ The first drafts are in `gitignore/MapSprites/`.
    `data/map_sprites.cfg` [roles]; each animation is a frame tag, and its frames'
    durations set its timing).
 2. Name each sprite's cell in `data/map_sprites.cfg` [sheets] (a class, or
-   `Class/Species` for a mount other than the horse).
+   `Class/Species` for another species of a mounted class's family than its own).
 3. Keep `tools/map_sprite_viewer.tscn` open: it exports on every save and shows the
    sprites animated on a map tile, any animation (Tab), in any side's colors, greyed,
    frame by frame.
@@ -154,7 +154,7 @@ and cached per look, about 5 ms per animation, so every unit can have its own.
 The first ramps for each name were generated from 4-color anchors (the portrait
 ramps where one existed), spaced at each role's key lightness so they keep the art's
 shading; tune them freely. Some art uses hair and mane keys for things that aren't
-hair (the Poacher's legs, the Guard's arms, the Raider's arms, the Battlemage's
+hair (the Poacher's legs, the Guard's arms, the Outrider's arms, the Pilgrim's
 "Other"), so those parts now take the unit's hair or mane color.
 
 The map sprite viewer previews them: L gives every sprite a rolled look (its own

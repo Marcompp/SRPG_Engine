@@ -32,7 +32,7 @@ const MOVE_TYPES := {  # i18n
 	"foot": "On foot: the standard costs for every terrain.",
 	"heavy": "Heavy armor: slow in hills, mountains and water, but sure-footed on ice. Weak to Hammers.",
 	"horse": "Mounted on horseback: fast on open ground, slowed by forests, sand and indoors. Weak to Pikes. Can Rescue allies; can't Shove or be Shoved.",
-	"drake": "Riding a drake: foot costs, but hills and mountains are easy going.",
+	"drake": "Riding a drake: hills, mountains and sand are easy going; forests, snow, water and indoors are as slow as on a horse.",
 	"mermaid": "Aquatic: moves freely through water, slowly on land.",
 	"ship": "Seafaring: sails water; land is very slow going. Weak to Woodcutters.",
 	"flying": "Flying: 1 MOV over any terrain except walls (1.5 indoors), but no terrain bonuses. Weak to bows. Can Rescue allies; can't Shove or be Shoved.",
@@ -70,13 +70,13 @@ static func stat(key: String, unit: Unit) -> String:
 
 static func unit_class(unit: Unit) -> String:
 	var data := Classes.get_data(unit.unit_class)
-	var text := TranslationServer.translate("{class}. Weapons: {weapons}. Movement: {movement}.").format({"class": unit.class_display_name(),
+	var text := TranslationServer.translate("{class}. Weapons: {weapons}. Movement: {movement}.").format({"class": unit.unit_class,
 		"weapons": ", ".join(data.weapons.map(func(w): return str(w).capitalize())),
 		"movement": unit.move_type.capitalize()})
 	if not unit.mount.is_empty():
 		text += " " + TranslationServer.translate("Riding {mount} ({species}, Lv {level}); on foot: {class}.").format({"mount": unit.mount.name,
-			"species": unit.mount.species, "level": unit.mount.level, "class": unit.foot_class})
-	var promotions := Classes.promotions(unit.promotion_class())
+			"species": unit.mount.species, "level": unit.mount.level, "class": " / ".join(unit.class_options("foot"))})
+	var promotions := unit.promotion_options()
 	if not promotions.is_empty():
 		text += " " + TranslationServer.translate("Promotes to %s.") % ", ".join(promotions)
 	elif data.get("promoted", false):

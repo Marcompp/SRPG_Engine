@@ -79,13 +79,21 @@ func test_data_references_exist() -> void:
 		item.call(id, "prices")
 	for id: String in Shop.DEFAULT_STOCK:
 		check(Items.cost(id) > 0, "default shop stock: %s has a price" % id)
-	for foot: String in Mounts.MOUNTED_CLASS:
-		check(Classes.DATA.has(foot) and Classes.DATA.has(Mounts.MOUNTED_CLASS[foot]),
-			"mounted_class: %s -> %s are classes" % [foot, Mounts.MOUNTED_CLASS[foot]])
-	for mounted: String in Mounts.DISPLAY:
-		check(Classes.DATA.has(mounted), "mount display: unknown class %s" % mounted)
-		for species: String in Mounts.DISPLAY[mounted]:
-			check(Mounts.SPECIES.has(species), "mount display: unknown species %s" % species)
+	var families := Mounts.SPECIES.keys().map(func(sp: String) -> String: return Mounts.family(sp))
+	for id: String in Classes.DATA:
+		var c: Dictionary = Classes.DATA[id]
+		for key: String in c:
+			check(key in ["icon", "weapons", "move", "tags", "mounts", "family", "abilities", "skills", "learn",
+				"capacity", "promoted", "promotes_to", "caps"], "class %s: unknown key %s" % [id, key])
+		for p: String in Classes.promotions(id):
+			check(Classes.DATA.has(p), "class %s: promotes to unknown class %s" % [id, p])
+		check(not c.has("family") or families.has(c.family), "class %s: unknown mount family %s" % [id, c.get("family")])
+		for family: String in c.get("mounts", {}):
+			check(families.has(family), "class %s: unknown mount family %s" % [id, family])
+			check(Classes.DATA.has(c.mounts[family]), "class %s: unknown mounted class %s" % [id, c.mounts[family]])
+	for old: String in Classes.RENAMED:
+		check(not Classes.DATA.has(old), "renames: %s is a class again" % old)
+		check(Classes.DATA.has(Classes.current_id(old)), "renames: %s leads to a class" % old)
 	for key: String in BattleMap.TERRAIN:
 		var t: Dictionary = BattleMap.TERRAIN[key]
 		for m: String in t.cost:

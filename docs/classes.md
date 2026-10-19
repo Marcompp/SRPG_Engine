@@ -27,11 +27,13 @@ The only reclassing available by default:
 Planned: a costly, out-of-the-way reclass for players who really want it, like
 FE Fates' seals.
 
-### Foot and mounted classes (proposed)
+### Foot and mounted classes (built 2026-10-19)
 
-- **Base tier:** each base foot class names its mounted counterpart (several can
-  share one: Swordsman, Rogue and Corsair all ride as Equestrian). A roster entry may
-  override the pairing for a special character.
+- **Base tier:** each base foot class names its mounted counterpart, per mount
+  family (`mounts` in `data/classes.cfg`; several can share one: Swordsman, Rogue and
+  Corsair all ride a horse as Equestrian). A family it doesn't list, it can't ride:
+  that's how pegasi take spear users only. A roster entry may override the pairing
+  for a special character (`"mounts"`).
 - **Promotion picks only the current configuration's branch.** A unit on foot picks
   among its foot class's promotions; a mounted unit picks among its mounted class's.
   One decision at a time.
@@ -41,16 +43,23 @@ FE Fates' seals.
 - So foot and mounted classes each have their own `promotes_to`, and the mounted
   tree is independent of the foot tree (Cavalry can promote into Paladin directly).
 - The unit keeps both classes (foot and mounted, the second possibly not chosen yet);
-  both are saved.
+  both are saved. A unit remembers its tier 1 foot class (`base_class`; a roster's
+  promoted class uses the first class that promotes into it, or the roster's
+  `"base_class"`) and the promoted class picked in each configuration (`branches`:
+  "foot" and each mount family). A unit can ride several families, each picked once.
+- **Special classes don't promote**, and riding doesn't change that: a mounted
+  Performer stays an Equestrian.
 
-Open:
+Decided while building (revisit freely):
 - **Promotion bonus:** stats are the rider's own, so the bonus is applied once, by
   the class picked at promotion. The branch picked later gives no second bonus.
   Fine if promotion bonuses stay similar across classes.
 - **Losing the mount mid-battle (Loyal)** when the foot branch isn't chosen yet:
-  ask right there, or use a default for the rest of the battle and ask in prep?
-- Is the later pick free (any promotion of the other base class), or limited by the
-  first pick?
+  the first promotion listed, for good. No asking mid-battle.
+- **The later pick is free:** any promotion of the other configuration's base class,
+  whatever was picked first.
+- **Old saves** rebuild both from the unit's foot class; a mount it can't ride any
+  more (a Swordsman on a pegasus) goes back to the stable.
 
 ### Split promotions (under consideration)
 
@@ -206,30 +215,54 @@ Open: whether they can mount.
 
 ## Mounted classes
 
-Mounted utility by default, but not the stats or utility of foot units. Shared by
-every species: the species sets movement, tags and the displayed name ("Cavalry"
-on a pegasus is a "Flier"). All get Canto for now.
+Mounted utility by default, but not the stats or utility of foot units. Each mount
+family has its own class line (see [mounts.md](mounts.md)); variants within a family
+(a Kelpie, a Destrier) share it. The species sets movement and tags. All get Canto
+for now, except Beasts (Forester instead; Drag Back once it's designed) and the
+Mahout. Mounted classes have no Lv 10 skills yet. The new families' lines
+(2026-10-19) follow mounts.md's family table, "?" guesses included.
+
+**Horse:**
 
 | Base | Weapons | Rides for |
 |---|---|---|
-| Equestrian | Sword | Swordsman, Rogue, Corsair |
-| Cavalry | Spear | Footman |
-| Outrider *(renamed from Raider)* | Axe | Axeman, Brigand |
+| Equestrian | Sword | Swordsman, Rogue, Corsair, Performer |
+| Cavalry | Spear | Footman, Bannerman |
+| Outrider *(renamed from Raider)* | Axe | Axeman, Thug |
 | Nomad | Bow | Archer, Poacher |
-| Pilgrim or Wayfarer *(renamed from Battlemage)* | Staff | Mage, Cleric |
+| Wayfarer *(renamed from Battlemage)* | Staff | Mage, Cleric |
 
 | Promoted | Weapons | Notes |
 |---|---|---|
 | Gendarme | Sword, Spear | The plain, quintessential mounted class |
 | Hussar | Bow, Spear | |
-| Cataphract *(replaces Warlord)* | Axe, Spear? | Heavy and mounted: a niche apart from the Gendarme. Moves as a horse but counts as heavy too (Pike and Hammer both effective) |
-| Raider *(idea)* | Bow, Axe | Mounted equivalent of Berserkers and Reavers |
-| Paladin *(idea)* | Spear, Staff | Promotes from Cavalry and Pilgrim |
+| Cataphract *(replaces Warlord)* | Axe, Spear | Heavy and mounted: a niche apart from the Gendarme. Moves as a horse but counts as heavy too (`tags`: Pike and Hammer both effective) |
+| Raider | Bow, Axe | Mounted equivalent of Berserkers and Reavers |
+| Paladin | Spear, Staff | Promotes from Cavalry and Wayfarer |
 | Spellknight | Staff, Sword | Mounted Sorcerer |
+| Sagittari | Sword, Bow | Promotes from Equestrian and Nomad |
+| Warlord | Axe, Staff | Armored: counts as heavy, like the Cataphract. Promotes from Outrider and Wayfarer |
 
-Pegasus and Drake share these classes under their own names, but should eventually
-get different learned skills. Open: per-species Lv 10 skills on the class (on the
-rider), or species skills learned by the mount itself.
+**Pegasus** (female spear users): Flier (Spear; rides for Footman, Bannerman) →
+Whitewing (Spear, Sword) or Skysinger (Spear, Staff). These replace the old display
+names (a Cavalry on a pegasus used to show as "Flier").
+
+**Drake** (axe users): Charger (Axe; rides for Axeman, Thug) → Dragoon (Axe, Spear)
+or Drakeknight (Sword, Axe; counts as heavy). Names provisional.
+
+**Beast** (wargs and bears are one family for now, so tier 1 archers can ride bears
+too; riding rules are to move to the mount variant later): Wolfrider (Bow; rides for
+Archer, Poacher) → Alpha (Bow, Axe) or Beastmaster (Spear, Bow). Forester, no Canto.
+
+**Promoted riders only.** These families have no tier 1 class: a promoted foot class
+pairs with them directly (its own `mounts`), by weapon.
+
+| Family | Class | Weapons | Rides for |
+|---|---|---|---|
+| Thestral | Reaper | Axe | Berserker, Swashbuckler, Reaver |
+| Gryphon | Gryffnight | Sword, Axe | Swordsmaster, Assassin, Swashbuckler, Sorcerer |
+| Elephant | Mahout | Bow | Marksman, Assassin, Reaver |
+| Beast | Beastmaster | Spear, Bow | Marksman, Assassin, Reaver (Marksman and Reaver can also pick Alpha, through their tier 1 class) |
 
 ## Promotion tree (draft)
 
@@ -262,26 +295,29 @@ Status: **current** = in the game; **idea** = proposed, not decided.
 | Performer, Bannerman | – | no promotion |
 
 
-This is the foot tree. The mounted base classes get their own promotion lists (see
-Foot and mounted classes); still to draft.
+This is the foot tree. The mounted base classes have their own (see Foot and mounted
+classes):
 
 | Base | Promotes to | Status |
 |---|---|---|
 | Equestrian | Gendarme | current |
-| | Spellknight, shared with pilgrim | idea |
-| | Sagittari, swords and bows, shared with Nomad | idea |
+| | Spellknight, shared with Wayfarer | current |
+| | Sagittari, swords and bows, shared with Nomad | current |
 | Cavalry | Gendarme | current |
-| | Paladin, shared with Pilgrim | idea |
-| | Hussar, shared with Nomad | idea |
+| | Paladin, shared with Wayfarer | current |
+| | Hussar, shared with Nomad | current |
 | Outrider | Cataphract | current |
-| | Raider, shared with nomad | idea |
-| | Warlord; shared with Pilgrim | idea |
-| Nomad | Hussar | current
-| | Raider, shared with outrider | idea
-| | Sagittari, swords and bows, shared with Equestrian | idea |
-| Pilgrim | Spellknight | current |
-| | Paladin | idea |
-| | Warlord; armored, axes and staves | idea |
+| | Raider, shared with Nomad | current |
+| | Warlord, shared with Wayfarer | current |
+| Nomad | Hussar | current |
+| | Raider, shared with Outrider | current |
+| | Sagittari, swords and bows, shared with Equestrian | current |
+| Wayfarer | Spellknight | current |
+| | Paladin | current |
+| | Warlord; armored, axes and staves | current |
+| Flier (Pegasus) | Whitewing (Spear, Sword), Skysinger (Spear, Staff) | current |
+| Charger (Drake) | Dragoon (Axe, Spear), Drakeknight (Sword, Axe; heavy) | current |
+| Wolfrider (Beast) | Alpha (Bow, Axe), Beastmaster (Spear, Bow) | current |
 
 ## Planned and missing
 
@@ -289,7 +325,7 @@ Foot and mounted classes); still to draft.
   monster units. Also a base for mid-map transformations (see races.md). Open: races
   without a racial attack (Troll, Minotaur) need a natural attack (claws, gore) to
   fight in it.
-- **A mounted armored class:** Cataphract. Open: can Guard and Turret mount (today
+- **A mounted armored class:** Cataphract (built). Open: can Guard and Turret mount (today
   armor can't)?
 - **Trainee (tier 0) classes:** maybe.
 - **The full promotion tree**, if split promotions happen.
@@ -304,8 +340,9 @@ Foot and mounted classes); still to draft.
 - Split promotions: yes or no, and which.
 - Fencer: whether it exists, and its role.
 - Poacher vs Archer overlap (revisit later).
-- Can special classes mount? Can armor mount?
+- Can armor mount? (Special classes can; they just don't promote.)
 - Class growths, and per-class caps for promoted classes.
 - The Lv 20 mastery skill and the "class you're in teaches" rule (proposed).
-- Pegasus and Drake learned skills: on the class or on the mount.
+- Mounted classes' learned skills: on the class (now that each family has its own),
+  or species skills learned by the mount itself.
 - Names: Pilgrim or Wayfarer; the Archer/Turret and Mage/Cleric shared promotions.

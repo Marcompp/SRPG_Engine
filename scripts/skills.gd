@@ -138,8 +138,8 @@ static func _sources(u: Unit, equipment: bool) -> Array:
 		add.call(Classes.get_data(u.unit_class).get("skills", []), "Class")  # i18n
 	# Mounted: the foot class's innate skills stay, except terrain movement (the mount
 	# moves for it). The mount's own skills count too.
-	if Classes.DATA.has(u.foot_class):
-		var kept: Array = Classes.get_data(u.foot_class).get("skills", []).filter(
+	if Classes.DATA.has(u.foot_class()):
+		var kept: Array = Classes.get_data(u.foot_class()).get("skills", []).filter(
 			func(s): return not TERRAIN_SKILLS.has(s))
 		add.call(kept, "Class")  # i18n
 	if not u.mount.is_empty():

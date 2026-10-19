@@ -101,8 +101,10 @@ makes playtesting easier to read)
  (X) Weapons and spells can inflict statuses
  - More ideas
 
+( ) Implement mount types
+
 Database stuff
-( ) Better define mounted equivalent classes for the foot units
+(X) Better define mounted equivalent classes for the foot units
 ( ) Classes for pure monster units with no weapons
 
 ( ) Rework how the swimming, climbing, and forresting skills work
@@ -115,6 +117,35 @@ Database stuff
  - Corsair: 
  - Berserker: 
  - etc
+
+
+Art
+Map Sprites:
+( ) Layers for variants - different weapons, unnarmed, different gender, different race, etc
+Idle
+(X) Tier1
+(X) Special
+( ) Tier2
+
+Active
+( ) Tier1
+( ) Special
+( ) Tier2
+
+Walking
+( ) Tier1
+( ) Special
+( ) Tier2
+
+Portraits:
+
+Tiles:
+
+Battle graphics:
+
+
+( ) Fix map icons attached to units
+
 
 ( ) Better hash out what racial traits are counted as skills - almost everything
 
@@ -142,10 +173,15 @@ Database stuff
 
 ( ) Proof of concept 10 chapter storyline
 
+( ) Different zoom levels 
+ -2x
+( ) Outside the map, when the map is smaller than the screen should be made to look like thick, smooth, blurry fog of war in 2d-hd style. 
+( ) The generic particle effect should be deactivated outside the map
+
 
 Presentation wishlist (long term goals)
 ( ) Randomly generated portraits for generics (different combinations of eyes, face shape, nose, mouth, coloring, facial hair, etc, plus hat and clothes determined by start class to give the generic look)
-( ) Clearly differentiated map sprites by class that use faction pallete
+(/) Clearly differentiated map sprites by class that use faction pallete
 (X) Placeholders use some sort of class determined icon instead of letter
 ( ) FE4/5 style map animations (magic and other special commands only get map animations)
 ( ) FE4/5 style flow for battle animations (with a more gba fe inspired style to the graphics)

@@ -1,0 +1,245 @@
+# Mounts roadmap
+
+Step-by-step plan to build the rest of [mounts.md](mounts.md). Steps are in build
+order: each lists what it needs first and the questions to settle when it starts.
+Check a step off (`[x]`) once it's built and mounts.md is updated.
+
+## Done so far
+
+- First version (2026-10-09): stable, stat formula, mount EXP and level-ups, dying
+  together and Loyal, generated enemy mounts, the status screen's Mount page.
+- Class lines per family (2026-10-19): foot classes pair with mounted classes per
+  family (`mounts`), mounted promotion trees, branch picking in prep. Drake, Beast,
+  Thestral, Gryphon and Elephant lines; Hippogryph; placeholder species.
+- The `beast` tag (weak to Fire, resists Ice).
+
+## Decided for this plan (2026-10-19)
+
+- **Data layers:** a family table plus variants. Families hold the defaults; species
+  are variants that inherit them and override what they list. Rider restrictions
+  live on the family or variant; classes keep naming which mounted class a foot
+  class becomes.
+- **Capture:** Unhorse plus fleeing riderless mounts.
+- **Raising:** feed items and stable training.
+- **Parked until resurrection is designed:** Bond's revive-together, the undead
+  template, undead variants. Breeding comes last.
+
+## Phase 1: data foundations
+
+### 1. [ ] Family table
+
+- New `data/mount_families.cfg`, one section per family. `mount_species.cfg` entries
+  become variants: `family` plus what they change. `Mounts.species_data()` returns
+  the merged result, so callers don't change.
+- Canto moves from the mounted classes to the family (Beasts and Elephants have none).
+- The class line moves here too (see "Class lines" below); the classes' `mounts`
+  pairings and mounted classes' `family` field go away.
+- Tests: every variant's family exists; merged data is complete; removals ("-tag")
+  name something the family has.
+
+**What lives where** (decided 2026-10-19). A variant inherits everything from its
+family and may override anything except the family-only fields.
+
+| Field | Where | How a variant changes it |
+|---|---|---|
+| Name, identity | family only | can't |
+| Class line (`line`) | family default | replaces (Bear: Beastmaster only, no Alpha) |
+| `move`, `mov` | family default | replaces (Night Mare, Twinkling Reindeer fly) |
+| `tags` | family default | adds; `"-tag"` removes one (Hippogryph adds `horse`) |
+| Innate skills | family default | adds; `"-Skill"` removes one (pygmy drakes add one per color) |
+| Canto | family default | replaces |
+| Rider rules: gender, tier, refused/required tags | family default | per rule: a variant sets only the rules it changes (Bear: tier promoted) |
+| Natural attack | family default | replaces (Deer: Horns in the Horse family) |
+| Gender ratio | family default (50/50/0) | replaces (Gelding, Night Mare, Magitek Horse) |
+| `exp_rate` | family default | replaces |
+| Stats: base, growths, caps | family baseline | adjustments only (`base_change={"str": 1, "agi": -1}`, `growth_change`, `cap_change`) |
+| Can become undead | family default | replaces (off for Magitek Horse, Night Mare) |
+| Breeding group | family default | replaces (Deer, Elk, Reindeer: each their own) |
+| Color pools (fur, mane, eye, hoof) | variant only | |
+| Sprite (own body or the family's) | variant only | |
+| Description | variant only | |
+| Fertile | variant only | |
+| One of a kind | variant only | |
+| Rarity, price | variant only | |
+
+**Names:** each family keeps a plain variant with the family's name (Horse, Pegasus,
+Drake, Gryphon, Thestral, Elephant), so rosters and saves keep saying
+`"species": "Horse"`. Breeds like the Destrier are added next to it later. The Beast
+family has no plain variant: Bear and Warg.
+
+**Class lines** (decided 2026-10-19). Mount compatibility comes from the mounts, so
+a new foot class rides whatever matches its weapons with nothing to pair by hand.
+
+- A family's `line` maps a weapon type to the mounted class a rider with that weapon
+  becomes; a variant can replace it. The target can be tier 1 or promoted.
+
+```ini
+[Horse]     line={"sword": "Equestrian", "spear": "Cavalry", "axe": "Outrider", "bow": "Nomad", "staff": "Wayfarer"}
+[Pegasus]   line={"spear": "Flier"}
+[Drake]     line={"axe": "Charger"}
+[Beast]     line={"bow": "Wolfrider"}      ; Warg uses it as is
+[Bear]      line={"bow": "Beastmaster"}    ; variant: no Alpha
+[Gryphon]   line={"sword": "Gryffnight"}
+[Thestral]  line={"axe": "Reaper"}
+[Elephant]  line={"bow": "Mahout"}
+```
+
+- **Tier 1 targets** come from the weapons of the rider's tier 1 (base) class: a tier 1
+  rider becomes that class (Archer → Wolfrider); a promoted rider picks among its
+  promotions (Marksman → Alpha or Beastmaster).
+- **Promoted targets** come from the weapons of the rider's promoted foot class, and
+  only promoted riders get them (an Assassin, with bows, rides a bear as a
+  Beastmaster; a Marksman on a bear gets only Beastmaster).
+- This keeps today's results: an Assassin on a horse gets the Equestrian's promotions
+  (through its base class, the Rogue), not the Nomad's too.
+- **Several matches** (a two-weapon tier 1 class, say) are all options: prep asks,
+  and the pick is kept for good, like a promoted branch.
+- Roster `"mounts"` overrides stay, for special characters.
+- Mounted classes no longer say which family they belong to: a class is mounted if
+  some line names it, or its promotions come from one that is. The checks warn about
+  a mounted class no line reaches.
+
+### 2. [ ] Rider rules as data
+
+- Rules on the family, overridable per rule by a variant: `gender`, `tier` (tier 1 /
+  promoted), and tags: `refuse_tags` / `require_tags`, checked against the rider's
+  tags **before** mounting (its class's move type and `tags`, its race's, its body
+  skills'). Weapons need no rule: a weapon the line doesn't list can't ride.
+- **Default refused tags** (every family unless it says otherwise; decided
+  2026-10-19): `heavy` (no heavy unit rides), `ship` (Galley), `spirit` (spirit
+  races; the Ghost horse requires it instead) and `horse` (Centaurs and Minotaurs
+  already are one). This replaces the hardcoded Centaur check.
+- Edge cases get a free-form tag on the class (its existing `tags` field) that a rule
+  refuses or requires. The editor shows them as a comma list; the checks warn about a
+  tag nothing uses.
+- Checked in a fixed order; prep shows the first rule that fails.
+- *Ask then:* exact rule order and messages; do the races' "mounted" bans stay, or
+  become tag rules too?
+
+### 3. [ ] Mount gender rule
+
+- `gender_ratio` per family/variant (default 50 male / 50 female / 0 none), replacing
+  the coin flip in `Mounts.generate`. Night Mare 0/100/0, Gelding 100/0/0, Magitek
+  Horse genderless.
+
+### 4. [ ] Hoof color slot
+
+- A `hoof` color key and ramp next to fur, mane and eye; pools per variant.
+- **Art:** you add hoof key colors to the mount cells in the sheets; best before more
+  mount sprites are drawn.
+- *Ask then:* which key colors, and the default hoof ramps.
+
+### 5. [ ] Database editor: Mounts tab
+
+- Families and variants: fields, inherited values shown greyed, checks, rename
+  everywhere (rosters' `"species"`, map sprite names, stable saves).
+- Makes tuning the placeholder stats practical.
+
+## Phase 2: movement
+
+### 6. [ ] Terrain skills and mounts
+
+- Today the rider's Swimming, Climbing and Forester are dropped when it rides (the
+  mount moves for it). Decide how rider and mount terrain skills combine, so mounts
+  can carry them (Kelpie swims, Beasts have Forester, Night Mare flies).
+- *Ask then:* mount skills only, or the rider's too? Does a mount skill change the
+  move type, or only terrain costs?
+
+### 7. [x] Drake movement
+
+- Decided 2026-10-19: keep the `drake` move type (land dragons, no swimming). Costs
+  in `data/terrain.cfg`: hills 2, mountains 4, sand 0.7, dunes 1; forests, thickets,
+  snow, ice, water and indoors as a horse. The comparison that led there:
+
+| | `drake` move type (built) | Foot + Climbing + Swimming |
+|---|---|---|
+| Hills / mountains | 2 / 4 MOV | 2 / 4 (Climbing's costs are the same) |
+| Water | impassable | rivers, lakes, sea 2; waterfalls 6 |
+| Movement priority | 3, ties horse: beats a rider's racial flying or heavy | 0: a rider's racial movement wins |
+| Race/skill "+MOV on foot" bonuses | don't apply | apply |
+| Tag, weaknesses | `reptile` (the species') | same |
+
+## Phase 3: skills
+
+### 8. [ ] Bond
+
+- Skill `excludes` field (granting Bond removes Loyal; Loyal can't be learned on top).
+- The bonded mount can't be unassigned: the stable greys it out and says why.
+- Immune to Unhorse (with step 13). Revive-together is parked.
+- *Ask then:* the name (Soul Bond / Ridersbond / Inseparable); mastery skill of
+  mounted classes or personal only?
+
+### 9. [ ] Natural attacks
+
+- Racial attacks split into magical (breath; Silence blocks it) and physical (horns,
+  tusks, fangs; not blocked).
+- Mount attacks offered next to the rider's weapon, not replacing it: Fangs (Drakes,
+  Beasts), Horns (deer family), Tusks plus Trample (area; Elephants).
+- Also the natural attacks for the planned Beast class (Trolls, Minotaurs).
+- *Ask then:* which stat they use, their range and power, and whether they count as a
+  weapon type for the weapon triangle.
+
+### 10. [ ] Drag Back and Beastmaster skills
+
+- Design Drag Back (Beasts and Wargs, instead of Canto) and the Beastmaster's
+  mount-centered utility skills.
+- *Ask then:* what Drag Back does.
+
+### 11. [ ] Mounted class learned skills (optional here)
+
+- Mounted classes have no Lv 10 skills yet; classes.md also proposes Lv 20 mastery
+  skills. Could include Bond as a mastery skill.
+
+## Phase 4: variants
+
+### 12. [ ] Variant species
+
+Needs steps 1 to 4, and 6 and 9 for some. Data first; sprites come as you draw them.
+
+- **Plain:** Destrier, Gelding, Warhorse...; Mule, Donkey, Zebra; Pegasus variants
+  (Standard, Ravenwing, Pegahorse); Mammoth; pygmy drake colors (a different innate
+  skill per color); Jaguar/Tiger (maybe).
+- **Need new skills or movement:** Unicorn (female riders, healing skill), Kelpie
+  (Swimming, Aquatic), Deer/Elk/Reindeer (horns), Twinkling Reindeer (flying),
+  Night Mare (flying, shadow teleport, always female, can't breed), Magitek Horse
+  (heavy, genderless, one of a kind), Ghost horse (spirit; spirit races only).
+- *Ask then:* stats and skills per variant, in batches.
+
+## Phase 5: getting and raising mounts
+
+### 13. [ ] Enemy mounts scale with the chapter
+
+- Today an enemy's mount is half its rider's level. mounts.md wants it to scale with
+  the chapter, so late enemies ride mounts worth capturing.
+- *Ask then:* the formula (chapter-based, rider-based, or a map setting).
+
+### 14. [ ] Capture: Unhorse and fleeing mounts
+
+- Unhorse: a hit that would kill the rider leaves its mount riderless on that tile
+  (Bond makes a unit immune).
+- Riderless mounts flee toward the map edge each enemy phase; ending a turn next to
+  one catches it. Caught mounts join the stable after the chapter.
+- *Ask then:* is Unhorse a command for everyone or a skill? Its cost or penalty? What
+  happens to mounts that escape or are still loose at the end? Can enemies catch them?
+
+### 15. [ ] Raising: feed items and stable training
+
+- Feed: consumables used in prep on a benched mount, giving EXP (maybe stat-specific
+  feeds).
+- Training: benched mounts gain EXP between chapters, on their own or assigned.
+- *Ask then:* amounts, prices, whether training needs a slot or a trainer unit.
+
+### 16. [ ] Buying mounts
+
+- mounts.md's rarity table has common mounts bought. A mount market in prep (or the
+  shop), stocked per chapter.
+- *Ask then:* where they're sold, prices by level and variant.
+
+## Parked
+
+- **Resurrection** (not designed): Bond's revive-together, the undead template
+  (skeleton, zombie), undead variants, the Ghost horse's undeath.
+- **Breeding** (last): breeding groups, fertile flag, crosses table, foals
+  inheriting growths or skills.
+- **Small open items:** rename Thestral before release; the Fish family (maybe);
+  "Nomads/Scouts" naming; whether INT stays halved (it is today).
