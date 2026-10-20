@@ -9,6 +9,11 @@ extends Control
 ## Keys: Up/Down role, 1-5 side colors, Space (held) without the merges, Esc drop the
 ## picked shade, Backspace undo the last merge, Delete undo every merge, +/- (or
 ## Ctrl+wheel) zoom the previews, the mouse wheel (or Page Up/Down, Home) scroll them.
+## Left/Right step every preview through its sheet's frames (all the animations, in sheet
+## order), back to the first idle frame past either end.
+## H highlights the selected role's pixels on the previews (everything else greyed, the
+## shadow layer opaque, sprites using it framed); right-click a shade to highlight only
+## it (again to go back to the whole role).
 
 const COLORS: Array[String] = ["blue", "red", "green", "purple", "yellow"]
 const TOP := 52
@@ -37,6 +42,14 @@ var _usage := {}
 var _status := ""
 var _apply_asked := -INF
 var _show_original := false
+## Whether the previews highlight the selected role (H), and the one shade of it they
+## highlight instead (right-click), or -1.
+var highlight := false
+var highlight_shade := -1
+## The frame the previews show (Left/Right), or -1 for each sprite's first idle frame,
+## and the most frames any sprite has.
+var frame := -1
+var _frame_count := 1
 ## Click targets: role rows and the selected role's shades.
 var _role_rows := {}
 var _shade_boxes := {}
@@ -84,7 +97,12 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		KEY_UP, KEY_DOWN:
 			role_index = (role_index + (1 if event.keycode == KEY_DOWN else -1) + roles().size()) % roles().size()
 			picked = -1
+			highlight_shade = -1
 		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5: color = COLORS[event.keycode - KEY_1]
+		KEY_H: highlight = not highlight
+		KEY_LEFT, KEY_RIGHT:
+			# -1 (first idle) sits between the last frame and frame 0.
+			frame = posmod(frame + 1 + (1 if event.keycode == KEY_RIGHT else -1), _frame_count + 1) - 1
 		KEY_ESCAPE: picked = -1
 		KEY_BACKSPACE:
 			if not history.is_empty():
@@ -113,12 +131,19 @@ func _gui_input(event: InputEvent) -> void:
 		else:
 			_scroll_by(-SCROLL_STEP if up else SCROLL_STEP)
 		return
+	if event.button_index == MOUSE_BUTTON_RIGHT:
+		for shade: int in _shade_boxes:
+			if _shade_boxes[shade].has_point(event.position):
+				highlight_shade = -1 if highlight_shade == shade else shade
+				highlight = true
+		return
 	if event.button_index != MOUSE_BUTTON_LEFT:
 		return
 	for i: int in _role_rows:
 		if _role_rows[i].has_point(event.position):
 			role_index = i
 			picked = -1
+			highlight_shade = -1
 			return
 	for shade: int in _shade_boxes:
 		if _shade_boxes[shade].has_point(event.position):
@@ -204,8 +229,10 @@ func _draw() -> void:
 	_draw_shades(font, resolved)
 	draw_string(font, Vector2(PAD, 22), _status, HORIZONTAL_ALIGNMENT_LEFT, size.x - PAD * 2, 15,
 		Color.TOMATO if _status.begins_with("Failed") else Color.WHITE)
-	draw_string(font, Vector2(PAD, 42), "side: %s%s     click: pick / merge / unmerge   Up/Down: role   1-5: side   Space (hold): without merges   Esc   Backspace: undo   Delete: undo all   +/- or Ctrl+wheel: zoom   wheel: scroll   Enter (twice): apply" % [
-		color, "   (WITHOUT MERGES)" if _show_original else ""], HORIZONTAL_ALIGNMENT_LEFT, size.x - PAD * 2, 12, Color(1, 1, 1, 0.55))
+	draw_string(font, Vector2(PAD, 42), "side: %s   %s%s%s     click: pick / merge / unmerge   right-click: highlight shade   H: highlight role   Left/Right: frame   Up/Down: role   1-5: side   Space (hold): without merges   Esc   Backspace: undo   Delete: undo all   +/- or Ctrl+wheel: zoom   wheel: scroll   Enter (twice): apply" % [
+		color, "first idle frame" if frame < 0 else "frame %d/%d" % [frame, _frame_count - 1],
+		"   (WITHOUT MERGES)" if _show_original else "", _highlight_label()],
+		HORIZONTAL_ALIGNMENT_LEFT, size.x - PAD * 2, 12, Color(1, 1, 1, 0.55))
 
 
 ## Every role: its name, then its shades (a merged one shows the one it goes into, small).
@@ -252,6 +279,8 @@ func _draw_shades(font: Font, resolved: Dictionary) -> void:
 			draw_rect(Rect2(at + Vector2(BIG * 0.5, BIG * 0.5), Vector2(BIG * 0.5, BIG * 0.5)), Color(keys[merged[shade]]))
 			draw_rect(box, Color(0, 0, 0, 0.35))
 		draw_rect(box, Color.GOLD if shade == picked else Color(1, 1, 1, 0.25), false, 3.0 if shade == picked else 1.0)
+		if highlight and shade == highlight_shade:
+			draw_rect(box.grow(4), Color.AQUA, false, 2.0)
 		draw_string(font, at + Vector2(0, BIG + 14), "%d%s" % [shade, " → %d" % merged[shade] if merged.has(shade) else ""],
 			HORIZONTAL_ALIGNMENT_LEFT, step, 13)
 		draw_string(font, at + Vector2(0, BIG + 28), "%d px" % _usage.get(String(keys[shade]).to_lower(), 0),
@@ -267,18 +296,42 @@ func _previews_top() -> float:
 	return TOP + PAD + 24 + BIG + 50
 
 
-## Every sprite's first idle frame, painted with the merges (or without, Space held),
-## in rows that scroll under the shades.
+## "HIGHLIGHT: <role> [shade]" when highlighting, for the header.
+func _highlight_label() -> String:
+	if not highlight:
+		return ""
+	return "   HIGHLIGHT: %s%s" % [role(), " %d" % highlight_shade if highlight_shade >= 0 else ""]
+
+
+## The key colors (as RGBA32) the previews highlight: the selected role's, or the one
+## right-clicked shade's. Empty when not highlighting.
+func _highlighted() -> Dictionary:
+	var result := {}
+	if not highlight:
+		return result
+	var keys: Array = MapSprites.ROLES[role()]["keys"]
+	for shade in keys.size():
+		if highlight_shade < 0 or shade == highlight_shade:
+			result[Color(keys[shade]).to_rgba32()] = true
+	return result
+
+
+## Every sprite's frame (Left/Right; its first idle frame at first), painted with the
+## merges (or without, Space held), in rows that scroll under the shades. Highlighting,
+## only the highlighted key colors keep their paint; a sprite with any of them is outlined.
 func _draw_previews(resolved: Dictionary) -> void:
 	var preview_merges := {} if _show_original else resolved
-	var made_for := "%s|%s" % [color, var_to_str(preview_merges)]
+	var lit := _highlighted()
+	var made_for := "%s|%s|%s|%d" % [color, var_to_str(preview_merges), var_to_str(lit.keys()), frame]
 	if made_for != _previews_for:
 		_previews_for = made_for
 		_previews.clear()
+		_frame_count = 1
 		var paint := MapSprites.paint_table({"faction": color}, preview_merges)
 		_crop = Rect2i()
 		for name: String in MapSprites.SPRITES:
-			var p := _preview(name, paint)
+			var p := _preview(name, paint, lit)
+			_frame_count = maxi(_frame_count, p.frames)
 			_previews[name] = p
 			for used: Rect2i in [p.body.get_image().get_used_rect(), Rect2i(p.tile, Vector2i.ONE * BattleMap.TILE)]:
 				_crop = used if not _crop.has_area() else _crop.merge(used)
@@ -295,32 +348,69 @@ func _draw_previews(resolved: Dictionary) -> void:
 		row_height = maxf(row_height, box.y)
 		draw_rect(Rect2(at + Vector2(p.tile - _crop.position) * zoom, Vector2.ONE * BattleMap.TILE * zoom), GRASS)
 		if p.shadow:
-			draw_texture_rect_region(p.shadow, Rect2(at, box), Rect2(_crop), Color(1, 1, 1, MapSprites.SHADOW_ALPHA))
+			draw_texture_rect_region(p.shadow, Rect2(at, box), Rect2(_crop), Color(1, 1, 1, 1.0 if highlight else MapSprites.SHADOW_ALPHA))
 		draw_texture_rect_region(p.body, Rect2(at, box), Rect2(_crop))
+		if p.hits > 0:
+			draw_rect(Rect2(at, box).grow(2), Color.AQUA, false, 2.0)
 		at.x += box.x + 6
 	_previews_height = at.y + row_height + _scroll - _previews_top()
 	# The header and the shades stay put over the scrolled previews.
 	draw_rect(Rect2(left, 0, size.x - left, _previews_top() - 6), BG)
 
 
-## A sprite's first idle frame painted with `paint`: {"body", "shadow", "cell", "tile"}.
-func _preview(name: String, paint: Dictionary) -> Dictionary:
+## A sprite's frame (`frame`, or its first idle one) painted with `paint`: {"body",
+## "shadow", "cell", "tile", "hits", "frames"}. With `lit` key colors (RGBA32), every
+## other pixel is greyed, and "hits" counts the lit ones (body and shadow). A frame past
+## the sprite's last is left empty; "frames" is how many it has.
+func _preview(name: String, paint: Dictionary, lit := {}) -> Dictionary:
 	var info: Dictionary = MapSprites.SPRITES[name]
 	var cell: int = info.cell
-	var idle: Dictionary = MapSprites.resolve(name, "idle").entry
-	var frame: int = idle.frames[0] if idle.has("frames") else idle.pose
+	var shown := frame
+	if shown < 0:
+		var idle: Dictionary = MapSprites.resolve(name, "idle").entry
+		shown = idle.frames[0] if idle.has("frames") else idle.pose
+	var frames := 1
+	var hits := 0
 	var body := Image.create_empty(cell, cell, false, Image.FORMAT_RGBA8)
 	for layer in MapSprites.LAYERS:
 		if not info.layers.has(layer):
 			continue
 		var src := MapSprites._image(info.layers[layer])
+		frames = maxi(frames, src.get_width() / cell)
+		if (shown + 1) * cell > src.get_width():
+			continue
 		for y in cell:
 			for x in cell:
-				var c := src.get_pixel(frame * cell + x, y)
-				if c.a8 != 0:
-					body.set_pixel(x, y, paint.get(c.to_rgba32(), c))
+				var c := src.get_pixel(shown * cell + x, y)
+				if c.a8 == 0:
+					continue
+				var key := c.to_rgba32()
+				if lit.is_empty() or lit.has(key):
+					hits += int(not lit.is_empty())
+					body.set_pixel(x, y, paint.get(key, c))
+				else:
+					body.set_pixel(x, y, _greyed(paint.get(key, c)))
 	var shadow_file: String = info.layers.get(MapSprites.SHADOW_LAYER, "")
 	var shadow: ImageTexture = null
-	if shadow_file != "":
-		shadow = ImageTexture.create_from_image(MapSprites._image(shadow_file).get_region(Rect2i(frame * cell, 0, cell, cell)))
-	return {"body": ImageTexture.create_from_image(body), "shadow": shadow, "cell": cell, "tile": info.tile}
+	var shadow_src: Image = MapSprites._image(shadow_file) if shadow_file != "" else null
+	if shadow_src and (shown + 1) * cell <= shadow_src.get_width():
+		var image := shadow_src.get_region(Rect2i(shown * cell, 0, cell, cell))
+		if not lit.is_empty():
+			for y in cell:
+				for x in cell:
+					var c := image.get_pixel(x, y)
+					if c.a8 == 0:
+						continue
+					if lit.has(c.to_rgba32()):
+						hits += 1
+					else:
+						image.set_pixel(x, y, _greyed(c))
+		shadow = ImageTexture.create_from_image(image)
+	return {"body": ImageTexture.create_from_image(body), "shadow": shadow, "cell": cell, "tile": info.tile, "hits": hits, "frames": frames}
+
+
+## A pixel that isn't highlighted: a pale grey of its brightness, so the shapes still read
+## and dark highlighted pixels (shadows, outlines) stand out as well as light ones.
+static func _greyed(c: Color) -> Color:
+	var v := lerpf(0.6, 0.85, c.get_luminance())
+	return Color(v, v, v)
