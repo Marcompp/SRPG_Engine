@@ -67,6 +67,7 @@ Shared by every kind, so new skills rarely need code. All listed conditions must
 - `foe_tag`: the opponent has a tag ("flying", "horse", "spirit"...)
 - `adjacent_ally` / `no_adjacent_ally`
 - `terrain`: standing on certain terrain keys
+- `mounted`: true / false; the only condition `terrain_ratios` checks (Trail Crosser)
 
 ### Activation rates (procs)
 

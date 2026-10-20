@@ -19,7 +19,8 @@ extends RefCounted
 ## terrain_ratios: {terrain key: ratio}: multiplies its move type's cost there (see
 ##             BattleMap.unit_cost). Below 1 it's cheaper, never under 1 MOV (Swimming,
 ##             Climbing, Forester); above 1, dearer. Different skills' ratios multiply;
-##             the same skill from two sources (class and mount) counts once.
+##             the same skill from two sources (class and mount) counts once. Of its
+##             "if" conditions only "mounted" applies (Trail Crosser).
 ## range:      max range bonus by weapon type, or "spell" for every spell: {"bow": 1}.
 ## abilities:  racial attacks it can use (Spells entries with "ability"): each gets
 ##             its own unit menu entry.
@@ -57,7 +58,8 @@ extends RefCounted
 ##             "player"/"enemy", "hp_below"/"hp_above": fraction of max HP
 ##             (inclusive), "range": [min, max], "weapon_type"/"foe_weapon_type"/
 ##             "foe_tag"/"terrain": a value or a list of them, "adjacent_ally"/
-##             "no_adjacent_ally": true, "killed": true (after_combat: the foe died).
+##             "no_adjacent_ally": true, "killed": true (after_combat: the foe died),
+##             "mounted": true/false.
 ## hidden:     never shown to the player (status screen, info panel, proc popups),
 ##             on either side.
 ## Body keys (racial movement and build: Winged, Equine, Stone Body...) only count
@@ -76,14 +78,14 @@ const RULES: Array[String] = ["vantage", "desperation", "quick_riposte", "wary_f
 	"counter_any"]
 const PROC_EFFECTS: Array[String] = ["pierce", "drain", "damage_bonus", "lethal", "reduce", "survive"]
 const CONDITIONS: Array[String] = ["initiating", "defending", "phase", "hp_below", "hp_above", "range",
-	"weapon_type", "foe_weapon_type", "foe_tag", "terrain", "adjacent_ally", "no_adjacent_ally", "killed"]
+	"weapon_type", "foe_weapon_type", "foe_tag", "terrain", "adjacent_ally", "no_adjacent_ally", "killed", "mounted"]
 const EFFECT_KEYS: Array[String] = ["description", "stats", "command", "turn_start", "exp", "immune", "battle",
 	"rules", "proc", "after_combat", "map", "aura", "growths", "terrain_ratios", "range", "weight_relief", "abilities", "if",
 	"hidden", "move", "tags", "foot_mov", "handling"]
 const AFTER_EFFECTS: Array[String] = ["heal", "refresh", "damage_foe", "damage_near_foe", "inflict"]
 const MAP_RULES: Array[String] = ["pass", "pathfinder", "canto", "footwork"]
 ## Skills that make terrain cheaper (see terrain_ratios): innate to scouts, climbers and
-## swimmers, and what amphibious races get in foot classes.
+## swimmers.
 const TERRAIN_SKILLS: Array[String] = ["Forester", "Climbing", "Swimming"]
 
 ## The units on the map, for auras and adjacency conditions (set by Battle; unset,
@@ -148,9 +150,6 @@ static func _sources(u: Unit, equipment: bool) -> Array:
 		add.call(u.mount.get("skills", []), u.mount.name)
 		add.call(Mounts.species_data(u.mount.species).get("skills", []), u.mount.species)
 	add.call(Races.get_data(u.race).get("skills", []), "Race")  # i18n
-	if Races.get_data(u.race).get("amphibious", false) and Classes.DATA.has(u.unit_class) \
-			and Classes.get_data(u.unit_class).move == "foot" and u.mount.is_empty():
-		add.call(["Swimming", "Climbing"], "Race")  # i18n
 	add.call(u.learned, "Learned")  # i18n
 	if not equipment:
 		return result
@@ -227,7 +226,9 @@ static func ally_turn_heal(u: Unit) -> float:
 static func terrain_ratio(u: Unit, key: String) -> float:
 	var ratio := 1.0
 	for skill in of(u):
-		ratio *= get_data(skill).get("terrain_ratios", {}).get(key, 1.0)
+		var mounted: Variant = get_data(skill).get("if", {}).get("mounted")
+		if mounted == null or bool(mounted) == u.is_mounted():
+			ratio *= get_data(skill).get("terrain_ratios", {}).get(key, 1.0)
 	return ratio
 
 
@@ -365,6 +366,9 @@ static func conditions_met(skill: String, u: Unit, foe: Unit, map: BattleMap, in
 					return false
 			"killed":
 				if killed != bool(v):
+					return false
+			"mounted":
+				if u.is_mounted() != bool(v):
 					return false
 	return true
 

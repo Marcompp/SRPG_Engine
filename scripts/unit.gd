@@ -459,14 +459,15 @@ func race_data() -> Dictionary:
 	return Races.get_data(race)
 
 
-## Key of MOVE_TYPE_BADGES for this unit: its move type, or for foot units its
-## terrain skills ("rogue" scouts, "climb", "swim", "swim_climb"...).
+## Key of MOVE_TYPE_BADGES for this unit: its move type, or for foot units the
+## terrain its skills make cheaper ("rogue": forests, "climb": hills, "swim": water,
+## "swim_climb"...).
 func badge_key() -> String:
 	if move_type != "foot":
 		return move_type
 	var parts: Array[String] = []
-	for pair in [["Forester", "rogue"], ["Swimming", "swim"], ["Climbing", "climb"]]:
-		if Skills.has(self, pair[0]):
+	for pair in [["F", "rogue"], ["~", "swim"], ["h", "climb"]]:
+		if Skills.terrain_ratio(self, pair[0]) < 1.0:
 			parts.append(pair[1])
 	return "_".join(parts) if not parts.is_empty() else "foot"
 

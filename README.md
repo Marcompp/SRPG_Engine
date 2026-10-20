@@ -188,16 +188,16 @@ Set with `"race"` in a unit's roster entry (default Human); defined in `data/rac
 | Troll | | | Regenerates 10% HP per turn; poison immune | |
 | Elf | fae | | | |
 | Fairy | flying, fae | Winged: flying | Wellspring: recovers 15% of max MP per turn | |
-| Naga | aquatic, reptile | Aquatic: mermaid | | Mounted classes |
-| Lizal | reptile | foot classes (scouts too) also get Swimming and Climbing | Poison immune | |
+| Naga | aquatic, reptile (Reptilian) | Aquatic: mermaid | | Mounted classes |
+| Lizal | reptile (Reptilian) | Trail Crosser: Swimming and Climbing's ratios unless mounted | Poison immune | |
 | Centaur | horse | Equine: horse; +1 MOV in foot classes | Can Rescue and Shove; can't be Rescued or Shoved | Flying classes |
 | Minotaur | horse | | | Mounted classes |
 | Harpy | flying | Winged: flying | | Heavy classes |
-| Dragon | flying, reptile | Winged: flying | Fire Breath (racial attack: fire, range 1-2, STR + 6 vs DEF, no MP; its own unit menu entry) | |
+| Dragon | flying, reptile (Reptilian) | Winged: flying | Fire Breath (racial attack: fire, range 1-2, STR + 6 vs DEF, no MP; its own unit menu entry) | |
 | Ent | wooden | Wooden Body: heavy | Can't be Rescued or Shoved | All but foot and heavy classes |
 | Stoneborn | heavy | Stone Body: heavy | Can't be Rescued or Shoved; poison immune | All but foot and heavy classes |
-| Skeleton | undead | | Poison immune | |
-| Ghost | undead, spirit | Spirit: spirit | Poison immune | |
+| Skeleton | undead (Undead) | | Poison immune | |
+| Ghost | undead (Undead), spirit | Spirit: spirit | Poison immune | |
 
 | Tag | Weak to (x2) | Resists (1/2) |
 |---|---|---|
@@ -215,7 +215,7 @@ A unit's class sets its movement type. Costs live in `data/terrain.cfg` (– = i
 
 A unit's body skills can propose another one, and the highest in the movement priority wins (see Races).
 
-Movement types: **foot** (most units), **heavy** (armor), **horse**, **mermaid** (aquatic), **ship** (seafaring), **flying**, **spirit**. Terrain specialties are skills that multiply their own terrain's cost by a ratio (`terrain_ratios`), on top of whatever movement type the unit has: below 1 the tile gets cheaper, never under 1 MOV; above 1 (a penalty) it gets dearer; different skills' ratios multiply. **Forester** (forest x0.75, thicket x0.6: 1.5 and 6 on foot; scouts, and Beast mounts), **Climbing** (hill x0.5, mountain x4/7: 2 and 4 on foot; Thugs), **Swimming** (river/lake/sea x1/3, waterfall x0.3: 2 and 6 on foot; Corsairs); Berserkers and amphibious races in foot classes have both Swimming and Climbing. A horse with Swimming pays a third of its 8 in a river. **Pathfinder** makes every enterable tile cost 1. Fliers and spirits get no terrain DEF/AVO. Fliers pay 1 MOV anywhere a tile doesn't list them, and spirits always pay 1 MOV, even through walls, abysses and fences.
+Movement types: **foot** (most units), **heavy** (armor), **horse**, **mermaid** (aquatic), **ship** (seafaring), **flying**, **spirit**. Terrain specialties are skills that multiply their own terrain's cost by a ratio (`terrain_ratios`), on top of whatever movement type the unit has: below 1 the tile gets cheaper, never under 1 MOV; above 1 (a penalty) it gets dearer; different skills' ratios multiply. **Forester** (forest x0.75, thicket x0.6: 1.5 and 6 on foot; scouts, and Beast mounts), **Climbing** (hill x0.5, mountain x4/7: 2 and 4 on foot; Thugs), **Swimming** (river/lake/sea x1/3, waterfall x0.3: 2 and 6 on foot; Corsairs); Berserkers have both Swimming and Climbing, and the Lizal's Trail Crosser gives the same ratios unless mounted. A horse with Swimming pays a third of its 8 in a river. **Pathfinder** makes every enterable tile cost 1. Fliers and spirits get no terrain DEF/AVO. Fliers pay 1 MOV anywhere a tile doesn't list them, and spirits always pay 1 MOV, even through walls, abysses and fences.
 
 | Terrain | DEF | AVO | foot | heavy | horse | mermaid | ship | flying |
 |---|---|---|---|---|---|---|---|---|

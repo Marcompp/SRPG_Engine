@@ -4,10 +4,9 @@ extends RefCounted
 ## Design and lore notes: docs/races.md.
 ##
 ## tags:       effectiveness tags added to the class's (see Unit.tags, Combat.TAG_TRAITS).
-## skills:     racial traits (see Skills): EXP bonus, regeneration, immunities, and the
-##             body skills for movement and build (Winged, Equine, Stone Body...).
-## amphibious: in a foot class (scouts included), also swims and climbs: it gets the
-##             Swimming and Climbing skills (see Skills.sources).
+## skills:     racial traits (see Skills): EXP bonus, regeneration, immunities, the
+##             body skills for movement and build (Winged, Equine, Stone Body...) and
+##             the ones that add elemental tags (Reptilian, Undead).
 ## banned:     classes it can't take: "mounted" or a move type.
 ## only:       move types of the only classes it can take.
 ## caps:       changes to the class's stat caps: {"hp": 5, "agi": -3}.

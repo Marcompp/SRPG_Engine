@@ -55,7 +55,7 @@ func test_data_references_exist() -> void:
 		for g: String in r.get("gender_ratio", {}):
 			check(Unit.GENDERS.has(g), "race %s: unknown gender %s" % [id, g])
 		for key: String in r:
-			check(key in ["tags", "skills", "amphibious", "banned", "only", "caps", "growths", "gender_ratio",
+			check(key in ["tags", "skills", "banned", "only", "caps", "growths", "gender_ratio",
 				"colors", "description"], "race %s: unknown key %s" % [id, key])
 	for id: String in Weapons.DATA:
 		var w: Dictionary = Weapons.DATA[id]

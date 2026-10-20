@@ -8,7 +8,7 @@ another is fine. When a racial trait affects tactical play, it should be a skill
 
 **Built:** race data, tags, class bans, Rescue/Shove rules, the three effectiveness
 levels, spell elements (Fire, Earth), racial skills (Adaptable, Regeneration,
-Poison Immunity, Wellspring, Fire Breath), the Amphibious terrain skills, racial
+Poison Immunity, Wellspring, Fire Breath, Reptilian, Undead, Trail Crosser), racial
 movement as body skills with the movement priority (see Movement), stat cap and
 growth changes, gender ratios, and Ents limited to plain foot and heavy classes.
 Poison is a status effect (`docs/status_effects.md`).
@@ -20,7 +20,8 @@ Poison is a status effect (`docs/status_effects.md`).
 - A hybrid table, for a future second generation.
 
 **Not yet:** the mounted-class penalty, the other elements, counter-weapons for
-Greenskin and Fae.
+Greenskin and Fae. Maybe a **Hooved** skill for the Minotaur's horse tag (see Racial
+skills).
 
 Defaults picked during implementation (change freely): Equine bonus is +1 MOV;
 Troll regen is 10% max HP per turn; the Fae regen is called **Wellspring**, 15% of
@@ -54,7 +55,11 @@ Body skills (move, tags, MOV, Rescue/Shove) count from a unit's own skills
 - **Classes:** a race can ban classes it can't take ("mounted", a move type), or
   allow only some ("only" foot and heavy).
 - **Innate traits:** expressed as **skills** whenever they affect tactical play.
-- **Tags:** for effectiveness (see below).
+- **Tags:** for effectiveness (see below). A tag that only makes the unit a target
+  for uncommon, specialised counter-weapons, where the link is obvious (an
+  anti-reptile weapon hits a Lizal), can be a plain race tag. A tag with broader
+  effects (elemental weaknesses and resistances), or whose link isn't obvious, comes
+  from a skill so the player can see it.
 - **Flavor:** gender ratio, generic name pools, graphics.
 
 A unit's race is a roster field (`race`, default `Human`), independent of class.
@@ -173,7 +178,9 @@ crest. Other factors (faction, region, subrace) could narrow the pools later.
 | Wellspring | MP regen drawn from nature: 15% max MP per turn | Fairy | Built (name and amount are defaults) |
 | Poison Immunity | Can't be poisoned | Orc, Troll, Lizal, Stoneborn, Skeleton, Ghost | Built |
 | Fire Breath | Fire attack at range 1-2, STR-based, no MP | Dragon | Built |
-| Swimming + Climbing (Amphibious) | In a foot class, also swims and climbs | Lizal | Built |
+| Trail Crosser | Swimming and Climbing's terrain ratios, unless mounted (any class) | Lizal | Built |
+| Reptilian | Counts as reptile: weak to Ice, resists Fire | Naga, Lizal, Dragon | Built (Scaly Hide is a candidate name) |
+| Undead | Counts as undead: weak to silver, Fire and Light; resists Dark | Skeleton, Ghost | Built |
 | Winged | Moves as flying (see Movement); counts as flying | Fairy, Harpy, Dragon | Built |
 | Aquatic | Moves as aquatic; counts as aquatic: weak to spears and Lightning, resists Fire and Water | Naga | Built |
 | Equine | Moves as horse, +1 MOV in foot classes; carries and shoves; can't be carried or shoved | Centaur | Built |
@@ -181,9 +188,12 @@ crest. Other factors (faction, region, subrace) could narrow the pools later.
 | Wooden Body | Moves as heavy; weak to axes, Fire and Ice; resists Water and Earth; can't be carried or shoved | Ent | Built |
 | Stone Body | Moves as heavy; counts as heavy; can't be carried or shoved | Stoneborn | Built |
 
-Tag-only traits (no skill): **Greenskin**, **Fae**, **Reptile** (weak to Ice,
-resists Fire), **Undead** (weak to silver, Fire and Light; resists Dark),
-**Half-Equine** (counts as horse for effectiveness, moves per class).
+Tag-only traits (no skill): **Greenskin**, **Fae** (for future counter-weapons) and
+**Half-Equine** (counts as horse for effectiveness, moves per class). Not being
+obvious, Half-Equine may become a skill (**Hooved**).
+
+Trail Crosser stacks with a class's own Swimming or Climbing (different skills'
+ratios multiply): a Lizal Corsair swims even better than a Human one.
 
 ## Races
 
@@ -192,16 +202,16 @@ Summary of the rules. Each race's lore and details follow.
 | Race | Traits | Can't take |
 |---|---|---|
 | Human | Adaptable | – |
-| Orc | Greenskin, Poison Immunity | – |
+| Orc | Greenskin (tag), Poison Immunity | – |
 | Troll | Regeneration, Poison Immunity | – |
-| Elf | Fae | – |
-| Fairy (Sidhe) | Winged, Fae, Wellspring | – |
-| Naga | Aquatic, Reptile | Mounted classes |
-| Lizal | Amphibious, Reptile, Poison Immunity | – |
+| Elf | Fae (tag) | – |
+| Fairy (Sidhe) | Winged, Fae (tag), Wellspring | – |
+| Naga | Aquatic, Reptilian | Mounted classes |
+| Lizal | Reptilian, Trail Crosser, Poison Immunity | – |
 | Centaur | Equine | Flying classes, mounts |
-| Minotaur | Half-Equine | Mounted classes |
+| Minotaur | Half-Equine (tag) | Mounted classes |
 | Harpy | Winged | Heavy classes |
-| Dragon | Winged, Reptile, Fire Breath | – |
+| Dragon | Winged, Reptilian, Fire Breath | – |
 | Ent | Wooden Body | Anything but plain foot or heavy |
 | Stoneborn | Stone Body, Poison Immunity | Anything but plain foot or heavy |
 | Skeleton | Undead, Poison Immunity | – |
@@ -323,7 +333,7 @@ Sea-serpent people, the setting's mermaids. Amphibious: they survive both underw
 and on land. Below the waist, a sea-serpent tail instead of legs; fins, gills,
 webbed fingers. Above the waist, Zora-like.
 
-- **In game:** Aquatic, Reptile. Can't ride. Stats not decided.
+- **In game:** Aquatic, Reptilian. Can't ride. Stats not decided.
 - **Subraces:** **Abyssal Naga** have octopus-like tentacles instead of a tail.
 
 ### Lizal
@@ -331,7 +341,8 @@ webbed fingers. Above the waist, Zora-like.
 The setting's lizardmen: scaly bodies, lizard heads, tails, claws and teeth. They
 live in remote places humans don't: hard-to-cross mountains, swamps, caves.
 
-- **In game:** Amphibious, Reptile, Poison Immunity. Agile; low MP and INT.
+- **In game:** Reptilian, Trail Crosser (swims and climbs unless mounted), Poison
+  Immunity. Agile; low MP and INT.
 
 ### Centaur
 
@@ -386,7 +397,7 @@ a **Dragonstone**. Tapping it gives a massive power boost that usually kills the
 dragon. Young dragons traditionally forge a weapon and set their dragonstone in it,
 and carry it all their lives.
 
-- **In game:** Winged, Reptile, Fire Breath. Can ride in human form. Stats not
+- **In game:** Winged, Reptilian, Fire Breath. Can ride in human form. Stats not
   decided.
 - **Subraces (scale colors):** Red (stronger flames), Blue (more hydrodynamic,
   better swimmers), Green (thicker, more protective), Black (more cold-resistant),
