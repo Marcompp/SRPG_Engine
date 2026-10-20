@@ -10,7 +10,8 @@ extends RefCounted
 ## which the game animates from its data/map_sprites.cfg section; one with nothing under it
 ## for that sprite is left out (the idle's first frame stands in, like a missing tag). An
 ## empty frame in a tag counts as its first frame (not drawn yet). Every pixel must be a
-## key color, fully opaque. Layers and tags starting with "_" and group layers are
+## key color, fully opaque. A "Layer@variant" layer (Arms@unarmed) is exported like any
+## other, under its full name, for MapSprites to swap in. Layers and tags starting with "_" and group layers are
 ## skipped. Run by tools/export_map_sprites.gd, the map sprite viewer, or on startup
 ## from the editor when stale().
 
@@ -41,8 +42,9 @@ static func run() -> Array[String]:
 		for layer in ase.layers:
 			if layer.group or layer.name.begins_with("_"):
 				continue
-			if not MapSprites.LAYERS.has(layer.name) and layer.name != MapSprites.SHADOW_LAYER:
-				errors.append("%s: layer \"%s\" isn't in data/map_sprites.cfg [layers] (start it with _ to skip it)" % [file, layer.name])
+			var problem := MapSprites.layer_error(layer.name)
+			if problem != "":
+				errors.append("%s: %s" % [file, problem])
 				continue
 			layers.append(layer)
 		var tags := animation_tags(ase)

@@ -30,6 +30,9 @@ func test_map_sprite_data() -> void:
 			check(Classes.DATA.has(parts[0]), "%s: %s is a class" % [sheet, parts[0]])
 			if parts.size() > 1:
 				check(Mounts.SPECIES.has(parts[1]), "%s: %s is a mount species" % [sheet, parts[1]])
+	for variant: String in MapSprites.VARIANTS:
+		for layer: String in MapSprites.VARIANTS[variant].get("hide", []):
+			check(MapSprites.LAYERS.has(layer) or layer == MapSprites.SHADOW_LAYER, "[variants] %s hides %s, a layer" % [variant, layer])
 
 
 func test_map_sprites_match_the_art() -> void:
@@ -245,7 +248,7 @@ func test_map_sprite_baker() -> void:
 					outside = outside and now.get_region(Rect2i(f * cell, 0, cell, cell)).get_data() == was.get_region(Rect2i(f * cell, 0, cell, cell)).get_data()
 			check(outside, "%s: %s outside the tag untouched" % [sprite, layer.name])
 			var pose := was.get_region(Rect2i(tag.from * cell, 0, cell, cell))
-			var offsets: Array = data.get(layer.name, [])
+			var offsets: Array = data.get(MapSprites.base_layer(layer.name), [])
 			for step in tag.to - tag.from + 1:
 				var down: int = offsets[step] if step < offsets.size() else 0
 				var expected := Image.create_empty(cell, cell, false, Image.FORMAT_RGBA8)
@@ -254,6 +257,58 @@ func test_map_sprite_baker() -> void:
 					"%s: %s, step %d is the data version" % [sprite, layer.name, step])
 	check(MapSpriteBaker.bake(path, "Nobody", anim, dir + "backups").has("error"), "a sprite not on the sheet is refused")
 	check(MapSpriteBaker.bake(path, sprite, "walk_right", dir + "backups").has("error"), "an animation without a tag is refused")
+
+
+func test_map_sprite_variants() -> void:
+	# Sheet layer names: a layer, or a layer and a variant.
+	check_eq(MapSprites.layer_error("Arms"), "", "a layer")
+	check_eq(MapSprites.layer_error("Arms@unarmed"), "", "a layer's variant")
+	check(MapSprites.layer_error("Arms@nope") != "", "an unknown variant is refused")
+	check(MapSprites.layer_error("Hat@unarmed") != "", "a variant of an unknown layer is refused")
+	check_eq(MapSprites.base_layer("Arms@unarmed"), "Arms", "a variant layer's base")
+	# On a test sprite with an unarmed version of its arms (the head's file, so it shows).
+	var fake: Dictionary = MapSprites.SPRITES.Footman.duplicate(true)
+	check(fake.layers.has("Weapon") and fake.layers.has("Arms"), "the Footman has a weapon and arms")
+	var plain := fake.duplicate(true)
+	plain.layers.erase("Weapon")
+	var swapped := plain.duplicate(true)
+	swapped.layers.Arms = fake.layers.Head
+	fake.layers["Arms@unarmed"] = fake.layers.Head
+	MapSprites.SPRITES["Test sprite"] = fake
+	MapSprites.SPRITES["Test plain"] = plain
+	MapSprites.SPRITES["Test swapped"] = swapped
+	var look := {"faction": "blue"}
+	var unarmed := {"faction": "blue", "variants": ["unarmed"]}
+	var armed := MapSprites.compose("Test sprite", look).get_data()
+	var bare := MapSprites.compose("Test sprite", unarmed).get_data()
+	var expected := MapSprites.compose("Test swapped", look).get_data()
+	var no_swap := MapSprites.compose("Test plain", look).get_data()
+	fake.layers.erase("Arms@unarmed")
+	var kept := MapSprites.compose("Test sprite", unarmed).get_data()
+	for name in ["Test sprite", "Test plain", "Test swapped"]:
+		MapSprites.SPRITES.erase(name)
+	check(armed != bare, "unarmed looks different")
+	check(bare == expected, "unarmed: no weapon, and the unarmed arms instead of the arms")
+	check(kept == no_swap, "without unarmed arms: no weapon, the arms kept")
+	# Units are unarmed with no equipped weapon.
+	var stats := {"class": "Footman", "items": ["Iron Spear"], "hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5, "mov": 5}
+	var u := Unit.create("Spear", Unit.Team.ENEMY, Vector2i.ZERO, stats)
+	check(not MapSprites.look_for(u).has("variants"), "armed: no variant")
+	u.items.clear()
+	check_eq(MapSprites.look_for(u).get("variants", []), ["unarmed"], "no weapon: unarmed")
+	u.free()
+	# The Unarmed Parade map shows every class unarmed, on each side (mounted ones by
+	# riding into them).
+	var level := Levels.get_level("unarmed_parade")
+	for side in ["players", "enemies"]:
+		var seen := {}
+		for data: Dictionary in level[side]:
+			var unit := Unit.create(data.name, Unit.Team.PLAYER, data.cell, data)
+			check(unit.weapon.is_empty(), "%s %s: unarmed" % [side, data.name])
+			check_eq(unit.unit_class, data.name, "%s %s: named for its class" % [side, data.name])
+			seen[unit.unit_class] = true
+			unit.free()
+		check_eq(Classes.DATA.keys().filter(func(c): return not seen.has(c)), [], "%s: every class" % side)
 
 
 func test_ase_sheet_round_trip() -> void:

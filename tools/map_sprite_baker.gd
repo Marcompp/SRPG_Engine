@@ -4,9 +4,9 @@ extends RefCounted
 ## animation's section) into its sheet as drawn frames: a starting point for drawing that
 ## sprite's own (design: docs/map_sprites.md). In the animation's frame tag, each layer's
 ## first frame in the sprite's cell is copied to every frame of the tag, moved by that
-## layer's offsets, and the tag's frame durations become the data's (durations belong to
-## the whole sheet: other drawn sprites on it take the new timing too). The sheet is
-## copied to art/map_sprites/backups/ first.
+## layer's offsets (a "Layer@variant" layer by its base layer's), and the tag's frame
+## durations become the data's (durations belong to the whole sheet: other drawn sprites
+## on it take the new timing too). The sheet is copied to art/map_sprites/backups/ first.
 ##
 ## Only the cels of the sprite's layers in the tag's frames change, and only inside its
 ## cell; every other chunk (palette, layers, tags, other cels) is kept byte for byte.
@@ -87,7 +87,7 @@ static func bake(path: String, sprite: String, anim := "idle", backup_dir := BAC
 		var info: Dictionary = layers[layer]
 		if info.group or info.name.begins_with("_"):
 			continue
-		var offsets: Array = section.get(info.name, [])
+		var offsets: Array = section.get(MapSprites.base_layer(info.name), [])
 		var own: Dictionary = cels.get(layer, {})
 		var pose: PackedByteArray = own[tag.from].pixels if own.has(tag.from) else _blank(size, transparent)
 		baked[layer] = {}

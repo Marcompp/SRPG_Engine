@@ -109,13 +109,33 @@ Back to front:
 - **Cape:** behind everything on the body.
 - **Legs:** may be swapped by race (naga tail, centaur body...).
 - **Torso:** fixed per class (maybe per gender, undecided).
-- **Arms, Weapon:** removed when unarmed, swapped by weapon type; maybe one layer.
+- **Steed:** the mount's head (and neck), in front of the rider's torso; bobs with the
+  torso. Drawn per class, swapped where a species' head differs from its family's
+  (deer, reindeer and elk are horses with antlers).
+- **Arms, Weapon:** the weapon is hidden when unarmed, and the arms swap to their
+  unarmed version where one is drawn (see Variants); swapped by weapon type later.
 - **Head:** per character; the sheet's heads are the generic human ones.
 - **Other:** things in front of the head.
 
-Mounts: the steed is part of the Legs layer, picked by the class. Nagas can't be in
+Mounts: the steed's body is part of the Legs layer and its head is the Steed layer,
+both picked by the class; a species can swap the head. Nagas can't be in
 mounted classes; centaurs can't be mounted, and whether they can be in mounted classes
 is undecided (if so, race legs override class legs).
+
+### Variants
+
+A variant is a state of the unit that changes its sprite's layers (`data/map_sprites.cfg`
+[variants]; `MapSprites.look_for` says which a unit is in). It can hide layers, and a
+sheet layer named `Layer@variant` replaces `Layer` while it's on, for the sprites that
+draw something on it (the others keep `Layer`). A variant layer moves with its base
+layer's data offsets, the baker shifts it the same way, and it can be hidden in the art
+program (the exporter doesn't look at visibility).
+
+- **unarmed** (no equipped weapon): hides Weapon; `Arms@unarmed` for arms that look
+  wrong empty-handed (done, 2026-10-19).
+
+The viewer's V cycles the variants on every sprite. Later variants follow the same way:
+`Steed@antlers` for deer, reindeer and elk; weapon types; heads per character.
 
 - **Anchors** (agreed): a hidden `Anchors` layer in the .ase with one marker pixel per
   attach point per frame (torso on legs, head on torso, grip on arms), exported to JSON,
@@ -208,8 +228,9 @@ before any merges:
 3. **Animations as frame tags** (done, 2026-10-17): idle, selected and three walk
    directions (right mirrored), each with a data version until drawn; the baker and
    the viewer work per animation.
-4. **Anchors and swapping layers:** heads per character, weapon and arms by weapon,
-   legs by race or mount; anchors in the exporter.
+4. **Anchors and swapping layers:** variants as `Layer@variant` layers (done for
+   unarmed, 2026-10-19). Still to do: heads per character, weapon and arms by weapon,
+   legs by race or mount, steed heads by species; anchors in the exporter.
 5. **Map polish:** data idle for single poses, HP and MP bars under the feet, the
    player's units facing right (done, 2026-10-17). Still to do: the old marks (lord,
    statuses, badges) over a sprite, the shadow as its own node.

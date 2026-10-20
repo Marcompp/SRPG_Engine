@@ -7,7 +7,8 @@ extends RefCounted
 ## painted from its ramps (its side's faction colors; its own, its mount's and its
 ## weapon's color names: see look_for), made once per look and animation and cached. An animation a sprite hasn't drawn yet (its frames all the same
 ## pose) comes from its data/map_sprites.cfg section: that pose, each layer moved by its
-## own offsets.
+## own offsets. A look's variants (unarmed...) hide layers and swap in the sheet's
+## "Layer@variant" layers.
 ##
 ## Running from the editor (not headless), a stale export is redone on startup, so art
 ## saved in the art program shows up on the next run.
@@ -27,6 +28,9 @@ static var SHADOW_LAYER := ""
 static var ROLES: Dictionary
 static var RAMPS: Dictionary
 static var SHEETS: Dictionary
+## States that change a sprite's layers: {name: {"hide": [layers]}} (data/map_sprites.cfg
+## [variants]). A "Layer@variant" layer replaces Layer while the variant is on.
+static var VARIANTS: Dictionary
 ## The animations, in order, and each one's data version and mirroring:
 ## {name: {"durations": ms per step, layer: pixels down per step, "mirror", "mirror_of"}}.
 static var ANIMATION_LIST: Array[String]
@@ -58,6 +62,7 @@ static func reload() -> void:
 	ROLES = GameData.section("map_sprites", "roles")
 	RAMPS = GameData.entries("map_sprite_ramps")
 	SHEETS = GameData.section("map_sprites", "sheets")
+	VARIANTS = GameData.section("map_sprites", "variants")
 	ANIMATION_LIST = GameData.strings("map_sprites", "animations", "list")
 	ANIMATIONS = {}
 	for anim in ANIMATION_LIST:
@@ -93,9 +98,12 @@ static func sprite_name(class_id: String, species := "") -> String:
 ## A unit's look: which ramp each role is painted from, by its "set_by" key: "faction"
 ## (its side's color), its colors (skin, hair, eye_l, eye_r), its mount's (fur, mane,
 ## steed_eye) and its equipped weapon's (shaft, edge). Keys it has no color for are left
-## out, so their roles keep the art's own colors.
+## out, so their roles keep the art's own colors. "variants": the ones it's in (unarmed:
+## no equipped weapon).
 static func look_for(unit: Unit) -> Dictionary:
 	var look := {}
+	if unit.weapon.is_empty():
+		look["variants"] = ["unarmed"]
 	for alias: String in Factions.ALIASES:
 		if Factions.ALIASES[alias] == unit.team:
 			look["faction"] = alias
@@ -106,6 +114,35 @@ static func look_for(unit: Unit) -> Dictionary:
 		if colors[key] != "":
 			look[key] = colors[key]
 	return look
+
+
+## The layer a "Layer@variant" layer stands in for ("Arms@unarmed": "Arms").
+static func base_layer(layer: String) -> String:
+	return layer.get_slice("@", 0)
+
+
+## Why a sheet layer's name can't be exported, or "" if it can: a layer of [layers]
+## (or the shadow), or one with "@" and a variant of [variants].
+static func layer_error(layer: String) -> String:
+	var base := base_layer(layer)
+	if not LAYERS.has(base) and base != SHADOW_LAYER:
+		return "layer \"%s\" isn't in data/map_sprites.cfg [layers] (start it with _ to skip it)" % base
+	if layer.contains("@") and not VARIANTS.has(layer.get_slice("@", 1)):
+		return "layer \"%s\": \"%s\" isn't in data/map_sprites.cfg [variants]" % [layer, layer.get_slice("@", 1)]
+	return ""
+
+
+## The exported file a sprite draws `layer` from in `variants`: the first variant's own
+## version of it, else its own; "" if it has none or a variant hides it.
+static func layer_file(name: String, layer: String, variants: Array) -> String:
+	var layers: Dictionary = SPRITES[name].layers
+	for v: String in variants:
+		if VARIANTS.get(v, {}).get("hide", []).has(layer):
+			return ""
+	for v: String in variants:
+		if layers.has(layer + "@" + v):
+			return layers[layer + "@" + v]
+	return layers.get(layer, "")
 
 
 ## How a sprite plays `anim`: {"entry" (its exported animation to take pixels from),
@@ -152,7 +189,7 @@ static func frames(name: String, look: Dictionary, anim := "idle", data := false
 			var v := c.get_luminance()
 			acted.set_pixel(x, y, Color(v * 0.85, v * 0.85, v * 0.95))
 			flash.set_pixel(x, y, Color.WHITE)
-	var shadow_file: String = info.layers.get(SHADOW_LAYER, "")
+	var shadow_file := layer_file(name, SHADOW_LAYER, look.get("variants", []))
 	var result := {
 		"body": ImageTexture.create_from_image(body),
 		"acted": ImageTexture.create_from_image(acted),
@@ -168,16 +205,18 @@ static func frames(name: String, look: Dictionary, anim := "idle", data := false
 	return result
 
 
-## The sprite's body layers stacked and painted for `look` (frames side by side).
+## The sprite's body layers stacked and painted for `look` (frames side by side), as
+## its variants say (layer_file()).
 static func compose(name: String, look: Dictionary, anim := "idle", data := false) -> Image:
 	var info: Dictionary = SPRITES[name]
 	var plan := _plan(name, anim, data)
 	var paint := paint_table(look)
 	var image := Image.create_empty(info.cell * plan.frames.size(), info.cell, false, Image.FORMAT_RGBA8)
 	for layer in LAYERS:
-		if not info.layers.has(layer):
+		var file := layer_file(name, layer, look.get("variants", []))
+		if file == "":
 			continue
-		var src := _layer_frames(info.layers[layer], info.cell, plan.frames, plan.offsets.get(layer, []))
+		var src := _layer_frames(file, info.cell, plan.frames, plan.offsets.get(layer, []))
 		for y in src.get_height():
 			for x in src.get_width():
 				var c := src.get_pixel(x, y)

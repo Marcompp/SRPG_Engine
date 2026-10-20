@@ -14,6 +14,7 @@ extends Control
 ## Colors: L gives every sprite a rolled look, as units get (its own skin, hair and eyes
 ## from a race's pools, its mount's from the species', a random weapon's), or back to
 ## the art's own colors; R rolls again; G picks the race (any: each sprite its own).
+## V cycles the variants (data/map_sprites.cfg [variants]: unarmed...) on every sprite.
 
 const COLORS: Array[String] = ["blue", "red", "green", "purple", "yellow"]
 ## The close-up panel's share of the width (within PANEL_MIN..PANEL_MAX); the grid gets the rest.
@@ -38,6 +39,8 @@ var acted := false
 var data := false
 ## The animation shown (MapSprites.ANIMATION_LIST).
 var anim := "idle"
+## The variant shown on every sprite ("" for none).
+var variant := ""
 var paused := false
 var selected := "Footman"
 ## Rolled looks (L): {sprite: look colors}, from `race` ("" for any).
@@ -119,6 +122,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			race = races[(races.find(race) + (-1 if event.shift_pressed else 1) + races.size()) % races.size()]
 			_roll_looks()
 		KEY_B: _ask_bake()
+		KEY_V:
+			var variants: Array = [""] + MapSprites.VARIANTS.keys()
+			variant = variants[(variants.find(variant) + (-1 if event.shift_pressed else 1) + variants.size()) % variants.size()]
 		KEY_PAGEUP: _scroll_by(-(size.y - TOP) * 0.8)
 		KEY_PAGEDOWN: _scroll_by((size.y - TOP) * 0.8)
 		KEY_HOME: _scroll = 0.0
@@ -174,12 +180,13 @@ func _draw() -> void:
 		draw_rect(Rect2(_grid_width() + PAD, 0, size.x - _grid_width() - PAD, size.y), BG)
 		_draw_selected()
 	draw_rect(Rect2(0, 0, size.x, TOP), BG)
-	draw_string(font, Vector2(PAD, 22), "%s   %s   side: %s%s%s   zoom %dx%s%s" % [_status, anim, color,
+	draw_string(font, Vector2(PAD, 22), "%s   %s%s   side: %s%s%s   zoom %dx%s%s" % [_status, anim,
+		"   " + variant.to_upper() if variant != "" else "", color,
 		"   ACTED" if acted else "", "   DATA" if data else "", zoom, "   PAUSED" if paused else "",
 		"   looks: %s" % (race if race != "" else "any race") if looks else ""],
 		HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.TOMATO if not _errors.is_empty() or _status.begins_with("Bake failed") else Color.WHITE)
 	draw_string(font, Vector2(PAD, 40),
-		"click: select   wheel: scroll   Tab: animation   1-5: side   A: acted   D: data   Space: pause   Left/Right: frame   +/-: zoom   E: export   B: bake   L: looks   R: reroll   G: race",
+		"click: select   wheel: scroll   Tab: animation   1-5: side   A: acted   D: data   Space: pause   Left/Right: frame   +/-: zoom   E: export   B: bake   L: looks   R: reroll   G: race   V: variant",
 		HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1, 1, 1, 0.5))
 
 
@@ -252,7 +259,10 @@ func _draw_selected() -> void:
 
 func _frames(name: String, data_version: bool) -> Dictionary:
 	var look: Dictionary = _looks.get(name, {}) if looks else {}
-	return MapSprites.frames(name, look.merged({"faction": color}), anim, data_version)
+	look = look.merged({"faction": color})
+	if variant != "":
+		look["variants"] = [variant]
+	return MapSprites.frames(name, look, anim, data_version)
 
 
 ## A look for every sprite, as a unit of `race` (any, if "") would roll it: its colors,
