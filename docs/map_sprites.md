@@ -108,7 +108,7 @@ Back to front:
 - **Wings:** by race, when it has them.
 - **Cape:** behind everything on the body.
 - **Legs:** may be swapped by race (naga tail, centaur body...).
-- **Torso:** fixed per class (maybe per gender, undecided).
+- **Torso:** fixed per class; `Torso@male` or `Torso@female` where a gender differs.
 - **Steed:** the mount's head (and neck), in front of the rider's torso; bobs with the
   torso. Drawn per class, swapped where a species' head differs from its family's
   (deer, reindeer and elk are horses with antlers).
@@ -131,10 +131,19 @@ draw something on it (the others keep `Layer`). A variant layer moves with its b
 layer's data offsets, the baker shifts it the same way, and it can be hidden in the art
 program (the exporter doesn't look at visibility).
 
+A layer can be for several variants at once: `Arms@female@unarmed` is for units in both.
+Of a layer's versions whose variants are all on, the one naming the most wins (so
+`Arms@female@unarmed` beats `Arms@unarmed` for an unarmed woman); on a tie, the one whose
+variants come first in [variants].
+
 - **unarmed** (no equipped weapon): hides Weapon; `Arms@unarmed` for arms that look
   wrong empty-handed (done, 2026-10-19).
+- **male, female** (the unit's gender; genderless units are in neither): any layer, e.g.
+  `Torso@male` (done, 2026-10-20).
 
-The viewer's V cycles the variants on every sprite. Later variants follow the same way:
+The viewer's V cycles the variants, and every combination of them, on every sprite; the
+Unarmed Parade test map shows every class unarmed, male on the player's side and female
+on the enemy's. Later variants follow the same way:
 `Steed@antlers` for deer, reindeer and elk; weapon types; heads per character.
 
 - **Anchors** (agreed): a hidden `Anchors` layer in the .ase with one marker pixel per
@@ -237,6 +246,6 @@ before any merges:
 6. **Data:** classes name torso, cape and arms; races legs and wings; characters a
    head; weapon types their weapon art. Colors are done (2026-10-18): units' skin,
    hair and eyes, mounts' fur, mane, eyes and hooves, weapons' shaft and edge.
-7. **Later:** map battle animations, race legs, gendered torsos, 32 px terrain tiles.
+7. **Later:** map battle animations, race legs, 32 px terrain tiles.
 
 Open: whether centaurs can be in mounted classes (if so, race legs override the class's).

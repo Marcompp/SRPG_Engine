@@ -266,6 +266,11 @@ func test_map_sprite_variants() -> void:
 	check(MapSprites.layer_error("Arms@nope") != "", "an unknown variant is refused")
 	check(MapSprites.layer_error("Hat@unarmed") != "", "a variant of an unknown layer is refused")
 	check_eq(MapSprites.base_layer("Arms@unarmed"), "Arms", "a variant layer's base")
+	check_eq(MapSprites.layer_error("Torso@male"), "", "a gendered layer")
+	check_eq(MapSprites.layer_error("Arms@female@unarmed"), "", "a layer for two variants")
+	check_eq(MapSprites.layer_variants("Arms@female@unarmed"), PackedStringArray(["female", "unarmed"]), "...both of them")
+	check(MapSprites.layer_error("Arms@unarmed@unarmed") != "", "a variant twice is refused")
+	check(MapSprites.layer_error("Arms@female@nope") != "", "...and an unknown one after a known one")
 	# On a test sprite with an unarmed version of its arms (the head's file, so it shows).
 	var fake: Dictionary = MapSprites.SPRITES.Footman.duplicate(true)
 	check(fake.layers.has("Weapon") and fake.layers.has("Arms"), "the Footman has a weapon and arms")
@@ -290,21 +295,44 @@ func test_map_sprite_variants() -> void:
 	check(armed != bare, "unarmed looks different")
 	check(bare == expected, "unarmed: no weapon, and the unarmed arms instead of the arms")
 	check(kept == no_swap, "without unarmed arms: no weapon, the arms kept")
-	# Units are unarmed with no equipped weapon.
-	var stats := {"class": "Footman", "items": ["Iron Spear"], "hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5, "mov": 5}
+	# Which version of a layer a sprite draws: the one naming the most variants that are
+	# all on, the earliest in [variants] on a tie, else the layer itself.
+	var layers := {"Torso": "torso", "Torso@male": "torso male", "Arms": "arms", "Arms@unarmed": "arms unarmed",
+		"Arms@female": "arms female", "Arms@female@unarmed": "arms female unarmed", "Weapon": "weapon"}
+	MapSprites.SPRITES["Test sprite"] = {"layers": layers}
+	var cases := [
+		[[], "Torso", "torso"], [["male"], "Torso", "torso male"], [["female"], "Torso", "torso"],
+		[["unarmed", "male"], "Arms", "arms unarmed"], [["female"], "Arms", "arms female"],
+		[["unarmed", "female"], "Arms", "arms female unarmed"], [["unarmed"], "Weapon", ""],
+		[["male"], "Weapon", "weapon"]]
+	for c in cases:
+		check_eq(MapSprites.layer_file("Test sprite", c[1], c[0]), c[2], "%s in %s" % [c[1], c[0]])
+	layers.erase("Arms@female@unarmed")
+	var tie := MapSprites.layer_file("Test sprite", "Arms", ["unarmed", "female"])
+	check_eq(tie, "arms unarmed" if MapSprites.VARIANTS.keys().find("unarmed") < MapSprites.VARIANTS.keys().find("female")
+		else "arms female", "a tie goes to the earliest in [variants]")
+	MapSprites.SPRITES.erase("Test sprite")
+	# Units are unarmed with no equipped weapon, and in their gender's variant.
+	var stats := {"class": "Footman", "items": ["Iron Spear"], "gender": "female", "hp": 20, "str": 5, "dex": 5,
+		"agi": 5, "lck": 5, "def": 5, "mov": 5}
 	var u := Unit.create("Spear", Unit.Team.ENEMY, Vector2i.ZERO, stats)
-	check(not MapSprites.look_for(u).has("variants"), "armed: no variant")
+	check_eq(MapSprites.look_for(u).get("variants", []), ["female"], "armed: its gender")
 	u.items.clear()
-	check_eq(MapSprites.look_for(u).get("variants", []), ["unarmed"], "no weapon: unarmed")
+	check_eq(MapSprites.look_for(u).get("variants", []), ["unarmed", "female"], "no weapon: unarmed too, in [variants] order")
+	u.gender = "none"
+	check_eq(MapSprites.look_for(u).get("variants", []), ["unarmed"], "genderless: no gender variant")
 	u.free()
 	# The Unarmed Parade map shows every class unarmed, on each side (mounted ones by
-	# riding into them).
+	# riding into them): the players male (but the Pegasus riders), the enemies female.
 	var level := Levels.get_level("unarmed_parade")
 	for side in ["players", "enemies"]:
 		var seen := {}
 		for data: Dictionary in level[side]:
 			var unit := Unit.create(data.name, Unit.Team.PLAYER, data.cell, data)
 			check(unit.weapon.is_empty(), "%s %s: unarmed" % [side, data.name])
+			var pegasus := not unit.mount.is_empty() and Mounts.family(unit.mount.species) == "Pegasus"
+			var gender := "female" if side == "enemies" or pegasus else "male"
+			check_eq(unit.gender, gender, "%s %s: its gender" % [side, data.name])
 			check_eq(unit.unit_class, data.name, "%s %s: named for its class" % [side, data.name])
 			seen[unit.unit_class] = true
 			unit.free()
@@ -621,14 +649,14 @@ func test_mounts_roll_their_colors() -> void:
 
 
 func test_units_wear_their_colors() -> void:
-	var stats := {"class": "Footman", "items": ["Iron Spear", "Silver Spear"], "hp": 20, "str": 5, "dex": 5,
-		"agi": 5, "lck": 5, "def": 5, "mov": 5,
+	var stats := {"class": "Footman", "items": ["Iron Spear", "Silver Spear"], "gender": "male", "hp": 20, "str": 5,
+		"dex": 5, "agi": 5, "lck": 5, "def": 5, "mov": 5,
 		"colors": {"skin": "dark", "hair": "red", "eye_l": "green", "eye_r": "blue"},
 		"mount": {"species": "Horse", "colors": {"fur": "grey", "mane": "white", "eye": "black", "hoof": "tan"}}}
 	var u := Unit.create("Rider", Unit.Team.PLAYER, Vector2i.ZERO, stats)
 	check_eq(MapSprites.look_for(u), {"faction": "blue", "skin": "dark", "hair": "red", "eye_l": "green",
-		"eye_r": "blue", "fur": "grey", "mane": "white", "steed_eye": "black", "hoof": "tan", "shaft": "wood", "edge": "iron"},
-		"its look: its side, its colors, its mount's and its weapon's")
+		"eye_r": "blue", "fur": "grey", "mane": "white", "steed_eye": "black", "hoof": "tan", "shaft": "wood", "edge": "iron",
+		"variants": ["male"]}, "its look: its side, its colors, its mount's and its weapon's, and its variants")
 	var rider := _colors(MapSprites.compose("Swordsman", MapSprites.look_for(u)))
 	var steed := _colors(MapSprites.compose("Jouster", MapSprites.look_for(u)))
 	check(rider.has(Color(MapSprites.RAMPS.hair.red[4])) and steed.has(Color(MapSprites.RAMPS.fur.grey[2])),

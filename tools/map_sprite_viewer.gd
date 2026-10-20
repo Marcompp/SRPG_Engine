@@ -14,7 +14,8 @@ extends Control
 ## Colors: L gives every sprite a rolled look, as units get (its own skin, hair and eyes
 ## from a race's pools, its mount's from the species', a random weapon's), or back to
 ## the art's own colors; R rolls again; G picks the race (any: each sprite its own).
-## V cycles the variants (data/map_sprites.cfg [variants]: unarmed...) on every sprite.
+## V (Shift+V back) cycles the variants (data/map_sprites.cfg [variants]: unarmed, male...)
+## on every sprite, and every combination of them.
 
 const COLORS: Array[String] = ["blue", "red", "green", "purple", "yellow"]
 ## The close-up panel's share of the width (within PANEL_MIN..PANEL_MAX); the grid gets the rest.
@@ -39,8 +40,8 @@ var acted := false
 var data := false
 ## The animation shown (MapSprites.ANIMATION_LIST).
 var anim := "idle"
-## The variant shown on every sprite ("" for none).
-var variant := ""
+## The variants shown on every sprite (one of _variant_sets()).
+var variants: Array = []
 var paused := false
 var selected := "Footman"
 ## Rolled looks (L): {sprite: look colors}, from `race` ("" for any).
@@ -123,8 +124,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			_roll_looks()
 		KEY_B: _ask_bake()
 		KEY_V:
-			var variants: Array = [""] + MapSprites.VARIANTS.keys()
-			variant = variants[(variants.find(variant) + (-1 if event.shift_pressed else 1) + variants.size()) % variants.size()]
+			var sets := _variant_sets()
+			variants = sets[(sets.find(variants) + (-1 if event.shift_pressed else 1) + sets.size()) % sets.size()]
 		KEY_PAGEUP: _scroll_by(-(size.y - TOP) * 0.8)
 		KEY_PAGEDOWN: _scroll_by((size.y - TOP) * 0.8)
 		KEY_HOME: _scroll = 0.0
@@ -181,7 +182,7 @@ func _draw() -> void:
 		_draw_selected()
 	draw_rect(Rect2(0, 0, size.x, TOP), BG)
 	draw_string(font, Vector2(PAD, 22), "%s   %s%s   side: %s%s%s   zoom %dx%s%s" % [_status, anim,
-		"   " + variant.to_upper() if variant != "" else "", color,
+		"   " + "+".join(variants).to_upper() if not variants.is_empty() else "", color,
 		"   ACTED" if acted else "", "   DATA" if data else "", zoom, "   PAUSED" if paused else "",
 		"   looks: %s" % (race if race != "" else "any race") if looks else ""],
 		HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.TOMATO if not _errors.is_empty() or _status.begins_with("Bake failed") else Color.WHITE)
@@ -260,9 +261,25 @@ func _draw_selected() -> void:
 func _frames(name: String, data_version: bool) -> Dictionary:
 	var look: Dictionary = _looks.get(name, {}) if looks else {}
 	look = look.merged({"faction": color})
-	if variant != "":
-		look["variants"] = [variant]
+	if not variants.is_empty():
+		look["variants"] = variants
 	return MapSprites.frames(name, look, anim, data_version)
+
+
+## Every combination of the variants, in [variants] order: none, then one at a time,
+## two at a time...
+func _variant_sets() -> Array:
+	var all := MapSprites.VARIANTS.keys()
+	var sets := []
+	for size in all.size() + 1:
+		for mask in 1 << all.size():
+			var set := []
+			for i in all.size():
+				if mask & (1 << i):
+					set.append(all[i])
+			if set.size() == size:
+				sets.append(set)
+	return sets
 
 
 ## A look for every sprite, as a unit of `race` (any, if "") would roll it: its colors,

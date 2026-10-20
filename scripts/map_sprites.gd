@@ -7,7 +7,7 @@ extends RefCounted
 ## painted from its ramps (its side's faction colors; its own, its mount's and its
 ## weapon's color names: see look_for), made once per look and animation and cached. An animation a sprite hasn't drawn yet (its frames all the same
 ## pose) comes from its data/map_sprites.cfg section: that pose, each layer moved by its
-## own offsets. A look's variants (unarmed...) hide layers and swap in the sheet's
+## own offsets. A look's variants (unarmed, male...) hide layers and swap in the sheet's
 ## "Layer@variant" layers.
 ##
 ## Running from the editor (not headless), a stale export is redone on startup, so art
@@ -29,7 +29,8 @@ static var ROLES: Dictionary
 static var RAMPS: Dictionary
 static var SHEETS: Dictionary
 ## States that change a sprite's layers: {name: {"hide": [layers]}} (data/map_sprites.cfg
-## [variants]). A "Layer@variant" layer replaces Layer while the variant is on.
+## [variants]). A "Layer@variant" layer replaces Layer while the variant is on;
+## "Layer@a@b" while both are.
 static var VARIANTS: Dictionary
 ## The animations, in order, and each one's data version and mirroring:
 ## {name: {"durations": ms per step, layer: pixels down per step, "mirror", "mirror_of"}}.
@@ -98,12 +99,14 @@ static func sprite_name(class_id: String, species := "") -> String:
 ## A unit's look: which ramp each role is painted from, by its "set_by" key: "faction"
 ## (its side's color), its colors (skin, hair, eye_l, eye_r), its mount's (fur, mane,
 ## steed_eye) and its equipped weapon's (shaft, edge). Keys it has no color for are left
-## out, so their roles keep the art's own colors. "variants": the ones it's in (unarmed:
-## no equipped weapon).
+## out, so their roles keep the art's own colors. "variants": the ones it's in, in
+## [variants] order (unarmed: no equipped weapon; its gender, if that's one).
 static func look_for(unit: Unit) -> Dictionary:
 	var look := {}
-	if unit.weapon.is_empty():
-		look["variants"] = ["unarmed"]
+	var variants := VARIANTS.keys().filter(func(v: String) -> bool:
+		return v == "unarmed" and unit.weapon.is_empty() or v == unit.gender)
+	if not variants.is_empty():
+		look["variants"] = variants
 	for alias: String in Factions.ALIASES:
 		if Factions.ALIASES[alias] == unit.team:
 			look["faction"] = alias
@@ -121,28 +124,61 @@ static func base_layer(layer: String) -> String:
 	return layer.get_slice("@", 0)
 
 
+## The variants a "Layer@a@b" layer is for (["a", "b"]; none for a plain layer).
+static func layer_variants(layer: String) -> PackedStringArray:
+	return layer.split("@").slice(1)
+
+
 ## Why a sheet layer's name can't be exported, or "" if it can: a layer of [layers]
-## (or the shadow), or one with "@" and a variant of [variants].
+## (or the shadow), then any variants of [variants], each after an "@".
 static func layer_error(layer: String) -> String:
 	var base := base_layer(layer)
 	if not LAYERS.has(base) and base != SHADOW_LAYER:
 		return "layer \"%s\" isn't in data/map_sprites.cfg [layers] (start it with _ to skip it)" % base
-	if layer.contains("@") and not VARIANTS.has(layer.get_slice("@", 1)):
-		return "layer \"%s\": \"%s\" isn't in data/map_sprites.cfg [variants]" % [layer, layer.get_slice("@", 1)]
+	var seen := {}
+	for v in layer_variants(layer):
+		if not VARIANTS.has(v):
+			return "layer \"%s\": \"%s\" isn't in data/map_sprites.cfg [variants]" % [layer, v]
+		if seen.has(v):
+			return "layer \"%s\": \"%s\" twice" % [layer, v]
+		seen[v] = true
 	return ""
 
 
-## The exported file a sprite draws `layer` from in `variants`: the first variant's own
-## version of it, else its own; "" if it has none or a variant hides it.
+## The exported file a sprite draws `layer` from in `variants`: of its versions whose
+## variants are all on, the one naming the most (on a tie, the earliest in [variants]
+## order), else its own; "" if it has none or a variant hides it.
 static func layer_file(name: String, layer: String, variants: Array) -> String:
 	var layers: Dictionary = SPRITES[name].layers
 	for v: String in variants:
 		if VARIANTS.get(v, {}).get("hide", []).has(layer):
 			return ""
-	for v: String in variants:
-		if layers.has(layer + "@" + v):
-			return layers[layer + "@" + v]
-	return layers.get(layer, "")
+	var order := VARIANTS.keys()
+	var best := layer
+	var best_rank := []
+	for key: String in layers:
+		if base_layer(key) != layer or key == layer:
+			continue
+		var own := Array(layer_variants(key))
+		if not own.all(func(v: String) -> bool: return variants.has(v)):
+			continue
+		var rank := own.map(func(v: String) -> int: return order.find(v))
+		rank.sort()
+		if best_rank.is_empty() or _outranks(rank, best_rank):
+			best = key
+			best_rank = rank
+	return layers.get(best, "")
+
+
+## Whether a layer version for variants `a` (their [variants] indices, sorted) beats one
+## for `b`: more variants, or as many and earlier ones.
+static func _outranks(a: Array, b: Array) -> bool:
+	if a.size() != b.size():
+		return a.size() > b.size()
+	for i in a.size():
+		if a[i] != b[i]:
+			return a[i] < b[i]
+	return false
 
 
 ## How a sprite plays `anim`: {"entry" (its exported animation to take pixels from),
