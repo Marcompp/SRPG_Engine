@@ -5,6 +5,12 @@ extends Camera2D
 ## moving unit) at least MARGIN tiles from the screen edge, and never shows past
 ## the map's edges. Maps that fit on one screen don't scroll; on an axis where the
 ## map is smaller than the screen, it sits in the middle.
+##
+## The player can zoom in and out (Q/E, the mouse wheel or the triggers) through the
+## Zoom option's levels. canvas_items stretch draws at window resolution, a whole
+## number of screen pixels per game pixel, so each level is rounded to the nearest
+## zoom that keeps that true and the pixel art crisp: all exact at the 2x window, but
+## 50% shows as 67% at 3x (1080p) and as 100% at 1x.
 
 ## Tiles kept between the focus and the screen edge.
 const MARGIN := 2
@@ -14,8 +20,8 @@ const SPEED := 1200.0
 ## Top-left cell of the view the camera is heading for (scrolling works in whole
 ## cells; the screen may show a part of one more row or column past `view`).
 var origin := Vector2i.ZERO
-## Whole tiles on screen (20 x 11 at 640 x 360; more on a wider or taller window,
-## where the viewport expands).
+## Whole tiles on screen (20 x 11 at 640 x 360 and 100% zoom; more on a wider or
+## taller window, where the viewport expands, or zoomed out).
 var view: Vector2i:
 	get:
 		return Vector2i((screen_size() / BattleMap.TILE).floor())
@@ -23,15 +29,45 @@ var _map_size := Vector2i(15, 10)
 ## Screen shake strength in pixels, decaying to 0 (see shake()). Uses `offset`, so
 ## it never disturbs the scroll position.
 var _shake := 0.0
+## The cell last followed, which zooming keeps in place on the screen.
+var _focus := Vector2i.ZERO
+## Zoom actions held down. The triggers send a stream of axis events that all count
+## as pressed past the deadzone, so a pull steps only once, until it's released.
+var _held := {}
 
 
 func _ready() -> void:
 	anchor_mode = Camera2D.ANCHOR_MODE_FIXED_TOP_LEFT
+	zoom = Vector2.ONE * _crisp(Settings.value("zoom"))
 
 
-## The screen in game pixels.
+func _unhandled_input(event: InputEvent) -> void:
+	for action in ["zoom_in", "zoom_out"]:
+		if event.is_action_pressed(action):
+			if not _held.get(action, false):
+				step_zoom(1 if action == "zoom_in" else -1)
+			_held[action] = true
+		elif event.is_action_released(action):
+			_held[action] = false
+
+
+## The screen in map pixels (game pixels over the zoom).
 func screen_size() -> Vector2:
-	return get_viewport_rect().size
+	return get_viewport_rect().size / zoom
+
+
+## Moves to the next Zoom level in (dir 1) or out (-1), skipping levels that look the
+## same as the current one at this window size, and saves it. _process applies it.
+func step_zoom(dir: int) -> void:
+	var levels: Array = Settings.option_for("zoom").choices.map(func(c): return c[0])
+	var i := levels.find(Settings.value("zoom")) + dir
+	while i >= 0 and i < levels.size() and is_equal_approx(_crisp(levels[i]), zoom.x):
+		i += dir
+	if i < 0 or i >= levels.size():
+		return
+	Settings.set_value("zoom", levels[i])
+	Settings.save()
+	Sound.play("cursor")
 
 
 ## Call once the map is loaded, then snap() to where the view should start.
@@ -42,6 +78,7 @@ func setup(cols: int, rows: int) -> void:
 
 ## Scrolls (if needed) so `cell` is at least MARGIN tiles inside the view.
 func follow(cell: Vector2i) -> void:
+	_focus = cell
 	var o := origin
 	var v := view
 	if cell.x < o.x + MARGIN:
@@ -64,12 +101,12 @@ func snap(cell: Vector2i) -> void:
 ## Where `cell`'s top-left corner is on screen, in game pixels, once the camera
 ## settles (for placing UI away from the cursor).
 func screen_point(cell: Vector2i) -> Vector2:
-	return Vector2(cell * BattleMap.TILE) - target()
+	return (Vector2(cell * BattleMap.TILE) - target()) * zoom
 
 
-## Where `cell` is on screen, in whole tiles.
+## Where `cell` is on screen, in whole (zoomed) tiles from the top-left.
 func screen_cell(cell: Vector2i) -> Vector2i:
-	return Vector2i((screen_point(cell) / BattleMap.TILE).floor())
+	return Vector2i((screen_point(cell) / zoom / BattleMap.TILE).floor())
 
 
 func is_settled() -> bool:
@@ -88,6 +125,10 @@ func shake(strength := 4.0) -> void:
 
 
 func _process(delta: float) -> void:
+	# Checked every frame: the Options screen and window resizes change it too.
+	var z := _crisp(Settings.value("zoom"))
+	if not is_equal_approx(z, zoom.x):
+		_set_zoom(z)
 	position = position.move_toward(target(), SPEED * delta)
 	if _shake > 0.0:
 		_shake = maxf(0.0, _shake - delta * 24.0)
@@ -110,6 +151,29 @@ func target() -> Vector2:
 		else:
 			t[axis] = minf(t[axis], map_px[axis] - screen[axis])
 	return t
+
+
+## Zooms to `z`, keeping the focus cell where it was on the screen (as far as the
+## margin and the map's edges allow), and jumps there.
+func _set_zoom(z: float) -> void:
+	var at := screen_point(_focus)
+	zoom = Vector2.ONE * z
+	var corner := Vector2(_focus * BattleMap.TILE) - at / z
+	origin = _clamped(Vector2i((corner / BattleMap.TILE).round()))
+	snap(_focus)
+
+
+## Screen pixels per game pixel: canvas_items stretch scales 2D by a whole number
+## (2 at the 1280x720 window).
+func _stretch() -> float:
+	return maxf(1.0, roundf(get_window().size.x / get_viewport_rect().size.x))
+
+
+## The zoom nearest `level` that draws each map pixel as a whole number of screen
+## pixels (never below one).
+func _crisp(level: float) -> float:
+	var s := _stretch()
+	return maxf(1.0, roundf(level * s)) / s
 
 
 func _clamped(o: Vector2i) -> Vector2i:

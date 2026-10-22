@@ -34,6 +34,9 @@ const OPTIONS := [  # i18n
 		"choices": [[3, "3 per map"], [5, "5 per map"], [1, "1 per map"], [-1, "Unlimited"], [0, "Off"]]},
 	{"key": "atmosphere", "label": "Atmosphere",
 		"choices": [[true, "On"], [false, "Off"]]},
+	# Smallest to biggest: Q/E step through them in this order (BattleCamera).
+	{"key": "zoom", "label": "Zoom", "default": 1,
+		"choices": [[0.5, "50%"], [1.0, "100%"], [1.5, "150%"], [2.0, "200%"]]},
 	{"key": "music_volume", "label": "Music", "default": 4,
 		"choices": [[0.0, "Off"], [0.25, "25%"], [0.5, "50%"], [0.75, "75%"], [1.0, "100%"]]},
 	{"key": "effects_volume", "label": "Sound effects", "default": 4,
@@ -52,6 +55,14 @@ static func value(key: String) -> Variant:
 static func set_value(key: String, v: Variant) -> void:
 	_ensure_loaded()
 	_values[key] = v
+
+
+## The option with this key (from OPTIONS).
+static func option_for(key: String) -> Dictionary:
+	for o in OPTIONS:
+		if o.key == key:
+			return o
+	return {}
 
 
 ## Index of the current value among an option's choices.

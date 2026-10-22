@@ -242,6 +242,54 @@ func test_camera_on_small_and_big_maps() -> void:
 	lord.set_cell(lord.cell)
 
 
+func test_camera_zoom() -> void:
+	await start_level("great_valley")
+	var cam: BattleCamera = b.camera
+	var z1: float = cam.zoom.x
+	var view1: Vector2i = cam.view
+	# E zooms in a level, keeping the cursor on screen.
+	var e := InputEventKey.new()
+	e.physical_keycode = KEY_E
+	e.pressed = true
+	cam._unhandled_input(e)
+	await process_frame
+	check_eq(Settings.value("zoom"), 1.5, "E steps the Zoom option up")
+	check(cam.zoom.x > z1, "and the camera zooms in")
+	check(cam.view.x < view1.x and cam.view.y < view1.y, "showing fewer tiles")
+	var at := cam.screen_cell(b.cursor.cell)
+	check(at.x >= 0 and at.x < cam.view.x and at.y >= 0 and at.y < cam.view.y, "the cursor stays on screen")
+	check(cam.is_settled(), "zooming jumps there instead of scrolling")
+	# Panels still go away from the cursor: screen_point is in game pixels.
+	var p := cam.screen_point(b.cursor.cell)
+	check(p.x >= 0 and p.x < cam.get_viewport_rect().size.x, "screen_point is on the screen")
+	# Q twice zooms out past 100%: the whole 30x20 map fits (or nearly) on screen.
+	cam.step_zoom(-1)
+	cam.step_zoom(-1)
+	await process_frame
+	check_eq(Settings.value("zoom"), 0.5, "Q steps it down")
+	check(cam.view.x >= view1.x, "showing more tiles")
+	cam.step_zoom(-1)
+	check_eq(Settings.value("zoom"), 0.5, "no level below the smallest")
+	# A trigger pull sends many axis events but steps only once, until released.
+	e.pressed = false
+	cam._unhandled_input(e)
+	var pull := func(v: float) -> void:
+		var m := InputEventJoypadMotion.new()
+		m.axis = JOY_AXIS_TRIGGER_RIGHT
+		m.axis_value = v
+		cam._unhandled_input(m)
+	pull.call(0.6)
+	var stepped: float = Settings.value("zoom")
+	check(stepped > 0.5, "a trigger pull zooms in")
+	pull.call(0.9)
+	pull.call(1.0)
+	check_eq(Settings.value("zoom"), stepped, "once, however long it's held")
+	pull.call(0.0)
+	pull.call(1.0)
+	check(Settings.value("zoom") > stepped, "and again after a release")
+	reset_settings()
+
+
 func test_great_valley_phases_run_without_errors() -> void:
 	await start_level("great_valley")
 	await run_enemy_phases()

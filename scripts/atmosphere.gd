@@ -129,7 +129,10 @@ func _process(delta: float) -> void:
 	_glow.visible = cursor != null and cursor.is_visible_in_tree()
 	if _glow.visible:
 		# The cursor's cell center on screen, wherever the camera is.
-		_glow.position = cursor.get_global_transform_with_canvas().origin + Vector2.ONE * BattleMap.TILE / 2.0
+		# Scaled with it too, so it stays the size of a cell at any zoom.
+		var xform := cursor.get_global_transform_with_canvas()
+		_glow.position = xform * (Vector2.ONE * BattleMap.TILE / 2.0)
+		_glow.scale = Vector2.ONE * GLOW_SIZE / 64.0 * xform.get_scale().x
 		_glow.modulate.a = 0.2 + 0.06 * sin(_time * 2.0)
 
 
