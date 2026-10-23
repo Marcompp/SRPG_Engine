@@ -194,6 +194,9 @@ distribution, not in what they can cast.
 
 - **Mage:** the aggressive one, INT-focused. Lv 10 Magic +2.
 - **Cleric:** the defensive, utility one, max-MP-focused. Lv 10 Max MP +5.
+- **Shaman** (name provisional, added 2026-10-23): a third staff user. Identity,
+  skills and its own promotions still to decide; for now it promotes into Sorcerer
+  or Bishop.
 - **Sorcerer** (adds swords; Spell Range +1) and **Bishop** (adds spears; Prayer):
   more of the same.
 
@@ -231,7 +234,7 @@ Mahout. Mounted classes have no Lv 10 skills yet. The new families' lines
 | Cavalry | Spear | Footman, Bannerman |
 | Outrider *(renamed from Raider)* | Axe | Axeman, Thug |
 | Nomad | Bow | Archer, Poacher |
-| Wayfarer *(renamed from Battlemage)* | Staff | Mage, Cleric |
+| Wayfarer *(renamed from Battlemage)* | Staff | Mage, Cleric, Shaman |
 
 | Promoted | Weapons | Notes |
 |---|---|---|
@@ -293,6 +296,7 @@ Status: **current** = in the game; **idea** = proposed, not decided.
 | | Wizard, shared with Cleric | idea |
 | Cleric | Bishop | current |
 | | Wizard | idea |
+| Shaman | Sorcerer, Bishop (placeholder: shares Mage's and Cleric's) | current |
 | Performer, Bannerman | – | no promotion |
 
 
@@ -346,4 +350,6 @@ classes):
 - The Lv 20 mastery skill and the "class you're in teaches" rule (proposed).
 - Mounted classes' learned skills: on the class (now that each family has its own),
   or species skills learned by the mount itself.
-- Names: Pilgrim or Wayfarer; the Archer/Turret and Mage/Cleric shared promotions.
+- Names: Pilgrim or Wayfarer; the Archer/Turret and Mage/Cleric shared promotions;
+  Shaman.
+- The Shaman's identity, skills and promotions.

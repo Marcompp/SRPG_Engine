@@ -159,6 +159,7 @@ Innate skills come with the class (a promoted class lists its own full set); Lv 
 | | Turret | Bow | heavy | | Max HP +5 | Juggernaut |
 | Mage | Mage | Staff | foot | | Magic +2 | Sorcerer (Staff, Sword; Spell Range +1) |
 | | Cleric | Staff | foot | | Max MP +5 | Bishop (Staff, Spear; Prayer) |
+| | Shaman | Staff | foot | | | Sorcerer, Bishop |
 | Horse | Equestrian | Sword | horse | Canto | | Gendarme (Sword, Spear; Canto), Spellknight, Sagittari (Sword, Bow; Canto) |
 | | Cavalry | Spear | horse | Canto | | Gendarme, Paladin (Spear, Staff; Canto), Hussar |
 | | Outrider | Axe | horse | Canto | | Cataphract (Axe, Spear; Canto; also counts as heavy), Raider (Bow, Axe; Canto), Warlord (Axe, Staff; Canto; also counts as heavy) |

@@ -23,7 +23,7 @@ The first drafts are in `gitignore/MapSprites/`.
 
 ## Drafts and the ramp painter
 
-A new sprite can start as a draft in any colors: an .ase in `art/map_sprites/drafts/` (RGBA
+A new sprite can start as a draft in any colors: an .ase in `art/map_sprites/drafts/` (gitignored; RGBA
 or indexed, any layers; the first frame counts), which the exporter and the other tools
 ignore. `tools/ramp_painter.tscn` (`RampPainting`) turns it into key colors: paint the
 draft's areas as roles (brush, a fill of touching pixels of one color, or every pixel of
