@@ -51,6 +51,12 @@ without tags is all idle). The tier 1 sheet has 20 frames: `idle` (1-4), `select
 
 Map battle animations (attack, dodge...) can come later as more tags.
 
+Leave a tag's frames empty in a cell until that animation is drawn: an empty tag plays
+the data version on the idle's first frame, so it follows the idle as it's redrawn. A
+copy of the pose under the tag doesn't: it stays as it was when copied (on 2026-10-23
+most tier 1 sprites' walks and selected had drifted from their redrawn idles that way,
+and were cleared, or re-baked where baked).
+
 A sprite whose frames under a tag are all the same pose (not drawn yet) plays that
 animation's data version, from its section in `data/map_sprites.cfg`: step durations and
 how far each layer moves down at each step, so held things move with the arms and
@@ -62,7 +68,8 @@ every sprite.
 
 To draw a sprite's own animation, start from the data one: B (twice) in the viewer
 writes the selected sprite's data version of the animation shown into its sheet as
-frames (`tools/map_sprite_baker.gd`), after copying the sheet to
+frames (`tools/map_sprite_baker.gd`), from the tag's first frame (the idle's first where
+the tag is empty in that cell), after copying the sheet to
 `art/map_sprites/backups/` (not in git). Only that sprite's cell in that tag's frames
 changes, but frame durations are the whole sheet's, so the tag's become the data's for
 every drawn sprite on it. Reload the sheet in the art program before editing, or saving

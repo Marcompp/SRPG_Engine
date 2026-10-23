@@ -3,7 +3,8 @@ extends RefCounted
 ## Writes the data version of a map sprite's animation (data/map_sprites.cfg, the
 ## animation's section) into its sheet as drawn frames: a starting point for drawing that
 ## sprite's own (design: docs/map_sprites.md). In the animation's frame tag, each layer's
-## first frame in the sprite's cell is copied to every frame of the tag, moved by that
+## first frame in the sprite's cell (the idle's first, where the tag is still empty
+## there) is copied to every frame of the tag, moved by that
 ## layer's offsets (a "Layer@variant" layer by its base layer's), and the tag's frame
 ## durations become the data's (durations belong to the whole sheet: other drawn sprites
 ## on it take the new timing too). The sheet is copied to art/map_sprites/backups/ first.
@@ -82,6 +83,13 @@ static func bake(path: String, sprite: String, anim := "idle", backup_dir := BAC
 	var area := Rect2i(Vector2i(at[0], at[1]) * cell, Vector2i(cell, cell))
 	if not Rect2i(Vector2i.ZERO, size).encloses(area):
 		return {"error": "%s's cell is outside the sheet" % sprite}
+	# The pose: the tag's first frame, or the idle's first where the tag is empty in the
+	# cell (as the exporter plays it), so a bake always starts from the current idle.
+	var source: int = tag.from
+	if _cell_blank(layers, cels, tag.from, area, size, transparent):
+		for t in MapSpriteExporter.animation_tags(AseFile.open(path)):
+			if t.name == "idle":
+				source = t.from
 	var baked := {}  # layer -> frame (in the tag) -> cel chunk (or empty: no cel)
 	for layer in layers.size():
 		var info: Dictionary = layers[layer]
@@ -89,7 +97,7 @@ static func bake(path: String, sprite: String, anim := "idle", backup_dir := BAC
 			continue
 		var offsets: Array = section.get(MapSprites.base_layer(info.name), [])
 		var own: Dictionary = cels.get(layer, {})
-		var pose: PackedByteArray = own[tag.from].pixels if own.has(tag.from) else _blank(size, transparent)
+		var pose: PackedByteArray = own[source].pixels if own.has(source) else _blank(size, transparent)
 		baked[layer] = {}
 		for frame in range(tag.from, tag.to + 1):
 			var step: int = frame - tag.from
@@ -226,6 +234,21 @@ static func _cel_chunk(layer: int, pixels: PackedByteArray, size: Vector2i, tran
 	chunk.encode_u16(24, used.size.y)
 	chunk.append_array(data)
 	return chunk
+
+
+## Whether every drawn layer is empty inside `area` in `frame`.
+static func _cell_blank(layers: Array, cels: Dictionary, frame: int, area: Rect2i, size: Vector2i, transparent: int) -> bool:
+	for layer in layers.size():
+		if layers[layer].group or layers[layer].name.begins_with("_"):
+			continue
+		var cel: Dictionary = cels.get(layer, {}).get(frame, {})
+		if cel.is_empty():
+			continue
+		for y in range(area.position.y, area.end.y):
+			for x in range(area.position.x, area.end.x):
+				if cel.pixels[y * size.x + x] != transparent:
+					return false
+	return true
 
 
 static func _blank(size: Vector2i, transparent: int) -> PackedByteArray:

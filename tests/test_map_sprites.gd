@@ -232,6 +232,12 @@ func test_map_sprite_baker() -> void:
 		timing[tag.from + i] = data.durations[i]
 	check_eq(Array(after.durations), timing, "the tag takes the data's timing, the other frames keep theirs")
 	var cell: int = sheet.cell
+	# The pose: the tag's first frame, or the idle's first where the tag is empty there.
+	var own := Rect2i(Vector2i(sheet.sprites[sprite][0], sheet.sprites[sprite][1]) * cell, Vector2i(cell, cell))
+	var source: int = tag.from
+	if before.layers.all(func(l: Dictionary) -> bool:
+			return l.group or l.name.begins_with("_") or MapSpriteExporter.cut(l, own, before.frame_count).get_region(Rect2i(tag.from * cell, 0, cell, cell)).is_invisible()):
+		source = MapSpriteExporter.animation_tags(before).filter(func(t): return t.name == "idle")[0].from
 	for name: String in sheet.sprites:
 		var at: Array = sheet.sprites[name]
 		var area := Rect2i(Vector2i(at[0], at[1]) * cell, Vector2i(cell, cell))
@@ -239,7 +245,7 @@ func test_map_sprite_baker() -> void:
 			var layer: Dictionary = after.layers[i]
 			var now := MapSpriteExporter.cut(layer, area, after.frame_count)
 			var was := MapSpriteExporter.cut(before.layers[i], area, before.frame_count)
-			if name != sprite:
+			if name != sprite or layer.name.begins_with("_"):
 				check(now.get_data() == was.get_data(), "%s: %s untouched" % [name, layer.name])
 				continue
 			var outside := true
@@ -247,7 +253,7 @@ func test_map_sprite_baker() -> void:
 				if f < tag.from or f > tag.to:
 					outside = outside and now.get_region(Rect2i(f * cell, 0, cell, cell)).get_data() == was.get_region(Rect2i(f * cell, 0, cell, cell)).get_data()
 			check(outside, "%s: %s outside the tag untouched" % [sprite, layer.name])
-			var pose := was.get_region(Rect2i(tag.from * cell, 0, cell, cell))
+			var pose := was.get_region(Rect2i(source * cell, 0, cell, cell))
 			var offsets: Array = data.get(MapSprites.base_layer(layer.name), [])
 			for step in tag.to - tag.from + 1:
 				var down: int = offsets[step] if step < offsets.size() else 0
