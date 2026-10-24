@@ -57,7 +57,7 @@ makes playtesting easier to read)
 (X) UI - prep screen and shop screen and other menus spill beyond the screen
 ( ) UI - Reorganise Info Screen for new Resolution
 
-( ) Sauce - EXP Bar + FE-style Level up screen
+(X) Sauce - EXP Bar + FE-style Level up screen
 ( ) Sauce - improve the sound effects - add walking sounds, etc
 
 (X) Auto save

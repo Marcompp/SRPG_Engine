@@ -56,6 +56,13 @@ var _level_up: PanelContainer
 var _level_title: Label
 ## Rows of [name, value, gain] labels, one per stat in Experience.STATS.
 var _level_rows: Array = []
+## While the level-up window is still revealing its gains (confirm skips to the end).
+var _revealing := false
+var _skip_reveal := false
+## EXP window (player units): a bar that fills as EXP comes in, FE style.
+var _exp: PanelContainer
+var _exp_bar: GildedBar
+var _exp_text: Label
 var _banner: GildedBanner
 ## GBA-style unit info screen.
 var status_screen: StatusScreen
@@ -75,6 +82,13 @@ const MARGIN := 28
 const MENU_ROW_HEIGHT := 44
 const MP_FROM := Color8(84, 132, 220)
 const MP_TO := Color8(170, 200, 255)
+const EXP_FROM := Color8(196, 150, 60)
+const EXP_TO := Color8(250, 228, 150)
+## Seconds the EXP bar takes per point it fills (at least EXP_MIN_FILL in all).
+const EXP_FILL_PER_POINT := 0.016
+const EXP_MIN_FILL := 0.2
+## Seconds between each stat's gain appearing in the level-up window.
+const STAT_REVEAL_STEP := 0.16
 
 
 func _ready() -> void:
@@ -91,6 +105,7 @@ func _ready() -> void:
 	_spell_label = Label.new()
 	_spell_forecast = _make_panel(_spell_label)
 	_level_up = _make_level_up()
+	_exp = _make_exp()
 	_trade = _make_trade()
 	_objective_label = Label.new()
 	_objective = _make_panel(_objective_label)
@@ -317,6 +332,23 @@ func _make_level_up() -> PanelContainer:
 	var hint := _label(box, &"SubLabel", tr("Z: continue"))
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	return _make_panel(box)
+
+
+## "EXP", the bar and the points (0-99).
+func _make_exp() -> PanelContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	_label(row, &"CaptionLabel", tr("EXP")).size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_exp_bar = GildedBar.new()
+	_exp_bar.custom_minimum_size = Vector2(300, 12)
+	_exp_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_exp_bar.fill_from = EXP_FROM
+	_exp_bar.fill_to = EXP_TO
+	row.add_child(_exp_bar)
+	_exp_text = _label(row)
+	_exp_text.custom_minimum_size.x = 40
+	_exp_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	return _make_panel(row)
 
 
 ## Places a panel in a screen corner; right-side panels grow leftward.
@@ -748,32 +780,101 @@ func hide_forecast() -> void:
 	_spell_forecast.visible = false
 
 
-## Shows the stats before the level-up with "+1" next to each stat that rose.
+## Shows `unit`'s EXP bar at `points` (-1: its current EXP), at the bottom of the
+## screen (the top when the unit is near the bottom), centered.
+func show_exp(unit: Unit, points := -1) -> void:
+	hide_info()
+	_set_exp(unit.exp_points if points < 0 else points)
+	_exp.reset_size()
+	var bottom := not _near_bottom(unit.cell, 4)
+	var preset := Control.PRESET_CENTER_BOTTOM if bottom else Control.PRESET_CENTER_TOP
+	_exp.set_anchors_and_offsets_preset(preset, Control.PRESET_MODE_MINSIZE, MARGIN)
+	_exp.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_exp.grow_vertical = Control.GROW_DIRECTION_BEGIN if bottom else Control.GROW_DIRECTION_END
+	_open(_exp)
+
+
+## Fills the EXP bar from `from` to `to` points (at most Experience.EXP_PER_LEVEL),
+## ticking as it goes, then holds a moment so the result reads.
+func fill_exp(from: int, to: int) -> void:
+	var tw := create_tween()
+	tw.tween_method(_tick_exp, float(from), float(to),
+		maxf(EXP_MIN_FILL, (to - from) * EXP_FILL_PER_POINT))
+	tw.tween_interval(0.3 if to >= Experience.EXP_PER_LEVEL else 0.45)
+	await tw.finished
+
+
+func _tick_exp(points: float) -> void:
+	var before := _exp_text.text
+	_set_exp(int(points))
+	if _exp_text.text != before:
+		Sound.play("exp")
+
+
+func _set_exp(points: int) -> void:
+	_exp_bar.ratio = float(points) / Experience.EXP_PER_LEVEL
+	# A full bar reads 00, as the level rolls over.
+	_exp_text.text = "%02d" % (points % Experience.EXP_PER_LEVEL)
+
+
+func hide_exp() -> void:
+	_exp.visible = false
+
+
+## Shows the stats as they were before the level-up, then each gain in turn: the
+## stat goes up and a "+1" pops in beside it. Confirm during that shows the rest at
+## once; after it, confirm closes the window (or it closes itself, see the option).
 func show_level_up(unit: Unit, before: Dictionary, gains: Dictionary) -> void:
 	hide_info()
 	_level_title.text = tr("%s  Level Up!  Lv %d") % [unit.unit_name, unit.level]
+	var reveal: Array = []  # [row, value after]
 	var i := 0
 	for key in Experience.STATS:
 		var row: Array = _level_rows[i]
 		var shown: bool = unit.is_caster() or not key in Experience.CASTER_STATS
 		for label in row:
 			label.visible = shown
-		row[1].text = str(before[key] + gains.get(key, 0))
-		row[2].text = "+%d" % gains[key] if gains.has(key) else ""
+		row[1].text = str(before[key])
+		row[2].text = ""
+		if gains.has(key):
+			reveal.append([row, before[key] + gains[key], "+%d" % gains[key]])
 		i += 1
 	_center(_level_up)
+	_revealing = true
+	_skip_reveal = false
+	await get_tree().create_timer(0.35).timeout
+	for r in reveal:
+		var row: Array = r[0]
+		row[1].text = str(r[1])
+		row[2].text = r[2]
+		if not _skip_reveal:
+			Sound.play("stat_up")
+			_pop(row[1])
+			_pop(row[2])
+			await get_tree().create_timer(STAT_REVEAL_STEP).timeout
+	_revealing = false
 	if level_up_waits and Settings.value("level_up_wait"):
 		await level_up_confirmed
 	else:
-		await get_tree().create_timer(2.0).timeout
+		await get_tree().create_timer(1.6).timeout
 	_level_up.visible = false
 
 
-## Confirm closes the level-up window. The battle ignores input while it's busy,
-## so the window handles this itself.
+## A quick bounce on a label that just changed.
+func _pop(label: Label) -> void:
+	label.pivot_offset = label.size / 2.0
+	label.scale = Vector2.ONE * 1.5
+	label.create_tween().tween_property(label, "scale", Vector2.ONE, 0.18) 		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## Confirm closes the level-up window (or, while it's still revealing the gains, shows
+## them all). The battle ignores input while it's busy, so the window handles this itself.
 func _unhandled_input(event: InputEvent) -> void:
 	if _level_up.visible and event.is_action_pressed("confirm"):
 		get_viewport().set_input_as_handled()
+		if _revealing:
+			_skip_reveal = true
+			return
 		Sound.play("confirm")
 		level_up_confirmed.emit()
 

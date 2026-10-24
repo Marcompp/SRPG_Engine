@@ -882,8 +882,14 @@ func gain_exp(u: Unit, amount: int, mount_amount := -1) -> void:
 	if u.level >= Experience.LEVEL_CAP:
 		await _mount_exp(u, mount_amount)
 		return
-	u.popup(tr("+%d EXP") % amount, Color.AQUAMARINE)
-	await get_tree().create_timer(0.5).timeout
+	# Player units get the EXP bar (filling up to each level-up); others a popup.
+	var bar := u.team == Unit.Team.PLAYER
+	if bar:
+		battle.ui.show_exp(u)
+		await battle.ui.fill_exp(u.exp_points, mini(u.exp_points + amount, Experience.EXP_PER_LEVEL))
+	else:
+		u.popup(tr("+%d EXP") % amount, Color.AQUAMARINE)
+		await get_tree().create_timer(0.5).timeout
 	u.exp_points += amount
 	while u.exp_points >= Experience.EXP_PER_LEVEL and u.level < Experience.LEVEL_CAP:
 		u.exp_points -= Experience.EXP_PER_LEVEL
@@ -893,15 +899,22 @@ func gain_exp(u: Unit, amount: int, mount_amount := -1) -> void:
 			before[key] = u.get(Experience.STATS[key])
 		Experience.apply_level_up(u, gains)
 		Sound.play("level_up")
-		if u.team == Unit.Team.PLAYER:
+		if bar:
+			battle.ui.hide_exp()
 			await battle.ui.show_level_up(u, before, gains)
 		else:
 			u.popup(tr("Level %d!") % u.level, Color.AQUAMARINE, 10.0)
 			await get_tree().create_timer(0.5).timeout
 		for skill in u.skills_learned_at(u.level):
 			await learn_skill(u, skill)
+		# The rest of the EXP fills the new level's bar from empty.
+		if bar and u.exp_points > 0 and u.level < Experience.LEVEL_CAP:
+			battle.ui.show_exp(u, 0)
+			await battle.ui.fill_exp(0, mini(u.exp_points, Experience.EXP_PER_LEVEL))
 	if u.level >= Experience.LEVEL_CAP:
 		u.exp_points = 0
+	if bar:
+		battle.ui.hide_exp()
 	await _mount_exp(u, mount_amount)
 
 

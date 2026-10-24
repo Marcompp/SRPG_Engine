@@ -146,18 +146,29 @@ func test_level_up_waits_for_confirm() -> void:
 		await b.actions.gain_exp(lord, 33)
 		done[0] = true
 	run.call()
-	await create_timer(2.6).timeout
-	check(b.ui._level_up.visible, "level-up window still up after the old 2 s timeout")
-	check(not done[0], "and the game waits")
 	var e := InputEventKey.new()
 	e.physical_keycode = KEY_Z
 	e.keycode = KEY_Z
 	e.pressed = true
+	while not b.ui._level_up.visible:
+		await process_frame
+	check(b.ui._revealing, "the gains come in one by one")
+	b.ui._unhandled_input(e)
+	await process_frame
+	check(b.ui._level_up.visible, "Z while they do doesn't close the window...")
+	while b.ui._revealing:
+		await process_frame
+	check(b.ui._skip_reveal, "...it shows the rest at once")
+	await create_timer(2.6).timeout
+	check(b.ui._level_up.visible, "level-up window still up after the old 2 s timeout")
+	check(not done[0], "and the game waits")
 	b.ui._unhandled_input(e)
 	await process_frame
 	await process_frame
 	check(not b.ui._level_up.visible, "Z closes it")
+	await create_timer(1.5).timeout
 	check(done[0], "and the game carries on")
+	check(not b.ui._exp.visible, "the EXP bar closes when it's done")
 
 
 func test_end_turn_warning() -> void:

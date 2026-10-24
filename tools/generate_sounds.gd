@@ -53,6 +53,10 @@ static func recipes() -> Dictionary:
 		"cancel": arp(["E5", "A4"], 0.045, {"wave": "square", "vol": 0.22, "duty": 0.25, "curve": 1.5, "dur": 0.05},
 			0.08),
 		"text": [{"wave": "square", "f0": 880.0, "dur": 0.018, "vol": 0.08, "duty": 0.5, "curve": 1.0}],
+		# Rewards
+		"exp": [{"wave": "square", "f0": 1320.0, "dur": 0.022, "vol": 0.12, "duty": 0.25, "curve": 1.5}],
+		"stat_up": arp(["A5", "E6"], 0.04, {"wave": "square", "vol": 0.2, "duty": 0.125, "curve": 1.4,
+			"dur": 0.05}, 0.14),
 		# Combat
 		"hit": [
 			{"wave": "noise", "f0": 6000.0, "f1": 800.0, "dur": 0.12, "vol": 0.55, "curve": 3.0, "lp": 0.6},
