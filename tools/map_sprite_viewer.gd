@@ -266,18 +266,20 @@ func _frames(name: String, data_version: bool) -> Dictionary:
 	return MapSprites.frames(name, look, anim, data_version)
 
 
-## Every combination of the variants, in [variants] order: none, then one at a time,
-## two at a time...
+## Every combination of the variants, at most one per group, in [variants] order: none,
+## then one at a time, two at a time...
 func _variant_sets() -> Array:
 	var all := MapSprites.VARIANTS.keys()
 	var sets := []
 	for size in all.size() + 1:
 		for mask in 1 << all.size():
 			var set := []
+			var groups := {}
 			for i in all.size():
 				if mask & (1 << i):
 					set.append(all[i])
-			if set.size() == size:
+					groups[MapSprites.VARIANTS[all[i]].get("group", all[i])] = true
+			if set.size() == size and groups.size() == size:
 				sets.append(set)
 	return sets
 

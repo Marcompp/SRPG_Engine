@@ -317,12 +317,19 @@ func test_map_sprite_variants() -> void:
 	var tie := MapSprites.layer_file("Test sprite", "Arms", ["unarmed", "female"])
 	check_eq(tie, "arms unarmed" if MapSprites.VARIANTS.keys().find("unarmed") < MapSprites.VARIANTS.keys().find("female")
 		else "arms female", "a tie goes to the earliest in [variants]")
+	# A tier 2 sprite: a weapon per type, no plain one.
+	MapSprites.SPRITES["Test sprite"] = {"layers": {"Arms": "arms", "Arms@bow": "arms bow", "Weapon@sword": "sword",
+		"Weapon@bow": "bow"}}
+	check_eq(MapSprites.layer_file("Test sprite", "Weapon", ["sword", "male"]), "sword", "the weapon of its type")
+	check_eq(MapSprites.layer_file("Test sprite", "Arms", ["bow"]), "arms bow", "...and the arms that hold it")
+	check_eq(MapSprites.layer_file("Test sprite", "Weapon", ["axe"]), "", "a type it hasn't drawn: no weapon")
 	MapSprites.SPRITES.erase("Test sprite")
-	# Units are unarmed with no equipped weapon, and in their gender's variant.
+	# Units are unarmed with no equipped weapon, else in its type's variant, and in their
+	# gender's variant.
 	var stats := {"class": "Footman", "items": ["Iron Spear"], "gender": "female", "hp": 20, "str": 5, "dex": 5,
 		"agi": 5, "lck": 5, "def": 5, "mov": 5}
 	var u := Unit.create("Spear", Unit.Team.ENEMY, Vector2i.ZERO, stats)
-	check_eq(MapSprites.look_for(u).get("variants", []), ["female"], "armed: its gender")
+	check_eq(MapSprites.look_for(u).get("variants", []), ["spear", "female"], "armed: its weapon's type and its gender")
 	u.items.clear()
 	check_eq(MapSprites.look_for(u).get("variants", []), ["unarmed", "female"], "no weapon: unarmed too, in [variants] order")
 	u.gender = "none"
@@ -662,7 +669,7 @@ func test_units_wear_their_colors() -> void:
 	var u := Unit.create("Rider", Unit.Team.PLAYER, Vector2i.ZERO, stats)
 	check_eq(MapSprites.look_for(u), {"faction": "blue", "skin": "dark", "hair": "red", "eye_l": "green",
 		"eye_r": "blue", "fur": "grey", "mane": "white", "steed_eye": "black", "hoof": "tan", "shaft": "wood", "edge": "iron",
-		"variants": ["male"]}, "its look: its side, its colors, its mount's and its weapon's, and its variants")
+		"variants": ["spear", "male"]}, "its look: its side, its colors, its mount's and its weapon's, and its variants")
 	var rider := _colors(MapSprites.compose("Swordsman", MapSprites.look_for(u)))
 	var steed := _colors(MapSprites.compose("Jouster", MapSprites.look_for(u)))
 	check(rider.has(Color(MapSprites.RAMPS.hair.red[4])) and steed.has(Color(MapSprites.RAMPS.fur.grey[2])),

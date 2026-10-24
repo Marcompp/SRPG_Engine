@@ -3,6 +3,7 @@
 Replacing the map's placeholder unit tokens with 32x32 pixel-art map sprites, drawn in
 layers so a unit's look can follow its class, race, character and equipment. The sheets
 are in `art/map_sprites/` (`tier1.ase`: the generic human version of each tier 1 class;
+`tier2.ase`: the same for tier 2, with a weapon layer per weapon type;
 `special.ase`: the special classes, 5x3 cells). A new sheet starts as a copy of an
 existing one with the cels cleared (same palette, layers, tags and legend), plus its own
 line in `data/map_sprites.cfg` [sheets].
@@ -145,13 +146,20 @@ variants come first in [variants].
 
 - **unarmed** (no equipped weapon): hides Weapon; `Arms@unarmed` for arms that look
   wrong empty-handed (done, 2026-10-19).
+- **sword, spear, axe, bow, staff** (the equipped weapon's type): `Weapon@sword`... and
+  `Arms@sword`... (done, 2026-10-24). The tier 2 sheet has no plain Weapon, only one
+  `Weapon@type` per type (a sprite shows no weapon of a type it hasn't drawn), and
+  `Arms@type` where holding it changes the arms; tier 1 keeps its plain Weapon. Ahead of
+  male and female in [variants], so a weapon's arms beat a gender's on a tie.
 - **male, female** (the unit's gender; genderless units are in neither): any layer, e.g.
   `Torso@male` (done, 2026-10-20).
 
-The viewer's V cycles the variants, and every combination of them, on every sprite; the
+Variants of one `group` (weapon: unarmed and the types; gender) never go together.
+
+The viewer's V cycles the variants, and every combination of them across groups, on every sprite; the
 Unarmed Parade test map shows every class unarmed, male on the player's side and female
 on the enemy's. Later variants follow the same way:
-`Steed@antlers` for deer, reindeer and elk; weapon types; heads per character.
+`Steed@antlers` for deer, reindeer and elk; heads per character.
 
 - **Anchors** (agreed): a hidden `Anchors` layer in the .ase with one marker pixel per
   attach point per frame (torso on legs, head on torso, grip on arms), exported to JSON,
@@ -245,7 +253,7 @@ before any merges:
    directions (right mirrored), each with a data version until drawn; the baker and
    the viewer work per animation.
 4. **Anchors and swapping layers:** variants as `Layer@variant` layers (done for
-   unarmed, 2026-10-19). Still to do: heads per character, weapon and arms by weapon,
+   unarmed, 2026-10-19). Weapon and arms by weapon type done 2026-10-24. Still to do: heads per character,
    legs by race or mount, steed heads by species; anchors in the exporter.
 5. **Map polish:** data idle for single poses, HP and MP bars under the feet, the
    player's units facing right (done, 2026-10-17). Still to do: the old marks (lord,

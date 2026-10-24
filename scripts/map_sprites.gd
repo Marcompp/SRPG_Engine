@@ -100,11 +100,12 @@ static func sprite_name(class_id: String, species := "") -> String:
 ## (its side's color), its colors (skin, hair, eye_l, eye_r), its mount's (fur, mane,
 ## steed_eye) and its equipped weapon's (shaft, edge). Keys it has no color for are left
 ## out, so their roles keep the art's own colors. "variants": the ones it's in, in
-## [variants] order (unarmed: no equipped weapon; its gender, if that's one).
+## [variants] order (unarmed: no equipped weapon; its weapon's type and its gender, if
+## those are ones).
 static func look_for(unit: Unit) -> Dictionary:
 	var look := {}
 	var variants := VARIANTS.keys().filter(func(v: String) -> bool:
-		return v == "unarmed" and unit.weapon.is_empty() or v == unit.gender)
+		return v == "unarmed" and unit.weapon.is_empty() or v == unit.weapon.get("type") or v == unit.gender)
 	if not variants.is_empty():
 		look["variants"] = variants
 	for alias: String in Factions.ALIASES:
