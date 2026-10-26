@@ -84,6 +84,27 @@ static func unit_class(unit: Unit) -> String:
 	return text
 
 
+## A unit type (an effectiveness tag: horse, heavy, beast...): the weapons effective
+## against it, and what it's weak to or resists (Combat.TAG_TRAITS).
+static func tag(tag_name: String) -> String:
+	var text := tag_name.capitalize() + "."
+	var against: Array[String] = []
+	for weapon: String in Weapons.DATA:
+		if Weapons.DATA[weapon].get("effective", []).has(tag_name):
+			against.append(weapon)
+	if not against.is_empty():
+		text += " " + TranslationServer.translate("Effective against it (x{multiplier} might): {weapons}.").format({
+			"multiplier": Combat.EFFECTIVE_MULTIPLIER, "weapons": ", ".join(against)})
+	var traits: Dictionary = Combat.TAG_TRAITS.get(tag_name, {})
+	var weak: Array = traits.get("weak", [])
+	var resist: Array = traits.get("resist", [])
+	if not weak.is_empty():
+		text += " " + TranslationServer.translate("Weak to: %s.") % ", ".join(weak.map(func(w): return str(w).capitalize()))
+	if not resist.is_empty():
+		text += " " + TranslationServer.translate("Resists: %s.") % ", ".join(resist.map(func(r): return str(r).capitalize()))
+	return text
+
+
 static func race(unit: Unit) -> String:
 	return "%s: %s" % [unit.race, unit.race_data().description]
 

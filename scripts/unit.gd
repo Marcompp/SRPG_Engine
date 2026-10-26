@@ -934,7 +934,8 @@ func _draw() -> void:
 				HORIZONTAL_ALIGNMENT_CENTER, 12, 9, Color.WHITE)
 	if is_lord:
 		draw_rect(Rect2(5, 0, 6, 2), Color.GOLD)
-	if MOVE_TYPE_BADGES.has(badge_key()):
+	# A map sprite already shows the mount, so only the placeholder token gets the badge.
+	if _sprite.is_empty() and MOVE_TYPE_BADGES.has(badge_key()):
 		draw_rect(Rect2(11, 2, 2, 2), MOVE_TYPE_BADGES[badge_key()])
 	if inspire_bonus > 0:
 		draw_rect(Rect2(11, 5, 2, 2), INSPIRED_COLOR)

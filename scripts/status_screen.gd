@@ -5,10 +5,11 @@ extends Control
 ## frame of a UiLayer.
 ##
 ## Left column (always shown): portrait, name, class and race beside the map sprite,
-## level/EXP, HP and MP.
+## level/EXP, HP and MP, and the unit's types (what weapons are effective against).
 ## Right panel: pages flipped with Left/Right, each a ledger across the panel. Stats
-## (base values on bars as long as their caps, modifiers as +X; MOV, rescue, carrying,
-## statuses), Items (weapon table, combat numbers, spells), Skills (innate, learned,
+## (the front page: base values on bars as long as their caps, modifiers as +X and on
+## the bars; MOV, mount, carrying, statuses and Talk, as they apply; the equipped weapon
+## and the combat numbers), Items (weapon table, spells), Skills (innate, learned,
 ## equipment), Mount (mounted units only) and Biography (player units only: personal
 ## info beside the events).
 ## Detail mode (D): a highlight moves over the entries of the left column and the
@@ -22,9 +23,11 @@ const BAR_FROM := Color8(184, 145, 62)
 const BAR_TO := UiTheme.GOLD_BRIGHT
 const MP_FROM := Color8(84, 132, 220)
 const MP_TO := Color8(170, 200, 255)
-## Modifiers that raise a stat, and ones that lower it.
-const BOOSTED := UiTheme.GOLD_BRIGHT
+## Modifiers that raise a stat, and ones that lower it (their numbers and bar segments).
+const RAISED := Color8(96, 205, 150)
 const LOWERED := Color8(235, 120, 105)
+## Type squares for tags without a move type's badge color.
+const TAG_COLOR := Color8(120, 96, 60)
 ## Page ids, translated where shown; pages() picks the ones a unit has.
 const PAGES: Array[String] = ["Stats", "Items", "Skills", "Mount", "Bio"]  # i18n
 const STAT_ROWS := [["str", "STR"], ["int", "INT"], ["dex", "DEX"], ["agi", "AGI"],  # i18n
@@ -41,8 +44,11 @@ const PORTRAIT := Vector2(288, 240)
 ## Stat bars, like GBA's, are as long as the stat's cap: this many units per point.
 const BAR_PER_POINT := 10.0
 const BAR_MAX := 300.0
-## Where the second column of a two-column page starts.
+## Where the second column of a two-column page starts, and its values inside it.
 const COLUMN_2 := 470.0
+const VALUE_X := 110.0
+## How far above or below Left/Right may land within the left column or the page.
+const SIDEWAYS_REACH := 60.0
 ## The Mount page's picture space: room for a 64-pixel sprite cell at 2x.
 const MOUNT_PICTURE := Vector2(176, 128)
 
@@ -50,6 +56,9 @@ const MOUNT_PICTURE := Vector2(176, 128)
 ## screen (the prep screen sets 1). Set before the screen enters the tree.
 var veil_alpha := 0.92
 var unit: Unit
+## Who a unit has a Talk with, either way: (Unit) -> Array[Unit]. The battle sets it; the
+## prep screen has no map, so its status screen shows no Talk line.
+var talk_partners := Callable()
 var page := 0
 var detail := false
 
@@ -180,7 +189,8 @@ func exit_detail() -> void:
 ## column and the page and between a page's columns. Up/Down stay in their part of the
 ## screen (the left column or the page): the closest one in the same column, else the
 ## closest one that way at all, else they wrap around to the top or bottom row.
-## Left/Right with nothing that way stay put.
+## Left/Right with nothing that way stay put; within one part of the screen they only
+## go to entries about level with the highlighted one (SIDEWAYS_REACH).
 func move_detail(dir: Vector2i) -> void:
 	if dir == Vector2i.ZERO or _entries.is_empty():
 		return
@@ -203,6 +213,10 @@ func move_detail(dir: Vector2i) -> void:
 			var ahead := _edge_gap(from, Rect2(r.get_center(), Vector2.ZERO), axis)
 			var in_line := _overlaps(from, r, side)
 			if ahead <= 0.0 or (pass_ and not in_line):
+				continue
+			# Sideways within one part of the screen: only to entries about level with it
+			# (its rows don't always line up), never down to a far row.
+			if not vertical and (i < _left_count) == on_left and not in_line 					and absf(r.get_center().y - from.get_center().y) > SIDEWAYS_REACH:
 				continue
 			# Gap between the facing edges (0 when they overlap), then how far off the line.
 			var gap := maxf(0.0, _edge_gap(from, r, axis))
@@ -328,6 +342,16 @@ func _render_left() -> void:
 		_entry(_label(_left, tr("Exp %d") % unit.exp_points, Vector2(x + 110, 456)), Glossary.stat("exp", unit))
 	_meter(Vector2(x, 504), "HP", unit.hp, unit.max_hp, UiTheme.HP_FROM, UiTheme.HP_TO, Glossary.stat("hp", unit))
 	_meter(Vector2(x, 542), "MP", unit.mp, unit.max_mp, MP_FROM, MP_TO, Glossary.stat("mp", unit))
+	# What the unit counts as (horse, heavy, beast...): what weapons are effective against,
+	# and what it's weak to or resists. Placeholder squares until there are icons.
+	var shown := unit.tags.filter(func(t: String) -> bool: return t != "foot")
+	if not shown.is_empty():
+		_label(_left, tr("Type"), Vector2(x, 586), &"CaptionLabel")
+		var tag_x := x + 56
+		for tag: String in shown:
+			var square := _badge(_left, Vector2(tag_x, 582), 26.0, tr(tag.capitalize()), Unit.MOVE_TYPE_BADGES.get(tag, TAG_COLOR))
+			_entry(square, Glossary.tag(tag))
+			tag_x += 32.0
 
 
 ## The unit's idle map sprite at 2x, its right edge at `at.x`, centered between the
@@ -355,8 +379,10 @@ func _meter(pos: Vector2, caption: String, value: int, most: int, from: Color, t
 
 
 ## GBA's personal data: each stat's own value in front of a bar as long as its cap,
-## what changes it in combat (mount, skills, Inspire, carrying) as +X after the value.
-## Beside them: MOV, rescue, who it's carrying, statuses. Under them, the combat numbers.
+## what changes it in combat (mount, skills, Inspire, carrying) as +X after the value and
+## on the bar (green past the fill, red cut from its end). Beside them, only what applies
+## to the unit (see _render_situation). Under them, the equipped weapon and the combat
+## numbers.
 func _render_stats() -> void:
 	const ROW := 46.0
 	var combat := {"str": unit.combat_str(), "int": unit.combat_int(), "dex": unit.combat_dex(),
@@ -387,66 +413,99 @@ func _render_stats() -> void:
 		_entry(value_label, text)
 		if change != 0:
 			var mod := _label(_page, "%+d" % change, Vector2(98, row_y + 3), &"SubLabel")
-			mod.add_theme_color_override("font_color", BOOSTED if change > 0 else LOWERED)
+			mod.add_theme_color_override("font_color", RAISED if change > 0 else LOWERED)
 		var fill := _bar(_page, Vector2(150, row_y + 13), minf(most * BAR_PER_POINT, BAR_MAX), float(own) / most,
 			CAPPED if capped else BAR_FROM, CAPPED_TO if capped else BAR_TO)
+		fill.change = float(change) / most
 		fill.glow = capped
 		if capped:
 			_glow.append(value_label)
 			_glow.append(fill)
-
-	# The second column: GBA's Mov, Aid, Trv and Cond.
-	var x := COLUMN_2
-	var mov_bonus := Skills.stat_bonus(unit, "mov")
-	_label(_page, tr("MOV"), Vector2(x, 7), &"CaptionLabel")
-	var mov := _label(_page, str(unit.mov - mov_bonus), Vector2(x + 110, 0))
-	_entry(mov, tr(Glossary.STATS.mov) + " " + (tr(Glossary.MOVE_TYPES[unit.move_type]) if Glossary.MOVE_TYPES.has(unit.move_type) else ""))
-	if mov_bonus != 0:
-		var mod := _label(_page, "%+d" % mov_bonus, Vector2(x + 140, 3), &"SubLabel")
-		mod.add_theme_color_override("font_color", BOOSTED if mov_bonus > 0 else LOWERED)
-	_label(_page, unit.move_type.capitalize(), Vector2(x + 190, 3), &"SubLabel")
-
-	_label(_page, tr("Rescue"), Vector2(x, ROW + 7), &"CaptionLabel")
-	# Ships don't Rescue: allies Board them, as many as the ship has room for.
-	var capacity := unit.cargo_space() + unit.passengers.size()
-	var rescue := tr("Carries allies") if unit.can_carry() else (tr("Can be carried") if unit.can_be_carried() else "--")
-	var rescue_help := tr("Mounted units and carriers can Rescue allies on foot. Carrying halves DEX and AGI.")
-	if unit.is_ship():
-		rescue = tr("Holds %d") % capacity
-		rescue_help = tr("Adjacent allies can Board this ship, up to %d at once. It Unloads them onto cells next to it.") % capacity
-	_entry(_label(_page, rescue, Vector2(x + 110, ROW)), rescue_help)
-
-	_label(_page, tr("Carrying"), Vector2(x, 2 * ROW + 7), &"CaptionLabel")
-	var aboard := "--"
-	if unit.carrying:
-		aboard = unit.carrying.unit_name
-	elif unit.carried_by:
-		aboard = tr("Carried by %s") % unit.carried_by.unit_name
-	if unit.is_ship():
-		var names: Array[String] = []
-		for p in unit.passengers:
-			names.append(p.unit_name)
-		aboard = "%d/%d" % [names.size(), capacity]
-		if not names.is_empty():
-			aboard += "  " + ", ".join(names)
-	var aboard_label := _label(_page, aboard, Vector2(x + 110, 2 * ROW))
-	aboard_label.clip_text = true
-	aboard_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	aboard_label.size.x = PAGE_WIDTH - x - 110
-	if unit.is_ship():
-		_entry(aboard_label, aboard)
-
-	_render_statuses(Vector2(x, 3 * ROW))
+	_render_situation()
 	_render_battle_numbers(STAT_ROWS.size() * ROW + 18)
 
 
-## The equipped weapon's combat numbers (before terrain and the weapon triangle) in a
-## row across the page, under a rule at `top`.
+## The second column, beside the stats: only the lines that apply, stacked. MOV (with
+## its move type) always; the mount's name while riding; what it carries (a ship: its
+## capacity, then a line per seat; a rider or carrier: who, if anyone) or who carries
+## it; statuses; who it has a Talk with (in a battle).
+func _render_situation() -> void:
+	const LINE := 36.0
+	var x := COLUMN_2
+	var y := 0.0
+	var mov_bonus := Skills.stat_bonus(unit, "mov")
+	_label(_page, tr("MOV"), Vector2(x, y + 7), &"CaptionLabel")
+	_entry(_label(_page, str(unit.mov - mov_bonus), Vector2(x + VALUE_X, y)),
+		tr(Glossary.STATS.mov) + " " + (tr(Glossary.MOVE_TYPES[unit.move_type]) if Glossary.MOVE_TYPES.has(unit.move_type) else ""))
+	if mov_bonus != 0:
+		var mod := _label(_page, "%+d" % mov_bonus, Vector2(x + VALUE_X + 30, y + 3), &"SubLabel")
+		mod.add_theme_color_override("font_color", RAISED if mov_bonus > 0 else LOWERED)
+	var move_name := tr(unit.move_type.capitalize())
+	_badge(_page, Vector2(x + VALUE_X + 74, y + 5), 24.0, move_name, Unit.MOVE_TYPE_BADGES.get(unit.move_type, DIM))
+	_label(_page, move_name, Vector2(x + VALUE_X + 106, y + 3), &"SubLabel")
+	y += LINE
+
+	if not unit.mount.is_empty():
+		_label(_page, tr("Mount"), Vector2(x, y + 7), &"CaptionLabel")
+		_entry(_label(_page, unit.mount.name, Vector2(x + VALUE_X, y)),
+			tr("{mount}, {species}: see the Mount page.").format({"mount": unit.mount.name, "species": tr(unit.mount.species)}))
+		y += LINE
+
+	if unit.is_ship():
+		var capacity := unit.cargo_space() + unit.passengers.size()
+		_label(_page, tr("Capacity"), Vector2(x, y + 7), &"CaptionLabel")
+		_entry(_label(_page, "%d/%d" % [unit.passengers.size(), capacity], Vector2(x + VALUE_X, y)),
+			tr("Adjacent allies can Board this ship, up to %d at once. It Unloads them onto cells next to it.") % capacity)
+		y += LINE
+		for seat in capacity:
+			var filled := seat < unit.passengers.size()
+			_label(_page, "·  " + (unit.passengers[seat].unit_name if filled else "--"), Vector2(x + 16, y),
+				&"" if filled else &"SubLabel")
+			y += LINE
+	elif unit.can_carry():
+		_label(_page, tr("Carrying"), Vector2(x, y + 7), &"CaptionLabel")
+		_entry(_label(_page, unit.carrying.unit_name if unit.carrying else "--", Vector2(x + VALUE_X, y)),
+			tr("Mounted units and carriers can Rescue an ally on foot. Carrying halves DEX and AGI."))
+		y += LINE
+	elif unit.carried_by:
+		_label(_page, tr("Carried by"), Vector2(x, y + 7), &"CaptionLabel")
+		_label(_page, unit.carried_by.unit_name, Vector2(x + VALUE_X, y))
+		y += LINE
+
+	_render_statuses(Vector2(x, y))
+	y += LINE
+
+	if talk_partners.is_valid():
+		_label(_page, tr("Talk"), Vector2(x, y + 7), &"CaptionLabel")
+		var names: Array[String] = []
+		for other: Unit in talk_partners.call(unit):
+			names.append(other.unit_name)
+		var talk := _label(_page, ", ".join(names) if not names.is_empty() else "--", Vector2(x + VALUE_X, y))
+		talk.clip_text = true
+		talk.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		talk.size.x = PAGE_WIDTH - x - VALUE_X
+		if not names.is_empty():
+			_entry(talk, tr("Can Talk with: %s.") % ", ".join(names))
+
+
+## The equipped weapon (name, type, uses), then its combat numbers (before terrain and
+## the weapon triangle) in a row across the page, under a rule at `top`.
 func _render_battle_numbers(top: float) -> void:
 	var armed := not unit.weapon.is_empty()
+	_divider(top - 10)
+	if armed:
+		var mark := _label(_page, tr("E"), Vector2(0, top + 6), &"CaptionLabel")
+		mark.add_theme_color_override("font_color", UiTheme.GOLD_BRIGHT)
+		_entry(_label(_page, unit.weapon.name, Vector2(30, top)), Glossary.item(unit.weapon))
+		_cell(tr(str(unit.weapon.type).capitalize()), 400.0, top, true)
+		_cell(tr("broken") if Weapons.is_broken(unit.weapon) else "%d/%d" % [unit.weapon.uses, Weapons.max_uses(unit.weapon)],
+			560.0, top)
+	else:
+		_label(_page, tr("Unarmed"), Vector2(30, top), &"SubLabel")
+	top += 44
 	var rng := "--"
 	if armed:
-		rng = str(unit.min_range) if unit.min_range == unit.max_range 			else "%d-%d" % [unit.min_range, unit.max_range]
+		rng = str(unit.min_range) if unit.min_range == unit.max_range else "%d-%d" % [unit.min_range, unit.max_range]
 	var numbers := [  # i18n
 		["Atk", Combat.base_attack(unit) if armed else "--", "atk"],
 		["Hit", Combat.base_hit(unit) if armed else "--", "hit"],
@@ -455,7 +514,6 @@ func _render_battle_numbers(top: float) -> void:
 		["AS", Combat.attack_speed(unit), "as"],
 		["Rng", rng, "rng"],
 	]
-	_divider(top - 10)
 	for i in numbers.size():
 		var pos := Vector2(i * 130.0, top)
 		_label(_page, tr(numbers[i][0]), pos + Vector2(0, 7), &"CaptionLabel")
@@ -467,28 +525,36 @@ func _render_battle_numbers(top: float) -> void:
 func _render_statuses(pos: Vector2) -> void:
 	_label(_page, tr("Status"), pos + Vector2(0, 7), &"CaptionLabel")
 	if unit.statuses.is_empty():
-		_label(_page, "--", pos + Vector2(110, 0))
+		_label(_page, "--", pos + Vector2(VALUE_X, 0))
 		return
-	var x := pos.x + 110
+	var x := pos.x + VALUE_X
 	for status: String in unit.statuses:
-		var square := Panel.new()
-		var style := StyleBoxFlat.new()
-		style.bg_color = Statuses.get_data(status).color
-		style.border_color = UiTheme.GOLD
-		style.set_border_width_all(1)
-		square.add_theme_stylebox_override("panel", style)
-		square.position = Vector2(x, pos.y + 2)
-		square.size = Vector2(30, 30)
-		_page.add_child(square)
-		var initial := _label(square, status.left(1), Vector2.ZERO)
-		initial.add_theme_font_override("font", UiTheme.display(700))
-		initial.add_theme_font_size_override("font_size", 18)
-		initial.size = square.size
-		initial.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		initial.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		var square := _badge(_page, Vector2(x, pos.y + 2), 30.0, status, Statuses.get_data(status).color)
 		_entry(square, "%s (%s): %s" % [status, Statuses.duration_text(unit.statuses[status], status).to_lower(),
 			Statuses.get_data(status).description])
 		x += 38.0
+
+
+## A placeholder icon until there's art: a square in `color` with a gold border and the
+## first letter of `what`, dark or light to stand out from the color.
+func _badge(parent: Node, pos: Vector2, side: float, what: String, color: Color) -> Panel:
+	var square := Panel.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = color
+	style.border_color = UiTheme.GOLD
+	style.set_border_width_all(1)
+	square.add_theme_stylebox_override("panel", style)
+	square.position = pos
+	square.size = Vector2(side, side)
+	parent.add_child(square)
+	var initial := _label(square, what.left(1), Vector2.ZERO)
+	initial.add_theme_font_override("font", UiTheme.display(700))
+	initial.add_theme_font_size_override("font_size", roundi(side * 0.6))
+	initial.add_theme_color_override("font_color", Color.BLACK if color.get_luminance() > 0.6 else Color.WHITE)
+	initial.size = square.size
+	initial.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	initial.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	return square
 
 
 ## The inventory as a table (weapon type and uses; the help box has the rest), then the

@@ -55,6 +55,16 @@ func talk_targets(u: Unit) -> Array[Unit]:
 	return talk_partners(u).filter(func(other: Unit) -> bool: return BattleMap.distance(u.cell, other.cell) == 1)
 
 
+## Units on the map with a Talk event with `u` either way (`u` starts it, or they do),
+## for the status screen's Talk line.
+func talk_links(u: Unit) -> Array[Unit]:
+	var result := talk_partners(u)
+	for other in battle.units():
+		if other != u and not result.has(other) and talk_partners(other).has(u):
+			result.append(other)
+	return result
+
+
 ## Units on the map `u` has a Talk event with, wherever they are (MapMarkers shows them).
 func talk_partners(u: Unit) -> Array[Unit]:
 	var result: Array[Unit] = []

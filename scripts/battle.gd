@@ -63,6 +63,7 @@ func _ready() -> void:
 	camera.name = "Camera"
 	add_child(camera)
 	ui.camera = camera
+	ui.status_screen.talk_partners = events.talk_links
 	# Light and depth on the map, between it and the UI (docs/ui_theme.md).
 	add_child(Atmosphere.new(cursor))
 	markers = MapMarkers.new()

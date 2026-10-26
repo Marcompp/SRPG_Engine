@@ -656,6 +656,52 @@ func test_markers_effective_and_crit_warnings() -> void:
 	check_eq(b.markers.subject(), null, "hovering a foe: no subject")
 
 
+func test_status_screen_second_column() -> void:
+	var errors: Array = b.events.load_text("""
+== talk Lord, Brigand ==
+Lord: Hello.
+""")
+	check_eq(errors, [], "test events parse")
+	var lord := unit_named("Lord")
+	var brig := unit_named("Brigand", Unit.Team.ENEMY)
+	var screen: StatusScreen = b.ui.status_screen
+	# On foot: MOV, statuses and Talk; nothing about carrying.
+	b.ui.show_status(lord)
+	var texts := _texts(screen)
+	check(texts.has("MOV") and texts.has("Status"), "MOV and Status always show")
+	check(not texts.has("Carrying") and not texts.has("Mount") and not texts.has("Capacity"), "a unit on foot carries nothing")
+	check(texts.has("Talk") and texts.any(func(t): return t.begins_with("Brigand")), "Talk lists who it can talk to")
+	check(texts.has("Iron Sword") and texts.has("Atk"), "the equipped weapon above the combat numbers")
+	b.ui.hide_status()
+	b.ui.show_status(brig)
+	check(_texts(screen).has("Lord"), "and the other side sees it too (an enemy to recruit)")
+	b.ui.hide_status()
+	# Riding: the mount's name and what it carries; its type in the left column; the
+	# mount's effect on each stat on its bar.
+	lord.mount_up(Mounts.generate("Horse", 3, {"name": "Bayard"}))
+	b.ui.show_status(lord)
+	texts = _texts(screen)
+	check(texts.has("Mount") and texts.has("Bayard"), "riders show their mount")
+	check(texts.has("Carrying") and texts.has("--"), "and who they carry (no one)")
+	check(texts.has("Type") and texts.has("H"), "the left column shows its type (horse)")
+	check(Glossary.tag("horse").contains("Effective against it"), "and the type's help names what's effective against it")
+	var changed := screen._page.get_children().filter(func(n): return n is GildedBar and n.change != 0.0)
+	check(not changed.is_empty(), "the mount's effect shows on the stat bars")
+	b.ui.hide_status()
+	# Ships: the capacity, then a line per seat.
+	Levels.selected = "coastal_raid"
+	b.queue_free()
+	await process_frame
+	await _fresh_battle()
+	Levels.selected = "river_crossing"  # restore before any check can bail out
+	var galley := unit_named("Galley")
+	b.ui.show_status(galley)
+	texts = _texts(b.ui.status_screen)
+	check(texts.has("Capacity") and texts.has("0/2"), "a ship shows its capacity")
+	check_eq(texts.count("\u00b7  --"), 2, "and an empty line per seat")
+	b.ui.hide_status()
+
+
 func test_markers_talk_boss_and_loot() -> void:
 	var errors: Array = b.events.load_text("""
 == talk Lord, Brigand ==
