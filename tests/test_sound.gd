@@ -19,7 +19,21 @@ func test_sound_names_exist() -> void:
 		check(Sound.MUSIC.has(track), "a %s track" % track)
 
 
-func test_phase_music() -> void:
+func test_step_sounds() -> void:
+	for move_type in BattleMap.MOVE_TYPES:
+		check(Sound.EFFECTS.has(Unit.step_sound(move_type)), "a step sound for %s" % move_type)
+	check_eq(Unit.step_sound("horse"), "step_horse", "a move type's own")
+	check_eq(Unit.step_sound("none_such"), "step", "or the plain one")
+	var lord := unit_named("Lord")
+	clear_board([lord])
+	lord.set_cell(Vector2i(2, 2))
+	Sound.played.clear()
+	var path: Array[Vector2i] = [Vector2i(2, 2), Vector2i(3, 2), Vector2i(4, 2)]
+	await lord.move_along(path)
+	check_eq(Sound.played.count(Unit.step_sound(lord.move_type)), 2, "one step per tile moved")
+
+
+
 	check_eq(Sound.track, "player_phase", "the player phase has its track")
 	Sound.played.clear()
 	await b.phases.end_player_phase()

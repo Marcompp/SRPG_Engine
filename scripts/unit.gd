@@ -745,12 +745,22 @@ func move_along(path: Array[Vector2i]) -> void:
 		return
 	moving = true
 	var tw := create_tween()
+	var step := step_sound(move_type)
 	for i in range(1, path.size()):
-		tw.tween_callback(func() -> void: _walk = walk_toward(path[i] - path[i - 1]))
+		tw.tween_callback(func() -> void:
+			_walk = walk_toward(path[i] - path[i - 1])
+			if visible:
+				Sound.play(step))
 		tw.tween_property(self, "position", Vector2(path[i] * BattleMap.TILE), 0.07)
 	await tw.finished
 	moving = false
 	_walk = ""
+
+
+## The sound of each tile moved for `move_type`: "step_<move type>" in
+## data/sounds.cfg, or plain "step".
+static func step_sound(move_type: String) -> String:
+	return "step_" + move_type if Sound.EFFECTS.has("step_" + move_type) else "step"
 
 
 ## The walk animation for a step in direction `step`.

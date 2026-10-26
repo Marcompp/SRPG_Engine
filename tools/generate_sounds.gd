@@ -70,6 +70,21 @@ static func recipes() -> Dictionary:
 			{"wave": "square", "f0": 150.0, "f1": 35.0, "dur": 0.25, "vol": 0.4, "duty": 0.5, "curve": 1.5},
 			{"wave": "noise", "f0": 700.0, "at": 0.12, "dur": 0.2, "vol": 0.3, "curve": 2.0, "lp": 0.3},
 		],
+		# Moving, once per tile (about 14 a second): very short and quiet.
+		"step": [{"wave": "noise", "f0": 1800.0, "f1": 600.0, "dur": 0.035, "vol": 0.12, "curve": 3.0, "lp": 0.4}],
+		"step_heavy": [
+			{"wave": "noise", "f0": 1200.0, "f1": 300.0, "dur": 0.05, "vol": 0.16, "curve": 3.0, "lp": 0.35},
+			{"wave": "square", "f0": 900.0, "f1": 700.0, "dur": 0.03, "vol": 0.05, "duty": 0.125, "curve": 2.5},
+		],
+		"step_horse": [
+			{"wave": "square", "f0": 520.0, "f1": 380.0, "dur": 0.025, "vol": 0.09, "duty": 0.25, "curve": 3.0},
+			{"wave": "square", "f0": 460.0, "f1": 330.0, "at": 0.035, "dur": 0.025, "vol": 0.07, "duty": 0.25, "curve": 3.0},
+		],
+		"step_drake": [{"wave": "noise", "f0": 700.0, "f1": 150.0, "dur": 0.07, "vol": 0.18, "curve": 2.5, "lp": 0.25}],
+		"step_flying": [{"wave": "noise", "f0": 900.0, "f1": 2400.0, "dur": 0.06, "vol": 0.06, "attack": 0.02, "curve": 1.5, "lp": 0.3}],
+		"step_ship": [{"wave": "noise", "f0": 500.0, "f1": 1400.0, "dur": 0.08, "vol": 0.08, "attack": 0.03, "curve": 1.5, "lp": 0.2}],
+		"step_mermaid": [{"wave": "noise", "f0": 3000.0, "f1": 900.0, "dur": 0.05, "vol": 0.08, "curve": 2.0, "lp": 0.5}],
+		"step_spirit": [{"wave": "sine", "f0": 1400.0, "f1": 1600.0, "dur": 0.05, "vol": 0.03, "attack": 0.02, "curve": 1.2}],
 	}
 
 
