@@ -273,7 +273,7 @@ combat.
   Idea: **Killing Machine** (doubles crit) for a low-damage, high-crit identity
   (keep it distinct from the Swordmaster's crit-and-dodge).
 - **Phantom** (added 2026-10-25; the Trickster idea): all-in utility, the Rogue's
-  other road. Swords only, like the Rogue; keeps Forester, Steal and Lockpick, and
+  other road. Swords only, like the Rogue; keeps Steal and Lockpick, and
   masters Pathfinder at Lv 20 (every tile costs 1 MOV), the first Lv 20 skill.
 
 ## Armor
