@@ -625,6 +625,18 @@ func test_ui_theme() -> void:
 	bar.free()
 
 
+func test_motes_stay_over_the_map() -> void:
+	var atmosphere: Atmosphere = b.get_children().filter(func(n): return n is Atmosphere)[0]
+	atmosphere._clip_motes()
+	var screen := b.get_viewport().get_visible_rect()
+	var on_screen: Rect2 = b.map.get_global_transform_with_canvas() * Rect2(Vector2.ZERO,
+		Vector2(b.map.cols, b.map.rows) * BattleMap.TILE)
+	var clip := Rect2(atmosphere._mote_clip.position, atmosphere._mote_clip.size)
+	check(on_screen.size.x < screen.size.x, "the test map is narrower than the screen")
+	check(clip.is_equal_approx(on_screen.intersection(screen)), "the motes are clipped to the map (%s, map %s)" % [clip, on_screen])
+	check(atmosphere._mote_clip.clip_contents and atmosphere._motes.get_parent() == atmosphere._mote_clip, "by their clip")
+
+
 # --- Map markers (see MapMarkers) ------------------------------------------------
 
 func test_markers_effective_and_crit_warnings() -> void:

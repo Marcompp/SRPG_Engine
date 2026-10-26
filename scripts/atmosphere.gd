@@ -3,8 +3,8 @@ extends CanvasLayer
 ## The HD-2D look on the map (docs/ui_theme.md): a layer between the world and the UI
 ## with one full-screen shader (warm-to-cool grading, slow light shafts, a vignette and
 ## tilt-shift blur toward the top and bottom), a soft glow under the map cursor and a
-## few drifting light motes. The UI draws above it, so text stays sharp. Off when the
-## "atmosphere" option is.
+## few drifting light motes, only over the map (not the space around a small one). The
+## UI draws above it, so text stays sharp. Off when the "atmosphere" option is.
 
 const SHADER := """
 shader_type canvas_item;
@@ -60,15 +60,20 @@ const MOTES := 22
 const GLOW_SIZE := 88.0
 
 var cursor: Node2D
+## The map the motes stay over (null: the whole screen).
+var map: BattleMap
 var _veil: ColorRect
 var _glow: Sprite2D
 var _motes: CPUParticles2D
+## Clips the motes to the map's rectangle on screen.
+var _mote_clip: Control
 var _time := 0.0
 
 
-func _init(world_cursor: Node2D) -> void:
+func _init(world_cursor: Node2D, world_map: BattleMap = null) -> void:
 	layer = 1
 	cursor = world_cursor
+	map = world_map
 	_veil = ColorRect.new()
 	_veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_veil.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -105,7 +110,11 @@ func _init(world_cursor: Node2D) -> void:
 	fade.offsets = PackedFloat32Array([0.0, 0.3, 0.7, 1.0])
 	fade.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 0.55), Color(1, 1, 1, 0.55), Color(1, 1, 1, 0)])
 	_motes.color_ramp = fade
-	add_child(_motes)
+	_mote_clip = Control.new()
+	_mote_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_mote_clip.clip_contents = true
+	add_child(_mote_clip)
+	_mote_clip.add_child(_motes)
 
 
 func _ready() -> void:
@@ -118,7 +127,20 @@ func _fit_motes() -> void:
 	var screen := get_viewport().get_visible_rect().size
 	_motes.amount = maxi(1, roundi(MOTES * screen.x * screen.y / (480.0 * 320.0)))
 	_motes.emission_rect_extents = screen * Vector2(0.54, 0.5625)
-	_motes.position = screen * Vector2(0.5, 0.5625)
+	_clip_motes()
+
+
+## Fits the motes' clip to the map's rectangle on screen (all of it without a map).
+## The emitter stays put on screen; the motes already out drift in screen space.
+func _clip_motes() -> void:
+	var screen := get_viewport().get_visible_rect()
+	var rect := screen
+	if map and map.is_inside_tree():
+		var world := Rect2(Vector2.ZERO, Vector2(map.cols, map.rows) * BattleMap.TILE)
+		rect = (map.get_global_transform_with_canvas() * world).intersection(screen)
+	_mote_clip.position = rect.position
+	_mote_clip.size = rect.size
+	_motes.position = screen.size * Vector2(0.5, 0.5625) - rect.position
 
 
 func _process(delta: float) -> void:
@@ -126,6 +148,7 @@ func _process(delta: float) -> void:
 	if not visible:
 		return
 	_time = fmod(_time + delta, TAU)
+	_clip_motes()
 	_glow.visible = cursor != null and cursor.is_visible_in_tree()
 	if _glow.visible:
 		# The cursor's cell center on screen, wherever the camera is.
