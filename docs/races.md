@@ -137,7 +137,7 @@ Mounted units can Rescue but can't Shove; they can't be Shoved or Rescued.
 
 ### Gender and names
 
-Units without a roster gender roll their hidden one from the race's ratio
+Units without a roster gender roll theirs from the race's ratio
 (`gender_ratio`). Default 50:50. Races with no gender have `none`: they can't ride
 mounts that accept only some genders, and get names from any list.
 

@@ -355,9 +355,14 @@ func _render_stats() -> void:
 	_label(_page, unit.move_type.capitalize(), Vector2(x + 190, 3), &"SubLabel")
 
 	_label(_page, tr("Rescue"), Vector2(x, ROW + 7), &"CaptionLabel")
+	# Ships don't Rescue: allies Board them, as many as the ship has room for.
+	var capacity := unit.cargo_space() + unit.passengers.size()
 	var rescue := tr("Carries allies") if unit.can_carry() else (tr("Can be carried") if unit.can_be_carried() else "--")
-	_entry(_label(_page, rescue, Vector2(x + 110, ROW)),
-		tr("Mounted units and carriers can Rescue allies on foot. Carrying halves DEX and AGI."))
+	var rescue_help := tr("Mounted units and carriers can Rescue allies on foot. Carrying halves DEX and AGI.")
+	if unit.is_ship():
+		rescue = tr("Holds %d") % capacity
+		rescue_help = tr("Adjacent allies can Board this ship, up to %d at once. It Unloads them onto cells next to it.") % capacity
+	_entry(_label(_page, rescue, Vector2(x + 110, ROW)), rescue_help)
 
 	_label(_page, tr("Carrying"), Vector2(x, 2 * ROW + 7), &"CaptionLabel")
 	var aboard := "--"
@@ -365,7 +370,19 @@ func _render_stats() -> void:
 		aboard = unit.carrying.unit_name
 	elif unit.carried_by:
 		aboard = tr("Carried by %s") % unit.carried_by.unit_name
-	_label(_page, aboard, Vector2(x + 110, 2 * ROW))
+	if unit.is_ship():
+		var names: Array[String] = []
+		for p in unit.passengers:
+			names.append(p.unit_name)
+		aboard = "%d/%d" % [names.size(), capacity]
+		if not names.is_empty():
+			aboard += "  " + ", ".join(names)
+	var aboard_label := _label(_page, aboard, Vector2(x + 110, 2 * ROW))
+	aboard_label.clip_text = true
+	aboard_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	aboard_label.size.x = PAGE_WIDTH - x - 110
+	if unit.is_ship():
+		_entry(aboard_label, aboard)
 
 	_render_statuses(Vector2(x, 3 * ROW))
 
@@ -600,10 +617,13 @@ func _render_bio() -> void:
 		_entry(label, line)
 		y += label.get_combined_minimum_size().y + 8
 	y += 8
-	var facts := [  # i18n
+	var facts := []
+	if unit.gender != "none":
+		facts.append(["Gender", tr(unit.gender.capitalize()), tr("Some mounts accept riders of only one gender.")])  # i18n
+	facts.append_array([  # i18n
 		["Kills", str(unit.kills), tr("Foes this unit has defeated.")],
 		["Gold", str(unit.gold), tr("Gold carried; a defeated unit's gold goes to the side that beat it.")],
-	]
+	])
 	if not unit.mount.is_empty():
 		facts.append(["Mount", unit.mount.name, "%s, %s" % [tr(unit.mount.species), tr(unit.mount.gender.capitalize())]])
 	if unit.base_class != "" and unit.base_class != unit.unit_class:

@@ -367,12 +367,16 @@ func select(u: Unit) -> void:
 
 
 ## Shows a unit's move (blue), attack (red), status spell (yellow) and support
-## (green) ranges.
+## (green) ranges. Cells in reach that friendly units stand on are blue too (it can
+## pass through them), though it can only act from where it can stop.
 func show_unit_ranges(u: Unit, unit_reach: Dictionary) -> void:
 	var cells: Dictionary = unit_reach.cells
-	battle.map.show_ranges(cells.keys(), battle.map.get_attack_cells(cells, battle.offense_ranges(u)),
-		battle.map.get_attack_cells(cells, u.spell_ranges(true)),
-		battle.map.get_attack_cells(cells, battle.status_ranges(u)))
+	var through: Array = unit_reach.through
+	var outside := func(found: Array) -> Array:
+		return found.filter(func(c: Vector2i) -> bool: return not through.has(c))
+	battle.map.show_ranges(cells.keys() + through, outside.call(battle.map.get_attack_cells(cells, battle.offense_ranges(u))),
+		outside.call(battle.map.get_attack_cells(cells, u.spell_ranges(true))),
+		outside.call(battle.map.get_attack_cells(cells, battle.status_ranges(u))))
 
 
 ## Starts picking where the selected unit moves (SELECTED), from where it stands.
@@ -587,7 +591,7 @@ func _start_canto() -> bool:
 func _pick_canto_move() -> void:
 	moved_cost = 0.0
 	reach = battle.map.get_reachable(selected, battle.units(), move_budget)
-	battle.map.show_ranges(reach.cells.keys(), [])
+	battle.map.show_ranges(reach.cells.keys() + reach.through, [])
 	_start_path()
 
 
@@ -608,8 +612,11 @@ func update_hover() -> void:
 		battle.map.clear_ranges()
 	elif hovered.team != Unit.Team.PLAYER:
 		# AI units show where their behavior lets them act (a boss: just its tile).
-		var parents: Dictionary = battle.map.get_reachable(hovered, battle.units()).parents
-		show_unit_ranges(hovered, {"cells": EnemyAI.movement_cells(hovered, battle), "parents": parents})
+		# Allies in its way show as passable only when its behavior lets it move freely.
+		var full: Dictionary = battle.map.get_reachable(hovered, battle.units())
+		var cells := EnemyAI.movement_cells(hovered, battle)
+		var through: Array = full.through if cells.size() == full.cells.size() else []
+		show_unit_ranges(hovered, {"cells": cells, "parents": full.parents, "through": through})
 	else:
 		show_unit_ranges(hovered, battle.map.get_reachable(hovered, battle.units()))
 

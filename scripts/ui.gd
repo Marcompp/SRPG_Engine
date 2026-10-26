@@ -54,8 +54,8 @@ var _trade: PanelContainer
 var _trade_labels: Array[Label] = []
 var _level_up: PanelContainer
 var _level_title: Label
-## Rows of [name, value, gain] labels, one per stat in Experience.STATS.
-var _level_rows: Array = []
+## [name, value, gain] labels for each stat: {key: [Label, Label, Label]}.
+var _level_rows := {}
 ## While the level-up window is still revealing its gains (confirm skips to the end).
 var _revealing := false
 var _skip_reveal := false
@@ -89,6 +89,9 @@ const EXP_FILL_PER_POINT := 0.016
 const EXP_MIN_FILL := 0.2
 ## Seconds between each stat's gain appearing in the level-up window.
 const STAT_REVEAL_STEP := 0.16
+## The level-up window's stats, in pairs across: each row matches a body stat with a
+## magic or fortune one. Gains appear down the left column, then the right.
+const LEVEL_UP_LAYOUT := [["hp", "mp"], ["str", "int"], ["dex", "lck"], ["agi", "def"]]
 
 
 func _ready() -> void:
@@ -311,27 +314,33 @@ func _make_level_up() -> PanelContainer:
 	grid.columns = 6
 	grid.add_theme_constant_override("h_separation", 16)
 	grid.add_theme_constant_override("v_separation", 2)
-	for key in Experience.STATS:
-		var row: Array[Label] = []
-		for col in 3:
-			var label := Label.new()
-			if col == 0:
-				label.text = tr(Experience.STAT_LABELS[key])
-				label.theme_type_variation = &"CaptionLabel"
-				label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			elif col == 1:
-				label.custom_minimum_size.x = 32
-				label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-			else:
-				label.add_theme_color_override("font_color", ADVANTAGE)
-				label.custom_minimum_size.x = 48
-			grid.add_child(label)
-			row.append(label)
-		_level_rows.append(row)
+	for pair in LEVEL_UP_LAYOUT:
+		for key: String in pair:
+			_level_rows[key] = _make_level_up_stat(grid, key)
 	box.add_child(grid)
 	var hint := _label(box, &"SubLabel", tr("Z: continue"))
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	return _make_panel(box)
+
+
+## One stat's name, value and gain cells in the level-up grid.
+func _make_level_up_stat(grid: GridContainer, key: String) -> Array[Label]:
+	var row: Array[Label] = []
+	for col in 3:
+		var label := Label.new()
+		if col == 0:
+			label.text = tr(Experience.STAT_LABELS[key])
+			label.theme_type_variation = &"CaptionLabel"
+			label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		elif col == 1:
+			label.custom_minimum_size.x = 32
+			label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		else:
+			label.add_theme_color_override("font_color", ADVANTAGE)
+			label.custom_minimum_size.x = 48
+		grid.add_child(label)
+		row.append(label)
+	return row
 
 
 ## "EXP", the bar and the points (0-99).
@@ -844,17 +853,14 @@ func show_level_up(unit: Unit, before: Dictionary, gains: Dictionary) -> void:
 	hide_info()
 	_level_title.text = tr("%s  Level Up!  Lv %d") % [unit.unit_name, unit.level]
 	var reveal: Array = []  # [row, value after]
-	var i := 0
-	for key in Experience.STATS:
-		var row: Array = _level_rows[i]
-		var shown: bool = unit.is_caster() or not key in Experience.CASTER_STATS
-		for label in row:
-			label.visible = shown
-		row[1].text = str(before[key])
-		row[2].text = ""
-		if gains.has(key):
-			reveal.append([row, before[key] + gains[key], "+%d" % gains[key]])
-		i += 1
+	for column in 2:
+		for pair in LEVEL_UP_LAYOUT:
+			var key: String = pair[column]
+			var row: Array = _level_rows[key]
+			row[1].text = str(before[key])
+			row[2].text = ""
+			if gains.has(key):
+				reveal.append([row, before[key] + gains[key], "+%d" % gains[key]])
 	_center(_level_up)
 	_revealing = true
 	_skip_reveal = false

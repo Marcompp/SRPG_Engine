@@ -167,6 +167,33 @@ func test_earth_spike_raises_mountain() -> void:
 	check(not b.map.get_reachable(knight, b.units()).cells.has(Vector2i(3, 4)), "nobody can enter the mountain")
 
 
+func test_area_cursor_jumps_gaps() -> void:
+	# A ring of centers around the caster at (5, 5) (its own cell is a gap), plus a
+	# group cut off from it up and to the right.
+	var centers: Array[Vector2i] = [Vector2i(5, 4), Vector2i(4, 5), Vector2i(6, 5), Vector2i(5, 6),
+		Vector2i(5, 3), Vector2i(4, 4), Vector2i(8, 1)]
+	check_eq(BattleTargeting.area_step(centers, Vector2i(5, 4), Vector2i.DOWN), Vector2i(5, 6),
+		"straight ahead, over the gap")
+	check_eq(BattleTargeting.area_step(centers, Vector2i(4, 5), Vector2i.RIGHT), Vector2i(6, 5),
+		"over the gap sideways too")
+	check_eq(BattleTargeting.area_step(centers, Vector2i(5, 4), Vector2i.UP), Vector2i(5, 3), "a plain step")
+	check_eq(BattleTargeting.area_step(centers, Vector2i(5, 3), Vector2i.RIGHT), Vector2i(6, 5),
+		"nothing in line: the nearest cut-off center further that way")
+	check_eq(BattleTargeting.area_step(centers, Vector2i(6, 5), Vector2i.RIGHT), Vector2i(8, 1),
+		"and on to the next one")
+	check_eq(BattleTargeting.area_step(centers, Vector2i(4, 4), Vector2i.LEFT), Vector2i(4, 4),
+		"nothing further that way: stays")
+	check_eq(BattleTargeting.area_step(centers, Vector2i(5, 3), Vector2i.LEFT), Vector2i(5, 3),
+		"its own group off the line doesn't count: stays at the edge")
+	var far: Array[Vector2i] = [Vector2i(0, 0), Vector2i(4, 0), Vector2i(1, 2), Vector2i(2, 2), Vector2i(3, 1)]
+	check_eq(BattleTargeting.area_step(far, Vector2i(0, 0), Vector2i.RIGHT), Vector2i(4, 0), "in line beats nearer off the line")
+	far.erase(Vector2i(4, 0))
+	check_eq(BattleTargeting.area_step(far, Vector2i(0, 0), Vector2i.RIGHT), Vector2i(1, 2), "fewest steps")
+	far.erase(Vector2i(1, 2))
+	check_eq(BattleTargeting.area_step(far, Vector2i(0, 0), Vector2i.RIGHT), Vector2i(3, 1),
+		"a tie in steps goes to the one closer to the line")
+
+
 func test_dance_refreshes_ally() -> void:
 	var dancer := unit_named("Dancer")
 	var knight := unit_named("Knight")
@@ -575,6 +602,11 @@ func test_stat_caps() -> void:
 		check(not gains.has("str"), "capped STR doesn't roll")
 	Experience.apply_level_up(lord, {"str": 1})
 	check_eq(lord.strength, 20, "applying a gain never passes the cap")
+	# Every stat rolls for every unit: INT too, caster or not.
+	lord.growths = {"int": 100}
+	lord.spells.clear()
+	check(not lord.is_caster(), "not a caster")
+	check(Experience.roll_level_up(lord).has("int"), "a non-caster still rolls INT")
 	# The status screen draws capped stats in the glowing color.
 	b.cursor.cell = lord.cell
 	await press(KEY_D)
@@ -602,7 +634,10 @@ func test_hover_own_units() -> void:
 	await press(KEY_DOWN)
 	check(b.input.hovered == lord, "hovering your own unit tracks it")
 	var lord_reach: Dictionary = b.map.get_reachable(lord, b.units())
-	check_eq(b.map.move_cells.size(), lord_reach.cells.size(), "hover shows its move range")
+	check_eq(b.map.move_cells.size(), lord_reach.cells.size() + lord_reach.through.size(), "hover shows its move range")
+	check(not lord_reach.through.is_empty(), "the Lord's reach passes through allies")
+	for c: Vector2i in lord_reach.through:
+		check(b.map.move_cells.has(c) and not b.map.attack_cells.has(c), "allies in reach show as move cells, not attack")
 	check(not b.map.attack_cells.is_empty(), "and its attack range")
 	# Units that already acted still show their ranges.
 	lord.has_acted = true

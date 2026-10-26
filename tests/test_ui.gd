@@ -137,6 +137,36 @@ func test_fast_forward_enemy_phase() -> void:
 	b.enemy_phase = false
 
 
+func test_level_up_layout() -> void:
+	Battle.speed_boost = 1.0  # the gains come in a frame apart or more, so their order shows
+	var lord := unit_named("Lord")
+	var before := {}
+	var gains := {}
+	for key in Experience.STATS:
+		before[key] = 5
+		if key != "int":  # a stat that didn't rise still shows
+			gains[key] = 1
+	var rows: Dictionary = b.ui._level_rows
+	b.ui.show_level_up(lord, before, gains)
+	var order: Array[String] = []
+	while b.ui._revealing:
+		for key: String in rows:
+			if rows[key][2].text != "" and not order.has(key):
+				order.append(key)
+		await process_frame
+	check_eq(order, ["hp", "str", "dex", "agi", "mp", "lck", "def"] as Array[String],
+		"gains come in down the left column, then the right")
+	for pair in BattleUI.LEVEL_UP_LAYOUT:
+		var left: Label = rows[pair[0]][0]
+		var right: Label = rows[pair[1]][0]
+		check(is_equal_approx(left.global_position.y, right.global_position.y) and left.global_position.x < right.global_position.x,
+			"%s and %s side by side" % pair)
+	check(rows.hp[0].global_position.y < rows.str[0].global_position.y, "HP above STR")
+	check(rows.int[0].visible and rows.int[1].text == "5", "INT shows without a gain")
+	while b.ui._level_up.visible:
+		await process_frame
+
+
 func test_level_up_waits_for_confirm() -> void:
 	var lord := unit_named("Lord")
 	b.ui.level_up_waits = true
@@ -352,11 +382,15 @@ func test_options_screen_saves() -> void:
 	check(b.ui.options_screen.visible, "options screen shown")
 	await press(KEY_RIGHT)  # Game speed: Normal -> Fast
 	check_eq(Settings.value("game_speed"), 1.5, "Right changes the highlighted option")
-	await press(KEY_DOWN)
-	await press(KEY_DOWN)
-	await press(KEY_DOWN)
+	var zoom: Vector2 = b.camera.zoom
+	await _options_tab(KEY_E)
+	check_eq(b.ui.options_screen.rows()[0].key, "danger_zone_default", "E flips to the Map tab")
+	check_eq(b.ui.options_screen.index, 0, "on its first row")
 	await press(KEY_RIGHT)  # Danger zone at start: Off -> On
-	check_eq(Settings.value("danger_zone_default"), true, "Down + Right changes another option")
+	check_eq(Settings.value("danger_zone_default"), true, "Right changes an option on another tab")
+	check_eq(b.camera.zoom, zoom, "flipping tabs doesn't zoom the map")
+	await _options_tab(KEY_Q)
+	check_eq(b.ui.options_screen.rows()[0].key, "game_speed", "Q flips back")
 	await press(KEY_X)
 	check_eq(b.state, b.State.IDLE, "X closes it")
 	await process_frame
@@ -367,6 +401,18 @@ func test_options_screen_saves() -> void:
 	reset_settings()
 	await process_frame
 	check_eq(Engine.time_scale, 1.0, "back to normal speed")
+
+
+## Presses and releases a tab key (Q/E) on the options screen, which takes them in
+## _input, ahead of the battle camera.
+func _options_tab(code: Key) -> void:
+	for down in [true, false]:
+		var e := InputEventKey.new()
+		e.physical_keycode = code
+		e.keycode = code
+		e.pressed = down
+		b.ui.options_screen._input(e)
+	await process_frame
 
 
 func test_option_danger_zone_at_start() -> void:

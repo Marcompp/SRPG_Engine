@@ -49,7 +49,7 @@ var tags: Array[String] = []
 var race := "Human"
 ## Possible values of `gender` ("none": races without gender, like Ents).
 const GENDERS: Array[String] = ["male", "female", "none"]
-## Hidden: never shown to the player, but rules can check it (e.g. mounts that only
+## Shown on the status screen's Bio page; rules can check it (e.g. mounts that only
 ## accept some riders). Roster "gender"; units without one roll it from their race's
 ## gender ratio (see Races.roll_gender).
 var gender := "male"
@@ -807,7 +807,14 @@ func popup(text: String, color: Color, raise := 0.0, big := false) -> void:
 	label.z_index = 10
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.size = Vector2(160, 24)
-	label.position = Vector2(BattleMap.TILE / 2.0 - label.size.x / 2.0, -10 - lift)
+	# It rises over the unit, unless that would take it off the top of the screen
+	# (a unit in the top row): then it drops below the unit instead.
+	var start := -10.0 - lift
+	var end := -28.0 - lift
+	if (get_global_transform_with_canvas() * Vector2(0, end)).y < 0.0:
+		start = BattleMap.TILE - 14.0 + lift
+		end = BattleMap.TILE + 4.0 + lift
+	label.position = Vector2(BattleMap.TILE / 2.0 - label.size.x / 2.0, start)
 	label.add_theme_font_override("font", POPUP_FONT)
 	label.add_theme_font_size_override("font_size", 15 if big else 12)
 	label.add_theme_color_override("font_color", color)
@@ -815,7 +822,7 @@ func popup(text: String, color: Color, raise := 0.0, big := false) -> void:
 	label.add_theme_constant_override("outline_size", 4)
 	add_child(label)
 	var tw := label.create_tween()
-	tw.tween_property(label, "position:y", -28.0 - lift, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(label, "position:y", end, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_interval(0.35 if big else 0.25)
 	tw.tween_property(label, "modulate:a", 0.0, 0.25)
 	tw.tween_callback(label.queue_free)
@@ -938,7 +945,7 @@ func _draw() -> void:
 	_draw_bar(27, 2, high, 1.0, Color.BLACK)
 	if is_caster():
 		# No dark backing for MP, so spent MP doesn't read like missing HP.
-		_draw_bar(29, 1, 0.0, float(mp) / max_mp, MP_COLOR if can_cast_any() else MP_EMPTY_COLOR)
+		_draw_bar(29, 3, 0.0, float(mp) / max_mp, MP_COLOR if can_cast_any() else MP_EMPTY_COLOR)
 
 
 ## The map sprite: shadow, body (greyed once it has acted), and the hit flash over it,

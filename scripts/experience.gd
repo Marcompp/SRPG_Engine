@@ -12,7 +12,7 @@ const STEAL_EXP := 10
 ## Rerolls when a level-up would give no stats at all.
 const EMPTY_LEVEL_REROLLS := 2
 
-## Growth key -> Unit property. Order is the display order on the level-up screen.
+## Growth key -> Unit property. The level-up window lays them out on its own (BattleUI.LEVEL_UP_LAYOUT).
 const STATS := {
 	"hp": "base_max_hp",
 	"str": "strength",
@@ -25,8 +25,6 @@ const STATS := {
 }
 const STAT_LABELS := {"hp": "HP", "str": "Str", "int": "Int", "dex": "Dex", "agi": "Agi", "lck": "Lck",  # i18n
 	"def": "Def", "mp": "MP"}
-## Stats only shown/rolled for casters. MP isn't one: it's everyone's magic defense.
-const CASTER_STATS: Array[String] = ["int"]
 
 
 ## EXP a unit earns from one combat against `foe`.
@@ -59,8 +57,6 @@ static func roll_level_up(unit: Unit) -> Dictionary:
 	var gains := {}
 	for attempt in EMPTY_LEVEL_REROLLS + 1:
 		for key in STATS:
-			if key in CASTER_STATS and not unit.is_caster():
-				continue
 			if unit.is_capped(key):
 				continue
 			if randi_range(0, 99) < unit.growth_rate(key):

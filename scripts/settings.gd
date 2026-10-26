@@ -6,40 +6,42 @@ extends RefCounted
 ## Tests point this elsewhere so they always run with the defaults.
 static var path := "user://settings.cfg"
 
-## Every option, in display order: key, label, and its choices as [value, text]
-## (texts translated where shown). The first choice is the default, unless "default"
-## gives another's index.
+## The Options screen's tabs, in order; each option names its own.
+const TABS: Array[String] = ["Game", "Map", "Display", "Sound"]  # i18n
+## Every option, in display order within its tab: key, tab, label, and its choices as
+## [value, text] (texts translated where shown). The first choice is the default,
+## unless "default" gives another's index.
 const OPTIONS := [  # i18n
-	{"key": "game_speed", "label": "Game speed",
+	{"key": "game_speed", "tab": "Game", "label": "Game speed",
 		"choices": [[1.0, "Normal"], [1.5, "Fast"], [2.0, "Faster"]]},
-	{"key": "fast_forward_speed", "label": "Fast-forward (hold X)",
+	{"key": "fast_forward_speed", "tab": "Game", "label": "Fast-forward (hold X)",
 		"choices": [[4.0, "x4"], [3.0, "x3"], [2.0, "x2"]]},
-	{"key": "text_speed", "label": "Text speed",
+	{"key": "text_speed", "tab": "Game", "label": "Text speed",
 		"choices": [[1.0, "Normal"], [2.0, "Fast"], [0.5, "Slow"], [0.0, "Instant"]]},
-	{"key": "danger_zone_default", "label": "Danger zone at start",
+	{"key": "danger_zone_default", "tab": "Map", "label": "Danger zone at start",
 		"choices": [[false, "Off"], [true, "On"]]},
-	{"key": "objective_window", "label": "Objective window",
+	{"key": "objective_window", "tab": "Map", "label": "Objective window",
 		"choices": [[true, "On"], [false, "Off"]]},
-	{"key": "autocursor", "label": "Autocursor",
+	{"key": "autocursor", "tab": "Map", "label": "Autocursor",
 		"choices": [[true, "On"], [false, "Off"]]},
-	{"key": "auto_end_turn", "label": "Auto-end turn",
+	{"key": "auto_end_turn", "tab": "Map", "label": "Auto-end turn",
 		"choices": [[true, "On"], [false, "Off"]]},
-	{"key": "end_turn_warning", "label": "End turn warning",
+	{"key": "end_turn_warning", "tab": "Map", "label": "End turn warning",
 		"choices": [[true, "On"], [false, "Off"]]},
-	{"key": "level_up_wait", "label": "Level-up window",
+	{"key": "level_up_wait", "tab": "Game", "label": "Level-up window",
 		"choices": [[true, "Wait for Z"], [false, "Auto (2 s)"]]},
-	{"key": "auto_save", "label": "Auto save",
+	{"key": "auto_save", "tab": "Game", "label": "Auto save",
 		"choices": [[true, "Each turn"], [false, "Off"]]},
-	{"key": "rewinds", "label": "Turn rewinds",
+	{"key": "rewinds", "tab": "Game", "label": "Turn rewinds",
 		"choices": [[3, "3 per map"], [5, "5 per map"], [1, "1 per map"], [-1, "Unlimited"], [0, "Off"]]},
-	{"key": "atmosphere", "label": "Atmosphere",
+	{"key": "atmosphere", "tab": "Display", "label": "Atmosphere",
 		"choices": [[true, "On"], [false, "Off"]]},
 	# Smallest to biggest: Q/E step through them in this order (BattleCamera).
-	{"key": "zoom", "label": "Zoom", "default": 1,
+	{"key": "zoom", "tab": "Display", "label": "Zoom", "default": 1,
 		"choices": [[0.5, "50%"], [1.0, "100%"], [1.5, "150%"], [2.0, "200%"]]},
-	{"key": "music_volume", "label": "Music", "default": 4,
+	{"key": "music_volume", "tab": "Sound", "label": "Music", "default": 4,
 		"choices": [[0.0, "Off"], [0.25, "25%"], [0.5, "50%"], [0.75, "75%"], [1.0, "100%"]]},
-	{"key": "effects_volume", "label": "Sound effects", "default": 4,
+	{"key": "effects_volume", "tab": "Sound", "label": "Sound effects", "default": 4,
 		"choices": [[0.0, "Off"], [0.25, "25%"], [0.5, "50%"], [0.75, "75%"], [1.0, "100%"]]},
 ]
 

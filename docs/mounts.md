@@ -25,8 +25,8 @@ low-level rider, and a weak mount holds a strong rider back.
   without the mount stat rules.
 - Each mount species can restrict its riders. **Pegasi only accept female riders.**
   This is a per-species data field, not hardcoded, so another game made with the
-  engine can change it. It needs the hidden unit gender from the feature list. Since
-  unit gender is hidden, prep must say why a unit can't take a pegasus.
+  engine can change it. It needs the unit gender from the feature list. Prep must
+  say why a unit can't take a pegasus.
 
 ### Stats
 
@@ -87,7 +87,7 @@ Multipliers still don't stack: a Lizal on a drake is Reptile once.
 
 ### Mount gender
 
-Mounts have a visible gender, for flavor only (unlike the hidden unit gender).
+Mounts have a visible gender, for flavor only (unlike the unit gender, which rules check).
 
 ### Mount record
 

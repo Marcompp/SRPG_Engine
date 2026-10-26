@@ -233,9 +233,50 @@ func start_area() -> void:
 
 
 func area_move(dir: Vector2i) -> void:
-	if area_centers.has(battle.cursor.cell + dir):
-		battle.cursor.cell += dir
+	var to := area_step(area_centers, battle.cursor.cell, dir)
+	if to != battle.cursor.cell:
+		battle.cursor.cell = to
 		show_area_preview()
+
+
+## Where the area cursor goes from `from` when `dir` is pressed, among `centers`; `from`
+## if nowhere. Gaps in the centers (the caster's own cell, tiles a terraform can't take)
+## don't stop it: the nearest center straight ahead, however far; failing that, the
+## nearest center further that way in a group cut off from the cursor's own (fewest
+## steps, then closest to the line). Cells of its own group off the line don't count,
+## so at the edge of the range it stops instead of sliding along it.
+static func area_step(centers: Array[Vector2i], from: Vector2i, dir: Vector2i) -> Vector2i:
+	var ahead := centers.filter(func(c: Vector2i) -> bool: return _along(c - from, dir) > 0)
+	var side := Vector2i(dir.y, dir.x)
+	var in_line := ahead.filter(func(c: Vector2i) -> bool: return _along(c - from, side) == 0)
+	if not in_line.is_empty():
+		in_line.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return _along(a - from, dir) < _along(b - from, dir))
+		return in_line[0]
+	# The cursor's group: centers joined to it side by side.
+	var group := {from: true}
+	var frontier: Array[Vector2i] = [from]
+	while not frontier.is_empty():
+		var cur: Vector2i = frontier.pop_back()
+		for d in BattleMap.DIRS:
+			var next := cur + d
+			if not group.has(next) and centers.has(next):
+				group[next] = true
+				frontier.append(next)
+	var best := from
+	var best_key := Vector2i(-1, -1)
+	for c: Vector2i in ahead:
+		if group.has(c):
+			continue
+		var key := Vector2i(BattleMap.distance(from, c), absi(_along(c - from, side)))
+		if best_key.x < 0 or key.x < best_key.x or (key.x == best_key.x and key.y < best_key.y):
+			best = c
+			best_key = key
+	return best
+
+
+## How far `v` goes along `axis` (a unit direction).
+static func _along(v: Vector2i, axis: Vector2i) -> int:
+	return v.x * axis.x + v.y * axis.y
 
 
 func area_accept() -> void:

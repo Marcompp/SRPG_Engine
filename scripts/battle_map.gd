@@ -306,7 +306,9 @@ static func ratio_cost(cost: float, ratio: float) -> float:
 
 
 ## Cells `unit` can reach with `budget` MOV (default: its MOV): {"cells": {cell: cost},
-## "parents": {cell: previous cell}}. Enemies block the way, unless it has Pass.
+## "parents": {cell: previous cell}, "through": [cells]}. Enemies block the way, unless
+## it has Pass. "cells" are where it can stop; "through", the cells in reach that a
+## friendly unit stands on (it can pass, not stop).
 func get_reachable(unit: Unit, units: Array[Unit], budget := -1.0) -> Dictionary:
 	if budget < 0:
 		budget = 0.0 if Statuses.restricts(unit, "move") else unit.mov
@@ -339,11 +341,14 @@ func get_reachable(unit: Unit, units: Array[Unit], budget := -1.0) -> Dictionary
 			parents[nxt] = cur
 			frontier.append(nxt)
 	var cells := {}
+	var through: Array[Vector2i] = []
 	for cell in costs:
 		if occupied.has(cell) and occupied[cell] != unit:
+			if Factions.friendly(unit.team, occupied[cell].team):
+				through.append(cell)
 			continue
 		cells[cell] = costs[cell]
-	return {"cells": cells, "parents": parents}
+	return {"cells": cells, "parents": parents, "through": through}
 
 
 func build_path(parents: Dictionary, from: Vector2i, to: Vector2i) -> Array[Vector2i]:
