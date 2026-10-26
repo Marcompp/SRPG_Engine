@@ -19,6 +19,9 @@ func test_data_loads_like_constants() -> void:
 	for campaign: String in Chapters.CAMPAIGNS:
 		var info: Dictionary = Chapters.CAMPAIGNS[campaign]
 		check(info.has("name") and not info.chapters.is_empty(), "campaign %s: a name and chapters" % campaign)
+		for key: String in Campaign.RULES:
+			check(Campaign.RULE_VALUES[key].has(info.get(key, Campaign.RULES[key])),
+				"campaign %s: a known %s rule" % [campaign, key])
 		for chapter: String in info.chapters:
 			check(Chapters.DATA.has(chapter) and not Levels.DATA.has(chapter),
 				"campaign %s: chapter %s loads, and isn't also a test map's id" % [campaign, chapter])

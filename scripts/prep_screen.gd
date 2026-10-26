@@ -1,6 +1,7 @@
 extends Control
 ## Battle preparations for the next campaign chapter (see Campaign):
-##   Pick Units: who deploys (the Lord always does; up to the chapter's slots).
+##   Pick Units: who deploys (the Lord always does; up to the chapter's slots; not
+##               the wounded resting this chapter, see Campaign.resting).
 ##   Items:      move items between a unit and the convoy.
 ##   Trade:      pick two units, then swap items between them as in a battle's Trade:
 ##               Z picks an item up, Z on the other side swaps it or hands it over, Z on
@@ -402,6 +403,8 @@ func _toggle_pick(unit_name: String) -> void:
 			message = tr("Your Lord must fight.")
 		else:
 			picked.erase(unit_name)
+	elif Campaign.resting.has(unit_name):
+		message = tr("{unit} is still recovering.").format({"unit": unit_name})
 	elif picked.size() >= slots:
 		message = tr("Only %d units can deploy.") % slots
 	else:
@@ -539,7 +542,7 @@ func _repair() -> void:
 ## fit the army; otherwise the default deployment.
 func _kept_picks() -> Array:
 	var slots: int = Campaign.chapter_data().deploy.size()
-	var kept := Campaign.deployed.filter(func(n): return not Campaign.army_unit(n).is_empty())
+	var kept := Campaign.deployed.filter(func(n): return not Campaign.army_unit(n).is_empty() and not Campaign.resting.has(n))
 	var has_lord := Campaign.army.all(func(d): return not d.is_lord or kept.has(d.unit_name))
 	if kept.is_empty() or kept.size() > slots or not has_lord:
 		Campaign.placement = {}
@@ -666,12 +669,18 @@ func _render() -> void:
 				side.append("  " + unit_name)
 			if not Campaign.fallen.is_empty():
 				side.append(tr("Fallen: %s") % ", ".join(Campaign.fallen.map(func(f): return f.unit.unit_name)))
+			if not Campaign.resting.is_empty():
+				side.append(tr("Recovering: %s") % ", ".join(Campaign.resting))
 		"pick":
 			var names := _army_names()
 			for i in names.size():
-				lines.append("%s  %s" % ["◆" if picked.has(names[i]) else "◇", names[i]])  # deployed / benched
+				# deployed / benched / sitting out (wounded)
+				var mark := "◆" if picked.has(names[i]) else ("×" if Campaign.resting.has(names[i]) else "◇")
+				lines.append("%s  %s" % [mark, names[i]])
 			var d := Campaign.army_unit(names[index])
 			side.append(tr("%s  Lv %d") % [d.unit_class, d.level])
+			if Campaign.resting.has(names[index]):
+				side.append(tr("Recovering: sits out this chapter"))
 			side.append(tr("Deployed %d/%d") % [picked.size(), chapter.deploy.size()])
 		"items_unit", "status_unit":
 			var names := _army_names()

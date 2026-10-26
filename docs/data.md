@@ -34,7 +34,7 @@ and per-campaign feature toggles.
 | `map_sprites.cfg`, `map_sprite_ramps.cfg` | `MapSprites.LAYERS`, `VARIANTS`, `ROLES`, `SHEETS`, `RAMPS` | map sprites' layer order, variants (unarmed, male, female), key colors and sheets (which cell is which class); the color ramps. Design: `docs/map_sprites.md` |
 | `combat.cfg` | `Combat.TRIANGLE`, `TAG_TRAITS` | `[triangle]`, `[tag_traits]` |
 | `levels/` | `Levels.DATA`, `Levels.ORDER` | test maps: one file each, `index.cfg` lists them in order |
-| `campaigns/` | `Chapters.CAMPAIGNS`, `Chapters.DATA`, `Chapters.ORDER` | campaigns: `index.cfg` lists them; each `<id>/` has a `campaign.cfg` (name, description, `chapters` in play order, optional `start_gold`) and a `chapters/` folder, one file per chapter. Chapter ids are unique across campaigns and test maps |
+| `campaigns/` | `Chapters.CAMPAIGNS`, `Chapters.DATA`, `Chapters.ORDER` | campaigns: `index.cfg` lists them; each `<id>/` has a `campaign.cfg` (name, description, `chapters` in play order, optional `start_gold`, and campaign rules such as `death`: see `Campaign.RULES`) and a `chapters/` folder, one file per chapter. Chapter ids are unique across campaigns and test maps |
 
 What each field means is documented where the code uses it, at the top of the
 script that reads the file (`scripts/weapons.gd` for weapons, and so on). Engine

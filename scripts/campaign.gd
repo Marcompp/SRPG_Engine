@@ -4,15 +4,34 @@ extends RefCounted
 ## fixed run of chapters (Chapters.ORDER) played by one army that carries levels, EXP
 ## and items from map to map. Each campaign has its own save (save_path).
 ##
-## Permadeath: a unit that falls leaves the army for good. It's kept in `fallen`
-## (its data plus where and when) so later mechanics can interact with death.
+## What happens to a unit that falls is the campaign's "death" rule (see RULES). With
+## permadeath it leaves the army for good, kept in `fallen` (its data plus where and
+## when) so later mechanics can interact with death.
 ## Saved when a campaign starts and after each completed chapter, so a lost chapter
 ## is retried with the army as it was before it.
+
+## Campaign rules: campaign.cfg keys that switch engine features per campaign, and
+## their defaults for a campaign that leaves one out. "death", for a player unit that
+## falls in a chapter:
+##   permadeath: it leaves the army for good (`fallen`)
+##   retreat:    it leaves the map, and is back for the next chapter with what it had
+##               gained up to its fall
+##   wounded:    as retreat, but it sits out the next chapter (`resting`)
+## A fallen Lord loses the chapter whatever the rule.
+const RULES := {"death": "permadeath"}
+## The values each rule can take (checked by the data tests).
+const RULE_VALUES := {"death": ["permadeath", "retreat", "wounded"]}
 
 ## Biography line for each way a unit can fall (Battle.campaign_deaths "how").
 const DEATH_TEXTS := {  # i18n
 	"Fell": "Fell in {map}, turn {turn}.",
 	"Succumbed to poison": "Succumbed to poison in {map}, turn {turn}.",
+	"Drowned": "Drowned in {map}, turn {turn}.",
+}
+## Biography line for a unit that fell and came back, by death rule.
+const RETURN_TEXTS := {  # i18n
+	"retreat": "Retreated from {map}, turn {turn}.",
+	"wounded": "Badly wounded in {map}, turn {turn}.",
 }
 
 ## Each campaign saves to save_prefix + its id + ".save" (tests use their own prefix).
@@ -34,6 +53,8 @@ static var army: Array = []
 static var convoy: Array = []
 ## Fallen units: {"unit": dict, "chapter": chapter name, "turn": n}.
 static var fallen: Array = []
+## Names of units that sit out the current chapter (wounded in the one before).
+static var resting: Array = []
 ## Chapters whose recruits already joined (so a retry doesn't add them twice).
 static var recruited: Array = []
 ## Names of the units chosen in the prep screen for the next battle.
@@ -66,6 +87,15 @@ static func info() -> Dictionary:
 	return Chapters.CAMPAIGNS[id]
 
 
+## Rules set over the campaign's, by key (tests use it).
+static var overrides := {}
+
+
+## A campaign rule (a key of RULES): the selected campaign's value, or the default.
+static func rule(key: String) -> Variant:
+	return overrides.get(key, info().get(key, RULES[key]))
+
+
 static func save_path() -> String:
 	return save_prefix + id + ".save"
 
@@ -87,6 +117,7 @@ static func start_new() -> void:
 	army = []
 	convoy = []
 	fallen = []
+	resting = []
 	recruited = []
 	stable = []
 	clear_deployment()
@@ -97,7 +128,7 @@ static func start_new() -> void:
 static func save() -> void:
 	var file := FileAccess.open(save_path(), FileAccess.WRITE)
 	file.store_var({"version": SaveGame.VERSION, "campaign": id, "chapter": chapter, "gold": gold, "army": army, "convoy": convoy,
-		"fallen": fallen, "recruited": recruited, "stable": stable})
+		"fallen": fallen, "resting": resting, "recruited": recruited, "stable": stable})
 
 
 ## Loads the saved campaign (the state before the current chapter). False if none.
@@ -113,6 +144,7 @@ static func load_save() -> bool:
 	army = data.army
 	convoy = data.convoy
 	fallen = data.fallen
+	resting = data.get("resting", [])
 	recruited = data.recruited
 	stable = data.get("stable", [])
 	# Older mount records (renamed species, missing colors) are brought up to date, and
@@ -239,7 +271,8 @@ static func army_unit(unit_name: String) -> Dictionary:
 	return {}
 
 
-## Lord first, then the rest in army order, up to the chapter's deployment slots.
+## Lord first, then the rest in army order (but not the resting), up to the
+## chapter's deployment slots.
 static func default_deployment() -> Array:
 	var slots: int = chapter_data().deploy.size()
 	var names := []
@@ -247,27 +280,45 @@ static func default_deployment() -> Array:
 		if d.is_lord:
 			names.append(d.unit_name)
 	for d in army:
-		if not d.is_lord and names.size() < slots:
+		if not d.is_lord and names.size() < slots and not resting.has(d.unit_name):
 			names.append(d.unit_name)
 	return names
 
 
 ## Called on victory: deployed survivors bring back their levels, EXP and items
-## (healed and reset for the next map); units that fell move to `fallen`. Then the
-## campaign moves to the next chapter and saves.
+## (healed and reset for the next map); units that fell move to `fallen`, or come back
+## (rule "death"). Then the campaign moves to the next chapter and saves.
 static func finish_chapter(battle: Battle) -> void:
 	var name: String = chapter_data().name
+	var death_rule: String = rule("death")
 	var survivors := {}
 	for u in battle.all_units():
 		if u.team == Unit.Team.PLAYER:
 			survivors[u.unit_name] = u
+	resting = []
 	for death in battle.campaign_deaths:
 		var d := army_unit(death.name)
-		if d.is_empty():
+		# As it fell; older suspends have no snapshot, so the army's record (as it was
+		# before the chapter). Neither for a unit recruited this chapter: it's lost.
+		var record: Dictionary = death.get("unit", d)
+		if record.is_empty():
 			continue
-		d.biography.append(Text.entry(DEATH_TEXTS[death.get("how", "Fell")], {"map": name, "turn": death.turn}))
-		fallen.append({"unit": d, "chapter": name, "turn": death.turn})
-		army.erase(d)
+		var at := {"map": name, "turn": death.turn}
+		if death_rule == "permadeath":
+			record.biography.append(Text.entry(DEATH_TEXTS[death.get("how", "Fell")], at))
+			fallen.append({"unit": record, "chapter": name, "turn": death.turn})
+			army.erase(d)
+			continue
+		var u := SaveGame.unit_from_dict(record)
+		_reset_for_next_map(u)
+		u.biography.append(Text.entry(RETURN_TEXTS[death_rule], at))
+		if d.is_empty():
+			army.append(SaveGame.unit_to_dict(u))
+		else:
+			army[army.find(d)] = SaveGame.unit_to_dict(u)
+		u.free()
+		if death_rule == "wounded":
+			resting.append(death.name)
 	for unit_name in survivors:
 		var u: Unit = survivors[unit_name]
 		_reset_for_next_map(u)

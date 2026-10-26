@@ -186,6 +186,50 @@ func test_campaign_army_carries_over() -> void:
 	check_eq(var_to_str(Campaign.army), army_before, "and loads back unchanged")
 
 
+func test_death_rules() -> void:
+	check_eq(Campaign.rule("death"), "permadeath", "permadeath unless a campaign says otherwise")
+	for death_rule in ["retreat", "wounded"]:
+		Campaign.overrides = {"death": death_rule}
+		await start_chapter(0)
+		var fighter := unit_named("Fighter")
+		fighter.exp_points = 40
+		fighter.hp = 0
+		var involved: Array[Unit] = [fighter]
+		await b.actions._remove_dead_and_award(involved, [])
+		check(not b.units().has(fighter), "%s: the fallen unit leaves the map" % death_rule)
+		Campaign.finish_chapter(b)
+		var back := Campaign.army_unit("Fighter")
+		check(not back.is_empty() and Campaign.fallen.is_empty(), "%s: but not the army" % death_rule)
+		check_eq(back.get("exp_points", 0), 40, "%s: with what it gained before its fall" % death_rule)
+		var reloaded := SaveGame.unit_from_dict(back)
+		check(reloaded.hp > 0 and reloaded.hp == reloaded.max_hp, "%s: healed for the next chapter" % death_rule)
+		reloaded.free()
+		check(Text.render(back.biography[-1]).begins_with("Retreated" if death_rule == "retreat" else "Badly wounded"),
+			"%s: and the biography says so" % death_rule)
+		check_eq(Campaign.resting.has("Fighter"), death_rule == "wounded", "%s: wounded units sit out the next chapter" % death_rule)
+		check_eq(Campaign.default_deployment().has("Fighter"), death_rule == "retreat", "%s: and aren't deployed" % death_rule)
+	Campaign.resting = ["Fighter"]
+	Campaign.save()
+	Campaign.resting = []
+	Campaign.load_save()
+	check_eq(Campaign.resting, ["Fighter"], "who's resting is saved")
+	Campaign.overrides = {}
+
+
+func test_drowned_passengers_count_as_deaths() -> void:
+	await start_chapter(0)
+	var fighter := unit_named("Fighter")
+	fighter.hp = 0
+	b.actions._record_death(fighter, "Drowned")
+	check_eq(b.campaign_deaths[-1].how, "Drowned", "a death recorded with how it happened")
+	check_eq(b.campaign_deaths[-1].unit.unit_name, "Fighter", "and the unit as it fell")
+	fighter.queue_free()
+	await process_frame
+	Campaign.finish_chapter(b)
+	check(Campaign.army_unit("Fighter").is_empty(), "a drowned unit leaves the army (it used to stay)")
+	check(Text.render(Campaign.fallen[0].unit.biography[-1]).begins_with("Drowned"), "drowned, in the biography")
+
+
 func test_promotion() -> void:
 	Campaign.start_new()
 	var lord: Dictionary = Campaign.army_unit("Lord")
@@ -213,6 +257,10 @@ func test_prep_screen() -> void:
 	check(prep.picked.has("Lord"), "the Lord can't be benched")
 	prep._toggle_pick("Archer")
 	check(not prep.picked.has("Archer"), "others can")
+	Campaign.resting = ["Archer"]
+	prep._toggle_pick("Archer")
+	check(not prep.picked.has("Archer") and prep.message.contains("recovering"), "a wounded unit can't deploy")
+	Campaign.resting = []
 	# Items: Lord's Potion to the convoy and back.
 	prep.current_unit = "Lord"
 	prep.mode = "items"

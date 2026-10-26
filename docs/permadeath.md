@@ -91,17 +91,19 @@ The lore says some souls linger without help. A unit with strong ties to a place
 Ghost on a later visit to that map, or in an epilogue. It's event-driven only,
 never random, so the writer decides when it fits.
 
-### 5. Campaign rules
+### 5. Campaign rules (built 2026-10-26)
 
-Permadeath stays the default. Other rules are per campaign, waiting on
-"Selectively enable features for campaign":
+Permadeath stays the default. A campaign picks another with its `death` key in
+`campaign.cfg` (`Campaign.RULES`):
 
 | Rule | A fallen unit... |
 |---|---|
-| Permadeath | Leaves the army (now) |
-| Wounded | Survives but sits out the next chapter, with "Badly wounded at {map}." |
-| Retreat | Leaves the map and comes back next chapter (casual) |
+| `permadeath` | Leaves the army |
+| `retreat` | Leaves the map and comes back next chapter (casual), with "Retreated from {map}, turn {turn}." |
+| `wounded` | As retreat, but sits out the next chapter (`Campaign.resting`; prep won't deploy it), with "Badly wounded in {map}, turn {turn}." |
 
+A returning unit keeps what it gained in the chapter up to its fall (EXP, items,
+biography): the battle records a snapshot of each player unit as it falls.
 Lords dying is still a defeat in every mode.
 
 ## Open questions
@@ -135,4 +137,4 @@ Lords dying is still a defeat in every mode.
 4. Graves, the `raise` skill key and the Raise command (during a map). AI support
    for enemy necromancers.
 5. Raised allies staying in the army.
-6. Campaign rules (Wounded, Retreat), once per-campaign toggles exist.
+6. ~~Campaign rules (Wounded, Retreat)~~ (built).
