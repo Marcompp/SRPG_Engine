@@ -55,6 +55,7 @@ func test_status_screen_mount_page() -> void:
 	var texts := _texts(screen)
 	for expected in ["Bayard", "Lv 3", str(lord.mount.stats.agi), "Loyal"]:
 		check(texts.has(expected), "Mount page shows '%s'" % expected)
+	check(texts.has("H"), "a framed space for the mount's picture (the species' initial for now)")
 	# Up/Down to a unit on foot falls back to a page it has; back to a rider keeps Mount.
 	var archer := unit_named("Archer")
 	screen.show_unit(archer)

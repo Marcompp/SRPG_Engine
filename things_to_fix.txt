@@ -12,7 +12,7 @@
 (X) Trade is super cumbersome right now (allow exchanging items of the same unit a la Fire Emblem)
 (/) Mana bar is very hard to see
 
-( ) Detail navigation in the info page needs to be improved
+(X) Detail navigation in the info page needs to be improved
 ( ) Some things in the info page need to be reorganised
 
 ( ) Flaky test: test_ai_phases (tests/test_factions.gd) sometimes reads a unit freed during the AI phases
@@ -26,7 +26,7 @@ Options Menu:
 
 Info Screen:
 General:
-( ) Move the battle stats from the items screen to the stat screen
+(X) Move the battle stats from the items screen to the stat screen
 
 Stat screen: This is meant to be the general screen - everything that's needed to know at a glance about a unit is here
 ( ) Rethink the second column content
@@ -37,17 +37,17 @@ Stat screen: This is meant to be the general screen - everything that's needed t
 ( ) Add talk field
 
 Skill Screen: 
-( ) Reorder the innate skills - Race > Class > Innate Personal > Mount
-( ) Probably remove the skill description from the screen
+(X) Reorder the innate skills - Race > Class > Innate Personal > Mount
+(X) Probably remove the skill description from the screen
 ( ) (low priority) Add icons
 
 Item Screen:
-( ) Probably remove the wpn stats from the screen, leaving just type and durability
+(X) Probably remove the wpn stats from the screen, leaving just type and durability
 ( ) Add some sort of item icon
 ( ) Rethink if spells really belong here
 
 Mount Screen:
-( ) Reserve a space for a preview of the mount's sprite (probably the battle sprite, when it comes to exist)
+(X) Reserve a space for a preview of the mount's sprite (probably the battle sprite, when it comes to exist)
 
 Bio Screen:
 (X) THe left column is meant to contain mostly lore info... One thing that should probably exist there is gender

@@ -12,7 +12,8 @@ extends Control
 ## equipment), Mount (mounted units only) and Biography (player units only: personal
 ## info beside the events).
 ## Detail mode (D): a highlight moves over the entries of the left column and the
-## current page, and a box explains the highlighted one (text from Glossary).
+## current page by where they are on screen, and a box explains the highlighted one
+## (text from Glossary).
 
 const DIM := UiTheme.DIM
 const CAPPED := Color8(130, 235, 120)
@@ -42,6 +43,8 @@ const BAR_PER_POINT := 10.0
 const BAR_MAX := 300.0
 ## Where the second column of a two-column page starts.
 const COLUMN_2 := 470.0
+## The Mount page's picture space: room for a 64-pixel sprite cell at 2x.
+const MOUNT_PICTURE := Vector2(176, 128)
 
 ## The dark veil behind the screen: see-through over the battle map, opaque over a busy
 ## screen (the prep screen sets 1). Set before the screen enters the tree.
@@ -172,13 +175,62 @@ func exit_detail() -> void:
 	_update_detail()
 
 
-## Up/Down steps through the entries; Left/Right jumps between the left column and the page.
+## Moves the highlight to the nearest entry on screen in direction `dir`. Left/Right
+## take the closest one that way, favoring the same row, so they cross between the left
+## column and the page and between a page's columns. Up/Down stay in their part of the
+## screen (the left column or the page): the closest one in the same column, else the
+## closest one that way at all, else they wrap around to the top or bottom row.
+## Left/Right with nothing that way stay put.
 func move_detail(dir: Vector2i) -> void:
-	if dir.y != 0:
-		_detail_index = wrapi(_detail_index + dir.y, 0, _entries.size())
-	elif dir.x != 0 and _entries.size() > _left_count:
-		_detail_index = _left_count if _detail_index < _left_count else 0
-	_update_detail()
+	if dir == Vector2i.ZERO or _entries.is_empty():
+		return
+	var from := _entry_rect(_detail_index)
+	var axis := Vector2(dir).normalized()
+	var side := Vector2(axis.y, axis.x)
+	var vertical := dir.y != 0
+	var on_left := _detail_index < _left_count
+	var choices: Array[int] = []
+	for i in _entries.size():
+		if i != _detail_index and (not vertical or (i < _left_count) == on_left):
+			choices.append(i)
+	var best := -1
+	var best_score := INF
+	for pass_ in ([true, false] if vertical else [false]):
+		for i in choices:
+			var r := _entry_rect(i)
+			# Ahead: its middle is past the highlighted entry's edge that way (labels in
+			# a column start together but differ in width, so middles alone would mislead).
+			var ahead := _edge_gap(from, Rect2(r.get_center(), Vector2.ZERO), axis)
+			var in_line := _overlaps(from, r, side)
+			if ahead <= 0.0 or (pass_ and not in_line):
+				continue
+			# Gap between the facing edges (0 when they overlap), then how far off the line.
+			var gap := maxf(0.0, _edge_gap(from, r, axis))
+			var off := 0.0 if in_line else absf((r.get_center() - from.get_center()).dot(side))
+			var score := gap + off * 3.0
+			if score < best_score:
+				best = i
+				best_score = score
+		if best >= 0:
+			break
+	if best < 0 and vertical:
+		# Wrap: the entry furthest the other way (the top or bottom row); on a tie, the
+		# one nearest the column.
+		var furthest := 0.0
+		var nearest := INF
+		for i in choices:
+			var r := _entry_rect(i)
+			var back := (from.get_center() - r.get_center()).dot(axis)
+			var off := absf((r.get_center() - from.get_center()).dot(side))
+			if back <= 0.0:
+				continue
+			if back > furthest + 4.0 or (back > furthest - 4.0 and off < nearest):
+				best = i
+				furthest = maxf(furthest, back)
+				nearest = off
+	if best >= 0:
+		_detail_index = best
+		_update_detail()
 
 
 func highlighted_text() -> String:
@@ -304,7 +356,7 @@ func _meter(pos: Vector2, caption: String, value: int, most: int, from: Color, t
 
 ## GBA's personal data: each stat's own value in front of a bar as long as its cap,
 ## what changes it in combat (mount, skills, Inspire, carrying) as +X after the value.
-## Beside them: MOV, rescue, who it's carrying, statuses.
+## Beside them: MOV, rescue, who it's carrying, statuses. Under them, the combat numbers.
 func _render_stats() -> void:
 	const ROW := 46.0
 	var combat := {"str": unit.combat_str(), "int": unit.combat_int(), "dex": unit.combat_dex(),
@@ -385,6 +437,29 @@ func _render_stats() -> void:
 		_entry(aboard_label, aboard)
 
 	_render_statuses(Vector2(x, 3 * ROW))
+	_render_battle_numbers(STAT_ROWS.size() * ROW + 18)
+
+
+## The equipped weapon's combat numbers (before terrain and the weapon triangle) in a
+## row across the page, under a rule at `top`.
+func _render_battle_numbers(top: float) -> void:
+	var armed := not unit.weapon.is_empty()
+	var rng := "--"
+	if armed:
+		rng = str(unit.min_range) if unit.min_range == unit.max_range 			else "%d-%d" % [unit.min_range, unit.max_range]
+	var numbers := [  # i18n
+		["Atk", Combat.base_attack(unit) if armed else "--", "atk"],
+		["Hit", Combat.base_hit(unit) if armed else "--", "hit"],
+		["Avo", Combat.base_avoid(unit), "avo"],
+		["Crit", Combat.base_crit(unit) if armed else "--", "crit"],
+		["AS", Combat.attack_speed(unit), "as"],
+		["Rng", rng, "rng"],
+	]
+	_divider(top - 10)
+	for i in numbers.size():
+		var pos := Vector2(i * 130.0, top)
+		_label(_page, tr(numbers[i][0]), pos + Vector2(0, 7), &"CaptionLabel")
+		_entry(_label(_page, str(numbers[i][1]), pos + Vector2(56, 0)), tr(Glossary.COMBAT[numbers[i][2]]))
 
 
 ## One square per status in its map color, with its initial (placeholders for icons);
@@ -416,12 +491,11 @@ func _render_statuses(pos: Vector2) -> void:
 		x += 38.0
 
 
-## The inventory as a table (weapons' numbers in columns), the combat numbers of the
-## equipped weapon, then the spells as a table.
+## The inventory as a table (weapon type and uses; the help box has the rest), then the
+## spells as a table.
 func _render_items() -> void:
 	const ROW := 36.0
-	const ITEM_COLUMNS := [["Type", 270.0], ["Mt", 400.0], ["Hit", 466.0], ["Crit", 532.0],  # i18n
-		["Wt", 600.0], ["Rng", 656.0], ["Uses", 720.0]]
+	const ITEM_COLUMNS := [["Type", 400.0], ["Uses", 560.0]]  # i18n
 	_headers(ITEM_COLUMNS, 0.0, "Item")
 	var top := 34.0
 	if unit.items.is_empty():
@@ -435,39 +509,17 @@ func _render_items() -> void:
 			mark.add_theme_color_override("font_color", UiTheme.GOLD_BRIGHT)
 		_entry(_label(_page, it.name, Vector2(30, y)), Glossary.item(it))
 		if Items.is_weapon(it):
-			var reach := str(it.min_rng) if it.min_rng == it.max_rng else "%d-%d" % [it.min_rng, it.max_rng]
-			var cells := [tr(str(it.type).capitalize()), str(Weapons.mt(it)), str(Weapons.hit(it)),
-				str(Weapons.crit(it)), str(it.wt), reach,
-				tr("broken") if Weapons.is_broken(it) else "%d/%d" % [it.uses, Weapons.max_uses(it)]]
-			for c in cells.size():
-				_cell(cells[c], ITEM_COLUMNS[c][1], y, c == 0)
+			_cell(tr(str(it.type).capitalize()), ITEM_COLUMNS[0][1], y, true)
+			_cell(tr("broken") if Weapons.is_broken(it) else "%d/%d" % [it.uses, Weapons.max_uses(it)],
+				ITEM_COLUMNS[1][1], y)
 		elif it.has("uses"):
 			_cell(str(it.uses), ITEM_COLUMNS[-1][1], y)
 
-	# Combat numbers for the equipped weapon (before terrain and the weapon triangle).
-	var armed := not unit.weapon.is_empty()
-	var rng := "--"
-	if armed:
-		rng = str(unit.min_range) if unit.min_range == unit.max_range \
-			else "%d-%d" % [unit.min_range, unit.max_range]
-	var numbers := [  # i18n
-		["Atk", Combat.base_attack(unit) if armed else "--", "atk"],
-		["Hit", Combat.base_hit(unit) if armed else "--", "hit"],
-		["Avo", Combat.base_avoid(unit), "avo"],
-		["Crit", Combat.base_crit(unit) if armed else "--", "crit"],
-		["AS", Combat.attack_speed(unit), "as"],
-		["Rng", rng, "rng"],
-	]
 	top += Unit.MAX_ITEMS * ROW + 18
-	_divider(top - 10)
-	for i in numbers.size():
-		var pos := Vector2(i * 130.0, top)
-		_label(_page, tr(numbers[i][0]), pos + Vector2(0, 7), &"CaptionLabel")
-		_entry(_label(_page, str(numbers[i][1]), pos + Vector2(56, 0)), tr(Glossary.COMBAT[numbers[i][2]]))
 
 	if not unit.spells.is_empty():
 		const SPELL_COLUMNS := [["MP", 400.0], ["Pow", 466.0], ["Hit", 532.0], ["Rng", 656.0]]  # i18n
-		var spells_top := top + 56
+		var spells_top := top
 		_divider(spells_top - 10)
 		_headers(SPELL_COLUMNS, spells_top, "Spell")
 		for i in unit.spells.size():
@@ -481,8 +533,9 @@ func _render_items() -> void:
 				_cell(cells[c], SPELL_COLUMNS[c][1], y)
 
 
-## Innate skills (personal, class, mount, race) apart from learned ones (with their
-## empty slots) and what equipment grants; each with its source and what it does.
+## Innate skills (race, class, personal, then the mount's) apart from learned ones (with
+## their empty slots) and what equipment grants; each with its source (the help box says
+## what it does).
 func _render_skills() -> void:
 	const ROW := 36.0
 	var innate := []
@@ -493,6 +546,7 @@ func _render_skills() -> void:
 		if pair[1] == "Learned":
 			continue
 		(innate if innate_skills.has(pair[0]) else equipment).append(pair)
+	innate = _by_source(innate)
 	var y := 0.0
 	y = _skill_section(tr("Innate"), innate, y, tr("None"))
 	y += 14
@@ -529,36 +583,47 @@ func _skill_section(caption: String, rows: Array, y: float, empty: String) -> fl
 	return y
 
 
-## Skill name, source and its description cut to one line (the help box has all of it).
+## [skill, source] pairs sorted Race, Class, Personal, then the rest (the mount's, under
+## its name or species), each group keeping its own order.
+static func _by_source(pairs: Array) -> Array:
+	const ORDER := ["Race", "Class", "Personal"]
+	var rank := func(source: String) -> int:
+		var at := ORDER.find(source)
+		return at if at >= 0 else ORDER.size()
+	var sorted := []
+	for r in ORDER.size() + 1:
+		for pair in pairs:
+			if rank.call(pair[1]) == r:
+				sorted.append(pair)
+	return sorted
+
+
+## Skill name and source; the help box says what it does.
 func _skill_row(skill: String, source: String, y: float) -> void:
-	var description: String = Skills.get_data(skill).description
-	_entry(_label(_page, skill, Vector2(16, y)), "%s: %s" % [skill, description])
-	_label(_page, source, Vector2(250, y + 3), &"SubLabel")
-	var effect := _label(_page, description, Vector2(400, y + 3), &"SubLabel")
-	effect.clip_text = true
-	effect.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	effect.size.x = PAGE_WIDTH - 400
+	_entry(_label(_page, skill, Vector2(16, y)), "%s: %s" % [skill, Skills.get_data(skill).description])
+	_label(_page, source, Vector2(300, y + 3), &"SubLabel")
 
 
-## The mount's record: name, species, level, then a ledger of its stats against the
-## species' caps and what the rider ends up with (rider / 2 + mount), MOV and skills.
+## The mount's record: name, species and level beside a framed space for its picture;
+## under them, its stats (bars as long as the species' caps) and MOV on the left, its
+## skills (its own and its species') on the right.
 func _render_mount() -> void:
-	const ROW := 40.0
+	const ROW := 36.0
 	var m := unit.mount
 	var data := Mounts.species_data(m.species)
 	var name_label := _label(_page, m.name, Vector2(0, -6), &"NameLabel")
 	name_label.add_theme_font_size_override("font_size", 28)
 	_entry(_label(_page, "%s, %s" % [tr(m.species), tr(m.gender.capitalize())], Vector2(0, 36), &"SubLabel"),
 		"%s: %s" % [m.species, tr(data.description)])
-	_entry(_label(_page, tr("Lv %d") % m.level, Vector2(COLUMN_2, 6)),
+	_entry(_label(_page, tr("Lv %d") % m.level, Vector2(0, 76)),
 		tr("Mount level (cap %d). Mounts level up on their own from their rider's fights.") % Mounts.LEVEL_CAP)
 	var exp_text := "--" if m.level >= Mounts.LEVEL_CAP else str(m.exp)
-	_entry(_label(_page, tr("Exp %s") % exp_text, Vector2(COLUMN_2 + 90, 6)),
+	_entry(_label(_page, tr("Exp %s") % exp_text, Vector2(90, 76)),
 		tr("%d EXP per level; this species earns x%s.") % [Mounts.EXP_PER_LEVEL, str(data.exp_rate)])
-	var top := 84.0
+	var picture := _render_mount_picture()
+	var top := maxf(112.0, picture.position.y + picture.size.y) + 24
 	_divider(top - 12)
-	_headers([["Rider", COLUMN_2 + 30], ["Mount", COLUMN_2 + 140], ["Total", COLUMN_2 + 250]], top, "")  # i18n
-	top += 30
+
 	for i in STAT_ROWS.size():
 		var key: String = STAT_ROWS[i][0]
 		var row_y := top + i * ROW
@@ -572,29 +637,59 @@ func _render_mount() -> void:
 		if capped:
 			value_label.add_theme_color_override("font_color", CAPPED)
 		_entry(value_label, tr("Added to the rider's %s / 2 while riding. Cap: %d.") % [tr(STAT_ROWS[i][1]), most])
-		var fill := _bar(_page, Vector2(150, row_y + 13), minf(most * BAR_PER_POINT, BAR_MAX), float(value) / most,
+		var fill := _bar(_page, Vector2(110, row_y + 13), minf(most * BAR_PER_POINT, BAR_MAX), float(value) / most,
 			CAPPED if capped else BAR_FROM, CAPPED_TO if capped else BAR_TO)
 		fill.glow = capped
 		if capped:
 			_glow.append(value_label)
 			_glow.append(fill)
-		var own: int = unit.get(Experience.STATS[key])
-		_cell("%d / 2" % own, COLUMN_2 + 30, row_y, true)
-		_cell("+ %d" % value, COLUMN_2 + 140, row_y, true)
-		_cell("= %d" % unit.ridden(own, key), COLUMN_2 + 250, row_y, true)
-	var y := top + STAT_ROWS.size() * ROW + 12
-	_divider(y - 8)
-	_label(_page, tr("MOV"), Vector2(0, y + 7), &"CaptionLabel")
-	_entry(_label(_page, "%d  %s" % [data.mov, str(data.move).capitalize()], Vector2(84, y)),
+	var mov_y := top + STAT_ROWS.size() * ROW + 8
+	_label(_page, tr("MOV"), Vector2(0, mov_y + 7), &"CaptionLabel")
+	_entry(_label(_page, "%d  %s" % [data.mov, str(data.move).capitalize()], Vector2(76, mov_y)),
 		tr(Glossary.STATS.mov) + " " + (tr(Glossary.MOVE_TYPES[data.move]) if Glossary.MOVE_TYPES.has(data.move) else ""))
-	var skills: Array = m.get("skills", [])
-	if not skills.is_empty():
-		_label(_page, tr("Skills"), Vector2(COLUMN_2, y + 7), &"CaptionLabel")
-		var x := COLUMN_2 + 90
-		for skill: String in skills:
-			var label := _label(_page, skill, Vector2(x, y))
-			_entry(label, "%s: %s" % [skill, Skills.get_data(skill).description])
-			x += label.get_combined_minimum_size().x + 24
+
+	# The skills column, ruled off from the stats.
+	var rule := ColorRect.new()
+	rule.color = Color(UiTheme.GOLD, 0.3)
+	rule.position = Vector2(COLUMN_2 - 24, top - 4)
+	rule.size = Vector2(1, mov_y + 40 - top)
+	_page.add_child(rule)
+	var skills: Array = m.get("skills", []).duplicate()
+	for skill: String in data.get("skills", []):
+		if not skills.has(skill):
+			skills.append(skill)
+	_label(_page, tr("Skills"), Vector2(COLUMN_2, top + 7), &"CaptionLabel")
+	var y := top + ROW
+	if skills.is_empty():
+		_label(_page, tr("None"), Vector2(COLUMN_2 + 16, y), &"SubLabel")
+	for skill: String in skills:
+		_entry(_label(_page, skill, Vector2(COLUMN_2 + 16, y)), "%s: %s" % [skill, Skills.get_data(skill).description])
+		y += ROW
+
+
+## The space for the mount's picture (its battle sprite, once mounts have one), in the
+## page's top right corner: a gilded frame around the species' initial for now, like the
+## portrait placeholder. Returns the frame, placed by its full size (border included) so
+## it stays inside the page.
+func _render_mount_picture() -> Control:
+	var frame := PanelContainer.new()
+	_page.add_child(frame)
+	var picture := Panel.new()
+	picture.custom_minimum_size = MOUNT_PICTURE
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(UiTheme.NAVY_BOTTOM, 1.0).lightened(0.06)
+	picture.add_theme_stylebox_override("panel", style)
+	frame.add_child(picture)
+	var initial := _label(picture, tr(unit.mount.species).left(1), Vector2.ZERO)
+	initial.add_theme_font_override("font", UiTheme.display(700))
+	initial.add_theme_font_size_override("font_size", 72)
+	initial.add_theme_color_override("font_color", DIM)
+	initial.size = MOUNT_PICTURE
+	initial.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	initial.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	frame.size = frame.get_combined_minimum_size()
+	frame.position = Vector2(PAGE_WIDTH - frame.size.x, 0)
+	return frame
 
 
 ## Two columns: personal info (the roster's description, kills, gold, mount, first
@@ -697,8 +792,7 @@ func _update_detail() -> void:
 	if not active:
 		return
 	_detail_index = clampi(_detail_index, 0, _entries.size() - 1)
-	var node: Control = _entries[_detail_index].node
-	var rect := Rect2(node.global_position - global_position, node.get_combined_minimum_size().max(node.size))
+	var rect := _entry_rect(_detail_index)
 	_highlight.position = rect.position - Vector2(8, 3)
 	_highlight.size = rect.size + Vector2(16, 6)
 	_desc_label.text = _entries[_detail_index].text
@@ -713,6 +807,31 @@ func _update_detail() -> void:
 
 
 # --- Helpers ----------------------------------------------------------------------
+
+## Entry `i`'s box on the screen (in this control's coordinates).
+func _entry_rect(i: int) -> Rect2:
+	var node: Control = _entries[i].node
+	return Rect2(node.global_position - global_position, node.get_combined_minimum_size().max(node.size))
+
+
+## Distance from `from`'s edge facing `axis` to `to`'s edge facing back (negative when they overlap).
+static func _edge_gap(from: Rect2, to: Rect2, axis: Vector2) -> float:
+	if axis.x > 0:
+		return to.position.x - from.end.x
+	if axis.x < 0:
+		return from.position.x - to.end.x
+	if axis.y > 0:
+		return to.position.y - from.end.y
+	return from.position.y - to.end.y
+
+
+## Whether two boxes overlap along `side`: in x for a horizontal `side` (they share a
+## column), in y for a vertical one (they share a row).
+static func _overlaps(a: Rect2, b: Rect2, side: Vector2) -> bool:
+	if side.x != 0:
+		return a.position.x < b.end.x and b.position.x < a.end.x
+	return a.position.y < b.end.y and b.position.y < a.end.y
+
 
 func _label(parent: Node, text: String, pos: Vector2, variation := &"") -> Label:
 	var label := Label.new()
