@@ -55,3 +55,34 @@ func test_trait_at_fifty_kills() -> void:
 	foe.agility = 0
 	await b.actions.do_combat(lord, foe)
 	check_eq(lord.weapon.skills.size(), 1, "only once")
+
+
+func test_mys_adds_to_int() -> void:
+	var stats := {"hp": 30, "str": 2, "int": 6, "dex": 5, "agi": 5, "lck": 0, "def": 2, "mov": 5}
+	var mage := Unit.create("Mage", Unit.Team.PLAYER, Vector2i(2, 2), stats.merged({"class": "Mage",
+		"items": ["Quarterstaff"], "spells": ["Fire", "Heal"]}))
+	var foe := Unit.create("Foe", Unit.Team.ENEMY, Vector2i(3, 2), stats.merged({"class": "Footman",
+		"items": ["Iron Spear"]}))
+	isolate([])
+	for u in [mage, foe]:
+		b.units_root.add_child(u)
+	var int_before := mage.combat_int()
+	var fire := Spells.get_spell("Fire")
+	var dmg_before := Combat.spell_damage(mage, foe, fire, b.map)
+	foe.hp = 1
+	var heal_before := Spells.heal_amount(mage, Spells.get_spell("Heal"), foe)
+	mage.weapon["mys"] = 3
+	check_eq(mage.combat_int(), int_before + 3, "an equipped weapon's Mys adds to INT")
+	check_eq(Combat.spell_damage(mage, foe, fire, b.map), dmg_before + 3, "so to spell damage")
+	check_eq(Spells.heal_amount(mage, Spells.get_spell("Heal"), foe), heal_before + 3, "and to healing")
+	check(Glossary.item(mage.weapon).contains("Mys 3"), "its help says so")
+	mage.weapon.uses = 0
+	check_eq(mage.combat_int(), int_before + 1, "a broken weapon's Mys is halved")
+	var staff := mage.weapon
+	staff.uses = 40
+	mage.items.clear()
+	mage.items.append(Items.make("Potion"))
+	mage.items.append(staff)
+	check_eq(mage.combat_int(), int_before + 3, "a carried weapon the unit can wield is equipped (first weapon)")
+	mage.items.erase(staff)
+	check_eq(mage.combat_int(), int_before, "unarmed: no Mys")

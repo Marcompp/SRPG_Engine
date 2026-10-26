@@ -31,7 +31,7 @@ Tier 2 - turns it into a real campaign
     costs depend on it.
  5. (X) Finish the race pass - the decided items in docs/races.md (stat caps, growths,
     movement priority, Fae regen, Ent class limits).
- 6. Permadeath mechanics - very ludonarrative, mostly self-contained.
+ 6. (/) Permadeath mechanics - very ludonarrative, mostly self-contained. (death rules, fallen record built; see docs/permadeath.md)
 
 Tier 3 - content, once the systems settle
  Mys, janky spell effects, weapon traits then forging/enchanting,
@@ -59,7 +59,7 @@ makes playtesting easier to read)
 ( ) UI - Full map minimap preview view, like in GBA FE. It'll be used in the status screen, and the rewind menu
 
 (X) Sauce - EXP Bar + FE-style Level up screen
-( ) Sauce - improve the sound effects - add walking sounds, etc
+(/) Sauce - improve the sound effects - add walking sounds, etc (step sounds per move type hooked up, placeholder synth)
 
 (X) Auto save
 (X) Bigger maps
@@ -68,10 +68,10 @@ makes playtesting easier to read)
 (X) Breakable terrain
 (X) Doors
 (X) Currency and shops and other services
-( ) Mechanics to do with permadeath (ie: Necromancers)
+(/) Mechanics to do with permadeath (ie: Necromancers)
 (X) Preview Map in the prep screen
 (X) Broken weapon/repair functionality
-( ) New weapon stat - Mys (how much it boosts spells when equipped, most have zero)
+(X) New weapon stat - Mys (how much it boosts spells when equipped, most have zero)
 (/) Weapon skills / traits
 - Weapon forging 
 - Weapon enchanting
@@ -80,7 +80,7 @@ makes playtesting easier to read)
  - When reaching certain kill thresholds, weapons gain new random traits weighted by the above info
 (X) Racial attacks ie: a dragon's Fire Breath and a Vampire's Bite
 (/) Gameplay biography moments (narrowly avoided death, killed a boss with a crit, etc)
- - different moments should probably have different importance priorities, so that less important ones can be hidden away when the page gets too bloated
+ (X) different moments should probably have different importance priorities, so that less important ones can be hidden away when the page gets too bloated
 ( ) (low priority) consider gameplay implications of gameplay biography moments (ie, an unit that has a habit of narrowly avoiding death might develop the miracle skill?)
 (/) Randomly generated names for the generics
 (X) Turn rewind 
@@ -93,7 +93,7 @@ makes playtesting easier to read)
 (X) Add special interaction for when Dancers dance to other Dancers (something powerful but not game breaking)
 ( ) Transforming skills/commands
 
-( ) Icon for when unit is weak to the selected unit
+(X) Icon for when unit is weak to the selected unit
 
 (/) Status effects (see docs/status_effects.md)
  (X) Poison
@@ -189,7 +189,7 @@ Battle graphics:
 
 ( ) Design interface to set database stuff
 ( ) Organised to support multiple separate campaigns
-( ) Selectively enable features for campaign
+(/) Selectively enable features for campaign (Campaign.RULES: death)
 
 
 ( ) Proof of concept 10 chapter storyline
@@ -197,7 +197,7 @@ Battle graphics:
 (X) Different zoom levels 
  -2x
 ( ) Outside the map, when the map is smaller than the screen should be made to look like thick, smooth, blurry fog of war in 2d-hd style. 
-( ) The generic particle effect should be deactivated outside the map
+(X) The generic particle effect should be deactivated outside the map
 
 
 Presentation wishlist (long term goals)

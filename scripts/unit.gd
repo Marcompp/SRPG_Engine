@@ -593,8 +593,9 @@ func combat_def() -> int:
 	return ridden(defense, "def") + Skills.stat_bonus(self, "def") + inspire_bonus
 
 
+## With the equipped weapon's Mys (see Weapons).
 func combat_int() -> int:
-	return ridden(intelligence, "int") + Skills.stat_bonus(self, "int")
+	return ridden(intelligence, "int") + Skills.stat_bonus(self, "int") + (0 if weapon.is_empty() else Weapons.mys(weapon))
 
 
 func combat_lck() -> int:

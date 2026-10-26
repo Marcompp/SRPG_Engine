@@ -131,6 +131,8 @@ static func item(it: Dictionary) -> String:
 		var rng := str(it.min_rng) if it.min_rng == it.max_rng else "%d-%d" % [it.min_rng, it.max_rng]
 		var text := TranslationServer.translate("%s (%s). Mt %d  Hit %d  Crit %d  Wt %d  Rng %s  Uses %d/%d.") % [
 			it.name, str(it.type).capitalize(), it.mt, it.hit, it.crit, it.wt, rng, it.uses, base.uses]
+		if it.get("mys", 0) > 0:
+			text += " " + TranslationServer.translate("Mys {mys}: adds to INT while equipped.").format({"mys": it.mys})
 		var effective: Array = it.get("effective", [])
 		if not effective.is_empty():
 			text += " " + TranslationServer.translate("Effective (x{multiplier} might) against {targets}.").format({
@@ -151,7 +153,7 @@ static func item(it: Dictionary) -> String:
 		elif it.get("kills", 0) > 0:
 			text += " " + TranslationServer.translate("Kills: %d (a trait at %d).") % [it.kills, WeaponTraits.KILLS_FOR_TRAIT]
 		if Weapons.is_broken(it):
-			text += " " + TranslationServer.translate("BROKEN: half Mt, -%d Hit, no Crit until repaired.") % Weapons.BROKEN_HIT_PENALTY
+			text += " " + TranslationServer.translate("BROKEN: half Mt and Mys, -%d Hit, no Crit until repaired.") % Weapons.BROKEN_HIT_PENALTY
 		return text
 	match it.get("kind", ""):
 		"heal":

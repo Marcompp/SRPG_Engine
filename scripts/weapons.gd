@@ -3,6 +3,8 @@ extends RefCounted
 ## Weapon definitions. Values follow the GBA Fire Emblem iron/steel/silver tiers.
 ## min_rng/max_rng are Manhattan distances the weapon can strike at.
 ## effective: move types this weapon's might is tripled against (Combat.EFFECTIVE_MULTIPLIER).
+## mys:       added to the wielder's INT while equipped, so to every spell it casts
+##            (damage and healing); optional, most weapons have none.
 ## silver:    spirits don't resist it (they halve damage from other weapons).
 ## inflict:   {"status", "chance"}: each hit that lands gives the target that status
 ##            (see Statuses) with `chance`% odds.
@@ -33,9 +35,14 @@ static func max_uses(w: Dictionary) -> int:
 	return DATA[w.name].uses if DATA.has(w.name) else w.get("uses", 0)
 
 
-## Mt, Hit and Crit as they work in combat (broken weapons are weakened).
+## Mt, Mys, Hit and Crit as they work in combat (broken weapons are weakened).
 static func mt(w: Dictionary) -> int:
 	return floori(w.mt / 2.0) if is_broken(w) else w.mt
+
+
+static func mys(w: Dictionary) -> int:
+	var value: int = w.get("mys", 0)
+	return floori(value / 2.0) if is_broken(w) else value
 
 
 static func hit(w: Dictionary) -> int:
