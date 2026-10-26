@@ -10,6 +10,9 @@ extends RefCounted
 ##   deploy:          player starting cells, in order (the Lord takes the first);
 ##                    its size is the number of units the chapter allows.
 ##   recruits:        units (roster format) that join the army at this chapter.
+##   mounts:          mounts (a roster "mount" entry plus "species" and "level") that
+##                    join the stable at this chapter; with "rider", an army unit that
+##                    gets on it, and "class", the mounted class it rides it as.
 ##   guests:          units (roster format, with "cell") on the player's side for this
 ##                    chapter only (Unit.guest): ferrymen, escorts.
 ##   objective:       see Objectives.

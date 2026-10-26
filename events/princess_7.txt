@@ -1,0 +1,77 @@
+# The Princess Is Out, chapter 7: Wings. Format: scripts/event_script.gd
+# (and docs/events.md). Outline: docs/demo_outline.md.
+
+== start ==
+@narrate Brightwater Ranch, at the foot of the Greywall Pass.
+Rancher: She's yours, miss. Clover took to you the moment you walked in. Never seen her do that.
+Rosalind: A pegasus! A real one! Doran, can we keep her? Please?
+Doran: We can't afford to feed a pegasus.
+Rosalind: I'll pay you back. With interest. Once I'm... richer. Which I will be. Soon. Ish.
+Rancher: Clover picked you, miss. Pay me when you can.
+Fennick: She will, you know. Eventually. Very, very much.
+Rosalind: How do I steer? Is there a book?
+@give Rosalind, Javelin
+Rancher: You hold on, miss, and you point that at anything that isn't her.
+@camera (24, 7)
+Juniper: The pass is held. Highwaymen on the road, archers on the heights, and harpies above that.
+Juniper: Rose. Bows will bring a pegasus down. Stay out of their reach.
+Doran: Take the gatehouse and the pass is ours. Everyone else, up the road.
+
+== turn 2 ==
+@spawn Sir Plinth (0, 7)
+Bex: Doran? That statue from the palace garden is walking up the road.
+Doran: Statues don't walk.
+Sir Plinth: ...
+Rosalind: Sir Plinth! He followed me! He's always been my favourite!
+
+== talk Rosalind, Sir Plinth ==
+Rosalind: Sir Plinth! Did you walk all this way? On your own?
+Sir Plinth: ...
+Rosalind: He says the garden was boring without me.
+Mags: He didn't say anything.
+Rosalind: He said it very loudly.
+@recruit Sir Plinth
+
+== turn 5 ==
+Juniper: Royal colours on the ranch road. Two turns behind us.
+Doran: Then we'd better be over the pass in two turns.
+
+== turn 7 ==
+@spawn Captain Thorne (0, 6)
+@spawn Pell (1, 5)
+@spawn Ives (1, 7)
+@banner The Royal Guard!
+Captain Thorne: Your Highness! Is that a PEGASUS? Come down from there this instant!
+Rosalind: Never! I'm never landing again!
+@flag guard_here
+
+== battle Captain Crag ==
+Captain Crag: Pegasus, eh? Fetches a pretty price. So does a princess, I hear.
+Rosalind: I'm not a princess. I'm Rose. A commoner. With a pegasus.
+
+== death Captain Crag ==
+Captain Crag: The pass... was mine...
+
+== death Sir Plinth ==
+Sir Plinth: ...
+
+== victory | unless guard_here ==
+@narrate From the gatehouse, the whole of the east lies open: hills, farms, and far away, a grey line that might be the sea.
+Rosalind: Look! Doran, is that it? Is that the sea?
+Doran: That's the sea.
+Rosalind: I'm flying the rest of the way.
+Mags: You're coming down for supper.
+Rosalind: Never!
+@narrate An hour later, the Royal Guard reaches the ranch.
+Rancher: Pegasus? Gave her to a young lady this morning. Said she'd pay me back.
+Captain Thorne: ...With interest?
+Rancher: How did you know?
+Captain Thorne: Send the bill to the palace.
+
+== victory | if guard_here ==
+@narrate From the gatehouse, the whole of the east lies open: hills, farms, and far away, a grey line that might be the sea.
+Rosalind: Look! The sea! Goodbye, Captain Thorne!
+Captain Thorne: COME DOWN!
+Rosalind: Never!
+Pell: Captain, our horses can't climb that.
+Captain Thorne: Then we go round. We always go round.

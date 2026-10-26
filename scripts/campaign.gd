@@ -252,7 +252,9 @@ static func chapter_data() -> Dictionary:
 	return Levels.get_level(chapter_id())
 
 
-## Adds the current chapter's recruits to the army (once per chapter).
+## Adds the current chapter's recruits to the army, and its mounts to the stable
+## (once per chapter). A mount with a "rider" in the army is put under it, as its
+## "class" when one is given (which becomes the rider's class for that family).
 static func add_recruits() -> void:
 	var id := chapter_id()
 	if recruited.has(id):
@@ -263,6 +265,16 @@ static func add_recruits() -> void:
 		u.biography.append(Text.entry("Joined the army in {map}.", {"map": chapter_data().name}))
 		army.append(SaveGame.unit_to_dict(u))
 		u.free()
+	for data: Dictionary in chapter_data().get("mounts", []):
+		var record := Mounts.generate(data.species, data.get("level", 1), data)
+		stable.append(record)
+		var rider := army_unit(data.get("rider", ""))
+		if rider.is_empty():
+			continue
+		if data.has("class"):
+			rider.get_or_add("mount_classes", {})[Mounts.family(data.species)] = data["class"]
+		if ride_problem(rider.unit_name, record) == "":
+			assign_mount(rider.unit_name, record, data.get("class", ""))
 
 
 static func army_unit(unit_name: String) -> Dictionary:

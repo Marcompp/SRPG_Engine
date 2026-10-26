@@ -504,3 +504,36 @@ func test_tourney_truce_and_phases() -> void:
 	await run_enemy_phases()
 	check(b.state == b.State.IDLE or b.state == b.State.GAME_OVER, "three sides take their turns")
 	Levels.selected = "river_crossing"
+
+
+# --- Wings (demo chapter 7): a gifted pegasus, a walking statue -------------------
+
+func test_wings_pegasus_and_plinth() -> void:
+	Campaign.select("princess")
+	await start_chapter(6)
+	Levels.selected = Chapters.ORDER[6]
+	var rosalind := unit_named("Rosalind")
+	check_eq(rosalind.mount.get("name", ""), "Clover", "the ranch's pegasus comes with the chapter")
+	check_eq(rosalind.unit_class, "Flier", "Rosalind rides her as a Flier")
+	check_eq(rosalind.move_type, "flying", "and flies")
+	check(rosalind.spells.has("Fire"), "keeping her spells")
+	check(rosalind.items.any(func(it): return it.name == "Javelin"), "with a Javelin from the rancher")
+	check(Campaign.stable.is_empty(), "the pegasus isn't left in the stable")
+	await b.events.on_turn(2, "player")
+	var plinth := unit_named("Sir Plinth", Unit.Team.ALLY)
+	check(plinth != null and plinth.move_type == "heavy", "Sir Plinth walks up the road on turn 2 (stone moves as heavy)")
+	plinth.set_cell(rosalind.cell + Vector2i.DOWN)
+	await b.events.run_talk(rosalind, plinth)
+	check_eq(plinth.team, Unit.Team.PLAYER, "and joins when she talks to him")
+	await run_enemy_phases()
+	Levels.selected = "river_crossing"
+
+
+func test_chapter_mounts_go_to_the_stable_without_a_rider() -> void:
+	Campaign.select("princess")
+	Campaign.start_new()
+	Campaign.army = Campaign.army.filter(func(d): return d.unit_name != "Rosalind")
+	for i in range(1, 7):
+		Campaign.chapter = i
+		Campaign.add_recruits()
+	check(Campaign.stable.any(func(m): return m.name == "Clover"), "no rider in the army: the mount waits in the stable")
