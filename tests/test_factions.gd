@@ -537,3 +537,36 @@ func test_chapter_mounts_go_to_the_stable_without_a_rider() -> void:
 		Campaign.chapter = i
 		Campaign.add_recruits()
 	check(Campaign.stable.any(func(m): return m.name == "Clover"), "no rider in the army: the mount waits in the stable")
+
+
+# --- The Wandering Lights (demo chapter 8): a fairy who casts at everyone --------
+
+func test_wandering_lights_moth() -> void:
+	Campaign.select("princess")
+	await start_chapter(7)
+	Levels.selected = Chapters.ORDER[7]
+	var rosalind := unit_named("Rosalind")
+	var moth := unit_named("Moth", Unit.Team.OTHER)
+	check(rosalind.statuses.has("Silence"), "Moth silences Rosalind at the start")
+	check(moth != null and moth.move_type == "flying", "Moth is a purple fairy, and flies")
+	check(Factions.hostile(Unit.Team.OTHER, Unit.Team.ENEMY), "she plays her games on the bandits too")
+	moth.set_cell(rosalind.cell + Vector2i.UP)
+	check(b.events.talk_targets(rosalind).has(moth), "Rosalind can talk to her")
+	await b.events.run_talk(rosalind, moth)
+	check_eq(moth.team, Unit.Team.PLAYER, "Moth joins")
+	check(not rosalind.statuses.has("Silence"), "and gives Rosalind her magic back")
+	b.battle_result = "victory"
+	Campaign.finish_chapter(b)
+	check(Campaign.army_unit("Moth").get("spells", []).has("Berserk"), "she keeps her spells in the army")
+	Levels.selected = "river_crossing"
+
+
+func test_wandering_lights_moth_casts() -> void:
+	Campaign.select("princess")
+	await start_chapter(7)
+	Levels.selected = Chapters.ORDER[7]
+	var moth := unit_named("Moth", Unit.Team.OTHER)
+	var mp := moth.mp
+	await run_enemy_phases()
+	check(not is_instance_valid(moth) or moth.mp < mp, "Moth casts her spells on her phase")
+	Levels.selected = "river_crossing"

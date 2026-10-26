@@ -262,6 +262,37 @@ func test_status_spell() -> void:
 	check(Glossary.spell("Sleep").contains("inflicts Sleep"), "described as a status spell")
 
 
+func test_ai_casts_status_spells() -> void:
+	var lord := unit_named("Lord")
+	var fighter := unit_named("Fighter")
+	var brig := unit_named("Brigand", Unit.Team.ENEMY)
+	isolate([lord, fighter, brig])
+	await process_frame
+	brig.set_cell(Vector2i(8, 6))
+	lord.set_cell(Vector2i(8, 8))
+	fighter.set_cell(Vector2i(10, 6))
+	brig.items.clear()
+	brig.weapon = {}
+	brig.spells.assign(["Silence"])
+	brig.max_mp = 20
+	brig.mp = 20
+	fighter.spells.assign(["Fire"])
+	lord.spells.clear()
+	var here := {brig.cell: 0}
+	var plan := EnemyAI._best_attack(brig, b, here)
+	check_eq(plan.get("spell", ""), "Silence", "the AI casts a status spell")
+	check(plan.get("target") == fighter, "Silence goes to the caster, not the unit with nothing to cast")
+	Statuses.inflict(fighter, "Silence")
+	check(EnemyAI._best_attack(brig, b, here).is_empty(), "nobody left worth silencing")
+	brig.spells.assign(["Sleep", "Silence"])
+	plan = EnemyAI._best_attack(brig, b, here)
+	check_eq(plan.get("spell", ""), "Sleep", "Sleep is worth casting on anyone awake")
+	Statuses.inflict(plan.target, "Sleep")
+	var other: Unit = fighter if plan.target == lord else lord
+	check(EnemyAI._best_attack(brig, b, here).get("target") == other, "but not on a unit already asleep")
+	check_eq(Statuses.ai_value(lord, "Flowing"), 0.0, "statuses without an ai_value are never cast")
+
+
 func test_envenom_after_combat() -> void:
 	var pair := await _sure_hit_duel()
 	var lord: Unit = pair[0]

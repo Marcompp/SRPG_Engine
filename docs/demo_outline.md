@@ -45,7 +45,7 @@ its yellow crowd would count as catchers).
 | Sir Hollow | Guard (Ghost) | Ch 5. A manor ghost, lonely for 200 years |
 | Wren | Footman | Ch 6. Defects from the rival company, the Iron Gulls |
 | Sir Plinth | Swordsman (Stoneborn) | Ch 7. A palace garden statue that came alive and followed her on foot |
-| Moth | Fairy | Ch 8. A bored swamp fairy |
+| Moth | Occultist (Fairy) | Ch 8. A bored swamp fairy: Sleep, Silence and Berserk |
 
 Rosalind gets a pegasus in chapter 7.
 
@@ -60,7 +60,7 @@ Rosalind gets a pegasus in chapter 7.
 | 5 | The Haunted Manor (built) | **Dungeon crawl.** A paid job: evict the "ghosts". Doors, keys, Lockpick, cracked walls, chests; the real ghosts are yellow and harmless (nobody can attack them), the burglars faking the haunting aren't. Sir Hollow (Ghost Guard) drifts after Rosalind through the walls until she talks to him. Seize the study from Lady Veil (Phantom) | The company finally gets paid | Sir Hollow |
 | 6 | The Tourney (built) | **Three-way fight.** Millbrook's tourney: the company, the rival Iron Gulls (purple) and bandits who crashed it (red) all fight each other; defeat Black Rook in the royal box. Rosalind talks Wren over; Doran can talk Marsh into a truce. Thorne enters on turn 3 as a masked knight (a slow yellow pursuer: caught if she gets next to Rosalind) | Thorne almost catches her and loses on a technicality | Wren |
 | 7 | Wings (built) | **Mounts.** Brightwater Ranch gives Rosalind Clover, a pegasus (chapter `mounts`: she rides it as a Flier, keeping her spells; a Javelin from the rancher), then the Greywall Pass: turret archers on the heights (bows are effective against her), harpies in the peaks, Captain Crag (Huntsman) on the gatehouse to seize. Flying lets her cross the mountains. Sir Plinth walks up the road on turn 2 (green) and joins when she talks to him; the Guard arrives at the ranch on turn 7 | She flies for the first time and refuses to land | Sir Plinth |
-| 8 | The Wandering Lights | **Status effects.** A swamp fairy casts Sleep, Silence and Berserk; Rosalind is silenced and has to use her staff | The fairy was only bored | Moth |
+| 8 | The Wandering Lights (built) | **Status effects.** The Fenmire by night: Moth (purple, at odds with everyone) casts Sleep, Silence and Berserk at whoever is nearest, bandits included. She silences Rosalind at the start, so Rosalind fights with her weapon (the Javelin, on Clover) until Moth joins and lifts it. Mire Rats (Lizal spearmen swimming the pools, archers, brutes on the boardwalk); defeat Gristle on the island fort (one bridge in, or fly) | The fairy was only bored | Moth |
 | 9 | The Kidnapping | **Split army.** Fabian's staged kidnapping: Rosalind starts in a cell with a few units, the company on the far side; break through and meet in the middle | Fabian frames the company; the Guard now thinks they're the kidnappers | – |
 | 10 | The Sea | **Turn the Guard.** Seaside festival: the Guard attacks the company, Fabian's bandits attack everyone. Rosalind reaches Thorne and talks her over, then together they defeat Fabian | The Guard arrives on time, at last. She sees the sea | – |
 
@@ -81,6 +81,8 @@ the reckoning.
   only, never join the army, their deaths aren't the army's), crewing the ferries.
 - **Ch 7: built.** A chapter's `mounts` join the stable, optionally under a rider and as
   a given class (Rosalind on her pegasus as a Flier).
+- **Ch 8: built.** The enemy AI casts status spells: each status has an `ai_value`
+  (docs/status_effects.md), so it silences casters and sleeps the awake.
 - **Ch 9:** two separate starting groups for the player (deploy cells may already do it).
 
 Everything else exists: escape, defend a tile, sleeper AI, thieves, shops, ships,

@@ -1,0 +1,56 @@
+# The Princess Is Out, chapter 8: The Wandering Lights. Format: scripts/event_script.gd
+# (and docs/events.md). Outline: docs/demo_outline.md.
+
+== start ==
+@narrate The Fenmire, after dark. Small lights drift over the pools, always just ahead.
+Bex: Pretty! Let's follow them!
+Juniper: Lights like that lead people into the bog. And bandits wait where they lead.
+@camera (20, 7)
+Gristle: More lost lambs. Lovely. Rats! Into the water. Let the lights bring them in.
+@camera (11, 4)
+Moth: Visitors! Real ones! Oh, this is the best night in a hundred years.
+Rosalind: Hello! Are you making the lights? They're beautiful! How do you—
+Moth: Shh. Let's play a game. You're it.
+@status Rosalind, Silence
+Rosalind: Fire! ...Fire? FIRE! Doran, my spells won't come!
+Moth: Now you're it!
+Fennick: Silenced. She'll still talk, sadly.
+Mags: Her spells are gone for a few turns, love. Hit things with whatever you're holding.
+Doran: And watch that fairy. She'll put anyone to sleep, or set us on each other.
+
+== talk Rosalind, Moth ==
+Rosalind: Moth! That's your name, isn't it? Why are you doing all this?
+Moth: Nobody comes to the Fenmire. Nobody. Only bandits, and they're no fun.
+Moth: So I made the lights. And people came! And then the bandits robbed them. That part I didn't plan.
+Rosalind: You were lonely. And bored.
+Moth: Mostly bored.
+Rosalind: Then come with us! We're going to the sea. Nobody is ever bored on the way to the sea.
+Moth: ...Is there a game?
+Fennick: There's always a game with her.
+@recruit Moth
+@flag moth
+@cure Rosalind, Silence
+Moth: Here. Have your magic back. No setting me on fire.
+
+== battle Gristle ==
+Gristle: Lights or no lights, you're in my bog now.
+Rosalind: It's not your bog. It's Moth's.
+
+== death Gristle ==
+Gristle: Should've... stayed in the city...
+
+== death Moth ==
+Moth: Oh. That wasn't... a fun game...
+
+== victory | if moth ==
+@narrate With the Mire Rats gone, the lights settle over the pools like a ring of candles.
+Moth: I'm coming with you. I've decided. You're the least boring people in the world.
+Doran: We can't afford a fairy.
+Moth: I eat moonlight. And biscuits.
+Mags: She can have biscuits.
+@narrate Behind them, one by one, the lights of the Fenmire go out.
+
+== victory | unless moth ==
+@narrate With the Mire Rats gone, the lights over the pools go out one by one.
+Rosalind: ...She was only bored.
+Doran: Come on. The coast is two days east.

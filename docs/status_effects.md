@@ -109,9 +109,14 @@ EXP for it, and it counts as a death for defeat conditions and events.
 
 - First version: restricted units skip what they can't do; a Silenced caster
   fights with weapons; Berserk reuses the normal targeting with every unit as a foe.
-  The AI never casts status spells or Restore yet, but does use status weapons (it
-  just doesn't value the status).
-- Later: valuing statuses (silence the healer, finish off a sleeping unit).
+  The AI doesn't cast Restore yet, and uses status weapons without valuing the status.
+- Status spells (built 2026-10-26): each status has an `ai_value`, in damage points,
+  and a status spell scores as if it dealt that much (times its hit chance), like any
+  attack. It's worth nothing on a unit that's immune or already has it, and Silence is
+  worth nothing on a unit with nothing to cast. So the AI silences casters and puts the
+  awake to sleep.
+- Later: finer valuing (silence the healer first, finish off a sleeping unit, berserk
+  the unit standing next to its friends).
 
 ## Build order
 

@@ -25,11 +25,14 @@ extends RefCounted
 ##              side's next phase ("Until its next turn").
 ## stacks:      giving it again adds a stack instead of refreshing it; its "stats" and
 ##              "battle" effects count once per stack (Unit.status_stacks).
+## ai_value:    how much the enemy AI wants to inflict it, in damage points: a status
+##              spell scores as if it dealt that much (see ai_value()). Missing or 0:
+##              the AI never casts spells that only inflict it.
 
 static var DATA := GameData.entries("statuses")
 
 const KEYS: Array[String] = ["description", "color", "duration", "tick", "restrict", "cure_on_hit", "cured_text",
-	"no_avoid", "control", "lingers", "effects", "buff", "ends", "stacks"]
+	"no_avoid", "control", "lingers", "effects", "buff", "ends", "stacks", "ai_value"]
 const RESTRICTIONS: Array[String] = ["move", "act", "magic", "items"]
 const TICK_KEYS: Array[String] = ["damage"]
 
@@ -82,6 +85,17 @@ static func is_berserk(u: Unit) -> bool:
 		if get_data(s).get("control", "") == "berserk":
 			return true
 	return false
+
+
+## What giving `u` this status is worth to the AI (its `ai_value`), or 0 if `u` is
+## immune, already has it, or it only stops magic and `u` has nothing to cast.
+static func ai_value(u: Unit, status: String) -> float:
+	var d := get_data(status)
+	if u.statuses.has(status) or (not is_buff(status) and Skills.is_immune(u, status)):
+		return 0.0
+	if d.get("restrict", []) == ["magic"] and u.attack_spells().is_empty():
+		return 0.0
+	return float(d.get("ai_value", 0))
 
 
 ## `u` took damage: ends its cure_on_hit statuses (Sleep), with a popup each.

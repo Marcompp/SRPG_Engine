@@ -309,8 +309,11 @@ static func _best_attack(enemy: Unit, battle: Battle, cells: Dictionary, foes: A
 		if Spells.is_support(s) or not Spells.can_afford(enemy, s):
 			continue
 		var spell := Spells.get_spell(s)
-		# Status spells: the AI doesn't weigh statuses yet (see docs/status_effects.md).
-		if spell.has("terraform") or spell.get("status_only", false):
+		if spell.has("terraform"):
+			continue
+		# A status spell scores as if it dealt its status's ai_value in damage.
+		var status: String = spell.get("inflict", {}).get("status", "") if spell.get("status_only", false) else ""
+		if spell.get("status_only", false) and (status == "" or spell.target != "enemy"):
 			continue
 		# Spending MP has a cost, so a big spell must earn its price.
 		var mp_cost: float = Spells.cost(enemy, s) * MP_COST_WEIGHT
@@ -320,9 +323,16 @@ static func _best_attack(enemy: Unit, battle: Battle, cells: Dictionary, foes: A
 				for p in players:
 					if not Spells.reaches(s, BattleMap.distance(cell, p.cell), enemy):
 						continue
-					var score: float = _target_score(enemy, Combat.spell_damage(enemy, p, spell, map),
-						Combat.spell_hit_chance(enemy, p, spell, map), p) \
-						- cells[cell] * 0.01 - _counter_risk(enemy, p, map) - mp_cost
+					var score: float
+					if status != "":
+						var worth: float = Statuses.ai_value(p, status) * spell.inflict.get("chance", 100) / 100.0
+						if worth <= 0.0:
+							continue
+						score = worth * Combat.spell_hit_chance(enemy, p, spell, map) - cells[cell] * 0.01 - mp_cost
+					else:
+						score = _target_score(enemy, Combat.spell_damage(enemy, p, spell, map),
+							Combat.spell_hit_chance(enemy, p, spell, map), p) \
+							- cells[cell] * 0.01 - _counter_risk(enemy, p, map) - mp_cost
 					if score > best_score:
 						best_score = score
 						best = {"target": p, "cell": cell, "spell": s}
