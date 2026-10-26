@@ -284,6 +284,8 @@ static func _finish(enemy) -> void:
 static func _best_attack(enemy: Unit, battle: Battle, cells: Dictionary, foes: Array[Unit] = []) -> Dictionary:
 	var map: BattleMap = battle.map
 	var players: Array[Unit] = foes if not foes.is_empty() else battle.foes_of(enemy)
+	if foes.is_empty() and not enemy.ai.spare.is_empty():
+		players.assign(players.filter(func(p: Unit) -> bool: return not enemy.ai.spare.has(p.unit_name)))
 	var all_units: Array[Unit] = battle.units()
 	var best := {}
 	var best_score := -INF

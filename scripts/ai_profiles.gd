@@ -22,6 +22,8 @@ extends RefCounted
 ## targeting:       "damage" (expected damage), "kill" (strongly prefer likely kills),
 ##                  "weakest" (lowest current HP)
 ## priority:        unit names that get a targeting bonus
+## spare:           unit names it never starts a fight with (it still counters; berserk
+##                  ignores it): the Royal Guard won't strike the princess
 ## caution:         weight on expected counter damage (0 = reckless)
 ## retreat_below:   HP fraction that starts a retreat (0 = never)
 ## retreat_until:   HP fraction at which it returns to normal
@@ -42,6 +44,7 @@ const DEFAULTS := {
 	"awake_move": "charge",
 	"targeting": "damage",
 	"priority": [],
+	"spare": [],
 	"caution": 0.5,
 	"retreat_below": 0.0,
 	"retreat_until": 1.0,

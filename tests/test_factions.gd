@@ -604,3 +604,27 @@ func test_kidnapping_split_start() -> void:
 	check(unit_named("Captain Thorne", Unit.Team.NEUTRAL) != null, "the Guard arrives on turn 8")
 	await run_enemy_phases()
 	Levels.selected = "river_crossing"
+
+
+# --- The Sea (demo chapter 10): turn the Guard ----------------------------------------
+
+func test_sea_guard_spares_rosalind_and_turns() -> void:
+	Campaign.select("princess")
+	await start_chapter(9)
+	Levels.selected = Chapters.ORDER[9]
+	var rosalind := unit_named("Rosalind")
+	var thorne := unit_named("Captain Thorne", Unit.Team.OTHER)
+	check(thorne != null and Factions.hostile(thorne.team, Unit.Team.PLAYER), "the Guard fights the company")
+	thorne.set_cell(rosalind.cell + Vector2i.RIGHT)
+	var plan := EnemyAI._best_attack(thorne, b, {thorne.cell: 0})
+	check(plan.is_empty() or plan.target != rosalind, "but never strikes the princess (spare)")
+	await EnemyAI.take_turn(thorne, b)
+	check(not rosalind.was_attacked, "even standing next to her")
+	thorne.has_acted = false
+	thorne.set_cell(rosalind.cell + Vector2i.RIGHT)
+	check(b.events.talk_targets(rosalind).has(thorne), "Rosalind can talk to Thorne")
+	await b.events.run_talk(rosalind, thorne)
+	check(not Factions.hostile(thorne.team, Unit.Team.PLAYER), "and the Guard stands down")
+	check(Factions.hostile(thorne.team, Unit.Team.ENEMY), "and turns on Fabian's men")
+	await run_enemy_phases()
+	Levels.selected = "river_crossing"

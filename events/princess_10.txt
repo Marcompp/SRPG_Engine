@@ -1,0 +1,66 @@
+# The Princess Is Out, chapter 10: The Sea. Format: scripts/event_script.gd
+# (and docs/events.md; factions: docs/factions.md). Outline: docs/demo_outline.md.
+
+== start ==
+@narrate Saltmere, on the morning of the harbour festival. Flags, music, fried fish, and at the end of the street: the sea.
+Rosalind: There it is. Doran, there it is. It's so... big. And so blue. And it MOVES.
+Doran: That's the sea.
+@camera (13, 1)
+@banner The Royal Guard!
+Captain Thorne: Your Highness! At last. For once in my life, I am on time.
+Captain Thorne: Guard! Arrest the kidnappers. Nobody so much as scratches the princess.
+Rosalind: They're not kidnappers! Captain, listen to me!
+@camera (22, 7)
+Prince Fabian: Hirelings! The princess is to be rescued. By me. Everyone else is expendable, including the Guard.
+Fennick: Him again.
+Doran: Rose, the Guard won't touch you. Get to Thorne and make her listen. We'll keep them busy.
+
+== talk Rosalind, Captain Thorne ==
+Rosalind: Captain Thorne! Stop! Look at the pier. Who's paying those men?
+Captain Thorne: ...Prince Fabian.
+Rosalind: He paid bandits to kidnap me, so he could rescue me. The company got me out instead. I hired them.
+Captain Thorne: You hired... a mercenary company. With what money?
+Rosalind: With money I'll have. Eventually.
+Captain Thorne: ...That does sound like you. Guard! Stand down. The prince's men are the kidnappers.
+@peace purple, blue
+@hostile purple, red
+@flag turned
+Captain Thorne: Your Highness, we'll talk about this at home. At length.
+Rosalind: After I've touched the sea.
+
+== battle Prince Fabian ==
+Prince Fabian: Princess! Come to be rescued at last?
+Rosalind: I've already been rescued, Fabian. By my friends.
+
+== death Prince Fabian ==
+Prince Fabian: Not the face! I yield! I YIELD!
+
+== death Captain Thorne ==
+Captain Thorne: Your Highness... go... home...
+
+== victory | if turned ==
+@narrate Fabian, wrapped in a fishing net, is loaded onto the first boat home. The festival starts again.
+Captain Thorne: The King will want to know everything.
+Rosalind: He can have everything. After.
+@narrate Rosalind walks down the beach, takes off her boots, and stands in the sea.
+Rosalind: It's cold! Nobody told me it was cold!
+Mags: Nobody tells you anything good, love.
+Captain Thorne: Your Highness. The ceremony is in three days.
+Rosalind: I know. I'll come home. On my terms. And the Copper Kettle Company comes with me, on retainer.
+Doran: Retainer means pay. Regular pay.
+Rosalind: Regular pay. With interest.
+Captain Thorne: I'll have the bill sent to the palace.
+@narrate The Princess Is Out. Thank you for playing.
+
+== victory | unless turned ==
+@narrate Fabian, wrapped in a fishing net, is loaded onto the first boat home. The Guard lowers its spears at last.
+Captain Thorne: Prince Fabian paid for all of it? The bandits, the kidnapping?
+Rosalind: All of it. I told you. Several times. Loudly.
+Captain Thorne: ...You did. Guard, stand down.
+@narrate Rosalind walks down the beach, takes off her boots, and stands in the sea.
+Rosalind: It's cold! Nobody told me it was cold!
+Captain Thorne: Your Highness. The ceremony is in three days.
+Rosalind: I'll come home. On my terms. And the Copper Kettle Company comes with me, on retainer.
+Doran: Retainer means pay. Regular pay.
+Captain Thorne: I'll have the bill sent to the palace.
+@narrate The Princess Is Out. Thank you for playing.

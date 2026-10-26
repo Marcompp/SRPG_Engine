@@ -1,6 +1,6 @@
 # Demo campaign: The Princess Is Out (outline)
 
-Working outline for the 10-chapter proof of concept. Agreed as a starting point
+Working outline for the 10-chapter proof of concept (all ten chapters built 2026-10-26, none playtested by hand yet). Agreed as a starting point
 ("fine for now"): expect it to change once chapters are built and played. Goals: a
 small, lighthearted, self-contained story; every chapter built around one strong
 gameplay concept, preferring mechanics the engine already has.
@@ -62,7 +62,7 @@ Rosalind gets a pegasus in chapter 7.
 | 7 | Wings (built) | **Mounts.** Brightwater Ranch gives Rosalind Clover, a pegasus (chapter `mounts`: she rides it as a Flier, keeping her spells; a Javelin from the rancher), then the Greywall Pass: turret archers on the heights (bows are effective against her), harpies in the peaks, Captain Crag (Huntsman) on the gatehouse to seize. Flying lets her cross the mountains. Sir Plinth walks up the road on turn 2 (green) and joins when she talks to him; the Guard arrives at the ranch on turn 7 | She flies for the first time and refuses to land | Sir Plinth |
 | 8 | The Wandering Lights (built) | **Status effects.** The Fenmire by night: Moth (purple, at odds with everyone) casts Sleep, Silence and Berserk at whoever is nearest, bandits included. She silences Rosalind at the start, so Rosalind fights with her weapon (the Javelin, on Clover) until Moth joins and lifts it. Mire Rats (Lizal spearmen swimming the pools, archers, brutes on the boardwalk); defeat Gristle on the island fort (one bridge in, or fly) | The fairy was only bored | Moth |
 | 9 | The Kidnapping (built) | **Split army.** Fabian's staged kidnapping: Rosalind wakes in a cell of an old fort with two of the company (the first deploy cells; Check Map swaps who), the rest outside the walls. Break the cell door or its cracked wall, break in through the gate or the east wall, and defeat Slye in the keep; a Hexer casts Sleep. The Guard arrives behind the company on turn 8 | Fabian frames the company; the Guard now thinks they're the kidnappers | – |
-| 10 | The Sea | **Turn the Guard.** Seaside festival: the Guard attacks the company, Fabian's bandits attack everyone. Rosalind reaches Thorne and talks her over, then together they defeat Fabian | The Guard arrives on time, at last. She sees the sea | – |
+| 10 | The Sea (built) | **Turn the Guard.** Saltmere's harbour festival: the Guard (purple, on time at last) attacks the company but never strikes Rosalind (AI `spare`), and Fabian's hirelings attack everyone. Rosalind reaches Thorne and talks her over (the Guard stands down and turns on the hirelings), then they defeat Fabian on the pier fort. Thorne must not fall | The Guard arrives on time, at last. She sees the sea | – |
 
 Arcs: 1-4 the escape and the road, 5-8 odd jobs and growing up, 9-10 the frame-up and
 the reckoning.
@@ -86,6 +86,9 @@ the reckoning.
 - **Ch 9: no engine work.** Deploy cells can be anywhere, so two groups are just two
   clusters of cells (the Lord and the next in order take the first ones).
 
+- **Ch 10: built.** AI `spare`: unit names a unit never starts a fight with (the Guard
+  and the princess).
+
 Everything else exists: escape, defend a tile, sleeper AI, thieves, shops, ships,
 doors and chests, three factions, talking units over, mounts and the pegasus rider
 rule, statuses, reinforcements.
@@ -95,7 +98,8 @@ rule, statuses, reinforcements.
 - **Rosalind's class:** Mage (book-learned, so the Lord plays unlike a sword Lord), or a
   classic rapier Swordsman? Default: Mage.
 - **Ending:** she goes home on her own terms (company on retainer), or stays with the
-  company with the King's grudging blessing? Default: goes home.
+  company with the King's grudging blessing? Built with the default: goes home, with
+  the company on retainer.
 - **Permadeath:** decided 2026-10-26: the demo uses the `wounded` rule (a fallen unit
   sits out the next chapter).
 - **The current 5-chapter campaign:** kept. The demo becomes a second campaign
