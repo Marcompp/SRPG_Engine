@@ -55,7 +55,8 @@ makes playtesting easier to read)
 (X) QoL - When hovering a unit, just like the squares a unit can attack are red and a unit can heal are green, add a color for squares where a unit can use a non-damaging offensive skill (ie: a status spell), maybe purple?
 (X) Info buttom functionality in the prep screen
 (X) UI - prep screen and shop screen and other menus spill beyond the screen
-( ) UI - Reorganise Info Screen for new Resolution
+(/) UI - Reorganise Info Screen for new Resolution
+( ) UI - Full map minimap preview view, like in GBA FE. It'll be used in the status screen, and the rewind menu
 
 (X) Sauce - EXP Bar + FE-style Level up screen
 ( ) Sauce - improve the sound effects - add walking sounds, etc
@@ -92,6 +93,8 @@ makes playtesting easier to read)
 (X) Add special interaction for when Dancers dance to other Dancers (something powerful but not game breaking)
 ( ) Transforming skills/commands
 
+( ) Icon for when unit is weak to the selected unit
+
 (/) Status effects (see docs/status_effects.md)
  (X) Poison
  (X) Silence
@@ -102,23 +105,36 @@ makes playtesting easier to read)
  (X) Weapons and spells can inflict statuses
  - More ideas
 
-( ) Implement mount types
+(X) Implement mount types
 
 Database stuff
 (X) Better define mounted equivalent classes for the foot units
 ( ) Classes for pure monster units with no weapons
 
-( ) Rework how the swimming, climbing, and forresting skills work
+(X) Rework how the swimming, climbing, and forresting skills work
 
-( ) Give Brigands and Corsairs (and their promotions) the skill Loot - allows breaking open chests and burning houses/villages
-( ) Complete the 
-( ) Mastery skills for every promoted and special class (acquired at lvl 20 for now)
+(X) Give Brigands and Corsairs (and their promotions) the skill Loot - allows breaking open chests and burning houses/villages
+(X) Complete the  Mastery skills for every promoted and special class (acquired at lvl 20 for now)
  - Assassin: Shift Lethality to mastery skill, swap innate skill with Killing Machine (name will change) - doubles crit chance
  - Swordmaster: Something that complements their speediness
  - Corsair: 
  - Berserker: 
  - etc
 
+Classes:
+( ) Rogue is counted (in some ways) as a Special Class and cannot mount
+( ) Rename cleric/priest to monk
+( ) The Levy (name tbd) - second tier 1 Spear class, promotes to Mariner or Gladiator
+( ) New Special Class - the Merchant, uses Axes, has the innate skill Bargain (lowers shop prices) and Inventory (allows unit and adjacent units to access the convoy)
+( ) The third set of tier 1 classes for use of lords (low priority) - Sword: Fencer (promotes to swashbuckler or vanguard(?)/duelist(?)), Spear: Lancer (?) (promotes to hoplite or vanguard(?)), Axe: probably a heavy axe unit (promotes to Juggernaut (?) or Vanguard (?))
+( ) Third promotions (low priority) 
+ - Ocultist gets Warlock (only staff - focused on status spells and self-sacrificial game-plan) (highest HP caster class)
+ - Mage gets Battlemage (axe and staff) - might be shared with the Axeman?
+ - Tracker gets Ranger (?) (maybe bows and spears?), shared with the Levy(?) and maybe the Archer(?)
+ - I can see Priest getting a shared promotion with one of the heavy classes
+ - I can see Corsair and Brute getting some sort of Viking class (the equivalent of FE's hero) (but would need to diferentiate from Swashbuckler) that would get a shield parry skill, maybe
+ - Maybe Swordsman could get a Spellsword class? (swd and stf)
+ - Footman gets Paviser?
 
 Art
 Map Sprites:
@@ -126,18 +142,21 @@ Map Sprites:
 Idle
 (X) Tier1
 (X) Special
-( ) Tier2
-( ) Flying
+(X) Tier2
+( ) Tier2 Mounted
+( ) Flying Solution
 
 Active
 ( ) Tier1
 ( ) Special
 ( ) Tier2
+( ) Tier2 Mounted
 
 Walking
 ( ) Tier1
 ( ) Special
 ( ) Tier2
+( ) Tier2 Mounted
 
 Portraits:
 

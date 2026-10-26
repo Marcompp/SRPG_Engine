@@ -1,15 +1,58 @@
 
-
+( ) Map popups go offscreen when in the top row
 
 ( ) Carrying field in info page does not work properly for ships
 ( ) Selecting target when there are invalid squares in the way
 ( ) Map sprites don't face the right way when battling
-( ) Map sprites stay grayed out during enemy turn
-( ) Grayed out map sprites stop moving entirely (to evaluate)
+(X) Map sprites stay grayed out during enemy turn
+(X) Grayed out map sprites stop moving entirely (to evaluate)
 ( ) Reachable squares occupied by allies should appear blue while moving
 
-( ) Trade is super cumbersome right now
+( ) Trade is super cumbersome right now (allow exchanging items of the same unit a la Fire Emblem)
 ( ) Mana bar is very hard to see
 
 ( ) Detail navigation in the info page needs to be improved
 ( ) Some things in the info page need to be reorganised
+
+
+
+UI Rearrangements:
+
+Options Menu:
+( ) Organise in tabs
+
+Info Screen:
+General:
+( ) Move the battle stats from the items screen to the stat screen
+
+Stat screen: This is meant to be the general screen - everything that's needed to know at a glance about a unit is here
+( ) Rethink the second column content
+( ) Add a radar graph
+( ) Some subtle way to tell growths
+( ) Make the bars multicolored (red for negative, green for addition?)
+( ) Improve the way mount stats are displayed? (might be solved by above)
+( ) Add talk field
+
+Skill Screen: 
+( ) Reorder the innate skills - Race > Class > Innate Personal > Mount
+( ) Probably remove the skill description from the screen
+( ) (low priority) Add icons
+
+Item Screen:
+( ) Probably remove the wpn stats from the screen, leaving just type and durability
+( ) Add some sort of item icon
+( ) Rethink if spells really belong here
+
+Mount Screen:
+( ) Reserve a space for a preview of the mount's sprite (probably the battle sprite, when it comes to exist)
+
+Bio Screen:
+( ) THe left column is meant to contain mostly lore info... One thing that should probably exist there is gender
+
+Level Up Screen:
+( ) Arrange the stats purposely, like this
+   - HP      -MP
+   - Str     -Int
+   - Dex     -Def
+   - Agi     -Lck
+( ) Ticks travel down column first

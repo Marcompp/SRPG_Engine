@@ -624,8 +624,22 @@ func test_fury_master_at_arms_and_loot() -> void:
 	check_eq(b.gold, gold + BattleActions.LOOT_GOLD, "for its loot gold, not its visit reward")
 	b.map.objects.erase(village)
 	lord.personal_skills.clear()
-	check(Classes.get_data("Brute").skills.has("Loot") and Classes.get_data("Corsair").skills.has("Loot"),
-		"Brutes and Corsairs loot")
+	for looter in ["Brute", "Corsair", "Swashbuckler", "Mariner", "Berserker", "Gladiator"]:
+		check(Classes.get_data(looter).skills.has("Loot"), "%s: Loot" % looter)
+	check_eq(Classes.get_data("Mariner").learn[20], "Harpoon", "Mariners master Harpoon")
+	# Boarder: +20 Hit against a foe that gets DEF or Avo from its tile.
+	var open_hit := Combat.hit_margin(lord, brig, b.map)
+	lord.personal_skills.assign(["Boarder"])
+	check_eq(Combat.hit_margin(lord, brig, b.map), open_hit, "Boarder: nothing against a foe in the open")
+	b.map.set_terrain(brig.cell, "F")
+	check_eq(Combat.hit_margin(lord, brig, b.map), open_hit - b.map.terrain_avoid(brig.cell) + 20,
+		"+20 Hit against one in a forest")
+	b.map.set_terrain(brig.cell, ".")
+	lord.personal_skills.assign(["Harpoon"])
+	lord.items.push_front(Items.make("Iron Spear"))
+	lord.set_class("Hoplite")
+	check_eq(lord.max_range, 2, "Harpoon: an Iron Spear reaches 2 tiles")
+	lord.personal_skills.clear()
 
 
 func test_bonus_actions() -> void:

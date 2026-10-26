@@ -149,11 +149,11 @@ Innate skills come with the class (a promoted class lists its own full set); Lv 
 | Group | Class | Weapons | Move | Innate skills | Lv 10 | Promotes to (innate skills) |
 |---|---|---|---|---|---|---|
 | Foot | Swordsman | Sword | foot | | Speed +2 | Swordmaster (Sword; Crit +20; Lv 20 Flow) |
-| | Footman | Spear | foot | | Open Ground | Hoplite (Spear; Impale), Gladiator (Spear, Axe; Climbing, Solo Fighter; Lv 20 Crowd Pleaser) |
-| | Axeman | Axe | foot | | Strength +2 | Berserker (Axe; Climbing, Wrath; Lv 20 Fury), Huntsman |
+| | Footman | Spear | foot | | Open Ground | Hoplite (Spear; Impale), Gladiator (Spear, Axe; Climbing, Solo Fighter, Loot; Lv 20 Crowd Pleaser) |
+| | Axeman | Axe | foot | | Strength +2 | Berserker (Axe; Climbing, Wrath, Loot; Lv 20 Fury), Huntsman |
 | | Archer | Bow | foot | | Skill +4 | Marksman (Bow; Bow Range +1; Lv 20 Precision), Paviser (Bow, Sword, Spear; heavy; Bulwark) |
 | Rogue | Rogue | Sword | foot | Steal, Lockpick | Evasion | Assassin (Sword, Bow; Forester, Steal, Lockpick, Killing Machine; Lv 20 Lethality), Phantom (Sword; Steal, Lockpick; Lv 20 Pathfinder) |
-| | Corsair | Sword | foot | Swimming, Loot | Sea Legs | Swashbuckler (Sword, Axe; Swimming, Pass) |
+| | Corsair | Sword | foot | Swimming, Loot | Sea Legs | Swashbuckler (Sword, Axe; Swimming, Pass, Loot), Mariner (Sword, Spear; Swimming, Boarder, Loot; Lv 20 Harpoon) |
 | | Brute | Axe | foot | Climbing, Loot | Highlander | Berserker, Gladiator |
 | | Tracker | Bow | foot | Forester | Ambush | Huntsman (Bow, Axe; Forester, Brawn), Assassin |
 | Armor | Guard | Spear | heavy | | Defense +2 | Juggernaut (Spear, Axe, Bow; Warding; Lv 20 Unstoppable), Vanguard (Spear, Sword, Axe; Triangle Adept; Lv 20 Master at Arms) |

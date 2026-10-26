@@ -80,7 +80,8 @@ extends RefCounted
 ##             hold; see CONDITIONS): "initiating"/"defending": true, "phase":
 ##             "player"/"enemy", "hp_below"/"hp_above": fraction of max HP
 ##             (inclusive), "range": [min, max], "weapon_type"/"foe_weapon_type"/
-##             "foe_tag"/"terrain": a value or a list of them, "adjacent_ally"/
+##             "foe_tag"/"terrain": a value or a list of them, "foe_terrain_bonus": true
+##             (the foe gets DEF or Avo from its tile), "adjacent_ally"/
 ##             "no_adjacent_ally": true, "killed": true (after_combat: the foe died),
 ##             "mounted": true/false.
 ## hidden:     never shown to the player (status screen, info panel, proc popups),
@@ -101,7 +102,7 @@ const RULES: Array[String] = ["vantage", "desperation", "quick_riposte", "wary_f
 	"counter_any"]
 const PROC_EFFECTS: Array[String] = ["pierce", "drain", "damage_bonus", "lethal", "reduce", "survive"]
 const CONDITIONS: Array[String] = ["initiating", "defending", "phase", "hp_below", "hp_above", "range",
-	"weapon_type", "foe_weapon_type", "foe_tag", "terrain", "adjacent_ally", "no_adjacent_ally", "killed", "mounted"]
+	"weapon_type", "foe_weapon_type", "foe_tag", "terrain", "foe_terrain_bonus", "adjacent_ally", "no_adjacent_ally", "killed", "mounted"]
 const EFFECT_KEYS: Array[String] = ["description", "stats", "command", "turn_start", "exp", "immune", "battle",
 	"rules", "proc", "after_combat", "map", "aura", "growths", "terrain_ratios", "range", "weight_relief", "triangle", "hp_per_mp", "crit_factor", "crit_per_missing_mp", "precision", "effective",
 	"status_spell_hit", "spell_cost", "inspire_range", "rally_status", "miss_crit", "auto_weapon", "bonus_action",
@@ -436,6 +437,10 @@ static func conditions_met(skill: String, u: Unit, foe: Unit, map: BattleMap, in
 					return false
 			"terrain":
 				if map == null or not list.has(map.terrain_key(u.cell)):
+					return false
+			"foe_terrain_bonus":
+				var covered: bool = map != null and (map.unit_terrain_def(foe) > 0 or map.unit_terrain_avoid(foe) > 0)
+				if covered != bool(v):
 					return false
 			"adjacent_ally":
 				if has_adjacent_ally(u) != bool(v):

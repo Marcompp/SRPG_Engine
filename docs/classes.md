@@ -134,12 +134,13 @@ loot villages only with the skill; chests, with it or a way to open them.
 |---|---|---|---|
 | Swordmaster | Crit +20 | **Flow**: after defeating a foe, +20 Avo until its next turn | built |
 | Hoplite | Impale | **Discipline**: +10 Hit, Avo, Crit and Crit avoid | built |
-| Gladiator | Climbing, Solo Fighter | **Crowd Pleaser**: each foe it defeats gives +2 STR and AGI until the start of its next turn (stacks) | built |
-| Berserker | Climbing, Wrath | **Fury**: each strike it misses in a fight gives its next strike +15 Crit | built |
+| Gladiator | Climbing, Solo Fighter, Loot | **Crowd Pleaser**: each foe it defeats gives +2 STR and AGI until the start of its next turn (stacks) | built |
+| Berserker | Climbing, Wrath, Loot | **Fury**: each strike it misses in a fight gives its next strike +15 Crit | built |
 | Marksman | Bow Range +1 | **Precision**: its in-battle hit chance above 100 (before the cap) becomes Crit, one for one | built |
 | Assassin | Forester, Steal, Lockpick, **Killing Machine**: doubles Crit | **Lethality** (reworked from DEX/4%): a quarter of its crits kill outright; bosses are immune | built |
 | Phantom | Steal, Lockpick, plus something once Steal is rebalanced | Pathfinder | built, minus the open innate |
-| Swashbuckler | Swimming, Pass | **Celerity**: +1 MOV (for now) | built |
+| Swashbuckler | Swimming, Pass, Loot | **Celerity**: +1 MOV (for now) | built |
+| Mariner | Swimming, Loot, **Boarder**: +20 Hit against foes that get DEF or Avo from their tile | **Harpoon**: +1 max range with spears (the trident thrown) | built |
 | Huntsman | Forester, Brawn | **Big Game**: +5 Atk and +15 Hit against mounted foes and beasts, monsters once they have a tag (numbers open) | built |
 | Juggernaut | Warding | **Unstoppable**: immune to statuses; can't be Shoved or Dragged Back | built, minus Drag Back (it doesn't exist yet) |
 | Vanguard | Triangle Adept | **Master at Arms**: when attacked, switches to the weapon that wins the triangle | built |
@@ -211,7 +212,7 @@ Your run-of-the-mill, reliable units: mostly good combat stats.
   Ground (+Avo on open terrain).
 - **Hoplite:** almost a reward for sticking with the most boring class. Good,
   balanced stats, especially DEF and DEX. Impale punishes mounted units.
-- **Gladiator** (added 2026-10-25, shared with Brute): the arena duelist. Adds axes; Climbing (from
+- **Gladiator** (added 2026-10-25, shared with Brute): the arena duelist. Adds axes; Loot, Climbing (from
   the Brute) and Solo Fighter (+Hit and Avo with no ally adjacent), so it shines
   one-on-one, away from the line.
 
@@ -235,19 +236,23 @@ Your run-of-the-mill, reliable units: mostly good combat stats.
 Alternatives to the plain foot units, with different stat focuses and a terrain
 they cross well. They open up map design, and appear more on the enemy side.
 
-### Corsair → Swashbuckler
+### Corsair → Swashbuckler or Mariner
 
 - **Corsair:** FE's Pirate, with swords so it doesn't overlap the Brute. Swimming;
   Lv 10 Sea Legs (+Hit on water).
 - **Swashbuckler:** a movement specialist among foot units. Adds axes; Swimming,
-  Pass. Could also be a Fencer promotion if Fencer exists.
+  Pass, Loot. Could also be a Fencer promotion if Fencer exists.
+- **Mariner** (added 2026-10-26, name provisional): the Corsair's sturdy road, where
+  the Swashbuckler is the agile one. Swords and spears (a trident); Swimming, Loot, and Boarder
+  (+20 Hit against foes that get DEF or Avo from their tile: it storms dug-in
+  positions, on any map); masters Harpoon at Lv 20.
 
 ### Brute → Berserker or Gladiator
 
 - **Brute:** FE's Brigand. Low hit but high HP: good early-game enemies. Climbing;
   Lv 10 Highlander (+Hit on hills and mountains).
 - **Berserker:** high risk, high reward. As a player unit, ideally like FE6's
-  Berserkers: either they miss, or they one-shot. Climbing (from the Brute), Wrath.
+  Berserkers: either they miss, or they one-shot. Climbing and Loot (from the Brute), Wrath.
 
 ### Tracker → Huntsman or Assassin
 
@@ -397,6 +402,7 @@ Status: **current** = in the game; **idea** = proposed, not decided.
 | Archer | Marksman | current |
 | | Paviser (Bow, Sword, Spear; heavy; Bulwark), shared with Sentry | current |
 | Corsair | Swashbuckler | current |
+| | Mariner (Sword, Spear; Swimming), name provisional | current |
 | Brute | Berserker | current |
 | | Gladiator | current |
 | Tracker | Huntsman | current |

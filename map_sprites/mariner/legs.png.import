@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b7oblm0omd2bu"
-path="res://.godot/imported/arms@spear.png-f2fe97002681a76263631c895b58787b.ctex"
+uid="uid://cpjodmb1m8dcw"
+path="res://.godot/imported/legs.png-1d9999378df6b0825246776ffe1e9cd4.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://map_sprites/gladiator/arms@spear.png"
-dest_files=["res://.godot/imported/arms@spear.png-f2fe97002681a76263631c895b58787b.ctex"]
+source_file="res://map_sprites/mariner/legs.png"
+dest_files=["res://.godot/imported/legs.png-1d9999378df6b0825246776ffe1e9cd4.ctex"]
 
 [params]
 
