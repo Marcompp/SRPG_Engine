@@ -6,6 +6,8 @@ extends Node2D
 ##   ! (red):   this foe has a weapon or spell effective against the subject (x3 or x2)
 ##   ! (gold):  this foe could crit the subject at CRIT_WARNING% or more with something
 ##              it carries (killer weapons, crit skills...)
+##   ! (green): the subject has a weapon or spell effective against this foe (left of
+##              a red or gold one when both apply)
 ##   bubble:    the subject can Talk to this unit (anywhere on the map)
 ## Others are always shown:
 ##   crown:     a boss
@@ -15,6 +17,7 @@ extends Node2D
 const CRIT_WARNING := 20
 const EFFECTIVE_COLOR := Color8(255, 70, 50)
 const CRIT_COLOR := Color8(255, 210, 60)
+const WEAK_COLOR := Color8(90, 225, 110)
 const OUTLINE := Color(0, 0, 0, 0.9)
 const GOLD := Color8(255, 205, 70)
 const GOLD_LIGHT := Color8(255, 245, 190)
@@ -25,6 +28,8 @@ var battle: Battle
 ## Warnings (foe -> "effective" or "crit") for _warned_for, worked out at most every
 ## REFRESH_MS (they try each foe's weapons, so not every frame).
 var _warnings := {}
+## Foes the subject is effective against (foe -> true), worked out with _warnings.
+var _weak := {}
 var _warned_for: Unit
 var _warned_at := -REFRESH_MS
 const REFRESH_MS := 250
@@ -52,16 +57,25 @@ func subject() -> Unit:
 static func warning(foe: Unit, target: Unit) -> String:
 	if not Factions.hostile(foe.team, target.team):
 		return ""
-	for w in foe.weapons():
-		if Combat.multiplier(w, target, foe) > 1:
-			return "effective"
-	var spells := _damage_spells(foe)
-	for s in spells:
-		if Combat.multiplier(Spells.get_spell(s), target, foe) > 1:
-			return "effective"
-	if _max_crit(foe, target, spells) >= CRIT_WARNING:
+	if is_effective(foe, target):
+		return "effective"
+	if _max_crit(foe, target, _damage_spells(foe)) >= CRIT_WARNING:
 		return "crit"
 	return ""
+
+
+## Whether `attacker` can wield a weapon or cast a damage spell effective (x2 or
+## more) against `target`, its foe.
+static func is_effective(attacker: Unit, target: Unit) -> bool:
+	if not Factions.hostile(attacker.team, target.team):
+		return false
+	for w in attacker.weapons():
+		if Combat.multiplier(w, target, attacker) > 1:
+			return true
+	for s in _damage_spells(attacker):
+		if Combat.multiplier(Spells.get_spell(s), target, attacker) > 1:
+			return true
+	return false
 
 
 ## The foe's best crit chance against `target` with any weapon it can wield (each tried
@@ -112,6 +126,8 @@ func _draw() -> void:
 			var w: String = _warnings.get(u, "")
 			if w != "":
 				_exclamation(at + Vector2(0, bob), EFFECTIVE_COLOR if w == "effective" else CRIT_COLOR)
+			if _weak.has(u):
+				_exclamation(at + Vector2(-5 if w != "" else 0, bob), WEAK_COLOR)
 			if talkers.has(u):
 				_bubble(at + Vector2(0, bob))
 
@@ -123,12 +139,16 @@ func _update_warnings(who: Unit) -> void:
 	_warned_for = who
 	_warned_at = now
 	_warnings.clear()
+	_weak.clear()
 	if not who:
 		return
 	for foe in battle.threats_to(who.team):
 		var w := warning(foe, who)
 		if w != "":
 			_warnings[foe] = w
+	for foe in battle.foes_of(who):
+		if is_effective(who, foe):
+			_weak[foe] = true
 
 
 ## Top right, sticking out above the tile.

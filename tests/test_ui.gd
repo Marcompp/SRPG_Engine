@@ -651,6 +651,17 @@ func test_markers_effective_and_crit_warnings() -> void:
 	check_eq(b.markers.subject(), flier, "hovering a player unit makes it the subject")
 	b.markers._update_warnings(flier)
 	check_eq(b.markers._warnings, {archer: "effective", killer: "crit"}, "the foes it's warned about")
+	check_eq(b.markers._weak, {}, "and none it's effective against")
+	var lancer := Unit.create("Lancer", Unit.Team.PLAYER, Vector2i(2, 6), stats.merged({"class": "Footman",
+		"items": ["Iron Spear", "Pike"]}))
+	var rider := Unit.create("Rider", Unit.Team.ENEMY, Vector2i(8, 6), stats.merged({"class": "Swordsman",
+		"mount": {"species": "Horse"}, "items": ["Iron Sword"]}))
+	for u in [lancer, rider]:
+		b.units_root.add_child(u)
+	check(MapMarkers.is_effective(lancer, rider) and not MapMarkers.is_effective(lancer, archer),
+		"a carried Pike is effective against a rider only")
+	b.markers._update_warnings(lancer)
+	check_eq(b.markers._weak, {rider: true}, "the foes it gets a green ! over")
 	b.cursor.cell = archer.cell
 	b.input.refresh_info()
 	check_eq(b.markers.subject(), null, "hovering a foe: no subject")
