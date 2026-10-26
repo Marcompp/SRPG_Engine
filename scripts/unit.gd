@@ -821,7 +821,12 @@ func popup(text: String, color: Color, raise := 0.0, big := false) -> void:
 	label.text = text
 	label.z_index = 10
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.size = Vector2(160, 24)
+	# Text is drawn at its font size, then the camera's zoom magnifies it (blurry at
+	# 200%). So it's drawn `zoom` times bigger and the label shrunk by as much: the
+	# same size on the map, sharp at any zoom.
+	var zoom := get_global_transform_with_canvas().get_scale().x
+	label.scale = Vector2.ONE / zoom
+	label.size = Vector2(160, 24) * zoom
 	# It rises over the unit, unless that would take it off the top of the screen
 	# (a unit in the top row): then it drops below the unit instead.
 	var start := -10.0 - lift
@@ -829,12 +834,12 @@ func popup(text: String, color: Color, raise := 0.0, big := false) -> void:
 	if (get_global_transform_with_canvas() * Vector2(0, end)).y < 0.0:
 		start = BattleMap.TILE - 14.0 + lift
 		end = BattleMap.TILE + 4.0 + lift
-	label.position = Vector2(BattleMap.TILE / 2.0 - label.size.x / 2.0, start)
+	label.position = Vector2(BattleMap.TILE / 2.0 - 80.0, start)
 	label.add_theme_font_override("font", POPUP_FONT)
-	label.add_theme_font_size_override("font_size", 15 if big else 12)
+	label.add_theme_font_size_override("font_size", roundi((15 if big else 12) * zoom))
 	label.add_theme_color_override("font_color", color)
 	label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
-	label.add_theme_constant_override("outline_size", 4)
+	label.add_theme_constant_override("outline_size", roundi(4 * zoom))
 	add_child(label)
 	var tw := label.create_tween()
 	tw.tween_property(label, "position:y", end, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)

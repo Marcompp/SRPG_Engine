@@ -194,7 +194,7 @@ Battle graphics:
 
 ( ) Proof of concept 10 chapter storyline
 
-( ) Different zoom levels 
+(X) Different zoom levels 
  -2x
 ( ) Outside the map, when the map is smaller than the screen should be made to look like thick, smooth, blurry fog of war in 2d-hd style. 
 ( ) The generic particle effect should be deactivated outside the map

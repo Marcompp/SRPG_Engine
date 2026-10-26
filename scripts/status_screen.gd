@@ -9,9 +9,9 @@ extends Control
 ## Right panel: pages flipped with Left/Right, each a ledger across the panel. Stats
 ## (the front page: base values on bars as long as their caps, modifiers as +X and on
 ## the bars; MOV, mount, carrying, statuses and Talk, as they apply; the equipped weapon
-## and the combat numbers), Items (weapon table, spells), Skills (innate, learned,
-## equipment), Mount (mounted units only) and Biography (player units only: personal
-## info beside the events).
+## and the combat numbers), Items (the weapon types it can use, the inventory, spells),
+## Skills (innate, learned, equipment), Mount (mounted units only) and Biography (player
+## units only: personal info beside the events).
 ## Detail mode (D): a highlight moves over the entries of the left column and the
 ## current page by where they are on screen, and a box explains the highlighted one
 ## (text from Glossary).
@@ -26,6 +26,8 @@ const MP_TO := Color8(170, 200, 255)
 ## Modifiers that raise a stat, and ones that lower it (their numbers and bar segments).
 const RAISED := Color8(96, 205, 150)
 const LOWERED := Color8(235, 120, 105)
+## Weapon types drawn with another name's icon (data/icons.cfg); the rest use their own.
+const WEAPON_ICONS := {"staff": "heal"}
 ## Type squares for tags without a move type's badge color.
 const TAG_COLOR := Color8(120, 96, 60)
 ## Page ids, translated where shown; pages() picks the ones a unit has.
@@ -557,13 +559,14 @@ func _badge(parent: Node, pos: Vector2, side: float, what: String, color: Color)
 	return square
 
 
-## The inventory as a table (weapon type and uses; the help box has the rest), then the
-## spells as a table.
+## The weapon types the unit can use, then the inventory as a table (weapon type and
+## uses; the help box has the rest), then the spells as a table.
 func _render_items() -> void:
 	const ROW := 36.0
 	const ITEM_COLUMNS := [["Type", 400.0], ["Uses", 560.0]]  # i18n
-	_headers(ITEM_COLUMNS, 0.0, "Item")
-	var top := 34.0
+	_render_weapon_types()
+	_headers(ITEM_COLUMNS, 50.0, "Item")
+	var top := 84.0
 	if unit.items.is_empty():
 		_label(_page, tr("No items"), Vector2(30, top), &"SubLabel")
 	var equipped := unit.equipped_index()
@@ -597,6 +600,26 @@ func _render_items() -> void:
 			var cells := [str(Spells.cost(unit, s)), str(spell.get("power", "--")), str(spell.get("hit", "--")), srng]
 			for c in cells.size():
 				_cell(cells[c], SPELL_COLUMNS[c][1], y)
+
+
+## "Weapons" and each type the unit can equip: its icon (data/icons.cfg, by the type's
+## name) and name; the help box gives its place in the weapon triangle.
+func _render_weapon_types() -> void:
+	_label(_page, tr("Weapons"), Vector2(0, 7), &"CaptionLabel")
+	var x := 130.0
+	if unit.weapon_types.is_empty():
+		_label(_page, tr("None"), Vector2(x, 0), &"SubLabel")
+	for type: String in unit.weapon_types:
+		var icon: String = WEAPON_ICONS.get(type, type)
+		if ClassIcon.ICONS.has(icon):
+			var view := ClassIcon.new()
+			view.pixels = ClassIcon.ICONS[icon].pixels
+			view.position = Vector2(x, 4)
+			view.size = Vector2(21, 21)
+			_page.add_child(view)
+		var label := _label(_page, tr(type.capitalize()), Vector2(x + 28, 0))
+		_entry(label, Glossary.weapon_type(type))
+		x += 28 + label.get_combined_minimum_size().x + 28
 
 
 ## Innate skills (race, class, personal, then the mount's) apart from learned ones (with

@@ -672,6 +672,16 @@ Lord: Hello.
 	check(not texts.has("Carrying") and not texts.has("Mount") and not texts.has("Capacity"), "a unit on foot carries nothing")
 	check(texts.has("Talk") and texts.any(func(t): return t.begins_with("Brigand")), "Talk lists who it can talk to")
 	check(texts.has("Iron Sword") and texts.has("Atk"), "the equipped weapon above the combat numbers")
+	# Pop-ups are drawn at the zoom's size and shrunk back, so they stay sharp.
+	Settings.set_value("zoom", 2.0)
+	await process_frame
+	await process_frame
+	lord.popup("Test", Color.WHITE)
+	var pop: Label = lord.get_children().filter(func(n): return n is Label)[-1]
+	check(is_equal_approx(pop.scale.x, 1.0 / b.camera.zoom.x) and b.camera.zoom.x > 1.0
+		and pop.get_theme_font_size("font_size") == roundi(12 * b.camera.zoom.x),
+		"zoomed in, a pop-up's font grows with the zoom and its label shrinks by as much")
+	Settings.set_value("zoom", 1.0)
 	b.ui.hide_status()
 	b.ui.show_status(brig)
 	check(_texts(screen).has("Lord"), "and the other side sees it too (an enemy to recruit)")

@@ -7,10 +7,10 @@
 (X) Map sprites stay grayed out during enemy turn
 (X) Grayed out map sprites stop moving entirely (to evaluate)
 (X) Reachable squares occupied by allies should appear blue while moving
-( ) Map pop-ups interact weirdly with zoom
+(X) Map pop-ups interact weirdly with zoom
 
 (X) Trade is super cumbersome right now (allow exchanging items of the same unit a la Fire Emblem)
-(/) Mana bar is very hard to see
+(X) Mana bar is very hard to see
 
 (X) Detail navigation in the info page needs to be improved
 ( ) Some things in the info page need to be reorganised

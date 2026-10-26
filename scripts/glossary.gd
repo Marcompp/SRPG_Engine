@@ -84,6 +84,22 @@ static func unit_class(unit: Unit) -> String:
 	return text
 
 
+## A weapon type, with its place in the weapon triangle (Combat.TRIANGLE: key beats value).
+static func weapon_type(type: String) -> String:
+	var text := type.capitalize() + "."
+	var beats: String = Combat.TRIANGLE.get(type, "")
+	var loses_to := ""
+	for other: String in Combat.TRIANGLE:
+		if Combat.TRIANGLE[other] == type:
+			loses_to = other
+	if beats != "":
+		text += " " + TranslationServer.translate("Weapon triangle: beats {beats}, loses to {loses}.").format({
+			"beats": beats.capitalize(), "loses": loses_to.capitalize()})
+	else:
+		text += " " + TranslationServer.translate("Outside the weapon triangle.")
+	return text
+
+
 ## A unit type (an effectiveness tag: horse, heavy, beast...): the weapons effective
 ## against it, and what it's weak to or resists (Combat.TAG_TRAITS).
 static func tag(tag_name: String) -> String:
