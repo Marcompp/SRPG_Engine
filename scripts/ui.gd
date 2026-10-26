@@ -448,7 +448,7 @@ func _fill_card(unit: Unit) -> void:
 	_face_icon.pixels = ClassIcon.for_class(unit.unit_class)
 	_face_icon.queue_redraw()
 	_face_letter.text = unit.token_letter() if _face_icon.pixels.is_empty() else ""
-	_card_side.text = tr(Factions.NAMES[unit.team])
+	_card_side.text = tr("Guest") if unit.guest else tr(Factions.NAMES[unit.team])
 	_card_side.add_theme_color_override("font_color", Factions.COLORS[unit.team].lerp(Color.WHITE, 0.5))
 	_card_name.text = unit.unit_name
 	var sub: Array[String] = [unit.unit_class, tr("Lv %d") % unit.level]

@@ -56,7 +56,7 @@ Rosalind gets a pegasus in chapter 7.
 | 1 | Over the Wall (built) | **Sneaking out.** Escape: Rosalind to the gate. Palace guards doze at their posts (sleeper AI with a wake radius); waking them closes routes. The enemies are burglars who broke in the same night | She climbs out and meets the company, who are robbing the kitchen of what they were owed | Rosalind, Doran, Bex, Fennick, Mags |
 | 2 | Honest Work (built) | **First job, with the Guard clock.** Rout bandits from a farmstead before the Guard arrives on turn 8. Teaches the caught rule | Rosalind insists on helping, badly. The Guard finds a grateful farmer | Juniper |
 | 3 | Market Day (built) | **Cut him off.** A market town full of neutral townsfolk, who let the thieves slip past but block the company; a thief steals her tiara and runs for the gate (objective `getaway`: lose if he reaches it). Shop on the prep screen and a stall on the map. No Guard clock (the crowd is yellow); Thorne has a cameo in the ending | Her first shopping; she doesn't understand money | – |
-| 4 | The Ferry | **Ships.** Ferry the army across a wide river (Board, Unload) while river pirates raid. The Guard arrives on the far bank | The Guard watches the ferry leave | – |
+| 4 | The Ferry (built) | **Ships.** Ferry the army across the Wend (Board, Unload) while river pirates raid; Rosalind escapes by the east road. Two ferries, crewed by guests Old Moss and Tilly (two passengers each, must stay afloat). The Guard arrives behind the company, on the near bank, on turn 7 | The Guard watches the ferry leave | – |
 | 5 | The Haunted Manor | **Dungeon crawl.** A paid job: evict the "ghosts". Doors, keys, Lockpick, cracked walls, chests; the ghosts are harmless, the burglars aren't. Seize the study | The company finally gets paid | Sir Hollow |
 | 6 | The Tourney | **Three-way fight.** Village tournament: the company, a rival company and bandits who crashed it. Talk a rival over. Thorne entered in disguise | Thorne almost catches her and loses on a technicality | Wren |
 | 7 | Wings | **Mounts.** A ranch gives Rosalind a pegasus (female riders only, as built), then a mountain pass of archers and harpies | She flies for the first time and refuses to land | Sir Plinth |
@@ -77,6 +77,8 @@ the reckoning.
 - **Ch 1: built.** A `wake` event trigger; sleepers' wake radius counts any unit not
   friendly to their side (so neutral watchmen notice the player); a sleeping catcher
   catches nobody, and the danger zone shows its wake radius instead.
+- **Ch 4: built.** Guest units (a chapter's `guests`: player-controlled for that map
+  only, never join the army, their deaths aren't the army's), crewing the ferries.
 - **Ch 9:** two separate starting groups for the player (deploy cells may already do it).
 
 Everything else exists: escape, defend a tile, sleeper AI, thieves, shops, ships,
@@ -89,7 +91,7 @@ rule, statuses, reinforcements.
   classic rapier Swordsman? Default: Mage.
 - **Ending:** she goes home on her own terms (company on retainer), or stays with the
   company with the King's grudging blessing? Default: goes home.
-- **Permadeath:** keep it with soft wording ("too hurt to go on"), or have demo units
-  retreat instead of dying? Undecided.
+- **Permadeath:** decided 2026-10-26: the demo uses the `wounded` rule (a fallen unit
+  sits out the next chapter).
 - **The current 5-chapter campaign:** kept. The demo becomes a second campaign
   (`data/campaigns/`), and the Border March stays as the test suite's campaign.

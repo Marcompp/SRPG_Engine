@@ -384,3 +384,54 @@ func test_honest_work_farmer_lasts_a_turn() -> void:
 		await process_frame
 	check(is_instance_valid(hal) and hal.hp > 0, "Hal lives through the first enemy phase, before the company can reach him")
 	Levels.selected = "river_crossing"
+
+
+# --- The Ferry (demo chapter 4): guest units and ships --------------------------
+
+func test_ferry_guests_cross_the_river() -> void:
+	Campaign.select("princess")
+	await start_chapter(3)
+	Levels.selected = Chapters.ORDER[3]
+	var moss := unit_named("Old Moss")
+	var tilly := unit_named("Tilly")
+	check(moss != null and moss.guest and tilly.guest, "the ferrymen are guests on the player's side")
+	check(Campaign.army_unit("Old Moss").is_empty(), "not in the army")
+	# Two board Old Moss's ferry from the bank and the pier.
+	var rosalind := unit_named("Rosalind")
+	var doran := unit_named("Juniper")
+	rosalind.set_cell(Vector2i(7, 4))
+	doran.set_cell(Vector2i(8, 3))
+	for u in [rosalind, doran]:
+		check(b.actions.board_targets(u).has(moss), "%s can board from the dock" % u.unit_name)
+		await b.actions.do_board(u, moss)
+	check_eq(moss.cargo_space(), 0, "a ferry takes two")
+	# One turn's rowing reaches the far pier, where both can get off.
+	var reach: Dictionary = b.map.get_reachable(moss, b.units())
+	check(reach.cells.has(Vector2i(13, 3)), "Moss reaches the east landing in one turn")
+	var moss_path: Array[Vector2i] = b.map.build_path(reach.parents, moss.cell, Vector2i(13, 3))
+	await moss.move_along(moss_path)
+	check_eq(b.actions.unloadable(moss).size(), 2, "and can unload both there")
+	var tilly_reach: Dictionary = b.map.get_reachable(tilly, b.units())
+	check(tilly_reach.cells.has(Vector2i(13, 9)), "Tilly reaches the south landing in one turn")
+	# Guests stay behind when the chapter is won, and their deaths aren't the army's.
+	tilly.hp = 0
+	var involved: Array[Unit] = [tilly]
+	await b.actions._remove_dead_and_award(involved, [])
+	check(b.campaign_deaths.all(func(d): return d.name != "Tilly"), "a guest's death isn't a campaign death")
+	check_eq(Objectives.result(b), "defeat", "but losing a ferry loses the crossing")
+	b.battle_result = "victory"
+	Campaign.finish_chapter(b)
+	check(Campaign.army_unit("Old Moss").is_empty(), "guests don't join the army")
+	check(not Campaign.army_unit("Rosalind").is_empty(), "the company carries on")
+	Levels.selected = "river_crossing"
+
+
+func test_ferry_guard_and_phases() -> void:
+	Campaign.select("princess")
+	await start_chapter(3)
+	Levels.selected = Chapters.ORDER[3]
+	check_eq(Campaign.rule("death"), "wounded", "the demo's fallen sit out a chapter")
+	await run_enemy_phases()
+	await b.events.on_turn(7, "player")
+	check_eq(b.units_of(Unit.Team.NEUTRAL).size(), 3, "the Guard arrives on turn 7")
+	Levels.selected = "river_crossing"

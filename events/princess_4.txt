@@ -1,0 +1,74 @@
+# The Princess Is Out, chapter 4: The Ferry. Format: scripts/event_script.gd
+# (and docs/events.md). Outline: docs/demo_outline.md.
+
+== start ==
+@narrate The Wend crossing, where the east road meets the river.
+Rosalind: A real river! It's so much wider than the palace fountain.
+Doran: Two ferries, two passengers each. Old Moss, Tilly: we're paying in full, for once.
+Old Moss: Paying in full? Mercenaries? I've seen everything now.
+Tilly: Grandad. Pirates. Upriver.
+@camera (16, 5)
+Captain Gilly: Ahoy, ferry! Toll's gone up today. Everything you've got, and the ferry.
+Bex: Pirates! Real ones! Doran, can I have a hat like that?
+Doran: Get across, get Rose to the east road. Keep the boats in one piece, or nobody crosses.
+Fennick: And quickly. That farmer said the Guard was asking after us at every inn.
+
+== talk Rosalind, Old Moss ==
+Rosalind: Have you really rowed this river for forty years?
+Old Moss: Forty-one. Ferried a princess once, too. Little thing, came through with the King.
+Rosalind: Oh? Was she... nice?
+Old Moss: Threw up over the side. Twice. Here, take this for the crossing.
+@give Rosalind, Potion
+Rosalind: That was the fountain's fault. I mean, I'm sure it was.
+
+== talk Fennick, Tilly ==
+Tilly: You're the one who keeps looking at the girl like she's about to break something.
+Fennick: Because she is. She's going to break the whole kingdom's heart. Or a vase. Whichever's closer.
+
+== turn 5 ==
+Juniper: Riders on the west road. Royal colours again.
+Doran: How long?
+Juniper: Two turns. Less if they push the horses.
+Doran: Then everyone who isn't on a boat by then had better look like a fisherman.
+
+== turn 7 ==
+@spawn Captain Thorne (0, 6)
+@spawn Pell (0, 5)
+@spawn Ives (0, 7)
+@banner The Royal Guard!
+Captain Thorne: Your Highness! Stop that ferry!
+Old Moss: Stop it? Lady, I've never stopped a ferry halfway in my life.
+@flag guard_here
+
+== battle Captain Gilly ==
+Captain Gilly: Nobody crosses the Wend without paying Gilly's toll!
+Rosalind: We paid Old Moss already! Isn't that how ferries work?
+
+== death Captain Gilly ==
+Captain Gilly: My... toll...
+
+== death Old Moss ==
+Old Moss: Forty-one years... and I never... sank before...
+
+== death Tilly ==
+Tilly: Grandad... sorry... the boat...
+
+== victory | unless guard_here ==
+Rosalind: We made it! And I only felt a tiny bit seasick.
+Tilly: You were leaning over the side the whole way.
+Rosalind: Admiring the fish.
+Doran: Thank you, both of you. Here. That's all of it.
+Old Moss: All of it? Mercenaries! I really have seen everything.
+@narrate By evening, the Royal Guard reaches the crossing. Both ferries are tied up on the far bank.
+Captain Thorne: Ferryman! Bring a boat across!
+Old Moss: Ferry's closed. Tilly's tired. I'm old.
+Captain Thorne: The Crown will pay you double.
+Old Moss: Ferry's closed. But I hear the bridge at Holloway is very nice. Four days north.
+
+== victory | if guard_here ==
+Rosalind: Look, Doran! Captain Thorne's waving at us!
+Doran: That isn't waving. Wave back anyway.
+@narrate From the west bank, Captain Thorne watches the ferry pull away.
+Captain Thorne: Pell. Can you swim?
+Pell: In armour, Captain?
+Captain Thorne: ...Find a bridge.

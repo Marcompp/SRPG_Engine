@@ -19,7 +19,7 @@ func test_all_chapters_are_valid() -> void:
 			check(inside.call(c) and BattleMap.cost_for(at.call(c), "foot") >= 0, "%s: deploy cell %s usable" % [id, c])
 			check(not taken.has(c), "%s: deploy cell %s listed once" % [id, c])
 			taken[c] = true
-		var all_units: Array = level.get("enemies", []) + level.get("recruits", [])
+		var all_units: Array = level.get("enemies", []) + level.get("recruits", []) + level.get("guests", [])
 		for wave in level.get("reinforcements", []):
 			all_units += wave.units
 		for data in all_units:
@@ -30,7 +30,7 @@ func test_all_chapters_are_valid() -> void:
 					check(cls.weapons.has(Weapons.DATA[item_name].type), "%s: %s can wield %s" % [id, data.name, item_name])
 				else:
 					check(Items.CONSUMABLES.has(item_name), "%s: %s carries a known item %s" % [id, data.name, item_name])
-		for data in level.enemies:
+		for data in level.enemies + level.get("guests", []):
 			var move_type := Races.move_type(data.get("race", "Human"), data["class"])  # races can change movement
 			check(inside.call(data.cell) and BattleMap.cost_for(at.call(data.cell), move_type) >= 0,
 				"%s: %s can stand on its start tile" % [id, data.name])

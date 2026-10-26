@@ -904,7 +904,7 @@ func remove_dead(units: Array[Unit], how := "Fell") -> void:
 ## not one that struck it down (while berserk).
 func _record_death(u: Unit, how: String) -> void:
 	battle.fallen_names.append(u.unit_name)
-	if u.team != Unit.Team.PLAYER:
+	if u.team != Unit.Team.PLAYER or u.guest:
 		return
 	var killer = _killers.get(u.get_instance_id())
 	var killer_record := {}

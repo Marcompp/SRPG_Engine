@@ -10,6 +10,8 @@ extends RefCounted
 ##   deploy:          player starting cells, in order (the Lord takes the first);
 ##                    its size is the number of units the chapter allows.
 ##   recruits:        units (roster format) that join the army at this chapter.
+##   guests:          units (roster format, with "cell") on the player's side for this
+##                    chapter only (Unit.guest): ferrymen, escorts.
 ##   objective:       see Objectives.
 ##   objects:         villages, chests and shops (see BattleMap.objects).
 ##   reward:          gold for winning the chapter (docs/economy.md).

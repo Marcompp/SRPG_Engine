@@ -64,6 +64,9 @@ var generic := false
 ## Bosses: roster "boss": true, or the "boss" AI preset. Defeating one is a
 ## biography moment.
 var is_boss := false
+## Guests (a map's "guests" roster) fight on the player's side for that map only:
+## they never join the campaign's army, and their deaths aren't the army's.
+var guest := false
 ## Foes this unit has defeated.
 var kills := 0
 ## Notable events in this unit's story, oldest first (roster "bio"); shown on the

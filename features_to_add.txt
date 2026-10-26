@@ -145,18 +145,21 @@ Idle
 (X) Tier2
 ( ) Tier2 Mounted
 ( ) Flying Solution
+(/) Steeds sans rider
 
 Active
 ( ) Tier1
 ( ) Special
 ( ) Tier2
 ( ) Tier2 Mounted
+( ) Steeds sans rider
 
 Walking
 ( ) Tier1
 ( ) Special
 ( ) Tier2
 ( ) Tier2 Mounted
+( ) Steeds sans rider
 
 Portraits:
 

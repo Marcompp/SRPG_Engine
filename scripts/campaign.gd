@@ -294,7 +294,7 @@ static func finish_chapter(battle: Battle) -> void:
 	var death_rule: String = rule("death")
 	var survivors := {}
 	for u in battle.all_units():
-		if u.team == Unit.Team.PLAYER:
+		if u.team == Unit.Team.PLAYER and not u.guest:
 			survivors[u.unit_name] = u
 	resting = []
 	for death in battle.campaign_deaths:
