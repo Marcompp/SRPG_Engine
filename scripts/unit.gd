@@ -70,6 +70,38 @@ var kills := 0
 ## status screen's Biography page. Player units only. Entries are Text entries (or
 ## plain strings), translated when shown: see Text.render.
 var biography: Array = []
+## How notable each kind of biography moment is, by its English text: when the
+## Biography page is full, the least notable are left out first. Unlisted: BIO_NORMAL.
+const BIO_MINOR := 0
+const BIO_NORMAL := 1
+const BIO_MAJOR := 2
+const BIOGRAPHY_PRIORITY := {
+	"Fell in {map}, turn {turn}.": BIO_MAJOR,
+	"Succumbed to poison in {map}, turn {turn}.": BIO_MAJOR,
+	"Drowned in {map}, turn {turn}.": BIO_MAJOR,
+	"Retreated from {map}, turn {turn}.": BIO_MINOR,
+	"Badly wounded in {map}, turn {turn}.": BIO_NORMAL,
+	"Joined the army in {map}.": BIO_MAJOR,
+	"Joined the army at {map}.": BIO_MAJOR,
+	"Promoted to {class} before {map}.": BIO_MAJOR,
+	"Seized {map}.": BIO_MAJOR,
+	"Defeated {foe} with a critical hit at {map}.": BIO_MAJOR,
+	"Defeated {foe} at {map}.": BIO_MAJOR,
+	"Avenged {ally} at {map}.": BIO_MAJOR,
+	"Lost {mount}, their {species}, at {map}.": BIO_MAJOR,
+	"Survived a lethal blow from {foe} at {map}, thanks to {skill}.": BIO_NORMAL,
+	"Struck down {foe}, an ally, while berserk at {map}.": BIO_NORMAL,
+	"Struck down {foe}, an ally gone berserk, at {map}.": BIO_NORMAL,
+	"Their {weapon} earned {trait} at {map}, after {kills} kills.": BIO_NORMAL,
+	"Felled their first foe, {foe}, at {map}.": BIO_NORMAL,
+	"Saw {ally} fall at {map}.": BIO_NORMAL,
+	"Barely survived {foe} at {map}, with {hp} HP left.": BIO_MINOR,
+}
+
+
+## A biography entry's BIO_ priority.
+static func biography_priority(entry: Variant) -> int:
+	return BIOGRAPHY_PRIORITY.get(entry.text, BIO_NORMAL) if entry is Dictionary else BIO_NORMAL
 ## Mounted units can Rescue allies, and can't Shove, be Shoved or be Rescued.
 var mounted := false
 ## The mount it's riding (see Mounts for the record), or {}. Riding reclasses it into

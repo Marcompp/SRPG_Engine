@@ -615,6 +615,20 @@ func test_status_screen() -> void:
 	await press(KEY_RIGHT)
 	check_eq(screen.page, 3, "players have a 4th page (Bio)")
 	check(_texts(screen).any(func(t): return t.contains("river crossing")), "biography events shown")
+	# A full page leaves out the least notable moments first.
+	var bio_before := lord.biography.duplicate()
+	lord.biography.append(Text.entry("Seized {map}.", {"map": "Old Fort"}))
+	for i in 30:
+		lord.biography.append(Text.entry("Barely survived {foe} at {map}, with {hp} HP left.", {"foe": "Foe %d" % i, "map": "X", "hp": 1}))
+	screen._render()
+	await process_frame
+	var bio_texts := _texts(screen)
+	check(bio_texts.any(func(t): return t.contains("Seized Old Fort")), "a full Bio page keeps the notable moments")
+	check(not bio_texts.any(func(t): return t.contains("Foe 0 ")), "drops the least notable, oldest first")
+	check(bio_texts.any(func(t): return t.contains("Foe 29 ")), "keeping the newest that fit")
+	check(bio_texts.any(func(t): return t.contains("less notable moments")), "and says how many it left out")
+	lord.biography = bio_before
+	screen._render()
 	await press(KEY_RIGHT)
 	check_eq(screen.page, 0, "pages wrap around")
 	# Up/Down changes unit and keeps the page.

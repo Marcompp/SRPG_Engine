@@ -827,11 +827,40 @@ func _render_bio() -> void:
 	y = 36.0
 	if events.is_empty():
 		_label(_page, tr("No notable events yet."), Vector2(x, y), &"SubLabel")
+	# All of them while they fit; past that, the least notable are left out (then the
+	# oldest), for a line saying how many.
+	var lines: Array[Label] = []
 	for entry in events:
-		var event := Text.render(entry)
-		var line := _wrapped("– " + event, Vector2(x, y), PAGE_WIDTH - x, true)
-		_entry(line, event)
-		y += line.get_combined_minimum_size().y + 8
+		lines.append(_wrapped("– " + Text.render(entry), Vector2(x, y), PAGE_WIDTH - x, true))
+	var room := PANEL_RECT.size.y - PAGE_ORIGIN.y - 30 - y
+	var height := func(line: Label) -> float: return line.get_combined_minimum_size().y + 8
+	var total: float = lines.reduce(func(sum, line): return sum + height.call(line), 0.0)
+	var kept := range(lines.size())
+	if total > room:
+		room -= 36  # the "left out" line
+		var by_note := range(lines.size())
+		by_note.sort_custom(func(i, j):
+			var a := Unit.biography_priority(events[i])
+			var b := Unit.biography_priority(events[j])
+			return a > b or (a == b and i > j))
+		kept = []
+		var used := 0.0
+		for i in by_note:
+			if used + height.call(lines[i]) > room:
+				break
+			used += height.call(lines[i])
+			kept.append(i)
+		kept.sort()
+	for i in lines.size():
+		if not kept.has(i):
+			lines[i].queue_free()
+			continue
+		lines[i].position.y = y
+		_entry(lines[i], Text.render(events[i]))
+		y += height.call(lines[i])
+	if kept.size() < lines.size():
+		var more := _label(_page, tr("+%d less notable moments") % (lines.size() - kept.size()), Vector2(x, y), &"SubLabel")
+		_entry(more, tr("The page is full, so the least notable moments are left out."))
 
 
 ## A body label wrapped to `width` (italic for the biography's look).
