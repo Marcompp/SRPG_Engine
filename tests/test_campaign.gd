@@ -216,6 +216,38 @@ func test_death_rules() -> void:
 	Campaign.overrides = {}
 
 
+func test_death_records_and_moments() -> void:
+	await start_chapter(0)
+	var fighter := unit_named("Fighter")
+	var archer := unit_named("Archer")
+	var lord := unit_named("Lord")
+	var bandit: Unit = b.units_of(Unit.Team.ENEMY).filter(func(u): return u.unit_class == "Brute")[0]
+	clear_board([fighter, archer, lord, bandit])
+	fighter.set_cell(Vector2i(4, 4))
+	archer.set_cell(Vector2i(4, 5))
+	bandit.set_cell(Vector2i(5, 4))
+	lord.set_cell(Vector2i(6, 4))
+	var lethal := {"hit": true, "dmg": 999, "crit": false}
+	var dealt: Array[Unit] = []
+	b.actions._apply_strike(bandit, fighter, lethal, dealt)
+	var involved: Array[Unit] = [bandit, fighter]
+	await b.actions._remove_dead_and_award(involved, [])
+	var death: Dictionary = b.campaign_deaths[-1]
+	check_eq(death.killer, {"name": bandit.unit_name, "class": "Brute", "team": "enemy"}, "the death records its killer")
+	check_eq(death.cell, Vector2i(4, 4), "and where it fell")
+	check(Text.render(archer.biography[-1]).begins_with("Saw Fighter fall"), "an ally next to it saw it fall")
+	check(lord.biography.all(func(e): return not Text.render(e).begins_with("Saw")), "one further away didn't")
+	b.actions._apply_strike(lord, bandit, lethal, dealt)
+	check(lord.biography.any(func(e): return Text.render(e).begins_with("Avenged Fighter")), "killing the killer avenges it")
+	involved = [lord, bandit]
+	await b.actions._remove_dead_and_award(involved, [])
+	await process_frame
+	Campaign.finish_chapter(b)
+	check_eq(Campaign.fallen[0].killer.class, "Brute", "the fallen record keeps the killer")
+	check_eq(Campaign.fallen[0].cell, Vector2i(4, 4), "and the cell")
+	check_eq(Campaign.fallen[0].how, "Fell", "and how")
+
+
 func test_drowned_passengers_count_as_deaths() -> void:
 	await start_chapter(0)
 	var fighter := unit_named("Fighter")

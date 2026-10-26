@@ -7,6 +7,11 @@ extends Node
 var battle: Battle
 ## Player units that already got a close-call biography entry this battle.
 var _close_calls := {}
+## Who struck the killing blow, by the fallen unit's instance id (for its death record).
+var _killers := {}
+## Player units each unit has killed this battle, by the killer's instance id (so a
+## unit that brings it down has avenged them).
+var _slain_by := {}
 
 
 # --- Who can do what ----------------------------------------------------------
@@ -762,6 +767,7 @@ func _note(u: Unit, entry: Dictionary) -> void:
 ## Kill counts (unit and weapon) and kill biography moments: a boss (noting a
 ## critical finishing blow) or a unit's first kill.
 func _record_kill(a: Unit, d: Unit, result: Dictionary) -> void:
+	_killers[d.get_instance_id()] = a
 	# The player's side takes the gold a defeated unit carried.
 	if a.team == Unit.Team.PLAYER and d.gold > 0:
 		battle.add_gold(d.gold, a)
@@ -772,6 +778,9 @@ func _record_kill(a: Unit, d: Unit, result: Dictionary) -> void:
 		_note(a, Text.entry(text, {"foe": foe_label(d), "map": map_title()}))
 		return
 	a.kills += 1
+	for ally: String in _slain_by.get(d.get_instance_id(), []):
+		if a.team == Unit.Team.PLAYER:
+			_note(a, Text.entry("Avenged {ally} at {map}.", {"ally": ally, "map": map_title()}))
 	if not result.get("spell", false) and not a.weapon.is_empty():
 		var alone := not battle.units().any(func(o: Unit) -> bool:
 			return o != a and o.team == a.team and BattleMap.distance(o.cell, a.cell) == 1)
@@ -888,13 +897,25 @@ func remove_dead(units: Array[Unit], how := "Fell") -> void:
 
 
 ## Notes that `u` fell (before it's freed). A player unit's death goes to
-## Battle.campaign_deaths with a snapshot of the unit as it fell, which the campaign
-## brings back when its death rule lets fallen units return (Campaign.rule).
+## Battle.campaign_deaths: how, where and to whom it fell ("killer": name, class and
+## side, or empty for poison and drowning), and a snapshot of the unit as it fell,
+## which the campaign brings back when its death rule lets fallen units return
+## (Campaign.rule). Player units next to it saw it fall (a biography moment), but
+## not one that struck it down (while berserk).
 func _record_death(u: Unit, how: String) -> void:
 	battle.fallen_names.append(u.unit_name)
-	if u.team == Unit.Team.PLAYER:
-		battle.campaign_deaths.append({"name": u.unit_name, "turn": battle.turn, "how": how,
-			"unit": SaveGame.unit_to_dict(u)})
+	if u.team != Unit.Team.PLAYER:
+		return
+	var killer = _killers.get(u.get_instance_id())
+	var killer_record := {}
+	if is_instance_valid(killer):
+		killer_record = {"name": killer.unit_name, "class": killer.unit_class, "team": Factions.key(killer.team)}
+		_slain_by.get_or_add(killer.get_instance_id(), []).append(u.unit_name)
+	battle.campaign_deaths.append({"name": u.unit_name, "turn": battle.turn, "how": how,
+		"killer": killer_record, "cell": u.cell, "unit": SaveGame.unit_to_dict(u)})
+	for o in battle.units():
+		if o != u and o != killer and o.team == u.team and o.hp > 0 and BattleMap.distance(o.cell, u.cell) == 1:
+			_note(o, Text.entry("Saw {ally} fall at {map}.", {"ally": u.unit_name, "map": map_title()}))
 
 
 func _remove_dead_and_award(involved: Array[Unit], awards: Array, how := "Fell") -> void:

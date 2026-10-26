@@ -51,7 +51,8 @@ static var chapter := 0
 static var army: Array = []
 ## Shared item storage: overflow from full inventories, managed in the prep screen.
 static var convoy: Array = []
-## Fallen units: {"unit": dict, "chapter": chapter name, "turn": n}.
+## Fallen units: {"unit": dict, "chapter": chapter name, "turn": n, "how": as in
+## DEATH_TEXTS, "killer": {"name", "class", "team" (Factions.key)} or empty, "cell"}.
 static var fallen: Array = []
 ## Names of units that sit out the current chapter (wounded in the one before).
 static var resting: Array = []
@@ -306,7 +307,8 @@ static func finish_chapter(battle: Battle) -> void:
 		var at := {"map": name, "turn": death.turn}
 		if death_rule == "permadeath":
 			record.biography.append(Text.entry(DEATH_TEXTS[death.get("how", "Fell")], at))
-			fallen.append({"unit": record, "chapter": name, "turn": death.turn})
+			fallen.append({"unit": record, "chapter": name, "turn": death.turn, "how": death.get("how", "Fell"),
+				"killer": death.get("killer", {}), "cell": death.get("cell", Vector2i(-1, -1))})
 			army.erase(d)
 			continue
 		var u := SaveGame.unit_from_dict(record)

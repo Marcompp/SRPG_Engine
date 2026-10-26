@@ -27,13 +27,14 @@ model.
 
 From cheapest to most involved. Each one stands alone.
 
-### 1. A richer fallen record
+### 1. A richer fallen record (built 2026-10-26, but `raised`)
 
-Store more about each death so later pieces (and events) have something to use:
+Store more about each death so later pieces (and events) have something to use
+(`BattleActions._record_death`, then `Campaign.fallen`):
 
 | Field | Meaning |
 |---|---|
-| `how` | Already recorded in battle; copy it into the fallen entry too |
+| `how` | "Fell", "Succumbed to poison" or "Drowned" (a sunk ship's passengers) |
 | `killer` | `{"name", "class", "team"}` of the unit that struck the blow, or empty (poison, terrain) |
 | `cell` | Where the unit fell (for a grave or a ghost that lingers on the map) |
 | `raised` | Set once a necromancer has used the body (see 3), so it can't be raised twice |
@@ -46,13 +47,14 @@ A **Fallen** page in the prep screen: each fallen unit's portrait (or class icon
 class and level, where it fell and who killed it, plus its biography. It's read
 only. It costs little and keeps the dead in view between chapters.
 
-Biography moments that come with it:
-- Killing the unit that killed an ally: "Avenged {ally} at {map}." on the
-  avenger, and "Was slain by {avenger}, avenging {ally}." if the killer is
-  named and its death is recorded.
-- A unit that survives a map where an ally fell next to it (adjacent at the
-  moment of death): "Saw {ally} fall at {map}." This seeds the biography-effects
-  idea in `features_to_add.txt`.
+Biography moments that come with it (built 2026-10-26, with piece 1):
+- Killing the unit that killed an ally in the same map: "Avenged {ally} at {map}."
+  on the avenger. Not built: "Was slain by {avenger}, avenging {ally}." on the
+  killer, which needs enemy deaths recorded.
+- A player unit next to an ally at the moment it falls: "Saw {ally} fall at
+  {map}." This seeds the biography-effects idea in `features_to_add.txt`.
+- Avenged is missed if the map is suspended and resumed between the death and the
+  revenge (who killed whom isn't saved mid-map).
 
 ### 3. Necromancy
 
@@ -130,8 +132,8 @@ Lords dying is still a defeat in every mode.
 
 ## Build order
 
-1. Richer fallen record (`killer`, `cell`, `how`) and the Avenged / Saw fall
-   biography moments.
+1. ~~Richer fallen record (`killer`, `cell`, `how`) and the Avenged / Saw fall
+   biography moments~~ (built).
 2. Memorial page in the prep screen.
 3. `@raise` event command (between chapters), from `Campaign.fallen`.
 4. Graves, the `raise` skill key and the Raise command (during a map). AI support
