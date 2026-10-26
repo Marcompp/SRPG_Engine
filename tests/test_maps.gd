@@ -126,6 +126,17 @@ func test_ruined_fort_phases_run_without_errors() -> void:
 	await run_enemy_phases()
 
 
+func test_mastery_grounds() -> void:
+	await start_level("mastery_grounds")
+	# Lv 20 units start knowing their masteries.
+	for pair in [["Lord", "Flow"], ["Gladiator", "Crowd Pleaser"], ["Berserker", "Fury"],
+			["Vanguard", "Master at Arms"], ["Performer", "Encore"], ["Wizard", "Double Cast"],
+			["Flagbearer", "Hold the Line"], ["Occultist", "Blood Magic"], ["Plunderer", "Loot"]]:
+		check(Skills.has(unit_named(pair[0]), pair[1]), "%s knows %s" % pair)
+	await run_enemy_phases()
+	check_eq(b.map.object_at(Vector2i(15, 9)).state, "looted", "the Corsair loots the village by its side")
+
+
 func test_enemies_break_and_open_obstacles() -> void:
 	await start_level("ruined_fort")
 	var lord := unit_named("Lord")
