@@ -83,17 +83,69 @@ exists, not for symmetry. Ideas so far are in the promotion tree below.
 - **Enemy consistency:** class skills end up on enemies, so they must not change
   damage or attack speed depending on who initiates, and no damage procs. Numbers a
   player checks on their turn must still hold on the enemy phase. (Lethality on the
-  Assassin is an accepted exception.)
+  Assassin is an accepted exception.) Defensive procs (Aegis, Miracle) are fine.
+- No ally auras as class skills, innate or mastery (Fortify, Charisma).
 - Terrain movement (Forester, Swimming, Climbing) is innate, and promoted classes
   keep it.
 - Skill names are placeholders.
+- **Mastery skill** (agreed 2026-10-25): every promoted class, and every special
+  class (they don't promote), teaches one at Lv 20.
+  Since promotion keeps the level, promoting late delays it (learned skills cap at 5,
+  `Skills.LEARNED_CAP`). It's the reward for reaching the class's apex, so it makes
+  the class's fantasy come together: it completes the kit, or it's thematically
+  awesome. Never a big downside attached, and no auras.
 
 Proposed:
-- **Mastery skill:** promoted classes teach a skill at Lv 20. Since promotion keeps
-  the level, promoting late delays it. (Learned skills cap at 5,
-  `Skills.LEARNED_CAP`.)
 - **Which class teaches:** the one the unit is in when it reaches the level, mounted
   or not. So mounted classes need their own Lv 10 skills (they have none yet).
+
+### Foot class skill lineup (agreed 2026-10-25)
+
+Most of it isn't in the data yet: **built** marks what is, *(new)* a skill that
+doesn't exist yet. Numbers are first drafts.
+
+**Tier 1** (innate, Lv 10):
+
+| Class | Innate | Lv 10 | Status |
+|---|---|---|---|
+| Swordsman | – | Speed +2 | built |
+| Footman | – | Open Ground | built |
+| Axeman | – | Strength +2 | built |
+| Archer | – | Skill +4 | built |
+| Rogue | Steal, Lockpick (dropping Forester: the Tracker owns forests) | Evasion | Forester still in |
+| Corsair | Swimming, **Loot** *(new)* | Sea Legs | Loot planned |
+| Brute | Climbing, **Loot** *(new)* | Highlander | Loot planned |
+| Tracker | Forester | Ambush | built |
+| Guard | – | Defense +2 | built |
+| Sentry | – | Max HP +5 | built |
+| Mage | – | Magic +2 | built |
+| Cleric | – | Max MP +5 | built |
+| Occultist | **Hex** *(new)*: +15 Hit with status spells | **Blood Magic** | Blood Magic is innate for now |
+| Performer | Dance | Footwork; Lv 20 **Encore** *(new)*: once per turn, after Dancing, it can Dance a second ally (it still gets no action back itself) | Lv 10 built |
+| Flagbearer | Inspire | **Muster** *(new)*: Inspire reaches 2 tiles; Lv 20 **Hold the Line** *(new)*: every ally it Inspires is cured of its statuses (all but Petrify, which still needs Restore or a Panacea) and becomes Unbroken (a new status: immune to new statuses until the start of the next player phase) | planned |
+
+Loot: plunders chests and villages. A player who loots a village gets different
+rewards than one who visits it.
+
+**Tier 2** (innate, Lv 20 mastery):
+
+| Class | Innate | Mastery | Status |
+|---|---|---|---|
+| Swordmaster | Crit +20 | **Flow** *(new)*: after defeating a foe, +20 Avo until its next turn | innate built |
+| Hoplite | Impale | **Discipline** *(new)*: +10 Hit, Avo, Crit and Crit avoid | innate built |
+| Gladiator | Climbing, Solo Fighter | **Crowd Pleaser** *(new)*: each foe it defeats gives +2 STR and AGI until the start of its next turn (stacks) | innate built |
+| Berserker | Climbing, Wrath | **Fury** *(new)*: each strike it misses in a fight gives its next strike +15 Crit | innate built |
+| Marksman | Bow Range +1 | **Precision** *(new)*: its in-battle hit chance above 100 (before the cap) becomes Crit, one for one | innate built |
+| Assassin | Forester, Steal, Lockpick, **Killing Machine** *(new)*: doubles Crit | **Lethal strike** (Lethality reworked): a quarter of its crits kill outright; bosses are immune | Lethality is innate for now |
+| Phantom | Forester (dropping it), Steal, Lockpick, plus something once Steal is rebalanced | Pathfinder | built, minus the open innate |
+| Swashbuckler | Swimming, Pass | **Celerity**: +1 MOV (for now) | innate built |
+| Huntsman | Forester, Brawn | **Big Game** *(new)*: +5 Atk and +15 Hit against mounted foes, beasts and monsters (numbers open) | innate built |
+| Juggernaut | Warding | **Unstoppable** *(new)*: immune to statuses; can't be Shoved or Dragged Back | innate built |
+| Vanguard | Triangle Adept | **Master at Arms** *(new)*: when attacked, switches to the weapon that wins the triangle | innate built |
+| Paviser | Bulwark | **Aegis** (renamed): DEX% chance to halve damage from foes at range | innate built |
+| Sorcerer | Spell Range +1 | **Spellburn** *(new)*: +1 Crit per missing MP (its magic defence is its current MP, so it trades defence for offence as it casts; +1 per 2 if too strong) | innate built |
+| Chaplain | **Exorcism** *(new)*: effective (x3) against the undead | **Prayer** | Prayer is innate for now |
+| Wizard | **Half spell cost** *(new)* | **Double Cast** *(new)*: once per turn, casts a second spell | Mana Flow is innate for now |
 
 ## Stats
 

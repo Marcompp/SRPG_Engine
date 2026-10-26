@@ -172,8 +172,9 @@ the battle scene.
 ## Earmarked
 
 Ideas kept for later, not in the data yet:
-- **Hex:** +15 Hit with status spells (Sleep, Silence, Poison...). Considered for the
-  Occultist (2026-10-25), which got Blood Magic instead.
+- **Hex:** +15 Hit with status spells (Sleep, Silence, Poison...). Now planned as the
+  Occultist's innate skill, with Blood Magic moving to its Lv 10 (see the lineup in
+  classes.md).
 
 ## Decided
 
