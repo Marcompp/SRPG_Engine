@@ -396,8 +396,8 @@ Status: **current** = in the game; **idea** = proposed, not decided.
 | | Huntsman, shared with Tracker | current |
 | Archer | Marksman | current |
 | | Paviser (Bow, Sword, Spear; heavy; Bulwark), shared with Sentry | current |
-| Corsair | Swashbuckler | built |
-| Brute | Berserker | built |
+| Corsair | Swashbuckler | current |
+| Brute | Berserker | current |
 | | Gladiator | current |
 | Tracker | Huntsman | current |
 | | Assassin, shared with Rogue | current |
