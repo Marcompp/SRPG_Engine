@@ -61,7 +61,7 @@ Rosalind gets a pegasus in chapter 7.
 | 6 | The Tourney (built) | **Three-way fight.** Millbrook's tourney: the company, the rival Iron Gulls (purple) and bandits who crashed it (red) all fight each other; defeat Black Rook in the royal box. Rosalind talks Wren over; Doran can talk Marsh into a truce. Thorne enters on turn 3 as a masked knight (a slow yellow pursuer: caught if she gets next to Rosalind) | Thorne almost catches her and loses on a technicality | Wren |
 | 7 | Wings (built) | **Mounts.** Brightwater Ranch gives Rosalind Clover, a pegasus (chapter `mounts`: she rides it as a Flier, keeping her spells; a Javelin from the rancher), then the Greywall Pass: turret archers on the heights (bows are effective against her), harpies in the peaks, Captain Crag (Huntsman) on the gatehouse to seize. Flying lets her cross the mountains. Sir Plinth walks up the road on turn 2 (green) and joins when she talks to him; the Guard arrives at the ranch on turn 7 | She flies for the first time and refuses to land | Sir Plinth |
 | 8 | The Wandering Lights (built) | **Status effects.** The Fenmire by night: Moth (purple, at odds with everyone) casts Sleep, Silence and Berserk at whoever is nearest, bandits included. She silences Rosalind at the start, so Rosalind fights with her weapon (the Javelin, on Clover) until Moth joins and lifts it. Mire Rats (Lizal spearmen swimming the pools, archers, brutes on the boardwalk); defeat Gristle on the island fort (one bridge in, or fly) | The fairy was only bored | Moth |
-| 9 | The Kidnapping | **Split army.** Fabian's staged kidnapping: Rosalind starts in a cell with a few units, the company on the far side; break through and meet in the middle | Fabian frames the company; the Guard now thinks they're the kidnappers | – |
+| 9 | The Kidnapping (built) | **Split army.** Fabian's staged kidnapping: Rosalind wakes in a cell of an old fort with two of the company (the first deploy cells; Check Map swaps who), the rest outside the walls. Break the cell door or its cracked wall, break in through the gate or the east wall, and defeat Slye in the keep; a Hexer casts Sleep. The Guard arrives behind the company on turn 8 | Fabian frames the company; the Guard now thinks they're the kidnappers | – |
 | 10 | The Sea | **Turn the Guard.** Seaside festival: the Guard attacks the company, Fabian's bandits attack everyone. Rosalind reaches Thorne and talks her over, then together they defeat Fabian | The Guard arrives on time, at last. She sees the sea | – |
 
 Arcs: 1-4 the escape and the road, 5-8 odd jobs and growing up, 9-10 the frame-up and
@@ -83,7 +83,8 @@ the reckoning.
   a given class (Rosalind on her pegasus as a Flier).
 - **Ch 8: built.** The enemy AI casts status spells: each status has an `ai_value`
   (docs/status_effects.md), so it silences casters and sleeps the awake.
-- **Ch 9:** two separate starting groups for the player (deploy cells may already do it).
+- **Ch 9: no engine work.** Deploy cells can be anywhere, so two groups are just two
+  clusters of cells (the Lord and the next in order take the first ones).
 
 Everything else exists: escape, defend a tile, sleeper AI, thieves, shops, ships,
 doors and chests, three factions, talking units over, mounts and the pegasus rider

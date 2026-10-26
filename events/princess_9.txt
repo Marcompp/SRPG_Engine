@@ -1,0 +1,57 @@
+# The Princess Is Out, chapter 9: The Kidnapping. Format: scripts/event_script.gd
+# (and docs/events.md). Outline: docs/demo_outline.md.
+
+== start ==
+@narrate In the night, someone carried Rosalind out of the camp. She wakes in a cell in an old fort.
+Rosalind: I've been kidnapped! My first kidnapping!
+Rosalind: ...Is the door supposed to be this flimsy? And that wall has a crack in it.
+@camera (13, 3)
+Slye: Keep her comfortable, lads. Our employer wants her rescued in perfect condition.
+Kidnapper: Rescued, boss?
+Slye: Rescued. Don't think about it. Think about the money.
+@camera (21, 10)
+@narrate Outside the walls, the rest of the Copper Kettle Company has followed the cart tracks.
+Doran: Break in, find Rose, and get out. Before anyone else turns up.
+
+== turn 6 ==
+@narrate Far down the road: royal colours. The Guard is two turns away.
+
+== turn 8 ==
+@spawn Captain Thorne (20, 13)
+@spawn Pell (19, 13)
+@spawn Ives (18, 13)
+@banner The Royal Guard!
+Captain Thorne: Your Highness! We heard you'd been taken!
+Rosalind: I was! It's going very well!
+@flag guard_here
+
+== battle Slye ==
+Slye: Easy now, Highness. You're worth more without bruises.
+Rosalind: I'm not a highness. I'm a very angry commoner.
+
+== death Slye ==
+Slye: The prince... said this would be... easy money...
+Rosalind: The prince?
+
+== victory | unless guard_here ==
+@narrate Hooves on the road. A white horse, a gold cloak, and a great deal of trumpet.
+Prince Fabian: Fear not, Princess! Fabian is here to rescue you from your kidnappers! ...Where are your kidnappers?
+Rosalind: Gone. We beat them. Fabian, what are you doing here?
+Prince Fabian: Rescuing you! I paid good money for— I mean, I rode for days!
+Fennick: "Paid good money." He did say that.
+Doran: Time to go, Rose.
+@narrate The company slips into the woods. An hour later, the Royal Guard reaches the fort.
+Prince Fabian: Captain! The princess was carried off by mercenaries! The Copper Kettle Company! I saw it with my own eyes!
+Captain Thorne: Mercenaries. Kidnappers. Of course. It all makes sense now.
+Pell: Does it, Captain?
+Captain Thorne: Double the pace. We ride for the coast.
+
+== victory | if guard_here ==
+@narrate Hooves on the road. A white horse, a gold cloak, and a great deal of trumpet.
+Prince Fabian: Captain! There they are, the mercenaries who kidnapped the princess! Seize them!
+Captain Thorne: Kidnappers... I knew it.
+Rosalind: They're not kidnappers! I hired them!
+Prince Fabian: The poor girl is confused. It's the shock.
+Rosalind: I am NOT confused! I'm furious!
+Doran: Run.
+@narrate The company scatters into the woods with their princess. Behind them, Fabian is already writing to the King.

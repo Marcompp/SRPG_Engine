@@ -570,3 +570,37 @@ func test_wandering_lights_moth_casts() -> void:
 	await run_enemy_phases()
 	check(not is_instance_valid(moth) or moth.mp < mp, "Moth casts her spells on her phase")
 	Levels.selected = "river_crossing"
+
+
+# --- The Kidnapping (demo chapter 9): two starting groups --------------------------
+
+func test_kidnapping_split_start() -> void:
+	Campaign.select("princess")
+	Campaign.start_new()
+	for i in range(1, 9):
+		Campaign.chapter = i
+		Campaign.add_recruits()
+	# The company joins by talk in chapter 1: stand-ins fill the army.
+	var template: Dictionary = Campaign.army.filter(func(d): return not d.is_lord)[0]
+	for i in 6:
+		var d := template.duplicate(true)
+		d.unit_name = "Kettle %d" % i
+		Campaign.army.append(d)
+	Campaign.active = true
+	Campaign.deployed = Campaign.default_deployment()
+	Levels.selected = Chapters.ORDER[8]
+	b.queue_free()
+	await process_frame
+	await _fresh_battle()
+	var rosalind := unit_named("Rosalind")
+	check_eq(rosalind.cell, Vector2i(4, 3), "Rosalind wakes up in the cell")
+	var inside: Array = b.units_of(Unit.Team.PLAYER).filter(func(u): return u.cell.x < 6 and u.cell.y < 5)
+	var outside: Array = b.units_of(Unit.Team.PLAYER).filter(func(u): return u.cell.x > 18)
+	check_eq(inside.size(), 3, "with two of the company")
+	check(not outside.is_empty(), "the rest are outside the walls")
+	var reach: Dictionary = b.map.get_reachable(rosalind, b.units())
+	check(not reach.cells.has(Vector2i(7, 3)), "locked in until the door or the cracked wall breaks")
+	await b.events.on_turn(8, "player")
+	check(unit_named("Captain Thorne", Unit.Team.NEUTRAL) != null, "the Guard arrives on turn 8")
+	await run_enemy_phases()
+	Levels.selected = "river_crossing"
