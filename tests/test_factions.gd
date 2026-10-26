@@ -469,3 +469,38 @@ func test_haunted_manor_phases_run() -> void:
 	await run_enemy_phases()
 	check(is_instance_valid(unit_named("Pale Maid", Unit.Team.NEUTRAL)), "nobody hurts the harmless ghosts")
 	Levels.selected = "river_crossing"
+
+
+# --- The Tourney (demo chapter 6): three sides, a defector, a masked knight -----
+
+func test_tourney_three_sides_and_wren() -> void:
+	Campaign.select("princess")
+	await start_chapter(5)
+	Levels.selected = Chapters.ORDER[5]
+	var rosalind := unit_named("Rosalind")
+	var wren := unit_named("Wren", Unit.Team.OTHER)
+	var rook := unit_named("Black Rook", Unit.Team.ENEMY)
+	check(wren != null and rook != null, "the Gulls are purple, the bandits red")
+	check(Factions.hostile(Unit.Team.OTHER, Unit.Team.ENEMY) and Factions.hostile(Unit.Team.OTHER, Unit.Team.PLAYER),
+		"the Gulls fight everyone")
+	wren.set_cell(rosalind.cell + Vector2i.UP)
+	check(b.events.talk_targets(rosalind).has(wren), "Rosalind can talk to Wren")
+	await b.events.run_talk(rosalind, wren)
+	check_eq(wren.team, Unit.Team.PLAYER, "Wren defects")
+	await b.events.on_turn(3, "player")
+	var knight := unit_named("Masked Knight", Unit.Team.NEUTRAL)
+	check(knight != null, "the masked knight enters on turn 3")
+	knight.set_cell(rosalind.cell + Vector2i.RIGHT)
+	check_eq(Objectives.result(b), "defeat", "and catches Rosalind if she gets next to her")
+	Levels.selected = "river_crossing"
+
+
+func test_tourney_truce_and_phases() -> void:
+	Campaign.select("princess")
+	await start_chapter(5)
+	Levels.selected = Chapters.ORDER[5]
+	var errors: Array = b.events.load_text("== start ==\n@peace purple, blue\n")
+	check_eq(errors, [], "a truce parses")
+	await run_enemy_phases()
+	check(b.state == b.State.IDLE or b.state == b.State.GAME_OVER, "three sides take their turns")
+	Levels.selected = "river_crossing"

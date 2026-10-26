@@ -1,0 +1,70 @@
+# The Princess Is Out, chapter 6: The Tourney. Format: scripts/event_script.gd
+# (and docs/events.md; factions: docs/factions.md). Outline: docs/demo_outline.md.
+
+== start ==
+@narrate The Harvest Tourney at Millbrook. First prize: fifty gold and a silver spear.
+Bex: A tournament! With banners! And a pie stall!
+Doran: Fifty gold. We enter, we win, we leave. Nobody does anything memorable.
+@camera (19, 6)
+Captain Marsh: Well, well. The Copper Kettles. Still broke, Doran?
+Doran: Marsh. Still cheating?
+Captain Marsh: It's called strategy.
+@camera (10, 1)
+Black Rook: Morning, Millbrook! Lovely tourney. We'll be taking the prize, the gate money, and the pies.
+Rosalind: Not the pies!
+Doran: Change of plan. Bandits first. Watch the Gulls: Marsh will stab anyone for fifty gold.
+Captain Marsh: Gulls! Bandits first, then the Kettles. Prize money's prize money.
+
+== turn 3 ==
+@spawn Masked Knight (10, 13)
+@banner A masked challenger!
+Masked Knight: I challenge... that young lady. The one with the staff. To a, um, joust.
+Fennick: Funny. She stands exactly like Captain Thorne.
+Rosalind: She can't be. Captain Thorne would never wear a hat with a feather that big.
+Fennick: Don't let her near you, either way.
+
+== talk Rosalind, Wren ==
+Rosalind: Excuse me! You're very good with that spear. Are the Gulls nice to work for?
+Wren: Nice? Marsh hasn't paid us since spring. I eat what I steal off the bandits.
+Rosalind: We have soup! And we pay! Sometimes! Recently!
+Wren: ...You pay? Actually pay? Fine. Marsh can joust himself.
+@recruit Wren
+Captain Marsh: Wren! Traitor!
+Wren: Pay me, then!
+
+== talk Doran, Captain Marsh ==
+Doran: Marsh. The bandits are taking the prize either way. Split it?
+Captain Marsh: Sixty-forty.
+Doran: Fifty-fifty, and you don't stab us in the back.
+Captain Marsh: ...Fifty-fifty. Front only. Gulls! Leave the Kettles be!
+@peace purple, blue
+@flag truce
+
+== battle Black Rook ==
+Black Rook: Nobody wins at Millbrook but me!
+Rosalind: That isn't how tournaments work. I've read the rules. All of them.
+
+== death Black Rook ==
+Black Rook: The pies... were... mine...
+
+== death Wren ==
+Wren: Should've... asked for the money... up front...
+
+== victory | if truce ==
+@narrate With the bandits routed, the Marshal of the Lists calls the final bout.
+Marshal: The masked knight against the young lady with the staff!
+Masked Knight: At last! Your High— your, um, opponent. Yield!
+Marshal: Ah. Hold on. The masked knight left the lists during a bout. Disqualified.
+Masked Knight: I was chasing bandits!
+Marshal: Rules are rules. Prize to the Copper Kettles and the Iron Gulls, fifty-fifty.
+Captain Marsh: Front only, Doran. I remember.
+@narrate By the time the masked knight finishes arguing, the Copper Kettles are long gone.
+
+== victory | unless truce ==
+@narrate With the bandits routed, the Marshal of the Lists calls the final bout.
+Marshal: The masked knight against the young lady with the staff!
+Masked Knight: At last! Your High— your, um, opponent. Yield!
+Marshal: Ah. Hold on. The masked knight's entry is signed "Captain A. Thorne, Royal Guard." No soldiers on duty. Disqualified.
+Masked Knight: I am NOT on duty. I am on... holiday.
+Marshal: Prize to the Copper Kettles!
+@narrate By the time the masked knight finishes arguing, the Copper Kettles are long gone.
