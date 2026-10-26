@@ -603,6 +603,8 @@ func _fill_forecast_column(col: int, unit: Unit, stats: Dictionary, can_attack: 
 	var weapon_label: Label = cells[1]
 	if label_override:
 		weapon_label.text = label_override
+	elif stats.has("weapon"):
+		weapon_label.text = stats.weapon  # Master at Arms: the weapon it'll switch to
 	else:
 		weapon_label.text = unit.weapon.name if not unit.weapon.is_empty() else "--"
 	if stats.triangle > 0:

@@ -586,6 +586,76 @@ func test_hold_the_line() -> void:
 	Statuses.cure(lord, "Unbroken")
 
 
+func test_fury_master_at_arms_and_loot() -> void:
+	var pair := await _duel()
+	var lord: Unit = pair[0]
+	var brig: Unit = pair[1]
+	# Fury feeds strike() a Crit bonus: with +100, every hit crits.
+	lord.dexterity = 100
+	var crits := 0
+	for i in 20:
+		if Combat.strike(lord, brig, b.map, lord, 100).crit:
+			crits += 1
+	check_eq(crits, 20, "a strike's Crit bonus counts")
+	check_eq(Classes.get_data("Berserker").learn[20], "Fury", "Berserkers master Fury")
+	# Master at Arms: against an axe, the Vanguard takes up its sword (sword beats axe).
+	var vanguard := Unit.create("Vanguard", Unit.Team.PLAYER, Vector2i(6, 7), {"class": "Vanguard",
+		"items": ["Iron Spear", "Iron Sword", "Iron Axe"], "hp": 30, "str": 8, "dex": 6, "agi": 4, "lck": 2,
+		"def": 8, "mov": 4})
+	b.units_root.add_child(vanguard)
+	brig.set_cell(Vector2i(6, 8))
+	check_eq(Combat.triangle_weapon(vanguard, brig, b.map), -1, "no switch without the skill")
+	vanguard.learned.assign(["Master at Arms"])
+	var sword := Combat.triangle_weapon(vanguard, brig, b.map)
+	check(sword >= 0 and vanguard.items[sword].name == "Iron Sword", "it picks the sword")
+	var f := Combat.forecast(brig, vanguard, b.map)
+	check_eq(f.def.get("weapon", ""), "Iron Sword", "the attacker's forecast shows the switch")
+	check_eq(vanguard.weapon.name, "Iron Spear", "but forecasting doesn't switch it")
+	check_eq(f.def.triangle, 2, "and the sword's advantage, doubled by Triangle Adept")
+	vanguard.queue_free()
+	# Loot: a player's Loot ruins a village for gold.
+	var village := {"type": "village", "cell": lord.cell, "state": "intact", "gold": 1000}
+	b.map.objects.append(village)
+	check(not b.actions.can_loot(lord), "a Lord can't loot")
+	lord.personal_skills.assign(["Loot"])
+	var gold: int = b.gold
+	await b.actions.do_loot(lord)
+	check_eq(village.state, "looted", "Loot ruins the village")
+	check_eq(b.gold, gold + BattleActions.LOOT_GOLD, "for its loot gold, not its visit reward")
+	b.map.objects.erase(village)
+	lord.personal_skills.clear()
+	check(Classes.get_data("Brute").skills.has("Loot") and Classes.get_data("Corsair").skills.has("Loot"),
+		"Brutes and Corsairs loot")
+
+
+func test_bonus_actions() -> void:
+	# Encore: once per turn, after Dancing, the Performer can Dance again.
+	var dancer := unit_named("Dancer")
+	var knight := unit_named("Knight")
+	var cleric := unit_named("Cleric")
+	clear_board([dancer, knight, cleric])
+	dancer.set_cell(Vector2i(3, 6))
+	knight.set_cell(Vector2i(4, 6))
+	cleric.set_cell(Vector2i(2, 6))
+	knight.has_acted = true
+	cleric.has_acted = true
+	dancer.learned.assign(["Encore"])
+	b.cursor.cell = dancer.cell
+	await press(KEY_Z)
+	await press(KEY_Z)
+	await pick("Dance")
+	await press(KEY_Z)
+	check_eq(b.ui.menu_options, ["Dance", "Wait"] as Array[String], "Encore: the menu comes back with Dance")
+	check(not dancer.has_acted, "the dancer's turn isn't over yet")
+	await pick("Dance")
+	await press(KEY_Z)
+	check(not knight.has_acted and not cleric.has_acted, "both allies refreshed")
+	check(dancer.has_acted, "then the turn ends: once per turn")
+	dancer.learned.clear()
+	check(Classes.get_data("Performer").learn[20] == "Encore" and Classes.get_data("Wizard").learn[20] == "Double Cast",
+		"Performers master Encore, Wizards Double Cast")
+
+
 func test_blood_magic() -> void:
 	# Short on MP, a Blood Magic caster pays the rest in HP, but never its last HP.
 	var cleric := unit_named("Cleric")

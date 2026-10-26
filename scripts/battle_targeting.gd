@@ -243,6 +243,7 @@ func area_accept() -> void:
 		return
 	battle.ui.hide_forecast()
 	battle.state = Battle.State.BUSY
+	input.last_action = "spell"
 	await battle.actions.cast_area(selected, battle.cursor.cell, active_spell)
 	input.finish_action()
 

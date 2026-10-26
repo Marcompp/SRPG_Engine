@@ -510,7 +510,10 @@ static func _retreat_cell(u: Unit, battle: Battle, reach: Dictionary) -> Vector2
 ## Returns false when there's nothing left to loot (the unit then moves as usual).
 static func _try_loot(enemy: Unit, battle: Battle, reach: Dictionary) -> bool:
 	var map: BattleMap = battle.map
-	var targets: Array = map.lootable_objects()
+	# Villages need the Loot skill; chests, Loot or a way to open them (Lockpick, a key).
+	var chests: bool = battle.actions.can_loot(enemy) or battle.actions.can_open_chest(enemy)
+	var targets: Array = map.lootable_objects().filter(func(o: Dictionary) -> bool:
+		return battle.actions.can_loot(enemy) if o.type == "village" else chests)
 	if targets.is_empty():
 		return false
 	var field: Dictionary = {}

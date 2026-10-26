@@ -119,6 +119,10 @@ var gold := 0
 var statuses := {}
 ## Stacks of stacking statuses (Crowd's Favor): {name: count}, 1 when missing.
 var status_stacks := {}
+## Encore and Double Cast: whether it took its bonus action this turn, and the one
+## command its menu offers (besides Wait) while it's taking it.
+var bonus_used := false
+var bonus_only := ""
 ## Enemy behavior (see AIProfiles), resolved from the roster's "ai" entry.
 var ai: Dictionary = AIProfiles.resolve({})
 ## Galeforce-style skills: it may act again once this action is done, and it already

@@ -99,8 +99,9 @@ var arrow_path: Array[Vector2i] = []:
 		queue_redraw()
 ## Map objects from the level's "objects": dictionaries with "type" ("village",
 ## "chest" or "shop"), "cell", "item" and/or "gold" (the reward; see docs/economy.md),
-## "stock" (a shop's item names) and "state": "intact", "visited" (village a player
-## visited), "looted" (village an enemy destroyed) or "opened" (chest).
+## "stock" (a shop's item names), "loot_gold" (a village's gold for a player's Loot)
+## and "state": "intact", "visited" (village a player visited), "looted" (village
+## destroyed by Loot) or "opened" (chest).
 var objects: Array = []
 ## Objective tiles to outline (see Objectives.marked_cells) and the objective type.
 var objective_cells: Array[Vector2i] = []

@@ -128,9 +128,30 @@ func can_open_chest(u: Unit) -> bool:
 	return Skills.has(u, "Lockpick") or u.items.any(func(it): return it.name == "Chest Key")
 
 
+## Gold a player unit gets for looting a village with no "loot_gold" of its own.
+const LOOT_GOLD := 300
+
+
+## Loot plunders chests (without a key) and villages (not doors).
+func can_loot(u: Unit) -> bool:
+	return Skills.has(u, "Loot")
+
+
+## A player's Loot on a village: the village is ruined and pays its "loot_gold" (or
+## LOOT_GOLD), not its visit reward.
+func do_loot(u: Unit) -> void:
+	var village := battle.map.object_at(u.cell)
+	village.state = "looted"
+	battle.map.queue_redraw()
+	u.popup(tr("Looted!"), Color.ORANGE_RED)
+	battle.add_gold(village.get("loot_gold", LOOT_GOLD), u)
+	await get_tree().create_timer(0.7).timeout
+
+
 func do_open(u: Unit) -> void:
 	var chest := battle.map.object_at(u.cell)
-	_spend_key(u)
+	if not can_loot(u):  # Loot opens chests without a key
+		_spend_key(u)
 	chest.state = "opened"
 	battle.map.queue_redraw()
 	if chest.has("item"):
@@ -557,8 +578,14 @@ func cast_heal(caster: Unit, target: Unit, spell_name: String) -> void:
 func do_combat(attacker: Unit, defender: Unit) -> void:
 	provoke(attacker, defender)
 	await battle.events.before_battle(attacker, defender)
+	# Master at Arms: the defender takes up the weapon that wins the triangle.
+	var switch := Combat.triangle_weapon(defender, attacker, battle.map)
+	if switch >= 0:
+		defender.equip(switch)
+		defender.popup(defender.weapon.name, Color.GOLD)
 	# A weapon that breaks stays equipped, weakened, for the rest of the fight.
 	var dealt: Array[Unit] = []
+	var misses := {}  # Fury: strikes missed in a row, per unit
 	defender.notify_attacked()
 	for pair in Combat.strike_order(attacker, defender, battle.map):
 		var a: Unit = pair[0]
@@ -567,7 +594,9 @@ func do_combat(attacker: Unit, defender: Unit) -> void:
 			break
 		if a.weapon.is_empty():
 			continue
-		var result := Combat.strike(a, d, battle.map, attacker)
+		var fury: int = misses.get(a, 0) * Skills.highest(a, "miss_crit", 0)
+		var result := Combat.strike(a, d, battle.map, attacker, fury)
+		misses[a] = 0 if result.hit else misses.get(a, 0) + 1
 		result["counter"] = a != attacker
 		await a.lunge(d.cell, result.crit)
 		_apply_strike(a, d, result, dealt)

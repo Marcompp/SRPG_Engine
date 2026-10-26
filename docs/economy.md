@@ -21,7 +21,7 @@ chapter 3 on).
 | Source | How |
 |---|---|
 | Chapter rewards | A chapter's `"reward"`: gold added when it's won |
-| Villages | A village object's `"gold"`, with or without an `"item"` |
+| Villages | A village object's `"gold"`, with or without an `"item"`; looting it instead (the Loot skill) ruins it for its `"loot_gold"` (300 by default) |
 | Chests | A chest object's `"gold"`, with or without an `"item"` |
 | Enemies carry gold | Roster `"gold"`: when the player's side defeats the unit, the gold goes to the funds. Steal can take it instead (a "Gold" entry in the Steal menu) |
 | Selling | Shops buy items back at half their value |

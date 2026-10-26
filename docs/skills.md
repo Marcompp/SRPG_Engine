@@ -49,6 +49,7 @@ effect has a **kind**, saying when it applies, and optional **conditions**.
 | `rules` | Combat structure: strike order and counters | Vantage, Desperation, Quick Riposte, Wary Fighter, Close/Distant Counter, Dazzle (no counter) |
 | `proc` | Each strike, with an activation rate | Luna, Sol, Pavise, Aegis, Lethality, Miracle, Astra |
 | `after_combat` | Once the fight is over | Lifetaker (heal on kill), Galeforce (act again after a kill), Poison Strike, Savage Blow, Flow and Crowd Pleaser (`gain_status`: a buff on a kill) |
+| `miss_crit`, `auto_weapon`, `bonus_action` | In and around a fight: Crit after misses, switching weapons when attacked, a second Dance or cast | Fury, Master at Arms, Encore and Double Cast (player units only for now) |
 | `rally_status` | When it Inspires: cures its targets (but lingering statuses and buffs) and gives them a status | Hold the Line (Unbroken) |
 | `turn_start` | Start of the unit's phase | Renewal (heal %), MP regen, Imbue |
 | `command` | Adds an entry to the unit menu | Dance, Inspire, Steal, Rally |

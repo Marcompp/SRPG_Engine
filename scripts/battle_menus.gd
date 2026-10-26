@@ -45,6 +45,10 @@ func open(menu: String, options: Array[String], title := "") -> void:
 
 func open_unit_menu() -> void:
 	var options: Array[String] = []
+	if selected.bonus_only != "":
+		options.assign([selected.bonus_only, "Wait"])  # i18n
+		open("unit", options)
+		return
 	var objective := Objectives.of(Levels.get_level(Levels.selected))
 	if Objectives.can_seize(objective, selected):
 		options.append("Seize")  # i18n
@@ -53,7 +57,10 @@ func open_unit_menu() -> void:
 	var here := battle.map.object_at(selected.cell)
 	if here.get("type", "") == "village" and here.state == "intact":
 		options.append("Visit")  # i18n
-	if here.get("type", "") == "chest" and here.state == "intact" and battle.actions.can_open_chest(selected):
+		if battle.actions.can_loot(selected):
+			options.append("Loot")  # i18n
+	if here.get("type", "") == "chest" and here.state == "intact" \
+			and (battle.actions.can_open_chest(selected) or battle.actions.can_loot(selected)):
 		options.append("Open")  # i18n
 	if here.get("type", "") == "shop":
 		options.append("Shop")  # i18n
@@ -278,6 +285,8 @@ func accept() -> void:
 					_act(battle.actions.do_escape.bind(selected))
 				"Visit":
 					_act(battle.actions.do_visit.bind(selected))
+				"Loot":
+					_act(battle.actions.do_loot.bind(selected))
 				"Open":
 					_act(battle.actions.do_open.bind(selected))
 				"Shop":

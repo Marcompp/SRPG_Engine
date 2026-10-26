@@ -24,6 +24,13 @@ extends RefCounted
 ## spell_cost: multiplies its spells' MP costs, rounded up (the lowest counts; see
 ##             Spells.cost).
 ## inspire_range: how far its Inspire reaches (1: adjacent; the highest counts).
+## miss_crit:  in a fight, each strike it misses gives its next one this much Crit
+##             (stacking until a strike lands; Fury).
+## auto_weapon: when attacked, it first equips the weapon that does best in the weapon
+##             triangle against the attacker, if it can strike back with it (Master at
+##             Arms; see Combat.triangle_weapon).
+## bonus_action: "dance" or "magic": once per turn, after Dancing or casting, it can do
+##             that again (Encore, Double Cast; player units only for now).
 ## rally_status: its Inspire also cures its targets' statuses (all but lingering ones
 ##             and buffs) and gives them this status (Hold the Line: "Unbroken").
 ## command:    adds a unit menu command: "dance", "inspire", "steal".
@@ -97,7 +104,8 @@ const CONDITIONS: Array[String] = ["initiating", "defending", "phase", "hp_below
 	"weapon_type", "foe_weapon_type", "foe_tag", "terrain", "adjacent_ally", "no_adjacent_ally", "killed", "mounted"]
 const EFFECT_KEYS: Array[String] = ["description", "stats", "command", "turn_start", "exp", "immune", "battle",
 	"rules", "proc", "after_combat", "map", "aura", "growths", "terrain_ratios", "range", "weight_relief", "triangle", "hp_per_mp", "crit_factor", "crit_per_missing_mp", "precision", "effective",
-	"status_spell_hit", "spell_cost", "inspire_range", "rally_status", "abilities", "if",
+	"status_spell_hit", "spell_cost", "inspire_range", "rally_status", "miss_crit", "auto_weapon", "bonus_action",
+	"abilities", "if",
 	"hidden", "move", "tags", "foot_mov", "handling"]
 const AFTER_EFFECTS: Array[String] = ["heal", "refresh", "damage_foe", "damage_near_foe", "inflict", "gain_status"]
 const MAP_RULES: Array[String] = ["pass", "pathfinder", "canto", "footwork"]
@@ -603,6 +611,8 @@ static func problems_in(skill: String, d: Dictionary) -> Array[String]:
 	if d.get("after_combat", {}).get("effect", "") in ["inflict", "gain_status"] \
 			and not Statuses.DATA.has(d.after_combat.get("value", "")):
 		problems.append("%s: after_combat %s needs a status as its value" % [skill, d.after_combat.effect])
+	if d.has("bonus_action") and not d.bonus_action in ["dance", "magic"]:
+		problems.append("%s: unknown bonus action %s" % [skill, d.bonus_action])
 	if d.has("rally_status") and not Statuses.DATA.has(d.rally_status):
 		problems.append("%s: unknown rally status %s" % [skill, d.rally_status])
 	if d.has("aura"):

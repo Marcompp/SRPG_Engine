@@ -149,15 +149,15 @@ Innate skills come with the class (a promoted class lists its own full set); Lv 
 |---|---|---|---|---|---|---|
 | Foot | Swordsman | Sword | foot | | Speed +2 | Swordmaster (Sword; Crit +20; Lv 20 Flow) |
 | | Footman | Spear | foot | | Open Ground | Hoplite (Spear; Impale), Gladiator (Spear, Axe; Climbing, Solo Fighter; Lv 20 Crowd Pleaser) |
-| | Axeman | Axe | foot | | Strength +2 | Berserker (Axe; Climbing, Wrath), Huntsman |
+| | Axeman | Axe | foot | | Strength +2 | Berserker (Axe; Climbing, Wrath; Lv 20 Fury), Huntsman |
 | | Archer | Bow | foot | | Skill +4 | Marksman (Bow; Bow Range +1; Lv 20 Precision), Paviser (Bow, Sword, Spear; heavy; Bulwark) |
 | Rogue | Rogue | Sword | foot | Steal, Lockpick | Evasion | Assassin (Sword, Bow; Forester, Steal, Lockpick, Killing Machine; Lv 20 Lethality), Phantom (Sword; Steal, Lockpick; Lv 20 Pathfinder) |
-| | Corsair | Sword | foot | Swimming | Sea Legs | Swashbuckler (Sword, Axe; Swimming, Pass) |
-| | Brute | Axe | foot | Climbing | Highlander | Berserker, Gladiator |
+| | Corsair | Sword | foot | Swimming, Loot | Sea Legs | Swashbuckler (Sword, Axe; Swimming, Pass) |
+| | Brute | Axe | foot | Climbing, Loot | Highlander | Berserker, Gladiator |
 | | Tracker | Bow | foot | Forester | Ambush | Huntsman (Bow, Axe; Forester, Brawn), Assassin |
-| Armor | Guard | Spear | heavy | | Defense +2 | Juggernaut (Spear, Axe, Bow; Warding; Lv 20 Unstoppable), Vanguard (Spear, Sword, Axe; Triangle Adept) |
+| Armor | Guard | Spear | heavy | | Defense +2 | Juggernaut (Spear, Axe, Bow; Warding; Lv 20 Unstoppable), Vanguard (Spear, Sword, Axe; Triangle Adept; Lv 20 Master at Arms) |
 | | Sentry | Bow | heavy | | Max HP +5 | Juggernaut, Paviser |
-| Mage | Mage | Staff | foot | | Magic +2 | Sorcerer (Staff, Sword; Spell Range +1; Lv 20 Spellburn), Wizard (Staff; Mana Thrift) |
+| Mage | Mage | Staff | foot | | Magic +2 | Sorcerer (Staff, Sword; Spell Range +1; Lv 20 Spellburn), Wizard (Staff; Mana Thrift; Lv 20 Double Cast) |
 | | Cleric | Staff | foot | | Max MP +5 | Chaplain (Staff, Spear; Exorcism; Lv 20 Prayer), Wizard |
 | | Occultist | Staff | foot | Hex | Blood Magic | Sorcerer, Chaplain |
 | Horse | Gallant | Sword | horse | Canto | | Chevalier (Sword, Spear; Canto), Spellknight, Sagittary (Sword, Bow; Canto) |

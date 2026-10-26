@@ -512,6 +512,10 @@ func finish_action(no_canto := false) -> void:
 	if canto_move:
 		no_canto = true
 		canto_move = false
+	if is_instance_valid(selected):
+		selected.bonus_only = ""
+		if selected.hp > 0 and _offer_bonus_action():
+			return
 	if is_instance_valid(selected) and selected.hp > 0:
 		if selected.refresh_pending:
 			selected.refresh_pending = false
@@ -534,6 +538,28 @@ func finish_action(no_canto := false) -> void:
 		return
 	battle.state = Battle.State.IDLE
 	refresh_info()
+
+
+## Encore and Double Cast (Skills "bonus_action"): once per turn, after Dancing or
+## casting, the unit's menu comes back with just that command and Wait. Returns
+## whether it did.
+func _offer_bonus_action() -> bool:
+	if selected.bonus_used or selected.escaped or selected.carried_by or battle.phases.check_game_over():
+		return false
+	for skill in Skills.of(selected):
+		var kind: String = Skills.get_data(skill).get("bonus_action", "")
+		var dance := kind == "dance" and last_action == "dance" and not battle.actions.dance_targets(selected).is_empty()
+		var magic := kind == "magic" and last_action == "spell" and not battle.actions.castable_spells(selected).is_empty()
+		if dance or magic:
+			selected.bonus_used = true
+			selected.bonus_only = "Dance" if dance else "Magic"  # i18n
+			move_committed = true
+			battle.map.clear_ranges()
+			battle.cursor.cell = selected.cell
+			selected.popup(skill, Color.GOLD)
+			menus.open_unit_menu()
+			return true
+	return false
 
 
 ## Canto: if the selected unit can still move somewhere with the MOV left, lets

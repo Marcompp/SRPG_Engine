@@ -113,19 +113,20 @@ doesn't exist yet. Numbers are first drafts.
 | Axeman | – | Strength +2 | built |
 | Archer | – | Skill +4 | built |
 | Rogue | Steal, Lockpick (no Forester: the Tracker owns forests) | Evasion | built |
-| Corsair | Swimming, **Loot** *(new)* | Sea Legs | Loot planned |
-| Brute | Climbing, **Loot** *(new)* | Highlander | Loot planned |
+| Corsair | Swimming, **Loot** | Sea Legs | built |
+| Brute | Climbing, **Loot** | Highlander | built |
 | Tracker | Forester | Ambush | built |
 | Guard | – | Defense +2 | built |
 | Sentry | – | Max HP +5 | built |
 | Mage | – | Magic +2 | built |
 | Cleric | – | Max MP +5 | built |
 | Occultist | **Hex**: +15 Hit with status spells | **Blood Magic** | built |
-| Performer | Dance | Footwork; Lv 20 **Encore** *(new)*: once per turn, after Dancing, it can Dance a second ally (it still gets no action back itself) | Lv 10 built |
+| Performer | Dance | Footwork; Lv 20 **Encore**: once per turn, after Dancing, it can Dance a second ally (it still gets no action back itself) | built |
 | Flagbearer | Inspire | **Muster**: Inspire reaches 2 tiles; Lv 20 **Hold the Line**: every ally it Inspires is cured of its statuses (all but Petrify, which still needs Restore or a Panacea) and becomes Unbroken (a new status: immune to new statuses until the start of the next player phase) | built |
 
-Loot: plunders chests and villages. A player who loots a village gets different
-rewards than one who visits it.
+Loot: plunders chests (no key needed) and villages. A player who loots a village
+ruins it for its `loot_gold` (300 by default) instead of its visit reward. Enemies
+loot villages only with the skill; chests, with it or a way to open them.
 
 **Tier 2** (innate, Lv 20 mastery):
 
@@ -134,18 +135,18 @@ rewards than one who visits it.
 | Swordmaster | Crit +20 | **Flow**: after defeating a foe, +20 Avo until its next turn | built |
 | Hoplite | Impale | **Discipline**: +10 Hit, Avo, Crit and Crit avoid | built |
 | Gladiator | Climbing, Solo Fighter | **Crowd Pleaser**: each foe it defeats gives +2 STR and AGI until the start of its next turn (stacks) | built |
-| Berserker | Climbing, Wrath | **Fury** *(new)*: each strike it misses in a fight gives its next strike +15 Crit | innate built |
+| Berserker | Climbing, Wrath | **Fury**: each strike it misses in a fight gives its next strike +15 Crit | built |
 | Marksman | Bow Range +1 | **Precision**: its in-battle hit chance above 100 (before the cap) becomes Crit, one for one | built |
 | Assassin | Forester, Steal, Lockpick, **Killing Machine**: doubles Crit | **Lethality** (reworked from DEX/4%): a quarter of its crits kill outright; bosses are immune | built |
 | Phantom | Steal, Lockpick, plus something once Steal is rebalanced | Pathfinder | built, minus the open innate |
 | Swashbuckler | Swimming, Pass | **Celerity**: +1 MOV (for now) | built |
 | Huntsman | Forester, Brawn | **Big Game**: +5 Atk and +15 Hit against mounted foes and beasts, monsters once they have a tag (numbers open) | built |
 | Juggernaut | Warding | **Unstoppable**: immune to statuses; can't be Shoved or Dragged Back | built, minus Drag Back (it doesn't exist yet) |
-| Vanguard | Triangle Adept | **Master at Arms** *(new)*: when attacked, switches to the weapon that wins the triangle | innate built |
+| Vanguard | Triangle Adept | **Master at Arms**: when attacked, switches to the weapon that wins the triangle | built |
 | Paviser | Bulwark | **Mantlet** (Aegis's effect, renamed): DEX% chance to halve damage from foes at range | built |
 | Sorcerer | Spell Range +1 | **Spellburn**: +1 Crit per missing MP (its magic defence is its current MP, so it trades defence for offence as it casts; +1 per 2 if too strong) | built |
 | Chaplain | **Exorcism**: effective (x3) against the undead | **Prayer** | built |
-| Wizard | **Mana Thrift**: spells cost half their MP (rounded up) | **Double Cast** *(new)*: once per turn, casts a second spell | innate built |
+| Wizard | **Mana Thrift**: spells cost half their MP (rounded up) | **Double Cast**: once per turn, casts a second spell | built |
 
 Decided along the way: Spellburn raises the unit's Crit on every attack, not only
 spells. Big Game counts mounted foes and beasts until monsters get a tag. Enemy
@@ -395,8 +396,8 @@ Status: **current** = in the game; **idea** = proposed, not decided.
 | | Huntsman, shared with Tracker | current |
 | Archer | Marksman | current |
 | | Paviser (Bow, Sword, Spear; heavy; Bulwark), shared with Sentry | current |
-| Corsair | Swashbuckler | current |
-| Brute | Berserker | current |
+| Corsair | Swashbuckler | built |
+| Brute | Berserker | built |
 | | Gladiator | current |
 | Tracker | Huntsman | current |
 | | Assassin, shared with Rogue | current |

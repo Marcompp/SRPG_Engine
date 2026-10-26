@@ -30,21 +30,45 @@ static var TRIANGLE := GameData.section("combat", "triangle")
 ## 0: 1 step, times either side's Skills.triangle_factor (Triangle Adept doubles it).
 ## Bows sit outside the triangle but always win it when striking from range.
 static func triangle(a: Unit, b: Unit) -> int:
-	return _triangle_side(a, b) * maxi(Skills.triangle_factor(a), Skills.triangle_factor(b))
+	return _triangle_of(a.weapon, b.weapon, BattleMap.distance(a.cell, b.cell)) \
+		* maxi(Skills.triangle_factor(a), Skills.triangle_factor(b))
 
 
-static func _triangle_side(a: Unit, b: Unit) -> int:
-	if a.weapon.is_empty() or b.weapon.is_empty():
+## The weapon triangle between weapons `a` and `b` at distance `dist`: 1, -1 or 0.
+static func _triangle_of(a: Dictionary, b: Dictionary, dist: int) -> int:
+	if a.is_empty() or b.is_empty():
 		return 0
-	var a_bow: bool = a.weapon.type == "bow"
-	var b_bow: bool = b.weapon.type == "bow"
-	if a_bow != b_bow and BattleMap.distance(a.cell, b.cell) >= 2:
+	var a_bow: bool = a.type == "bow"
+	var b_bow: bool = b.type == "bow"
+	if a_bow != b_bow and dist >= 2:
 		return 1 if a_bow else -1
-	if TRIANGLE.get(a.weapon.type) == b.weapon.type:
+	if TRIANGLE.get(a.type) == b.type:
 		return 1
-	if TRIANGLE.get(b.weapon.type) == a.weapon.type:
+	if TRIANGLE.get(b.type) == a.type:
 		return -1
 	return 0
+
+
+## Master at Arms: the item index of the weapon `u` switches to when `foe` attacks it
+## (the best in the triangle among those that can strike back from where `foe`
+## stands), or -1 to keep its weapon (no such skill, or nothing better).
+static func triangle_weapon(u: Unit, foe: Unit, map: BattleMap = null) -> int:
+	if Skills.highest(u, "auto_weapon", 0) == 0 or foe.weapon.is_empty():
+		return -1
+	var dist := BattleMap.distance(u.cell, foe.cell)
+	var best := -1
+	var best_score := _triangle_of(u.weapon, foe.weapon, dist) if can_counter(foe, u, map) else -2
+	for i in u.items.size():
+		var w := u.items[i]
+		if not Items.is_weapon(w) or not u.can_wield(w):
+			continue
+		if dist < w.min_rng or dist > w.max_rng + Skills.range_bonus(u, w.type):
+			continue
+		var score := _triangle_of(w, foe.weapon, dist)
+		if score > best_score:
+			best = i
+			best_score = score
+	return best
 
 
 ## Agility after weapon weight burden (STR and weight skills offset weight).
@@ -271,14 +295,15 @@ static func roll_hit(chance: int) -> bool:
 ## Resolves one strike: {"hit", "crit", "dmg", "heal" (for the striker, from
 ## drain procs), "procs": [[unit, skill]] that fired}. One attack proc (striker)
 ## and one defense proc (target) at most.
-static func strike(attacker: Unit, defender: Unit, map: BattleMap, initiator: Unit = null) -> Dictionary:
+## `crit_bonus`: extra Crit for this strike only (Fury).
+static func strike(attacker: Unit, defender: Unit, map: BattleMap, initiator: Unit = null, crit_bonus := 0) -> Dictionary:
 	var init := initiator if initiator else attacker
 	var result := {"hit": false, "crit": false, "dmg": 0, "heal": 0, "procs": []}
 	if not roll_hit(hit_chance(attacker, defender, map, init)):
 		return result
 	result.hit = true
 	result.inflict = roll_inflict(attacker.weapon)
-	result.crit = randi_range(0, 99) < crit_chance(attacker, defender, map, init)
+	result.crit = randi_range(0, 99) < mini(crit_chance(attacker, defender, map, init) + crit_bonus, 100)
 	var effect := {}
 	var attack_procs := Skills.procs(attacker, defender, map, init == attacker, "attack")
 	if result.crit:
@@ -423,9 +448,17 @@ static func spell_forecast(caster: Unit, target: Unit, spell: Dictionary, map: B
 
 
 static func forecast(attacker: Unit, defender: Unit, map: BattleMap) -> Dictionary:
+	# Master at Arms: the defender fights with the weapon it'll switch to.
+	var switch := triangle_weapon(defender, attacker, map)
+	var kept := defender.items.duplicate()
+	if switch >= 0:
+		defender.equip(switch)
 	var counts := strike_counts(attacker, defender, map)
 	var atk := side_stats(attacker, defender, map, attacker)
 	var def := side_stats(defender, attacker, map, attacker)
 	atk.double = counts.x > 1
 	def.double = counts.y > 1
+	if switch >= 0:
+		def["weapon"] = defender.weapon.name
+		defender.items = kept
 	return {"atk": atk, "def": def, "can_counter": counts.y > 0}

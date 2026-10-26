@@ -63,6 +63,7 @@ func clear_inspire(team: Unit.Team) -> void:
 	for u in battle.units_root.get_children():
 		if u is Unit and u.team == team:
 			u.inspire_bonus = 0
+			u.bonus_used = false
 			Statuses.end_at_phase_start(u)
 
 
