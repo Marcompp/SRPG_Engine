@@ -17,7 +17,7 @@ const FAMILY_OF := "(family's)"
 const CHANGES_OF := {"base_change": "base", "growth_change": "growths", "cap_change": "caps"}
 ## Fields: [key ("riders.tier": a rule; "colors.fur": a pool), label, kind]. Kinds:
 ## move, family, tier (picked from a list), list (comma-separated), int, float,
-## stats/ratio ("str: 2, agi: 3"), line ("sword: Equestrian"), text.
+## stats/ratio ("str: 2, agi: 3"), line ("sword: Gallant"), text.
 const FAMILY_FORM := [
 	["move", "Move", "move"], ["tags", "Tags", "list"], ["skills", "Innate skills", "list"],
 	["mov", "MOV", "int"], ["exp_rate", "EXP rate", "float"],
@@ -248,7 +248,7 @@ func _field(key: String, label: String, kind: String, value: Variant, inherited:
 			var from_family := "family: " if CHANGES_OF.has(key) else ""
 			t.placeholder_text = from_family + _format(inherited, kind) if inherited != null else \
 				{"list": "e.g. a, b (comma-separated)", "stats": "e.g. str: 2, agi: 3",
-				"ratio": "male: 50, female: 50 (the default)", "line": "e.g. sword: Equestrian, spear: Jouster"}.get(kind, "")
+				"ratio": "male: 50, female: 50 (the default)", "line": "e.g. sword: Gallant, spear: Jouster"}.get(kind, "")
 			var apply := func(text: String) -> void:
 				var parsed: Variant = _parse(text, kind)
 				if parsed is String and parsed.begins_with("!"):
@@ -294,7 +294,7 @@ static func _parse(text: String, kind: String) -> Variant:
 			for part in text.split(","):
 				var bits := part.split(":", true, 1)
 				if bits.size() != 2:
-					return "!Type pairs like \"%s\"." % ("sword: Equestrian" if kind == "line" else "str: 2")
+					return "!Type pairs like \"%s\"." % ("sword: Gallant" if kind == "line" else "str: 2")
 				var k := bits[0].strip_edges()
 				var v := bits[1].strip_edges()
 				if kind == "line":

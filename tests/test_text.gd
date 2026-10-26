@@ -122,7 +122,7 @@ players=[
 	# The whole project: menu ids, marked constants, event lines, data.
 	var all: Dictionary = extractor.collect()
 	for key in ["Wait", "Player Phase", "Seized {map}.", "Fell in {map}, turn {turn}.", "Game speed",
-			"Raiders from the east! Keep them off the Elder!", "Killing Edge", "Swordsmaster", "Poison Immunity",
+			"Raiders from the east! Keep them off the Elder!", "Killing Edge", "Swordmaster", "Poison Immunity",
 			"Woke up", "Skysinger", "Thicket", "River Crossing", "Chapter 1: Border Village"]:
 		check(all.has(key), "project has %s" % key)
 	for key in ["sword", "river_crossing"]:

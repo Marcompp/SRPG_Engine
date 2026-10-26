@@ -193,13 +193,13 @@ func test_promotion() -> void:
 	lord.level = 15
 	check(Campaign.can_promote(lord), "Lv 15 can")
 	var str_before: int = lord.strength
-	var gains := Campaign.promote("Lord", "Swordsmaster")
+	var gains := Campaign.promote("Lord", "Swordmaster")
 	var promoted := Campaign.army_unit("Lord")
-	check_eq(promoted.unit_class, "Swordsmaster", "new class")
+	check_eq(promoted.unit_class, "Swordmaster", "new class")
 	check_eq(promoted.level, 15, "level kept")
-	check_eq(promoted.strength, str_before + Classes.promotion_bonus("Swordsmaster").str, "class bonus applied")
-	check_eq(gains.str, Classes.promotion_bonus("Swordsmaster").str, "gains reported")
-	check(Text.render(promoted.biography[-1]).begins_with("Promoted to Swordsmaster"), "logged")
+	check_eq(promoted.strength, str_before + Classes.promotion_bonus("Swordmaster").str, "class bonus applied")
+	check_eq(gains.str, Classes.promotion_bonus("Swordmaster").str, "gains reported")
+	check(Text.render(promoted.biography[-1]).begins_with("Promoted to Swordmaster"), "logged")
 
 
 func test_prep_screen() -> void:

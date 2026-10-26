@@ -165,6 +165,10 @@ func phase_track(side: Unit.Team) -> String:
 ## One AI side's phase: start-of-phase effects, then each of its units' turns.
 ## Returns false if the battle ended during it.
 func ai_phase(side: Unit.Team) -> bool:
+	# Greyed out means "done this phase", so the other sides' units turn back to color.
+	for u in battle.units_root.get_children():
+		if u is Unit and u.team != side:
+			u.has_acted = false
 	start_phase_music(side)
 	await battle.ui.show_banner(tr(Factions.PHASE_BANNERS[side]), Factions.BANNER_COLORS[side])
 	clear_inspire(side)

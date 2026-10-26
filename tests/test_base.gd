@@ -168,7 +168,7 @@ func _duel() -> Array[Unit]:
 
 ## A plain enemy Brigand on `cell` (for tests that need more foes than _duel leaves).
 func _spawn_enemy(cell: Vector2i, hp := 20) -> Unit:
-	var u := Unit.create("Brigand", Unit.Team.ENEMY, cell, {"class": "Thug", "items": ["Iron Axe"],
+	var u := Unit.create("Brigand", Unit.Team.ENEMY, cell, {"class": "Brute", "items": ["Iron Axe"],
 		"hp": hp, "str": 5, "dex": 1, "agi": 0, "lck": 0, "def": 3, "mov": 5})
 	b.units_root.add_child(u)
 	return u

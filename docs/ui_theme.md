@@ -62,7 +62,24 @@ laptops, ultrawide) show more map instead of bars. `UiLayer.root` follows the vi
 (1280x720 units at 16:9); HUD windows, the phase banner and the dialogue box anchor to
 it. Full-screen menus (status, unit list, options, level select, prep) keep their
 960x640 layouts in `UiLayer.frame`, centered, with a `backdrop()` reaching past it;
-laying them out for the wider screen is still to do.
+laying them out for the wider screen is still to do, except the status screen (below).
+
+**Status screen at 16:9** (2026-10-24). Laid out in 1280x720 units of its own
+(`StatusScreen.SIZE`), centered on the frame. Left column: a 288x240 portrait slot
+(a 96x80 portrait at 3x), the name, class and race beside the unit's idle map sprite
+at 2x, level and EXP, HP and MP. Each page is a ledger across the panel:
+- **Stats** works like GBA's: each stat's own value in front of a bar as long as its
+  cap (10 units per point), what changes it in combat (mount, skills, Inspire,
+  carrying) as a gold `+X` or red `-X`. Beside them, GBA's Mov / Aid / Trv / Cond:
+  MOV (with its skill bonus), Rescue, Carrying, Status.
+- **Items:** a weapon table (Type, Mt, Hit, Crit, Wt, Rng, Uses), the combat
+  numbers, a spell table (MP, Pow, Hit, Rng).
+- **Skills:** Innate, then Learned with its empty slots, then Equipment; each row
+  has the source and the description cut to one line.
+- **Mount:** the mount's stats on cap-length bars, and Rider / Mount / Total columns
+  (rider / 2 + mount).
+- **Bio:** two columns: Personal (the roster's description lines, kills, gold,
+  mount, starting class) and the Biography events.
 
 Assumed, to revisit if needed:
 

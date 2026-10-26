@@ -118,7 +118,7 @@ Not translated yet, but ready for it: player-facing text goes through `tr()` wit
 - EXP and level-ups with growth rates
 - MP-based magic: Heal, Restore (cures statuses), Fire, Firestorm (area), Earth Spike (raises a mountain). Damage spells have an element (Fire, Earth...)
 - Board/Unload: a unit next to an allied ship with room can Board it (ends the boarder's turn; a Galley holds 2). The ship can Unload passengers onto adjacent cells they can stand on without ending its own turn, and passengers that haven't acted can then move. A sunk ship's passengers are set down on the nearest free cell they can stand on
-- Dance (Performer) refreshes an adjacent ally (Dancing another dancer is a Duet: every ally next to either one is refreshed, chaining through other adjacent dancers, but the dancers aren't); Inspire (Bannerman) gives every adjacent ally +STR/DEF until the next player phase: +1, plus 1 more every 5 levels (+5 at Lv 20)
+- Dance (Performer) refreshes an adjacent ally (Dancing another dancer is a Duet: every ally next to either one is refreshed, chaining through other adjacent dancers, but the dancers aren't); Inspire (Flagbearer) gives every adjacent ally +STR/DEF until the next player phase: +1, plus 1 more every 5 levels (+5 at Lv 20)
 - Enemy AI that heals, picks weapons and casts spells
 - Kill counts per unit and per weapon (shown in the weapon's description); spell kills count for the unit only
 - Auto save (Options, on by default): the start of every player phase is saved, so the level select can resume from there
@@ -147,35 +147,35 @@ Innate skills come with the class (a promoted class lists its own full set); Lv 
 
 | Group | Class | Weapons | Move | Innate skills | Lv 10 | Promotes to (innate skills) |
 |---|---|---|---|---|---|---|
-| Foot | Swordsman | Sword | foot | | Speed +2 | Swordsmaster (Sword; Crit +20) |
-| | Footman | Spear | foot | | Open Ground | Hoplite (Spear; Impale) |
-| | Axeman | Axe | foot | | Strength +2 | Berserker (Axe; Swimming, Climbing, Wrath) |
-| | Archer | Bow | foot | | Skill +4 | Marksman (Bow; Bow Range +1) |
-| Rogue | Rogue | Sword | foot | Forester, Steal, Lockpick | Evasion | Assassin (Sword, Bow; Forester, Steal, Lockpick, Lethality) |
+| Foot | Swordsman | Sword | foot | | Speed +2 | Swordmaster (Sword; Crit +20) |
+| | Footman | Spear | foot | | Open Ground | Hoplite (Spear; Impale), Gladiator (Spear, Axe; Climbing, Solo Fighter) |
+| | Axeman | Axe | foot | | Strength +2 | Berserker (Axe; Climbing, Wrath), Huntsman |
+| | Archer | Bow | foot | | Skill +4 | Marksman (Bow; Bow Range +1), Paviser (Bow, Sword, Spear; heavy; Bulwark) |
+| Rogue | Rogue | Sword | foot | Forester, Steal, Lockpick | Evasion | Assassin (Sword, Bow; Forester, Steal, Lockpick, Lethality), Phantom (Sword; Forester, Steal, Lockpick; Lv 20 Pathfinder) |
 | | Corsair | Sword | foot | Swimming | Sea Legs | Swashbuckler (Sword, Axe; Swimming, Pass) |
-| | Thug | Axe | foot | Climbing | Highlander | Berserker |
-| | Poacher | Bow | foot | Forester | Ambush | Reaver (Bow, Axe; Forester, Brawn) |
-| Armor | Guard | Spear | heavy | | Defense +2 | Juggernaut (Spear, Axe, Bow; Warding) |
-| | Turret | Bow | heavy | | Max HP +5 | Juggernaut |
-| Mage | Mage | Staff | foot | | Magic +2 | Sorcerer (Staff, Sword; Spell Range +1) |
-| | Cleric | Staff | foot | | Max MP +5 | Bishop (Staff, Spear; Prayer) |
-| | Shaman | Staff | foot | | | Sorcerer, Bishop |
-| Horse | Equestrian | Sword | horse | Canto | | Gendarme (Sword, Spear; Canto), Spellknight, Sagittari (Sword, Bow; Canto) |
-| | Cavalry | Spear | horse | Canto | | Gendarme, Paladin (Spear, Staff; Canto), Hussar |
-| | Outrider | Axe | horse | Canto | | Cataphract (Axe, Spear; Canto; also counts as heavy), Raider (Bow, Axe; Canto), Warlord (Axe, Staff; Canto; also counts as heavy) |
-| | Nomad | Bow | horse | Canto | | Hussar (Bow, Spear; Canto), Raider, Sagittari |
-| | Wayfarer | Staff | horse | Canto | | Spellknight (Staff, Sword; Canto), Paladin, Warlord |
+| | Brute | Axe | foot | Climbing | Highlander | Berserker, Gladiator |
+| | Tracker | Bow | foot | Forester | Ambush | Huntsman (Bow, Axe; Forester, Brawn), Assassin |
+| Armor | Guard | Spear | heavy | | Defense +2 | Juggernaut (Spear, Axe, Bow; Warding), Vanguard (Spear, Sword, Axe; Triangle Adept) |
+| | Sentry | Bow | heavy | | Max HP +5 | Juggernaut, Paviser |
+| Mage | Mage | Staff | foot | | Magic +2 | Sorcerer (Staff, Sword; Spell Range +1), Wizard (Staff; Mana Flow) |
+| | Cleric | Staff | foot | | Max MP +5 | Chaplain (Staff, Spear; Prayer), Wizard |
+| | Occultist | Staff | foot | Blood Magic | | Sorcerer, Chaplain |
+| Horse | Gallant | Sword | horse | Canto | | Chevalier (Sword, Spear; Canto), Spellknight, Sagittary (Sword, Bow; Canto) |
+| | Jouster | Spear | horse | Canto | | Chevalier, Paladin (Spear, Staff; Canto), Hussar |
+| | Charger | Axe | horse | Canto | | Cataphract (Axe, Spear; Canto; also counts as heavy), Ravager (Bow, Axe; Canto), Harbinger (Axe, Staff; Canto; also counts as heavy) |
+| | Outrider | Bow | horse | Canto | | Hussar (Bow, Spear; Canto), Ravager, Sagittary |
+| | Wayfarer | Staff | horse | Canto | | Spellknight (Staff, Sword; Canto), Paladin, Harbinger |
 | Pegasus | Flier | Spear | flying | Canto | | Whitewing (Spear, Sword; Canto), Skysinger (Spear, Staff; Canto) |
-| Drake | Charger | Axe | drake | Canto | | Dragoon (Axe, Spear; Canto), Drakeknight (Sword, Axe; Canto; also counts as heavy) |
-| Beast | Wolfrider | Bow | foot | (Forester, from the mount) | | Alpha (Bow, Axe), Beastmaster (Spear, Bow) |
+| Drake | Drakerider | Axe | drake | Canto | | Dragoon (Axe, Spear; Canto), Scaleknight (Sword, Axe; Canto; also counts as heavy) |
+| Beast | Packrunner | Bow | foot | (Forester, from the mount) | | Alpha (Bow, Axe), Beastmaster (Spear, Bow) |
 | Promoted riders only | Reaper (Thestral) | Axe | flying | Canto | | |
-| | Gryffnight (Gryphon) | Sword, Axe | flying | Canto | | |
+| | Stormer (Gryphon) | Sword, Axe | flying | Canto | | |
 | | Mahout (Elephant) | Bow | horse | | | |
 | Ship | Galley | Bow | ship | (Board/Unload, holds 2) | | |
 | Special | Performer | Sword | foot | Dance | Footwork | |
-| | Bannerman | Spear | foot | Inspire | | |
+| | Flagbearer | Spear | foot | Inspire | | |
 
-Mounted classes are what a unit becomes on a mount (see Mounts): which one, and who may ride at all, is the mounts' data, not the classes'. On a horse, sword users ride as Equestrians, spear users as Cavalry, axe users as Outriders, bow users as Nomads, staff users as Wayfarers; on a pegasus, spear users as Fliers; on a drake, axe users as Chargers; on a warg, bow users as Wolfriders. Promoted units pick among the promotions of what their tier 1 class would ride as, plus the promoted classes some lines give straight away by weapon: axes ride Thestrals (Reaper), swords Gryphons (Gryffnight), bows Elephants (Mahout) and Bears (Beastmaster). A roster's `"mounts"` can pair one unit differently. Special classes don't promote, mounted or not.
+Mounted classes are what a unit becomes on a mount (see Mounts): which one, and who may ride at all, is the mounts' data, not the classes'. On a horse, sword users ride as Gallants, spear users as Jousters, axe users as Chargers, bow users as Outriders, staff users as Wayfarers; on a pegasus, spear users as Fliers; on a drake, axe users as Drakeriders; on a warg, bow users as Packrunners. Promoted units pick among the promotions of what their tier 1 class would ride as, plus the promoted classes some lines give straight away by weapon: axes ride Thestrals (Reaper), swords Gryphons (Stormer), bows Elephants (Mahout) and Bears (Beastmaster). A roster's `"mounts"` can pair one unit differently. Special classes don't promote, mounted or not.
 
 Spells are separate from classes: any unit with `"spells"` in its roster entry can cast them.
 
@@ -217,7 +217,7 @@ A unit's class sets its movement type. Costs live in `data/terrain.cfg` (– = i
 
 A unit's body skills can propose another one, and the highest in the movement priority wins (see Races).
 
-Movement types: **foot** (most units), **heavy** (armor), **horse**, **mermaid** (aquatic), **ship** (seafaring), **flying**, **spirit**. Terrain specialties are skills that multiply their own terrain's cost by a ratio (`terrain_ratios`), on top of whatever movement type the unit has: below 1 the tile gets cheaper, never under 1 MOV; above 1 (a penalty) it gets dearer; different skills' ratios multiply. **Forester** (forest x0.75, thicket x0.6: 1.5 and 6 on foot; scouts, and Beast mounts), **Climbing** (hill x0.5, mountain x4/7: 2 and 4 on foot; Thugs), **Swimming** (river/lake/sea x1/3, waterfall x0.3: 2 and 6 on foot; Corsairs); Berserkers have both Swimming and Climbing, and the Lizal's Trail Crosser gives the same ratios unless mounted. A horse with Swimming pays a third of its 8 in a river. **Pathfinder** makes every enterable tile cost 1. Fliers and spirits get no terrain DEF/AVO. Fliers pay 1 MOV anywhere a tile doesn't list them, and spirits always pay 1 MOV, even through walls, abysses and fences.
+Movement types: **foot** (most units), **heavy** (armor), **horse**, **mermaid** (aquatic), **ship** (seafaring), **flying**, **spirit**. Terrain specialties are skills that multiply their own terrain's cost by a ratio (`terrain_ratios`), on top of whatever movement type the unit has: below 1 the tile gets cheaper, never under 1 MOV; above 1 (a penalty) it gets dearer; different skills' ratios multiply. **Forester** (forest x0.75, thicket x0.6: 1.5 and 6 on foot; scouts, and Beast mounts), **Climbing** (hill x0.5, mountain x4/7: 2 and 4 on foot; Brutes), **Swimming** (river/lake/sea x1/3, waterfall x0.3: 2 and 6 on foot; Corsairs); Berserkers keep Climbing, and the Lizal's Trail Crosser gives the same ratios unless mounted. A horse with Swimming pays a third of its 8 in a river. **Pathfinder** makes every enterable tile cost 1. Fliers and spirits get no terrain DEF/AVO. Fliers pay 1 MOV anywhere a tile doesn't list them, and spirits always pay 1 MOV, even through walls, abysses and fences.
 
 | Terrain | DEF | AVO | foot | heavy | horse | mermaid | ship | flying |
 |---|---|---|---|---|---|---|---|---|

@@ -1,0 +1,15 @@
+
+
+
+( ) Carrying field in info page does not work properly for ships
+( ) Selecting target when there are invalid squares in the way
+( ) Map sprites don't face the right way when battling
+( ) Map sprites stay grayed out during enemy turn
+( ) Grayed out map sprites stop moving entirely (to evaluate)
+( ) Reachable squares occupied by allies should appear blue while moving
+
+( ) Trade is super cumbersome right now
+( ) Mana bar is very hard to see
+
+( ) Detail navigation in the info page needs to be improved
+( ) Some things in the info page need to be reorganised

@@ -586,8 +586,11 @@ func regen_mp(amount: int) -> void:
 	queue_redraw()
 
 
+## Pays a spell's cost, in HP past its MP if a skill allows it (Spells.cost_split).
 func spend_mp(amount: int) -> void:
-	mp -= amount
+	var split := Spells.cost_split(self, amount)
+	mp -= split.get("mp", amount)
+	hp -= split.get("hp", 0)
 	queue_redraw()
 
 
@@ -837,16 +840,17 @@ func _process(delta: float) -> void:
 		redraw = true
 	if _update_sprite():
 		redraw = true
-	# Bobbing and animation run on the wall clock, so every unit moves in step. Units
-	# that can't act stand still (a walking one still walks); a lifted one's token (being
-	# placed) bobs faster.
+	# Bobbing and animation run on the wall clock, so every unit moves in step. Tokens
+	# that can't act stand still (a walking one still walks); a lifted one (being placed)
+	# bobs faster. Sprites keep animating once they've acted, unless they can't act at all.
 	var bob := 0
 	var frame := 0
-	if _walk != "" or not has_acted and hp > 0 and not Statuses.restricts(self, "act"):
+	var awake := hp > 0 and not Statuses.restricts(self, "act")
+	if _walk != "" or awake and not has_acted:
 		var period := LIFTED_BOB_PERIOD if lifted else BOB_PERIOD
 		bob = int(Time.get_ticks_msec() / (period * 1000.0)) % 2
-		if not _sprite.is_empty():
-			frame = MapSprites.frame_at(_sprite.durations, Time.get_ticks_msec())
+	if not _sprite.is_empty() and (_walk != "" or awake):
+		frame = MapSprites.frame_at(_sprite.durations, Time.get_ticks_msec())
 	if bob != _bob or frame != _frame:
 		_bob = bob
 		_frame = frame

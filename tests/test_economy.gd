@@ -39,7 +39,7 @@ func test_funds_and_income() -> void:
 	check_eq(b.gold, 800, "stealing its gold")
 	check_eq(thief.gold, 0, "(it's gone)")
 	# Green allies don't fill your purse.
-	var ally := Unit.create("Ally", Unit.Team.ALLY, Vector2i(9, 9), {"class": "Thug", "items": ["Iron Axe"],
+	var ally := Unit.create("Ally", Unit.Team.ALLY, Vector2i(9, 9), {"class": "Brute", "items": ["Iron Axe"],
 		"hp": 30, "str": 9, "dex": 60, "agi": 3, "lck": 0, "def": 3, "mov": 5})
 	b.units_root.add_child(ally)
 	thief.set_cell(Vector2i(9, 8))

@@ -31,21 +31,21 @@ func test_class_table_checks_out() -> void:
 	var db := ClassDatabase.new()
 	check_eq(db.problems(), [] as Array[String], "the shipped classes have no problems")
 	check_eq(db.ids(), Array(Classes.DATA.keys()), "in file order")
-	db.set_field("Swordsman", "promotes_to", ["Gendarme", "Nobody"])
-	db.set_field("Equestrian", "weapons", ["spear"])
+	db.set_field("Swordsman", "promotes_to", ["Chevalier", "Nobody"])
+	db.set_field("Gallant", "weapons", ["spear"])
 	db.set_field("Swordsman", "skills", ["Not A Skill"])
 	var found := "\n".join(db.problems())
-	for expected in ["promotes to Gendarme, which isn't a promoted foot class", "unknown class Nobody",
-			"Horse line: sword riders become Equestrian, which can't wield sword", "unknown skill Not A Skill"]:
+	for expected in ["promotes to Chevalier, which isn't a promoted foot class", "unknown class Nobody",
+			"Horse line: sword riders become Gallant, which can't wield sword", "unknown skill Not A Skill"]:
 		check(found.contains(expected), "flags: " + expected)
 	check(db.dirty, "unsaved changes")
 	db.set_field("Swordsman", "skills", [])
 	check(not db.get_entry("Swordsman").has("skills"), "an empty value removes the field")
 	check(db.name_problem("Guard") != "" and db.name_problem("A/B") != "" and db.name_problem("Fencer") == "", "names")
-	check(db.is_mounted("Equestrian") and db.is_mounted("Gendarme") and not db.is_mounted("Swordsman"),
+	check(db.is_mounted("Gallant") and db.is_mounted("Chevalier") and not db.is_mounted("Swordsman"),
 		"mounted classes come from the mount lines")
-	check("\n".join(db.references("Equestrian")).contains("sword riders of Horse"), "Equestrian is used by the Horse line")
-	check_eq(db.delete("Equestrian"), db.references("Equestrian"), "and can't be deleted while it is")
+	check("\n".join(db.references("Gallant")).contains("sword riders of Horse"), "Gallant is used by the Horse line")
+	check_eq(db.delete("Gallant"), db.references("Gallant"), "and can't be deleted while it is")
 
 
 func test_rename_is_exact() -> void:
@@ -76,10 +76,10 @@ func test_rename_is_exact() -> void:
 		"saves follow, older renames lead to the new name, and an old name that's a class again stops being renamed")
 	check(not db.dirty and db.doc.has_section("Wayfarer"), "a dry run changes nothing")
 	# Rosters: classes change, unit names don't.
-	result = db.rename("Thug", "Bandit", true)
+	result = db.rename("Brute", "Bandit", true)
 	var frozen: String = result.texts["res://data/levels/frozen_pass.cfg"]
 	check(frozen.contains("\"name\": \"Raider\", \"cell\": Vector2i(3, 0), \"class\": \"Bandit\""), "roster classes")
-	check(result.texts.has(ClassDatabase.BONUSES_FILE) == CfgDocument.open(ClassDatabase.BONUSES_FILE).has_section("Thug"),
+	check(result.texts.has(ClassDatabase.BONUSES_FILE) == CfgDocument.open(ClassDatabase.BONUSES_FILE).has_section("Brute"),
 		"promotion bonuses when it has one")
 	var roster := {"players": [{"name": "Raider", "class": "Brigand", "mount": {"species": "Horse", "class": "Brigand"}},
 		{"base_class": "Brigand", "mounts": {"Horse": "Brigand"}}]}
@@ -137,8 +137,8 @@ func test_mount_renames() -> void:
 	var sp := ClassDatabase.parsed(result.texts[MountDatabase.SPECIES_FILE])
 	check(sp.Gryphon.family == "Griffin" and sp.Hippogryph.family == "Griffin", "its variants follow")
 	check(ClassDatabase.parsed(result.texts[MountDatabase.FAMILIES_FILE]).has("Griffin"), "the family is renamed")
-	check_eq(MountDatabase._renamed({"mounts": {"Gryphon": "Gryffnight"}}, "Gryphon", "Griffin", true),
-		{"mounts": {"Griffin": "Gryffnight"}}, "roster pairings follow a family")
+	check_eq(MountDatabase._renamed({"mounts": {"Gryphon": "Stormer"}}, "Gryphon", "Griffin", true),
+		{"mounts": {"Griffin": "Stormer"}}, "roster pairings follow a family")
 	check_eq(Mounts._current("Old", {"New": {}}, {"Old": "New"}), "New", "saved mounts take the new name")
 
 

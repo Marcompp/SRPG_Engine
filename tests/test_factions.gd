@@ -4,7 +4,7 @@ extends "res://tests/test_base.gd"
 
 ## A Brigand on `side` at `cell` (named after the side unless `unit_name` is given).
 func _spawn(side: Unit.Team, cell: Vector2i, unit_name := "") -> Unit:
-	var u := Unit.create(unit_name if unit_name else Factions.NAMES[side], side, cell, {"class": "Thug",
+	var u := Unit.create(unit_name if unit_name else Factions.NAMES[side], side, cell, {"class": "Brute",
 		"items": ["Iron Axe"], "hp": 30, "str": 6, "dex": 4, "agi": 3, "lck": 0, "def": 3, "mov": 5})
 	b.units_root.add_child(u)
 	return u

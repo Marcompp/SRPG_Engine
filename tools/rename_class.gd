@@ -1,7 +1,7 @@
 extends SceneTree
 ## Renames a class everywhere the data uses it (see tools/class_database.gd), the way
 ## the database editor's Rename does. Run from the project folder:
-##   godot --headless --path . --script res://tools/rename_class.gd -- Raider Outrider
+##   godot --headless --path . --script res://tools/rename_class.gd -- Thug Brute
 ## Add --dry-run to only list the files it would change. Afterwards it lists where
 ## code, tests, docs and events still mention the old name (those aren't changed).
 

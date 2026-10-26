@@ -251,11 +251,11 @@ func test_class_data_is_consistent() -> void:
 		for p in Classes.promotions(id):
 			check(Classes.DATA.has(p) and Classes.DATA[p].get("promoted", false),
 				"%s: promotes into a promoted class (%s)" % [id, p])
-	check_eq(Classes.promotions("Guard"), ["Juggernaut"], "Guard -> Juggernaut")
-	check_eq(Classes.promotions("Turret"), ["Juggernaut"], "Turret -> Juggernaut")
+	check_eq(Classes.promotions("Guard"), ["Juggernaut", "Vanguard"], "Guard -> Juggernaut or Vanguard")
+	check_eq(Classes.promotions("Sentry"), ["Juggernaut", "Paviser"], "Sentry -> Juggernaut or Paviser")
 	var lord := unit_named("Lord")
 	lord.level = 7
-	lord.set_class("Swordsmaster")
+	lord.set_class("Swordmaster")
 	check_eq(lord.level, 7, "changing class keeps the level")
 
 
@@ -299,9 +299,9 @@ func test_swim_and_climb_costs() -> void:
 	check_eq(m.unit_cost(brig, Vector2i(7, 0)), 2.0, "Swimming: rivers cost 2")
 	check(m.get_reachable(brig, b.units()).cells.has(Vector2i(7, 0)), "a swimmer wades into the river")
 	check_eq(m.unit_cost(brig, Vector2i(4, 5)), 2.0, "but forests cost what they cost any foot unit")
-	# Berserkers have both.
+	# Berserkers keep the Brute's Climbing, but don't swim.
 	brig.set_class("Berserker")
-	check(m.get_reachable(brig, b.units()).cells.has(Vector2i(7, 0)), "a Berserker wades into the river")
+	check(not m.get_reachable(brig, b.units()).cells.has(Vector2i(7, 0)), "a Berserker doesn't wade into the river")
 	brig.set_cell(Vector2i(1, 3))
 	check(m.get_reachable(brig, b.units()).cells.has(Vector2i(2, 3)), "and scales the mountain")
 	# Scouts: Forester.
@@ -323,7 +323,7 @@ func test_swim_and_climb_costs() -> void:
 
 
 func test_inspire_buffs_adjacent_allies() -> void:
-	var banner := unit_named("Bannerman")
+	var banner := unit_named("Flagbearer")
 	var knight := unit_named("Knight")
 	var fighter := unit_named("Fighter")
 	var archer := unit_named("Archer")
@@ -347,7 +347,7 @@ func test_inspire_buffs_adjacent_allies() -> void:
 	check_eq(archer.inspire_bonus, 0, "allies 2 tiles away are not")
 	check_eq(Combat.damage(knight, brig, b.map), dmg_before + 1, "+1 STR")
 	check_eq(Combat.damage(brig, knight, b.map), maxi(0, taken_before - 1), "+1 DEF")
-	check(banner.has_acted, "Inspire ends the Bannerman's turn")
+	check(banner.has_acted, "Inspire ends the Flagbearer's turn")
 	check_eq(banner.exp_points, roundi(Experience.INSPIRE_EXP * 1.1), "Inspire EXP (Human x1.1)")
 	check_eq(Classes.inspire_bonus(5), 2, "Lv 5: +2")
 	check_eq(Classes.inspire_bonus(20), 5, "Lv 20: +5")
@@ -538,10 +538,10 @@ func test_ai_prefers_effective_weapon() -> void:
 
 func test_race_class_bans() -> void:
 	for c in [
-		["Naga", "Jouster", false], ["Naga", "Outrider", false], ["Naga", "Footman", true],
-		["Centaur", "Guard", true], ["Minotaur", "Nomad", false],
-		["Harpy", "Guard", false], ["Harpy", "Jouster", true], ["Ent", "Equestrian", false],
-		["Ent", "Rogue", false], ["Ent", "Archer", true], ["Ent", "Turret", true],
+		["Naga", "Jouster", false], ["Naga", "Charger", false], ["Naga", "Footman", true],
+		["Centaur", "Guard", true], ["Minotaur", "Outrider", false],
+		["Harpy", "Guard", false], ["Harpy", "Jouster", true], ["Ent", "Gallant", false],
+		["Ent", "Rogue", false], ["Ent", "Archer", true], ["Ent", "Sentry", true],
 		["Stoneborn", "Rogue", false], ["Stoneborn", "Jouster", false], ["Stoneborn", "Guard", true],
 		["Stoneborn", "Axeman", true], ["Human", "Wayfarer", true],
 	]:
@@ -748,12 +748,12 @@ func test_race_regen_and_exp() -> void:
 
 
 func test_generic_names() -> void:
-	var data := {"class": "Thug", "items": ["Iron Axe"], "hp": 20, "str": 5, "dex": 1, "agi": 4,
+	var data := {"class": "Brute", "items": ["Iron Axe"], "hp": 20, "str": 5, "dex": 1, "agi": 4,
 		"lck": 0, "def": 3, "mov": 5, "generic": true, "gender": "female"}
 	var u := Unit.create("Brigand", Unit.Team.ENEMY, Vector2i.ZERO, data)
 	check(u.generic, "marked generic")
 	check(Names.DEFAULT.female.has(u.unit_name), "a random name for its gender (%s)" % u.unit_name)
-	check_eq(u.token_letter(), "T", "its map token shows the class's initial")
+	check_eq(u.token_letter(), "B", "its map token shows the class's initial")
 	u.free()
 	data.erase("generic")
 	u = Unit.create("Brigand", Unit.Team.ENEMY, Vector2i.ZERO, data)

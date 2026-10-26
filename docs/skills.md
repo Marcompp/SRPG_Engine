@@ -52,6 +52,8 @@ effect has a **kind**, saying when it applies, and optional **conditions**.
 | `turn_start` | Start of the unit's phase | Renewal (heal %), MP regen, Imbue |
 | `command` | Adds an entry to the unit menu | Dance, Inspire, Steal, Rally |
 | `map` | Movement and positioning | Pass (move through enemies), Pathfinder (all terrain costs 1), Canto (move again after acting) |
+| `hp_per_mp` | When paying for a spell: MP it lacks, paid in HP instead | Blood Magic (1 HP per MP, never the last HP) |
+| `triangle` | When the weapon triangle is computed: multiplies it, for both sides | Triangle Adept (x2) |
 | `exp` | EXP and growth | Paragon (EXP x2), the Human EXP bonus, growth boosts |
 | `aura` | Wraps a `battle` effect for units within a radius | Charisma (+10 Hit/Avo to allies within 3), Anathema |
 
@@ -137,7 +139,7 @@ express.
 Existing special cases become skills, so there's one system instead of three:
 
 - Class abilities "dance" and "inspire" → command skills Dance and Inspire on the
-  Performer and Bannerman classes. "ship" stays a class property (it's about what
+  Performer and Flagbearer classes. "ship" stays a class property (it's about what
   the class is, not something it does).
 - Race traits → race skills: Human EXP bonus (Adaptable), Troll HP regen
   (Regeneration), Fairy MP regen, poison immunity. Race "move", "tags", "banned",
@@ -166,6 +168,12 @@ the battle scene.
    `aura`, `exp`.
 4. Content: a starter set of FE skills across classes, races, a few skill weapons,
    rings and scrolls, used on the test maps and in the campaign.
+
+## Earmarked
+
+Ideas kept for later, not in the data yet:
+- **Hex:** +15 Hit with status spells (Sleep, Silence, Poison...). Considered for the
+  Occultist (2026-10-25), which got Blood Magic instead.
 
 ## Decided
 

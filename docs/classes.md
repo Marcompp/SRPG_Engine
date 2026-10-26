@@ -12,6 +12,13 @@ the rules that shape them. Races are in `docs/races.md`, mounts in
 - **A class is a unit's gameplay identity**: what it can and can't do. That's why
   free reclassing doesn't exist.
 - **Classes are gameplay abstractions**, not in-world institutions or professions.
+- **Names** (renamed 2026-10-25; old ids in `data/renames.cfg`): one word, naming a
+  combat archetype rather than a job or story role. Self-explanatory where possible.
+  Tier 1 names are simple but each has its own identity (Archer, Footman; a bare
+  "weapon-man" only where that is itself an archetype, like Swordsman). Tier 2
+  names sound stronger and more specialised; obscure is fine there (Paviser,
+  Cataphract). Ordinary words are fine even if Fire Emblem uses them, but not its
+  signature coinages. At most one "(mount)-rider" name.
 - **Foot vs mounted:** keeping a unit on foot gives better stats and skills;
   mounting gives mobility, and with it utility.
 
@@ -31,7 +38,7 @@ FE Fates' seals.
 
 - **Base tier:** the mounts decide (built 2026-10-19, see [mounts_roadmap.md](mounts_roadmap.md)
   steps 1-2): each mount family's `line` maps a weapon to the mounted class a rider
-  with it becomes (on a horse, every sword user is an Equestrian), and its rider
+  with it becomes (on a horse, every sword user is a Gallant), and its rider
   rules (tags, tier, gender) say who may ride at all. A new foot class rides whatever
   matches its weapons. A roster entry may override the pairing for a special
   character (`"mounts"`).
@@ -42,14 +49,14 @@ FE Fates' seals.
   dismounts in prep): prep asks for its promoted class then. The choice is
   permanent, like a promotion. A unit that never switches never has to choose.
 - So foot and mounted classes each have their own `promotes_to`, and the mounted
-  tree is independent of the foot tree (Cavalry can promote into Paladin directly).
+  tree is independent of the foot tree (the Jouster can promote into Paladin directly).
 - The unit keeps both classes (foot and mounted, the second possibly not chosen yet);
   both are saved. A unit remembers its tier 1 foot class (`base_class`; a roster's
   promoted class uses the first class that promotes into it, or the roster's
   `"base_class"`) and the promoted class picked in each configuration (`branches`:
   "foot" and each mount family). A unit can ride several families, each picked once.
 - **Special classes don't promote**, and riding doesn't change that: a mounted
-  Performer stays an Equestrian.
+  Performer stays a Gallant.
 
 Decided while building (revisit freely):
 - **Promotion bonus:** stats are the rider's own, so the bonus is applied once, by
@@ -99,28 +106,31 @@ Proposed:
 
 Your run-of-the-mill, reliable units: mostly good combat stats.
 
-### Swordsman → Swordsmaster
+### Swordsman → Swordmaster
 
 - **Swordsman:** the fast duelist. Hits often, dodges, low power. Lv 10 Speed +2.
-- **Swordsmaster:** high risk, high reward. Very high crit and AGI, weak defenses
+- **Swordmaster:** high risk, high reward. Very high crit and AGI, weak defenses
   (it survives by dodging) and unremarkable attack (it kills with crits and personal
   procs), but very good at both. The hype-moment, aura class. Innate Crit +20.
 - Open: a slower, sturdier sword class (FE's Mercenary to the Swordsman's
   Myrmidon). **Fencer** is one idea; the name fits best if its sturdiness comes from
   parrying and countering.
 
-### Footman → Hoplite
+### Footman → Hoplite or Gladiator
 
 - **Footman:** FE's Soldier. The all-rounder, and the most common enemy. Lv 10 Open
   Ground (+Avo on open terrain).
 - **Hoplite:** almost a reward for sticking with the most boring class. Good,
   balanced stats, especially DEF and DEX. Impale punishes mounted units.
+- **Gladiator** (added 2026-10-25, shared with Brute): the arena duelist. Adds axes; Climbing (from
+  the Brute) and Solo Fighter (+Hit and Avo with no ally adjacent), so it shines
+  one-on-one, away from the line.
 
-### Axeman → Berserker
+### Axeman → Berserker or Huntsman
 
 - **Axeman:** raw power, less accuracy. Closer to FE5's Axe Fighters than to GBA FE's
   Fighters. Lv 10 Strength +2.
-- **Berserker** (shared with Brigand): see Brigand.
+- **Berserker** (shared with Brute): see Brute.
 
 ### Archer → Marksman
 
@@ -138,32 +148,33 @@ they cross well. They open up map design, and appear more on the enemy side.
 
 ### Corsair → Swashbuckler
 
-- **Corsair:** FE's Pirate, with swords so it doesn't overlap the Brigand. Swimming;
+- **Corsair:** FE's Pirate, with swords so it doesn't overlap the Brute. Swimming;
   Lv 10 Sea Legs (+Hit on water).
 - **Swashbuckler:** a movement specialist among foot units. Adds axes; Swimming,
   Pass. Could also be a Fencer promotion if Fencer exists.
 
-### Brigand → Berserker
+### Brute → Berserker or Gladiator
 
-- **Brigand:** FE's Brigand. Low hit but high HP: good early-game enemies. Climbing;
+- **Brute:** FE's Brigand. Low hit but high HP: good early-game enemies. Climbing;
   Lv 10 Highlander (+Hit on hills and mountains).
 - **Berserker:** high risk, high reward. As a player unit, ideally like FE6's
-  Berserkers: either they miss, or they one-shot. Swimming, Climbing, Wrath.
+  Berserkers: either they miss, or they one-shot. Climbing (from the Brute), Wrath.
 
-### Poacher → Reaver
+### Tracker → Huntsman or Assassin
 
-- **Poacher:** a woodland bow user (originally imagined as a bow-using rogue).
+- **Tracker:** a woodland bow user (originally imagined as a bow-using rogue).
   Forester; Lv 10 Ambush (+Hit in forests). Overlaps the Archer; kept separate for
   now, to revisit.
-- **Reaver:** imagined as FE's Warrior: a big class with heavy base damage, hence
-  bows and axes. Forester, Brawn. Might fit better as an Axeman promotion.
+- **Huntsman:** imagined as FE's Warrior: a big class with heavy base damage, hence
+  bows and axes; its promotion bonus is mostly HP and STR. Forester, Brawn. Shared with
+  the Axeman (2026-10-25).
 
 ## Rogues
 
 Not scouts so much as specialized utility units: a specific role rather than
 combat.
 
-### Rogue → Assassin
+### Rogue → Assassin or Phantom
 
 - **Rogue:** Steal and Lockpick are unique utility and should feel very impactful.
   In level design, enemy thieves are anti-turtling incentives: they grab treasure and
@@ -171,7 +182,10 @@ combat.
 - **Assassin:** makes Rogues more combat-viable, though far from reliable. Their main
   value is still the Rogue skills; Lethality is something of a gimmick. Adds bows.
   Idea: **Killing Machine** (doubles crit) for a low-damage, high-crit identity
-  (keep it distinct from the Swordsmaster's crit-and-dodge).
+  (keep it distinct from the Swordmaster's crit-and-dodge).
+- **Phantom** (added 2026-10-25; the Trickster idea): all-in utility, the Rogue's
+  other road. Swords only, like the Rogue; keeps Forester, Steal and Lockpick, and
+  masters Pathfinder at Lv 20 (every tile costs 1 MOV), the first Lv 20 skill.
 
 ## Armor
 
@@ -180,10 +194,17 @@ tanks that can take a hit on the player side.
 
 - **Guard:** enemy-phase focused, placed in the path of melee units. Lv 10
   Defense +2.
-- **Turret:** player-phase focused, very safe chip damage, with built-in counterplay:
+- **Sentry:** player-phase focused, very safe chip damage, with built-in counterplay:
   it can be surrounded when alone. Lv 10 Max HP +5.
 - **Juggernaut** (shared): more of the same, able to fill both roles. Spears, axes,
   bows; Warding (+magic defense).
+- **Vanguard** (added 2026-10-25; Guard's second promotion): the armoured line
+  fighter. Spears, swords, axes: the whole triangle, so it can always pick the winning
+  side of it, and Triangle Adept doubles the triangle's effects (both sides').
+- **Paviser** (added 2026-10-25; shared by Archer and Sentry): the
+  armoured archer behind a pavise. Bows, swords, spears; Bulwark (+5 DEF against
+  adjacent foes) covers the archer's weak spot up close, with fixed numbers (it had
+  the Pavise proc at first).
 
 ## Casters
 
@@ -194,11 +215,14 @@ distribution, not in what they can cast.
 
 - **Mage:** the aggressive one, INT-focused. Lv 10 Magic +2.
 - **Cleric:** the defensive, utility one, max-MP-focused. Lv 10 Max MP +5.
-- **Shaman** (name provisional, added 2026-10-23): a third staff user. Identity,
-  skills and its own promotions still to decide; for now it promotes into Sorcerer
-  or Bishop.
-- **Sorcerer** (adds swords; Spell Range +1) and **Bishop** (adds spears; Prayer):
+- **Occultist** (added 2026-10-23 as Shaman): the dark mage, for cultists and the
+  like. Blood Magic: short on MP, it pays the rest of a spell's cost in HP (never its
+  last HP), which also leaves it at low MP, so open to magic. Its own promotions are
+  still to decide; for now it promotes into Sorcerer or Chaplain.
+- **Sorcerer** (adds swords; Spell Range +1) and **Chaplain** (adds spears; Prayer):
   more of the same.
+- **Wizard** (added 2026-10-25; Mage's and Cleric's second promotion): the pure
+  caster. Staves only; Mana Flow (+1 MP a turn), so it casts more often.
 
 ## Special classes
 
@@ -213,7 +237,7 @@ learned skills enhance it.
     refreshing each other forever: each Duet costs one dancer's action and gives
     no dancer an action back. There is no other limit. Setting up a Duet takes
     careful positioning and at least two deployment slots, and that is the cost.
-- **Bannerman:** Inspire buffs adjacent allies.
+- **Flagbearer:** Inspire buffs adjacent allies.
 
 Open: whether they can mount.
 
@@ -230,31 +254,31 @@ Mahout. Mounted classes have no Lv 10 skills yet. The new families' lines
 
 | Base | Weapons | Rides for |
 |---|---|---|
-| Equestrian | Sword | Swordsman, Rogue, Corsair, Performer |
-| Cavalry | Spear | Footman, Bannerman |
-| Outrider *(renamed from Raider)* | Axe | Axeman, Thug |
-| Nomad | Bow | Archer, Poacher |
-| Wayfarer *(renamed from Battlemage)* | Staff | Mage, Cleric, Shaman |
+| Gallant | Sword | Swordsman, Rogue, Corsair, Performer |
+| Jouster *(was Cavalry)* | Spear | Footman, Flagbearer |
+| Charger *(was Outrider, before that Raider)* | Axe | Axeman, Brute |
+| Outrider *(was Nomad)* | Bow | Archer, Tracker |
+| Wayfarer *(renamed from Battlemage)* | Staff | Mage, Cleric, Occultist |
 
 | Promoted | Weapons | Notes |
 |---|---|---|
-| Gendarme | Sword, Spear | The plain, quintessential mounted class |
+| Chevalier | Sword, Spear | The plain, quintessential mounted class |
 | Hussar | Bow, Spear | |
-| Cataphract *(replaces Warlord)* | Axe, Spear | Heavy and mounted: a niche apart from the Gendarme. Moves as a horse but counts as heavy too (`tags`: Pike and Hammer both effective) |
-| Raider | Bow, Axe | Mounted equivalent of Berserkers and Reavers |
-| Paladin | Spear, Staff | Promotes from Cavalry and Wayfarer |
+| Cataphract *(replaces Warlord)* | Axe, Spear | Heavy and mounted: a niche apart from the Chevalier. Moves as a horse but counts as heavy too (`tags`: Pike and Hammer both effective) |
+| Ravager | Bow, Axe | Mounted equivalent of Berserkers and Huntsmen |
+| Paladin | Spear, Staff | Promotes from Jouster and Wayfarer |
 | Spellknight | Staff, Sword | Mounted Sorcerer |
-| Sagittari | Sword, Bow | Promotes from Equestrian and Nomad |
-| Warlord | Axe, Staff | Armored: counts as heavy, like the Cataphract. Promotes from Outrider and Wayfarer |
+| Sagittary | Sword, Bow | Promotes from Gallant and Outrider |
+| Harbinger | Axe, Staff | Armored: counts as heavy, like the Cataphract. Promotes from Charger and Wayfarer |
 
-**Pegasus** (female spear users): Flier (Spear; rides for Footman, Bannerman) →
+**Pegasus** (female spear users): Flier (Spear; rides for Footman, Flagbearer) →
 Whitewing (Spear, Sword) or Skysinger (Spear, Staff). These replace the old display
-names (a Cavalry on a pegasus used to show as "Flier").
+names (a Jouster, then called Cavalry, on a pegasus used to show as "Flier").
 
-**Drake** (axe users): Charger (Axe; rides for Axeman, Thug) → Dragoon (Axe, Spear)
-or Drakeknight (Sword, Axe; counts as heavy). Names provisional.
+**Drake** (axe users): Drakerider (Axe; rides for Axeman, Brute) → Dragoon (Axe, Spear)
+or Scaleknight (Sword, Axe; counts as heavy).
 
-**Beast** (wargs and bears): Wolfrider (Bow; rides for Archer, Poacher) → Alpha (Bow,
+**Beast** (wargs and bears): Packrunner (Bow; rides for Archer, Tracker) → Alpha (Bow,
 Axe) or Beastmaster (Spear, Bow). Forester (from the mount), no Canto. Bears take promoted riders
 only and give Beastmasters only (the Bear variant's own line).
 
@@ -263,10 +287,10 @@ so only promoted riders wielding that weapon get it.
 
 | Family | Class | Weapons | Rides for |
 |---|---|---|---|
-| Thestral | Reaper | Axe | Berserker, Swashbuckler, Reaver |
-| Gryphon | Gryffnight | Sword, Axe | Swordsmaster, Assassin, Swashbuckler, Sorcerer |
-| Elephant | Mahout | Bow | Marksman, Assassin, Reaver |
-| Beast (bears) | Beastmaster | Spear, Bow | Marksman, Assassin, Reaver; on a warg, Marksman and Reaver can also pick Alpha, through their tier 1 class |
+| Thestral | Reaper | Axe | Berserker, Swashbuckler, Huntsman |
+| Gryphon | Stormer | Sword, Axe | Swordmaster, Assassin, Swashbuckler, Sorcerer |
+| Elephant | Mahout | Bow | Marksman, Assassin, Huntsman |
+| Beast (bears) | Beastmaster | Spear, Bow | Marksman, Assassin, Huntsman; on a warg, Marksman and Huntsman can also pick Alpha, through their tier 1 class |
 
 ## Promotion tree (draft)
 
@@ -274,30 +298,31 @@ Status: **current** = in the game; **idea** = proposed, not decided.
 
 | Base | Promotes to | Status |
 |---|---|---|
-| Swordsman | Swordsmaster | current |
+| Swordsman | Swordmaster | current |
 | | Swashbuckler (Sword, Axe), shared with Corsair | idea |
 | Footman | Hoplite | current |
-| | Gladiator (Axe, Spear), shared with Brigand | idea |
+| | Gladiator (Spear, Axe; Climbing, Solo Fighter), shared with Brute | current |
 | Axeman | Berserker | current |
-| | Reaver | idea (instead of Poacher's) |
+| | Huntsman, shared with Tracker | current |
 | Archer | Marksman | current |
-| | shared promotion with Turret | idea |
+| | Paviser (Bow, Sword, Spear; heavy; Bulwark), shared with Sentry | current |
 | Corsair | Swashbuckler | current |
-| Brigand | Berserker | current |
-| | Gladiator | idea |
-| Poacher | Reaver | current |
-| | Assassin | idea |
+| Brute | Berserker | current |
+| | Gladiator | current |
+| Tracker | Huntsman | current |
+| | Assassin, shared with Rogue | current |
 | Rogue | Assassin | current |
-| | Trickster: all-in utility, bows, mastery skill removing most terrain costs | idea |
+| | Phantom (the Trickster idea): all-in utility, Sword; Pathfinder at Lv 20 | current |
 | Guard | Juggernaut | current |
-| Turret | Juggernaut | current |
-| | shared promotion with Archer | idea |
+| | Vanguard (Spear, Sword, Axe; heavy; Triangle Adept) | current |
+| Sentry | Juggernaut | current |
+| | Paviser, shared with Archer | current |
 | Mage | Sorcerer | current |
-| | Wizard, shared with Cleric | idea |
-| Cleric | Bishop | current |
-| | Wizard | idea |
-| Shaman | Sorcerer, Bishop (placeholder: shares Mage's and Cleric's) | current |
-| Performer, Bannerman | – | no promotion |
+| | Wizard (Staff; Mana Flow), shared with Cleric | current |
+| Cleric | Chaplain | current |
+| | Wizard | current |
+| Occultist | Sorcerer, Chaplain (placeholder: shares Mage's and Cleric's) | current |
+| Performer, Flagbearer | – | no promotion |
 
 
 This is the foot tree. The mounted base classes have their own (see Foot and mounted
@@ -305,24 +330,24 @@ classes):
 
 | Base | Promotes to | Status |
 |---|---|---|
-| Equestrian | Gendarme | current |
+| Gallant | Chevalier | current |
 | | Spellknight, shared with Wayfarer | current |
-| | Sagittari, swords and bows, shared with Nomad | current |
-| Cavalry | Gendarme | current |
+| | Sagittary, swords and bows, shared with Outrider | current |
+| Jouster | Chevalier | current |
 | | Paladin, shared with Wayfarer | current |
-| | Hussar, shared with Nomad | current |
-| Outrider | Cataphract | current |
-| | Raider, shared with Nomad | current |
-| | Warlord, shared with Wayfarer | current |
-| Nomad | Hussar | current |
-| | Raider, shared with Outrider | current |
-| | Sagittari, swords and bows, shared with Equestrian | current |
+| | Hussar, shared with Outrider | current |
+| Charger | Cataphract | current |
+| | Ravager, shared with Outrider | current |
+| | Harbinger, shared with Wayfarer | current |
+| Outrider | Hussar | current |
+| | Ravager, shared with Charger | current |
+| | Sagittary, swords and bows, shared with Gallant | current |
 | Wayfarer | Spellknight | current |
 | | Paladin | current |
-| | Warlord; armored, axes and staves | current |
+| | Harbinger; armored, axes and staves | current |
 | Flier (Pegasus) | Whitewing (Spear, Sword), Skysinger (Spear, Staff) | current |
-| Charger (Drake) | Dragoon (Axe, Spear), Drakeknight (Sword, Axe; heavy) | current |
-| Wolfrider (Beast) | Alpha (Bow, Axe), Beastmaster (Spear, Bow) | current |
+| Drakerider (Drake) | Dragoon (Axe, Spear), Scaleknight (Sword, Axe; heavy) | current |
+| Packrunner (Beast) | Alpha (Bow, Axe), Beastmaster (Spear, Bow) | current |
 
 ## Planned and missing
 
@@ -330,7 +355,7 @@ classes):
   monster units. Also a base for mid-map transformations (see races.md). Open: races
   without a racial attack (Troll, Minotaur) need a natural attack (claws, gore) to
   fight in it.
-- **A mounted armored class:** Cataphract (built). Open: can Guard and Turret mount (today
+- **A mounted armored class:** Cataphract (built). Open: can Guard and Sentry mount (today
   armor can't)?
 - **Trainee (tier 0) classes:** maybe.
 - **The full promotion tree**, if split promotions happen.
@@ -344,12 +369,10 @@ classes):
 
 - Split promotions: yes or no, and which.
 - Fencer: whether it exists, and its role.
-- Poacher vs Archer overlap (revisit later).
+- Tracker vs Archer overlap (revisit later).
 - Can armor mount? (Special classes can; they just don't promote.)
 - Class growths, and per-class caps for promoted classes.
 - The Lv 20 mastery skill and the "class you're in teaches" rule (proposed).
 - Mounted classes' learned skills: on the class (now that each family has its own),
   or species skills learned by the mount itself.
-- Names: Pilgrim or Wayfarer; the Archer/Turret and Mage/Cleric shared promotions;
-  Shaman.
-- The Shaman's identity, skills and promotions.
+- The Occultist's own promotions.

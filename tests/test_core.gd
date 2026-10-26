@@ -186,7 +186,7 @@ func test_dance_refreshes_ally() -> void:
 
 func test_duet_refreshes_around_the_troupe() -> void:
 	var dancer := unit_named("Dancer")
-	var partner := unit_named("Bannerman")
+	var partner := unit_named("Flagbearer")
 	var third := unit_named("Cleric")
 	var knight := unit_named("Knight")
 	var mage := unit_named("Mage")
@@ -194,7 +194,7 @@ func test_duet_refreshes_around_the_troupe() -> void:
 	clear_board([dancer, partner, third, knight, mage, archer])
 	partner.personal_skills.assign(["Dance"])
 	third.personal_skills.assign(["Dance"])
-	# Dancer (3,6) Duets the Bannerman (4,6); the Cleric (5,6) is a dancer next to it,
+	# Dancer (3,6) Duets the Flagbearer (4,6); the Cleric (5,6) is a dancer next to it,
 	# so it joins and the Mage (6,6), next to the Cleric only, is refreshed too.
 	dancer.set_cell(Vector2i(3, 6))
 	partner.set_cell(Vector2i(4, 6))

@@ -1,12 +1,16 @@
 class_name StatusScreen
 extends Control
 ## Full-screen unit info, modeled on GBA Fire Emblem's status screen, in the Gilded Night
-## look (docs/ui_theme.md). Laid out in the frame of a UiLayer (960x640 units).
+## look (docs/ui_theme.md). Laid out in SIZE units (the 16:9 screen), centered on the
+## frame of a UiLayer.
 ##
-## Left column (always shown): portrait, name, class, race, level/EXP, HP and MP.
-## Right panel: pages flipped with Left/Right. Stats (capped stats glow green), Items
-## (inventory, combat numbers, spells), Skills, Mount (mounted units only) and Biography
-## (player units only).
+## Left column (always shown): portrait, name, class and race beside the map sprite,
+## level/EXP, HP and MP.
+## Right panel: pages flipped with Left/Right, each a ledger across the panel. Stats
+## (base values on bars as long as their caps, modifiers as +X; MOV, rescue, carrying,
+## statuses), Items (weapon table, combat numbers, spells), Skills (innate, learned,
+## equipment), Mount (mounted units only) and Biography (player units only: personal
+## info beside the events).
 ## Detail mode (D): a highlight moves over the entries of the left column and the
 ## current page, and a box explains the highlighted one (text from Glossary).
 
@@ -17,19 +21,27 @@ const BAR_FROM := Color8(184, 145, 62)
 const BAR_TO := UiTheme.GOLD_BRIGHT
 const MP_FROM := Color8(84, 132, 220)
 const MP_TO := Color8(170, 200, 255)
-## Stats raised by skills.
+## Modifiers that raise a stat, and ones that lower it.
 const BOOSTED := UiTheme.GOLD_BRIGHT
+const LOWERED := Color8(235, 120, 105)
 ## Page ids, translated where shown; pages() picks the ones a unit has.
 const PAGES: Array[String] = ["Stats", "Items", "Skills", "Mount", "Bio"]  # i18n
 const STAT_ROWS := [["str", "STR"], ["int", "INT"], ["dex", "DEX"], ["agi", "AGI"],  # i18n
 	["lck", "LCK"], ["def", "DEF"]]
+const SIZE := Vector2(1280, 720)
 const MARGIN := 40.0
-const LEFT_WIDTH := 300.0
+const LEFT_WIDTH := 288.0
 ## The page panel, and where pages start inside it.
-const PANEL_RECT := Rect2(384, 40, 536, 548)
+const PANEL_RECT := Rect2(384, 40, 856, 600)
 const PAGE_ORIGIN := Vector2(36, 86)
-const PAGE_WIDTH := 464.0
-const PORTRAIT := Vector2(260, 216)
+const PAGE_WIDTH := 784.0
+## A 96x80 portrait at 3x.
+const PORTRAIT := Vector2(288, 240)
+## Stat bars, like GBA's, are as long as the stat's cap: this many units per point.
+const BAR_PER_POINT := 10.0
+const BAR_MAX := 300.0
+## Where the second column of a two-column page starts.
+const COLUMN_2 := 470.0
 
 ## The dark veil behind the screen: see-through over the battle map, opaque over a busy
 ## screen (the prep screen sets 1). Set before the screen enters the tree.
@@ -60,7 +72,8 @@ var _desc_label: Label
 func _ready() -> void:
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	size = UiLayer.FRAME
+	size = SIZE
+	position = (UiLayer.FRAME - SIZE) / 2.0
 	add_child(UiLayer.backdrop(Color(6 / 255.0, 7 / 255.0, 20 / 255.0, veil_alpha)))
 
 	_left = Control.new()
@@ -234,13 +247,13 @@ func _render_left() -> void:
 	if not icon.is_empty():
 		var view := ClassIcon.new()
 		view.pixels = icon
-		view.position = Vector2(36, 24)
-		view.size = PORTRAIT - Vector2(72, 48)
+		view.position = Vector2(48, 32)
+		view.size = PORTRAIT - Vector2(96, 64)
 		portrait.add_child(view)
 	else:
 		var initial := _label(portrait, unit.token_letter(), Vector2.ZERO)
 		initial.add_theme_font_override("font", UiTheme.display(700))
-		initial.add_theme_font_size_override("font_size", 110)
+		initial.add_theme_font_size_override("font_size", 120)
 		initial.size = PORTRAIT
 		initial.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		initial.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -252,75 +265,119 @@ func _render_left() -> void:
 		portrait.add_child(badge)
 
 	var x := MARGIN + 6
-	var name_label := _label(_left, unit.unit_name, Vector2(MARGIN, 312), &"NameLabel")
+	var name_label := _label(_left, unit.unit_name, Vector2(MARGIN, 322), &"NameLabel")
 	name_label.add_theme_font_size_override("font_size", 36)
 	name_label.size.x = LEFT_WIDTH
-	_entry(_label(_left, unit.unit_class, Vector2(x, 362)), Glossary.unit_class(unit))
-	_entry(_label(_left, unit.race, Vector2(x, 394), &"SubLabel"), Glossary.race(unit))
-	_entry(_label(_left, tr("Lv %d") % unit.level, Vector2(x, 432)), Glossary.stat("lv", unit))
+	_render_sprite(Vector2(MARGIN + LEFT_WIDTH, 374))
+	_entry(_label(_left, unit.unit_class, Vector2(x, 376)), Glossary.unit_class(unit))
+	_entry(_label(_left, unit.race, Vector2(x, 408), &"SubLabel"), Glossary.race(unit))
+	_entry(_label(_left, tr("Lv %d") % unit.level, Vector2(x, 456)), Glossary.stat("lv", unit))
 	if unit.team == Unit.Team.PLAYER:
-		_entry(_label(_left, tr("Exp %d") % unit.exp_points, Vector2(x + 110, 432)), Glossary.stat("exp", unit))
-	_meter(Vector2(x, 476), "HP", unit.hp, unit.max_hp, UiTheme.HP_FROM, UiTheme.HP_TO, Glossary.stat("hp", unit))
-	_meter(Vector2(x, 514), "MP", unit.mp, unit.max_mp, MP_FROM, MP_TO, Glossary.stat("mp", unit))
+		_entry(_label(_left, tr("Exp %d") % unit.exp_points, Vector2(x + 110, 456)), Glossary.stat("exp", unit))
+	_meter(Vector2(x, 504), "HP", unit.hp, unit.max_hp, UiTheme.HP_FROM, UiTheme.HP_TO, Glossary.stat("hp", unit))
+	_meter(Vector2(x, 542), "MP", unit.mp, unit.max_mp, MP_FROM, MP_TO, Glossary.stat("mp", unit))
+
+
+## The unit's idle map sprite at 2x, its right edge at `at.x`, centered between the
+## class and race rows (from `at.y`); nothing while its class has no sprite.
+func _render_sprite(at: Vector2) -> void:
+	var sprite_name := MapSprites.sprite_name(unit.unit_class, unit.mount.get("species", ""))
+	if sprite_name == "":
+		return
+	var view := MapSpriteView.new()
+	view.sprite = MapSprites.frames(sprite_name, MapSprites.look_for(unit), "idle")
+	view.mirrored = MapSprites.mirror(view.sprite, "idle", unit.team)
+	view.size = Vector2.ONE * view.sprite.cell * MapSpriteView.SCALE
+	view.position = Vector2(at.x - view.size.x, at.y + 16 - view.size.y / 2.0)
+	_left.add_child(view)
 
 
 ## A caption, a bar and "cur / max" in a row of the left column; the numbers are the entry.
 func _meter(pos: Vector2, caption: String, value: int, most: int, from: Color, to: Color, help: String) -> void:
 	_label(_left, tr(caption), pos + Vector2(0, 6), &"CaptionLabel")
 	_bar(_left, pos + Vector2(46, 14), 150, float(value) / maxi(most, 1), from, to)
-	var numbers := _label(_left, "%d / %d" % [value, most], pos + Vector2(206, 0))
+	var numbers := _label(_left, "%d / %d" % [value, most], pos + Vector2(196, 0))
 	numbers.custom_minimum_size.x = 90
 	numbers.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_entry(numbers, help)
 
 
+## GBA's personal data: each stat's own value in front of a bar as long as its cap,
+## what changes it in combat (mount, skills, Inspire, carrying) as +X after the value.
+## Beside them: MOV, rescue, who it's carrying, statuses.
 func _render_stats() -> void:
-	const ROW := 42.0
+	const ROW := 46.0
+	var combat := {"str": unit.combat_str(), "int": unit.combat_int(), "dex": unit.combat_dex(),
+		"agi": unit.combat_agi(), "lck": unit.combat_lck(), "def": unit.combat_def()}
 	for i in STAT_ROWS.size():
 		var key: String = STAT_ROWS[i][0]
 		var row_y := i * ROW
-		var bonus := Skills.stat_bonus(unit, key)
 		var own: int = unit.get(Experience.STATS[key])
-		var value: int = unit.ridden(own, key) + bonus
+		var change: int = combat[key] - own
+		var most := unit.stat_cap(key)
 		var capped := unit.is_capped(key)
 		_label(_page, tr(STAT_ROWS[i][1]), Vector2(0, row_y + 7), &"CaptionLabel")
-		var value_label := _label(_page, str(value), Vector2(60, row_y))
+		var value_label := _label(_page, str(own), Vector2(52, row_y))
 		value_label.custom_minimum_size.x = 40
 		value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		if capped or bonus > 0:
-			value_label.add_theme_color_override("font_color", CAPPED if capped else BOOSTED)
+		if capped:
+			value_label.add_theme_color_override("font_color", CAPPED)
 		var text := Glossary.stat(key, unit)
+		var bonus := Skills.stat_bonus(unit, key)
 		if bonus != 0:
 			text += " " + tr("Skills: %+d.") % bonus
 		if not unit.mount.is_empty():
 			text += " " + tr("Mounted: rider %d / 2 + %s %d.") % [own, unit.mount.name, unit.mount.stats.get(key, 0)]
+		if unit.inspire_bonus > 0 and key in ["str", "def"]:
+			text += " " + tr("Inspired: %+d.") % unit.inspire_bonus
+		if unit.carrying and key in ["dex", "agi"]:
+			text += " " + tr("Carrying %s: halved.") % unit.carrying.unit_name
 		_entry(value_label, text)
-		var fill := _bar(_page, Vector2(124, row_y + 13), 300, float(value) / unit.stat_cap(key),
+		if change != 0:
+			var mod := _label(_page, "%+d" % change, Vector2(98, row_y + 3), &"SubLabel")
+			mod.add_theme_color_override("font_color", BOOSTED if change > 0 else LOWERED)
+		var fill := _bar(_page, Vector2(150, row_y + 13), minf(most * BAR_PER_POINT, BAR_MAX), float(own) / most,
 			CAPPED if capped else BAR_FROM, CAPPED_TO if capped else BAR_TO)
 		fill.glow = capped
 		if capped:
 			_glow.append(value_label)
 			_glow.append(fill)
-	var y := STAT_ROWS.size() * ROW + 8
-	_label(_page, tr("MOV"), Vector2(0, y + 7), &"CaptionLabel")
-	var mov := _label(_page, "%d  %s" % [unit.mov, unit.move_type.capitalize()], Vector2(84, y))
-	if Skills.stat_bonus(unit, "mov") > 0:
-		mov.add_theme_color_override("font_color", BOOSTED)
+
+	# The second column: GBA's Mov, Aid, Trv and Cond.
+	var x := COLUMN_2
+	var mov_bonus := Skills.stat_bonus(unit, "mov")
+	_label(_page, tr("MOV"), Vector2(x, 7), &"CaptionLabel")
+	var mov := _label(_page, str(unit.mov - mov_bonus), Vector2(x + 110, 0))
 	_entry(mov, tr(Glossary.STATS.mov) + " " + (tr(Glossary.MOVE_TYPES[unit.move_type]) if Glossary.MOVE_TYPES.has(unit.move_type) else ""))
-	y += ROW
+	if mov_bonus != 0:
+		var mod := _label(_page, "%+d" % mov_bonus, Vector2(x + 140, 3), &"SubLabel")
+		mod.add_theme_color_override("font_color", BOOSTED if mov_bonus > 0 else LOWERED)
+	_label(_page, unit.move_type.capitalize(), Vector2(x + 190, 3), &"SubLabel")
+
+	_label(_page, tr("Rescue"), Vector2(x, ROW + 7), &"CaptionLabel")
+	var rescue := tr("Carries allies") if unit.can_carry() else (tr("Can be carried") if unit.can_be_carried() else "--")
+	_entry(_label(_page, rescue, Vector2(x + 110, ROW)),
+		tr("Mounted units and carriers can Rescue allies on foot. Carrying halves DEX and AGI."))
+
+	_label(_page, tr("Carrying"), Vector2(x, 2 * ROW + 7), &"CaptionLabel")
+	var aboard := "--"
 	if unit.carrying:
-		_label(_page, tr("Carrying %s (DEX/AGI halved)") % unit.carrying.unit_name, Vector2(0, y), &"SubLabel")
-		y += 34
-	_render_statuses(Vector2(0, y))
+		aboard = unit.carrying.unit_name
+	elif unit.carried_by:
+		aboard = tr("Carried by %s") % unit.carried_by.unit_name
+	_label(_page, aboard, Vector2(x + 110, 2 * ROW))
+
+	_render_statuses(Vector2(x, 3 * ROW))
 
 
 ## One square per status in its map color, with its initial (placeholders for icons);
 ## highlight one in detail mode for what it does and how long it lasts.
 func _render_statuses(pos: Vector2) -> void:
-	if unit.statuses.is_empty():
-		return
 	_label(_page, tr("Status"), pos + Vector2(0, 7), &"CaptionLabel")
-	var x := 84.0
+	if unit.statuses.is_empty():
+		_label(_page, "--", pos + Vector2(110, 0))
+		return
+	var x := pos.x + 110
 	for status: String in unit.statuses:
 		var square := Panel.new()
 		var style := StyleBoxFlat.new()
@@ -342,21 +399,33 @@ func _render_statuses(pos: Vector2) -> void:
 		x += 38.0
 
 
+## The inventory as a table (weapons' numbers in columns), the combat numbers of the
+## equipped weapon, then the spells as a table.
 func _render_items() -> void:
 	const ROW := 36.0
+	const ITEM_COLUMNS := [["Type", 270.0], ["Mt", 400.0], ["Hit", 466.0], ["Crit", 532.0],  # i18n
+		["Wt", 600.0], ["Rng", 656.0], ["Uses", 720.0]]
+	_headers(ITEM_COLUMNS, 0.0, "Item")
+	var top := 34.0
 	if unit.items.is_empty():
-		_label(_page, tr("No items"), Vector2(0, 0), &"SubLabel")
+		_label(_page, tr("No items"), Vector2(30, top), &"SubLabel")
 	var equipped := unit.equipped_index()
 	for i in unit.items.size():
 		var it := unit.items[i]
-		var y := i * ROW
+		var y := top + i * ROW
 		if i == equipped:
 			var mark := _label(_page, tr("E"), Vector2(0, y + 6), &"CaptionLabel")
 			mark.add_theme_color_override("font_color", UiTheme.GOLD_BRIGHT)
 		_entry(_label(_page, it.name, Vector2(30, y)), Glossary.item(it))
-		var uses := _label(_page, str(it.get("uses", "")), Vector2(PAGE_WIDTH - 80, y))
-		uses.custom_minimum_size.x = 60
-		uses.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		if Items.is_weapon(it):
+			var reach := str(it.min_rng) if it.min_rng == it.max_rng else "%d-%d" % [it.min_rng, it.max_rng]
+			var cells := [tr(str(it.type).capitalize()), str(Weapons.mt(it)), str(Weapons.hit(it)),
+				str(Weapons.crit(it)), str(it.wt), reach,
+				tr("broken") if Weapons.is_broken(it) else "%d/%d" % [it.uses, Weapons.max_uses(it)]]
+			for c in cells.size():
+				_cell(cells[c], ITEM_COLUMNS[c][1], y, c == 0)
+		elif it.has("uses"):
+			_cell(str(it.uses), ITEM_COLUMNS[-1][1], y)
 
 	# Combat numbers for the equipped weapon (before terrain and the weapon triangle).
 	var armed := not unit.weapon.is_empty()
@@ -372,58 +441,107 @@ func _render_items() -> void:
 		["AS", Combat.attack_speed(unit), "as"],
 		["Rng", rng, "rng"],
 	]
-	var top := Unit.MAX_ITEMS * ROW + 18
+	top += Unit.MAX_ITEMS * ROW + 18
 	_divider(top - 10)
 	for i in numbers.size():
-		var pos := Vector2((i % 3) * 156.0, top + floorf(i / 3.0) * 38.0)
+		var pos := Vector2(i * 130.0, top)
 		_label(_page, tr(numbers[i][0]), pos + Vector2(0, 7), &"CaptionLabel")
-		_entry(_label(_page, str(numbers[i][1]), pos + Vector2(62, 0)), tr(Glossary.COMBAT[numbers[i][2]]))
+		_entry(_label(_page, str(numbers[i][1]), pos + Vector2(56, 0)), tr(Glossary.COMBAT[numbers[i][2]]))
 
 	if not unit.spells.is_empty():
-		var spells_top := top + 92
+		const SPELL_COLUMNS := [["MP", 400.0], ["Pow", 466.0], ["Hit", 532.0], ["Rng", 656.0]]  # i18n
+		var spells_top := top + 56
 		_divider(spells_top - 10)
-		_label(_page, tr("Spells"), Vector2(0, spells_top + 7), &"CaptionLabel")
+		_headers(SPELL_COLUMNS, spells_top, "Spell")
 		for i in unit.spells.size():
 			var s: String = unit.spells[i]
 			var spell := Spells.get_spell(s)
-			var y := spells_top + 32 + i * ROW
+			var y := spells_top + 34 + i * ROW
 			_entry(_label(_page, s, Vector2(30, y)), Glossary.spell(s))
-			var cost := _label(_page, tr("%dMP") % spell.mp, Vector2(PAGE_WIDTH - 120, y))
-			cost.custom_minimum_size.x = 100
-			cost.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			var srng := str(spell.min_rng) if spell.min_rng == spell.max_rng else "%d-%d" % [spell.min_rng, spell.max_rng]
+			var cells := [str(spell.mp), str(spell.get("power", "--")), str(spell.get("hit", "--")), srng]
+			for c in cells.size():
+				_cell(cells[c], SPELL_COLUMNS[c][1], y)
 
 
-## Every visible skill with where it comes from; learned skills count toward the cap.
+## Innate skills (personal, class, mount, race) apart from learned ones (with their
+## empty slots) and what equipment grants; each with its source and what it does.
 func _render_skills() -> void:
-	const ROW := 38.0
+	const ROW := 36.0
+	var innate := []
+	var equipment := []
 	var shown := Skills.visible_sources(unit)
-	if shown.is_empty():
-		_label(_page, tr("No skills."), Vector2(0, 2), &"SubLabel")
-	for i in shown.size():
-		var skill: String = shown[i][0]
-		var y := i * ROW
-		_entry(_label(_page, skill, Vector2(0, y)), "%s: %s" % [skill, Skills.get_data(skill).description])
-		_label(_page, tr(shown[i][1]), Vector2(250, y + 3), &"SubLabel")
-	_label(_page, tr("Learned %d/%d") % [unit.learned.size(), Skills.LEARNED_CAP], Vector2(0, 400), &"SubLabel")
+	var innate_skills := Skills.innate(unit)
+	for pair in shown:
+		if pair[1] == "Learned":
+			continue
+		(innate if innate_skills.has(pair[0]) else equipment).append(pair)
+	var y := 0.0
+	y = _skill_section(tr("Innate"), innate, y, tr("None"))
+	y += 14
+	_divider(y - 8)
+	var learned := []
+	for skill: String in unit.learned:
+		if not Skills.is_hidden(skill):
+			learned.append([skill, ""])
+	var heading := "%s  %d/%d" % [tr("Learned"), unit.learned.size(), Skills.LEARNED_CAP]
+	_label(_page, heading, Vector2(0, y + 7), &"CaptionLabel")
+	y += 34
+	for i in Skills.LEARNED_CAP:
+		if i < learned.size():
+			_skill_row(learned[i][0], "", y)
+		else:
+			_label(_page, "--", Vector2(16, y), &"SubLabel")
+		y += ROW
+	if not equipment.is_empty():
+		y += 14
+		_divider(y - 8)
+		_skill_section(tr("Equipment"), equipment, y, "")
 
 
-## The mount's own record: name, species, level, its stats against the species' caps
-## (what it adds to the rider's halved stats), MOV and its skills.
+## A caption and one row per [skill, source]; the y under it.
+func _skill_section(caption: String, rows: Array, y: float, empty: String) -> float:
+	_label(_page, caption, Vector2(0, y + 7), &"CaptionLabel")
+	y += 34
+	if rows.is_empty():
+		_label(_page, empty, Vector2(16, y), &"SubLabel")
+		y += 36
+	for pair in rows:
+		_skill_row(pair[0], tr(pair[1]), y)
+		y += 36
+	return y
+
+
+## Skill name, source and its description cut to one line (the help box has all of it).
+func _skill_row(skill: String, source: String, y: float) -> void:
+	var description: String = Skills.get_data(skill).description
+	_entry(_label(_page, skill, Vector2(16, y)), "%s: %s" % [skill, description])
+	_label(_page, source, Vector2(250, y + 3), &"SubLabel")
+	var effect := _label(_page, description, Vector2(400, y + 3), &"SubLabel")
+	effect.clip_text = true
+	effect.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	effect.size.x = PAGE_WIDTH - 400
+
+
+## The mount's record: name, species, level, then a ledger of its stats against the
+## species' caps and what the rider ends up with (rider / 2 + mount), MOV and skills.
 func _render_mount() -> void:
-	const ROW := 38.0
+	const ROW := 40.0
 	var m := unit.mount
 	var data := Mounts.species_data(m.species)
 	var name_label := _label(_page, m.name, Vector2(0, -6), &"NameLabel")
 	name_label.add_theme_font_size_override("font_size", 28)
 	_entry(_label(_page, "%s, %s" % [tr(m.species), tr(m.gender.capitalize())], Vector2(0, 36), &"SubLabel"),
 		"%s: %s" % [m.species, tr(data.description)])
-	_entry(_label(_page, tr("Lv %d") % m.level, Vector2(260, 6)),
+	_entry(_label(_page, tr("Lv %d") % m.level, Vector2(COLUMN_2, 6)),
 		tr("Mount level (cap %d). Mounts level up on their own from their rider's fights.") % Mounts.LEVEL_CAP)
 	var exp_text := "--" if m.level >= Mounts.LEVEL_CAP else str(m.exp)
-	_entry(_label(_page, tr("Exp %s") % exp_text, Vector2(340, 6)),
+	_entry(_label(_page, tr("Exp %s") % exp_text, Vector2(COLUMN_2 + 90, 6)),
 		tr("%d EXP per level; this species earns x%s.") % [Mounts.EXP_PER_LEVEL, str(data.exp_rate)])
-	var top := 80.0
-	_divider(top - 10)
+	var top := 84.0
+	_divider(top - 12)
+	_headers([["Rider", COLUMN_2 + 30], ["Mount", COLUMN_2 + 140], ["Total", COLUMN_2 + 250]], top, "")  # i18n
+	top += 30
 	for i in STAT_ROWS.size():
 		var key: String = STAT_ROWS[i][0]
 		var row_y := top + i * ROW
@@ -431,51 +549,112 @@ func _render_mount() -> void:
 		var most := Mounts.cap(m.species, key)
 		var capped := value >= most
 		_label(_page, tr(STAT_ROWS[i][1]), Vector2(0, row_y + 7), &"CaptionLabel")
-		var value_label := _label(_page, str(value), Vector2(60, row_y))
+		var value_label := _label(_page, str(value), Vector2(52, row_y))
 		value_label.custom_minimum_size.x = 40
 		value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		if capped:
 			value_label.add_theme_color_override("font_color", CAPPED)
 		_entry(value_label, tr("Added to the rider's %s / 2 while riding. Cap: %d.") % [tr(STAT_ROWS[i][1]), most])
-		var fill := _bar(_page, Vector2(124, row_y + 13), 300, float(value) / most,
+		var fill := _bar(_page, Vector2(150, row_y + 13), minf(most * BAR_PER_POINT, BAR_MAX), float(value) / most,
 			CAPPED if capped else BAR_FROM, CAPPED_TO if capped else BAR_TO)
 		fill.glow = capped
 		if capped:
 			_glow.append(value_label)
 			_glow.append(fill)
-	var y := top + STAT_ROWS.size() * ROW + 8
+		var own: int = unit.get(Experience.STATS[key])
+		_cell("%d / 2" % own, COLUMN_2 + 30, row_y, true)
+		_cell("+ %d" % value, COLUMN_2 + 140, row_y, true)
+		_cell("= %d" % unit.ridden(own, key), COLUMN_2 + 250, row_y, true)
+	var y := top + STAT_ROWS.size() * ROW + 12
+	_divider(y - 8)
 	_label(_page, tr("MOV"), Vector2(0, y + 7), &"CaptionLabel")
 	_entry(_label(_page, "%d  %s" % [data.mov, str(data.move).capitalize()], Vector2(84, y)),
 		tr(Glossary.STATS.mov) + " " + (tr(Glossary.MOVE_TYPES[data.move]) if Glossary.MOVE_TYPES.has(data.move) else ""))
-	y += ROW
 	var skills: Array = m.get("skills", [])
 	if not skills.is_empty():
-		_label(_page, tr("Skills"), Vector2(0, y + 7), &"CaptionLabel")
-		var x := 84.0
+		_label(_page, tr("Skills"), Vector2(COLUMN_2, y + 7), &"CaptionLabel")
+		var x := COLUMN_2 + 90
 		for skill: String in skills:
 			var label := _label(_page, skill, Vector2(x, y))
 			_entry(label, "%s: %s" % [skill, Skills.get_data(skill).description])
 			x += label.get_combined_minimum_size().x + 24
 
 
+## Two columns: personal info (the roster's description, kills, gold, mount, first
+## class) and the biography's events.
 func _render_bio() -> void:
-	if unit.biography.is_empty():
-		_label(_page, tr("No notable events yet."), Vector2(0, 2), &"SubLabel")
-		return
-	var y := 0.0
+	const PERSONAL_WIDTH := 300.0
+	var about: Array[String] = []
+	var events: Array = []
 	for entry in unit.biography:
+		# Roster lines are plain strings; events are Text entries.
+		if entry is Dictionary:
+			events.append(entry)
+		else:
+			about.append(Text.render(entry))
+	var y := 0.0
+	_label(_page, tr("Personal"), Vector2(0, 7), &"CaptionLabel")
+	y += 36
+	for line in about:
+		var label := _wrapped(line, Vector2(0, y), PERSONAL_WIDTH, false)
+		_entry(label, line)
+		y += label.get_combined_minimum_size().y + 8
+	y += 8
+	var facts := [  # i18n
+		["Kills", str(unit.kills), tr("Foes this unit has defeated.")],
+		["Gold", str(unit.gold), tr("Gold carried; a defeated unit's gold goes to the side that beat it.")],
+	]
+	if not unit.mount.is_empty():
+		facts.append(["Mount", unit.mount.name, "%s, %s" % [tr(unit.mount.species), tr(unit.mount.gender.capitalize())]])
+	if unit.base_class != "" and unit.base_class != unit.unit_class:
+		facts.append(["Began as", unit.base_class, tr("The class this unit started out in.")])
+	for fact in facts:
+		_label(_page, tr(fact[0]), Vector2(0, y + 7), &"CaptionLabel")
+		_entry(_label(_page, fact[1], Vector2(130, y)), fact[2])
+		y += 36
+
+	var rule := ColorRect.new()
+	rule.color = Color(UiTheme.GOLD, 0.3)
+	rule.position = Vector2(PERSONAL_WIDTH + 24, 0)
+	rule.size = Vector2(1, PANEL_RECT.size.y - PAGE_ORIGIN.y - 30)
+	_page.add_child(rule)
+	var x := PERSONAL_WIDTH + 48
+	_label(_page, tr("Biography"), Vector2(x, 7), &"CaptionLabel")
+	y = 36.0
+	if events.is_empty():
+		_label(_page, tr("No notable events yet."), Vector2(x, y), &"SubLabel")
+	for entry in events:
 		var event := Text.render(entry)
-		# Wrapping must be set up before the text, or the label keeps its one-line width.
-		var line := Label.new()
-		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		line.add_theme_font_override("font", UiTheme.body(true))
-		line.custom_minimum_size.x = PAGE_WIDTH
-		line.size = Vector2(PAGE_WIDTH, 0)
-		line.text = "– " + event
-		line.position = Vector2(0, y)
-		_page.add_child(line)
+		var line := _wrapped("– " + event, Vector2(x, y), PAGE_WIDTH - x, true)
 		_entry(line, event)
 		y += line.get_combined_minimum_size().y + 8
+
+
+## A body label wrapped to `width` (italic for the biography's look).
+func _wrapped(text: String, pos: Vector2, width: float, italic: bool) -> Label:
+	# Wrapping must be set up before the text, or the label keeps its one-line width.
+	var line := Label.new()
+	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	line.add_theme_font_override("font", UiTheme.body(italic))
+	line.custom_minimum_size.x = width
+	line.size = Vector2(width, 0)
+	line.text = text
+	line.position = pos
+	_page.add_child(line)
+	return line
+
+
+## Column captions for a table: the first column's at x 30, then [[caption, x]].
+func _headers(columns: Array, y: float, first: String) -> void:
+	if first != "":
+		_label(_page, tr(first), Vector2(30, y + 7), &"CaptionLabel")
+	for column in columns:
+		_label(_page, tr(column[0]), Vector2(column[1], y + 7), &"CaptionLabel")
+
+
+## A table cell: body text, dim unless `bright`.
+func _cell(text: String, x: float, y: float, bright := false) -> void:
+	_label(_page, text, Vector2(x, y + 3), &"" if bright else &"SubLabel")
 
 
 ## A faint gold rule across the page.
@@ -508,7 +687,7 @@ func _update_detail() -> void:
 	# room), in the page column so the left column stays readable.
 	var box_h := _desc_panel.get_combined_minimum_size().y
 	var y := rect.end.y + 10
-	if y + box_h > UiLayer.FRAME.y - 12:
+	if y + box_h > SIZE.y - 12:
 		y = rect.position.y - box_h - 10
 	_desc_panel.position = Vector2(PANEL_RECT.position.x + 16, y)
 
@@ -538,3 +717,30 @@ func _bar(parent: Node, pos: Vector2, width: float, fraction: float, from: Color
 
 func _entry(node: Control, text: String) -> void:
 	_entries.append({"node": node, "text": text})
+
+
+## A map sprite's animation drawn at SCALE, pixel-sharp, mirrored when its side faces right.
+class MapSpriteView extends Control:
+	const SCALE := 2.0
+	var sprite: Dictionary
+	var mirrored := false
+	var _frame := -1
+
+	func _ready() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _process(_delta: float) -> void:
+		var frame := MapSprites.frame_at(sprite.durations, Time.get_ticks_msec())
+		if frame != _frame:
+			_frame = frame
+			queue_redraw()
+
+	func _draw() -> void:
+		var cell: int = sprite.cell
+		var src := Rect2(maxi(_frame, 0) * cell, 0, cell, cell)
+		if mirrored:
+			draw_set_transform(Vector2(size.x, 0), 0.0, Vector2(-1, 1))
+		if sprite.shadow:
+			draw_texture_rect_region(sprite.shadow, Rect2(Vector2.ZERO, size), src, Color(1, 1, 1, MapSprites.SHADOW_ALPHA))
+		draw_texture_rect_region(sprite.body, Rect2(Vector2.ZERO, size), src)

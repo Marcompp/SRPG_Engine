@@ -26,9 +26,14 @@ const TRIANGLE_HIT := 15
 static var TRIANGLE := GameData.section("combat", "triangle")
 
 
-## +1 if a has weapon-triangle advantage over b, -1 if disadvantage, else 0.
+## Positive if a has weapon-triangle advantage over b, negative if disadvantage, else
+## 0: 1 step, times either side's Skills.triangle_factor (Triangle Adept doubles it).
 ## Bows sit outside the triangle but always win it when striking from range.
 static func triangle(a: Unit, b: Unit) -> int:
+	return _triangle_side(a, b) * maxi(Skills.triangle_factor(a), Skills.triangle_factor(b))
+
+
+static func _triangle_side(a: Unit, b: Unit) -> int:
 	if a.weapon.is_empty() or b.weapon.is_empty():
 		return 0
 	var a_bow: bool = a.weapon.type == "bow"

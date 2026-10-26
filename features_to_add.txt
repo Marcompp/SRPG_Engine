@@ -114,7 +114,7 @@ Database stuff
 ( ) Complete the 
 ( ) Mastery skills for every promoted and special class (acquired at lvl 20 for now)
  - Assassin: Shift Lethality to mastery skill, swap innate skill with Killing Machine (name will change) - doubles crit chance
- - Swordsmaster: Something that complements their speediness
+ - Swordmaster: Something that complements their speediness
  - Corsair: 
  - Berserker: 
  - etc

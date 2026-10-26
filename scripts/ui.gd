@@ -630,16 +630,25 @@ func show_heal_forecast(caster: Unit, target: Unit, spell_name: String, amount: 
 	var effect := tr("HP %d -> %d") % [target.hp, target.hp + amount]
 	if Spells.get_spell(spell_name).get("cures", false):
 		effect = tr("Cures {statuses}").format({"statuses": ", ".join(target.statuses.keys())})
-	_spell_label.text = tr("%s  (%d MP)\n%s  MP %d -> %d\n%s  %s") % [
-		spell_name, cost, caster.unit_name, caster.mp, caster.mp - cost, target.unit_name, effect]
+	_spell_label.text = tr("%s  (%d MP)\n%s  %s\n%s  %s") % [
+		spell_name, cost, caster.unit_name, _cost_text(caster, cost), target.unit_name, effect]
 	_place(_spell_forecast, _away_right(cursor_cell), false)
+
+
+## "MP 8 -> 3", plus the HP a Blood Magic caster pays past its MP.
+func _cost_text(caster: Unit, cost: int) -> String:
+	var split := Spells.cost_split(caster, cost)
+	var text: String = tr("MP %d -> %d") % [caster.mp, caster.mp - split.get("mp", cost)]
+	if split.get("hp", 0) > 0:
+		text += "  " + tr("HP %d -> %d") % [caster.hp, caster.hp - split.hp]
+	return text
 
 
 ## `rows`: [name, hp, dmg, hit] per enemy inside the blast.
 ## `note` is an extra line, e.g. the terrain change a terraforming spell will make.
 func show_area_forecast(caster: Unit, spell_name: String, rows: Array, cursor_cell: Vector2i, note := "") -> void:
 	var cost: int = Spells.get_spell(spell_name).mp
-	var lines: Array[String] = [tr("%s  MP %d -> %d") % [spell_name, caster.mp, caster.mp - cost]]
+	var lines: Array[String] = ["%s  %s" % [spell_name, _cost_text(caster, cost)]]
 	if rows.is_empty():
 		lines.append(tr("No targets"))
 	for r in rows:

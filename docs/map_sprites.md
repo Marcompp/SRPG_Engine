@@ -198,7 +198,7 @@ and cached per look, about 5 ms per animation, so every unit can have its own.
 The first ramps for each name were generated from 4-color anchors (the portrait
 ramps where one existed), spaced at each role's key lightness so they keep the art's
 shading; tune them freely. Some art uses hair and mane keys for things that aren't
-hair (the Poacher's legs, the Guard's arms, the Outrider's arms, the Pilgrim's
+hair (the Tracker's legs, the Guard's arms, the Charger's arms, the Wayfarer's
 "Other"), so those parts now take the unit's hair or mane color.
 
 The map sprite viewer previews them: L gives every sprite a rolled look (its own

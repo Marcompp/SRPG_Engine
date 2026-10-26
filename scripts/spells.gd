@@ -45,7 +45,18 @@ static func heal_amount(caster: Unit, spell: Dictionary, target: Unit) -> int:
 
 
 static func can_afford(caster: Unit, spell_name: String) -> bool:
-	return caster.mp >= get_spell(spell_name).mp
+	return not cost_split(caster, get_spell(spell_name).mp).is_empty()
+
+
+## How `caster` pays `cost` MP: {"mp", "hp"}. Past its MP, Blood Magic-style skills
+## (Skills.hp_per_mp) pay the rest in HP, never its last HP. Empty if it can't pay.
+static func cost_split(caster: Unit, cost: int) -> Dictionary:
+	if caster.mp >= cost:
+		return {"mp": cost, "hp": 0}
+	var hp := (cost - caster.mp) * Skills.hp_per_mp(caster)
+	if hp == 0 or hp >= caster.hp:
+		return {}
+	return {"mp": caster.mp, "hp": hp}
 
 
 ## `caster`'s range skills ("spell" in Skills "range") add to the max range.

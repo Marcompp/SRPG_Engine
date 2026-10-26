@@ -12,6 +12,10 @@ extends RefCounted
 ## stats:      flat bonuses: {"str": 2, "mov": 1} (keys of Experience.STATS, plus "mov";
 ##             "hp"/"mp" raise max HP/MP).
 ## weight_relief: its weapons count as this much lighter (see Combat.attack_speed).
+## hp_per_mp:  when short on MP for a spell, pays the rest in HP at this rate, never its
+##             last HP (see Spells.cost_split).
+## triangle:   multiplies the weapon triangle in its fights, for both sides (see
+##             Combat.triangle). Several such skills don't stack: the highest counts.
 ## command:    adds a unit menu command: "dance", "inspire", "steal".
 ## turn_start: at the start of its side's phase: {"heal": fraction of max HP, "mp": MP,
 ##             "mp_fraction": fraction of max MP, "heal_allies": fraction of max HP for
@@ -80,7 +84,7 @@ const PROC_EFFECTS: Array[String] = ["pierce", "drain", "damage_bonus", "lethal"
 const CONDITIONS: Array[String] = ["initiating", "defending", "phase", "hp_below", "hp_above", "range",
 	"weapon_type", "foe_weapon_type", "foe_tag", "terrain", "adjacent_ally", "no_adjacent_ally", "killed", "mounted"]
 const EFFECT_KEYS: Array[String] = ["description", "stats", "command", "turn_start", "exp", "immune", "battle",
-	"rules", "proc", "after_combat", "map", "aura", "growths", "terrain_ratios", "range", "weight_relief", "abilities", "if",
+	"rules", "proc", "after_combat", "map", "aura", "growths", "terrain_ratios", "range", "weight_relief", "triangle", "hp_per_mp", "abilities", "if",
 	"hidden", "move", "tags", "foot_mov", "handling"]
 const AFTER_EFFECTS: Array[String] = ["heal", "refresh", "damage_foe", "damage_near_foe", "inflict"]
 const MAP_RULES: Array[String] = ["pass", "pathfinder", "canto", "footwork"]
@@ -254,6 +258,22 @@ static func weight_relief(u: Unit) -> int:
 	for skill in of(u):
 		total += get_data(skill).get("weight_relief", 0)
 	return total
+
+
+## How many times the weapon triangle counts in `u`'s fights (1 without a skill).
+static func triangle_factor(u: Unit) -> int:
+	var factor := 1
+	for skill in of(u):
+		factor = maxi(factor, get_data(skill).get("triangle", 1))
+	return factor
+
+
+## HP `u` pays per missing MP when casting (0: it can't; the highest skill counts).
+static func hp_per_mp(u: Unit) -> int:
+	var rate := 0
+	for skill in of(u):
+		rate = maxi(rate, get_data(skill).get("hp_per_mp", 0))
+	return rate
 
 
 ## Racial attacks (Spells names) `u`'s skills grant.

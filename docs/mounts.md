@@ -100,7 +100,7 @@ Name, species, gender, level, EXP, stats, growths, skills, current rider.
   (class, species) pair. *Superseded on 2026-10-19: each family has its own class
   line (see the species roster below and [classes.md](classes.md)).*
 - **Who mounts:** every foot class, including casters, rogues and the specials; heavy
-  armor (Guard, Turret, Juggernaut) can't. Race bans and species rules still apply.
+  armor (Guard, Sentry, Juggernaut) can't. Race bans and species rules still apply.
 - **Stats:** STR, INT, DEX, AGI, LCK and DEF use rider / 2 + mount. **HP and MP stay
   the rider's own** (no HP/MP on mounts), which also settles dismounting (Loyal):
   the rider keeps its own HP pool. MOV comes from the mount.
@@ -215,8 +215,8 @@ Every family has default **tags** (weaknesses), a **move type**, **rider rules**
 and a **class line**. A variant changes only what it lists.
 
 *Built 2026-10-19 with placeholder species (stats to tune), "?" guesses taken as
-written: the class lines are in [classes.md](classes.md). Drake: axe users, Charger →
-Dragoon / Drakeknight. Warg is a variant of the Beast family for now (with Bear), so
+written: the class lines are in [classes.md](classes.md). Drake: axe users, Drakerider →
+Dragoon / Scaleknight. Warg is a variant of the Beast family for now (with Bear), so
 its class line is the Beast one and tier 1 bow users can ride bears too; rider rules
 are to move to the variant later. Beasts and Wargs have Forester as a family skill
 (Drag Back isn't designed yet). Rider rules are still per class (`mounts`), not per family.*
@@ -226,11 +226,11 @@ are to move to the variant later. Beasts and Wargs have Forester as a family ski
 | Horse | Horse | horse | Anyone but banned races and special classes | Yes | Shared (below) |
 | Pegasus | Horse, Flying | flying | Female; spear users | Yes | Flier → Whitewing (Spear + Sword) / Skysinger (Spear + Staff) |
 | Thestral (name tbd) | Flying | flying | Promoted; axe users (?) | ? | Reaper (Axe + ?) |
-| Gryphon | Flying | flying | Promoted; sword users (?) | ? | Gryffnight (name tbd) (Sword + Axe?) |
+| Gryphon | Flying | flying | Promoted; sword users (?) | ? | Stormer (name tbd) (Sword + Axe?) |
 | Elephant | Heavy | horse + heavy (like Cataphract) | Promoted; bow users | No | Mahout (Bow) |
-| Drake | Reptile | `drake` (see Clashes) | Axe users | Yes | Charger → Dragoon / Drakeknight |
+| Drake | Reptile | `drake` (see Clashes) | Axe users | Yes | Drakerider → Dragoon / Scaleknight |
 | Beast | – | ? (Forester) | Promoted; bow users | No | Beastmaster (Spear + Bow) |
-| Warg | – | ? (Forester) | Tier 1 bow users | No | Wolfrider → Alpha (Bow + Axe?) / Beastmaster |
+| Warg | – | ? (Forester) | Tier 1 bow users | No | Packrunner → Alpha (Bow + Axe?) / Beastmaster |
 | Fish (maybe) | Aquatic | aquatic | Aquatic races and peoples (Sea Elves, Tritons, coastal and river humans) | ? | ? |
 
 **Weapon rules and promotion.** A weapon rule counts the weapons the rider's class
@@ -396,7 +396,7 @@ How the proposal maps onto the built code (`scripts/mounts.gd`,
 `data/mount_species.cfg`, `data/mounts.cfg`).
 
 - **Class switching** (built) follows the branch-picking rule in [classes.md](classes.md):
-  a mounted Swordsman is always an Equestrian; a promoted unit that mounts or
+  a mounted Swordsman is always an Gallant; a promoted unit that mounts or
   dismounts picks among the other configuration's promotions. The mounted-class
   lookup becomes (family, foot class) → mounted class, replacing the single
   `[mounted_class]` map. Species have a `family` field (default: the species itself).
@@ -454,7 +454,7 @@ to three classes by rider rules (built 2026-10-19).*
 
 Also to decide:
 - The mounted equivalent of every foot class (Mage, Cleric, Rogue, Corsair,
-  Brigand, Guard, Turret...), or which ones can't mount.
+  Brute, Guard, Sentry...), or which ones can't mount.
 - Promotion must give the same result in either order: promote then mount, or mount
   then promote. Classes that share a promotion (Axeman and Brigand → Berserker)
   need care.

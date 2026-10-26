@@ -126,6 +126,22 @@ func test_battle_modifier_skills() -> void:
 	lord.personal_skills.assign(["Steady Stance"])
 	check_eq(Combat.forecast(brig, lord, b.map).atk.dmg, maxi(base_counter.atk.dmg - 4, 0), "Steady Stance: +4 DEF when attacked")
 	check_eq(Combat.forecast(lord, brig, b.map).def.dmg, base.def.dmg, "but not when attacking")
+	# Triangle Adept doubles the triangle for both sides, whoever has it (sword beats axe).
+	lord.personal_skills.clear()
+	brig.personal_skills.assign(["Triangle Adept"])
+	f = Combat.forecast(lord, brig, b.map)
+	check_eq(f.atk.triangle, 2, "Triangle Adept: the foe's advantage doubles")
+	check_eq(f.atk.dmg, base.atk.dmg + 1, "+1 more Atk for the foe")
+	check_eq(f.def.dmg, maxi(base.def.dmg - 1, 0), "and -1 more for its owner")
+	check_eq(f.def.hit, maxi(base.def.hit - 15, 0), "-15 more Hit for its owner")
+	lord.personal_skills.assign(["Triangle Adept"])
+	check_eq(Combat.forecast(lord, brig, b.map).atk.triangle, 2, "two Triangle Adepts don't stack")
+	brig.personal_skills.clear()
+	lord.personal_skills.clear()
+	# Bulwark: +5 DEF against adjacent foes (the duel is at range 1).
+	lord.personal_skills.assign(["Bulwark"])
+	check_eq(Combat.forecast(brig, lord, b.map).atk.dmg, maxi(base_counter.atk.dmg - 5, 0), "Bulwark: +5 DEF up close")
+	lord.personal_skills.clear()
 
 
 func test_strike_order_skills() -> void:
@@ -427,6 +443,22 @@ func test_class_skill_effects() -> void:
 	check(Races.allows("Stoneborn", "Footman"), "but can be Footmen")
 
 
+func test_blood_magic() -> void:
+	# Short on MP, a Blood Magic caster pays the rest in HP, but never its last HP.
+	var cleric := unit_named("Cleric")
+	check(Classes.get_data("Occultist").skills.has("Blood Magic"), "Occultists have Blood Magic")
+	cleric.mp = 1
+	cleric.hp = 10
+	check(not Spells.can_afford(cleric, "Heal"), "without it, 1 MP can't pay for Heal (4)")
+	cleric.personal_skills.assign(["Blood Magic"])
+	check(Spells.can_afford(cleric, "Heal"), "with it, it can")
+	cleric.spend_mp(4)
+	check_eq([cleric.mp, cleric.hp], [0, 7], "1 MP and 3 HP")
+	cleric.hp = 4
+	check(not Spells.can_afford(cleric, "Heal"), "4 MP short with 4 HP left: too dear")
+	cleric.personal_skills.clear()
+
+
 func test_max_hp_weight_and_crit_skills() -> void:
 	var pair := await _duel()
 	var lord: Unit = pair[0]
@@ -462,6 +494,7 @@ func test_max_hp_weight_and_crit_skills() -> void:
 	var vs_horse: int = Combat.forecast(lord, brig, b.map).atk.crit
 	lord.personal_skills.clear()
 	check_eq(vs_horse, mini(Combat.forecast(lord, brig, b.map).atk.crit + 25, 100), "Impale: +25 Crit vs horses")
-	# Class data: Bishops pray, Clerics learn Max MP +5.
-	check(Classes.get_data("Bishop").skills.has("Prayer"), "Bishop: Prayer")
+	# Class data: Chaplains pray, Clerics learn Max MP +5.
+	check(Classes.get_data("Chaplain").skills.has("Prayer"), "Chaplain: Prayer")
 	check_eq(Classes.get_data("Cleric").learn[10], "Max MP +5", "Cleric Lv 10: Max MP +5")
+	check(Classes.get_data("Vanguard").skills.has("Triangle Adept"), "Vanguard: Triangle Adept")
