@@ -1,8 +1,10 @@
 class_name BattleTrade
 extends RefCounted
 ## The trade screen (part of BattleInput, as `input.trade`). Pick an item on either
-## side, then a slot on the other side: an occupied slot swaps the two items, an
-## empty slot hands the item over. Trading never uses up the unit's action, so it can
+## side (the cursor then jumps across), then a slot: an occupied slot on the other side
+## swaps the two items, an empty one hands the item over; another item on the same side
+## swaps the two within that unit's inventory (reordering it, as in Fire Emblem), and
+## the picked item itself puts it back. Trading never uses up the unit's action, so it can
 ## trade repeatedly and with several partners (it commits the unit's move, though).
 
 var input: BattleInput
@@ -45,7 +47,7 @@ func move(dir: Vector2i) -> void:
 	if dir.y != 0:
 		var top := _max_slot(cursor.x)
 		cursor.y = wrapi(cursor.y + dir.y, 0, top + 1)
-	elif held.x < 0:
+	else:
 		var other := 1 - cursor.x
 		if _max_slot(other) >= 0:
 			cursor = Vector2i(other, mini(cursor.y, _max_slot(other)))
@@ -58,6 +60,8 @@ func accept() -> void:
 		held = cursor
 		var other := 1 - cursor.x
 		cursor = Vector2i(other, mini(cursor.y, _max_slot(other)))
+	elif cursor == held:
+		held = Vector2i(-1, -1)
 	else:
 		var from := _side(held.x).items
 		var to := _side(cursor.x).items

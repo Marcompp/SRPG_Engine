@@ -3,12 +3,13 @@
 
 (X) Carrying field in info page does not work properly for ships
 (X) Selecting target when there are invalid squares in the way
-( ) Map sprites don't face the right way when battling
+(X) Map sprites don't face the right way when battling
 (X) Map sprites stay grayed out during enemy turn
 (X) Grayed out map sprites stop moving entirely (to evaluate)
 (X) Reachable squares occupied by allies should appear blue while moving
+( ) Map pop-ups interact weirdly with zoom
 
-( ) Trade is super cumbersome right now (allow exchanging items of the same unit a la Fire Emblem)
+(X) Trade is super cumbersome right now (allow exchanging items of the same unit a la Fire Emblem)
 (/) Mana bar is very hard to see
 
 ( ) Detail navigation in the info page needs to be improved

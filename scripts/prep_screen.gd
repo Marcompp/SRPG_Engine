@@ -3,7 +3,8 @@ extends Control
 ##   Pick Units: who deploys (the Lord always does; up to the chapter's slots).
 ##   Items:      move items between a unit and the convoy.
 ##   Trade:      pick two units, then swap items between them as in a battle's Trade:
-##               Z picks an item up, Z on the other side swaps it or hands it over.
+##               Z picks an item up, Z on the other side swaps it or hands it over, Z on
+##               the same side swaps it within that unit's items (on itself: puts it back).
 ##   Shop:       buy into the convoy (left: the chapter's stock, see Shop) and sell
 ##               from it (right) for gold (docs/economy.md).
 ##   Repair:     restore any worn weapon in the army or convoy to full uses, for the
@@ -215,7 +216,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		column = 1 - column
 		index = 0
 	elif (left or right) and mode == "trade":
-		if held.x < 0 and not _trade_items(1 - column).is_empty():
+		if held.x >= 0 or not _trade_items(1 - column).is_empty():
 			column = 1 - column
 			index = mini(index, _row_count() - 1)
 	elif accept:
@@ -438,6 +439,9 @@ func _trade() -> void:
 		held = Vector2i(column, index)
 		column = 1 - column
 		index = mini(index, _row_count() - 1)
+		return
+	if Vector2i(column, index) == held:
+		held = Vector2i(-1, -1)
 		return
 	var from := _trade_items(held.x)
 	var to := _trade_items(column)

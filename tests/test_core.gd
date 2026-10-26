@@ -62,6 +62,38 @@ func test_weapon_break_ends_strikes() -> void:
 	check_eq(lord.weapon.uses, 0, "at 0 uses, never below")
 
 
+func test_units_face_each_other_in_combat() -> void:
+	var lord := unit_named("Lord")
+	var brig := unit_named("Brigand", Unit.Team.ENEMY)
+	clear_board([lord, brig])
+	# The brigand on the Lord's left: the Lord turns away from its usual right.
+	lord.set_cell(Vector2i(5, 2))
+	brig.set_cell(Vector2i(4, 2))
+	brig.max_hp = 99
+	brig.hp = 99
+	var seen := {}
+	var done := [false]
+	var run := func():
+		await b.actions.do_combat(lord, brig)
+		done[0] = true
+	run.call()
+	while not done[0]:
+		if lord.facing != "":
+			seen[lord] = lord.animation()
+			seen[brig] = brig.animation()
+		await process_frame
+	check_eq(seen.get(lord, ""), "walk_side", "the attacker faces left, toward its foe")
+	check_eq(seen.get(brig, ""), "walk_right", "the defender faces right, back at it")
+	check_eq(lord.facing, "", "they turn back once the fight is over")
+	check_eq(brig.facing, "", "both of them")
+	# Off a straight line, the further axis wins; sideways on a tie.
+	lord.face(lord.cell + Vector2i(1, 2))
+	check_eq(lord.facing, "walk_down", "two down, one right: faces down")
+	lord.face(lord.cell + Vector2i(-1, 1))
+	check_eq(lord.facing, "walk_side", "a tie: faces sideways")
+	lord.face_clear()
+
+
 func test_exp_formula_and_level_up() -> void:
 	var lord := unit_named("Lord")
 	var brig := unit_named("Brigand", Unit.Team.ENEMY)
@@ -341,6 +373,38 @@ func test_trade_swap_and_give() -> void:
 	await press(KEY_X)
 	check_eq(b.state, b.State.MENU, "leaving the trade screen returns to the unit menu")
 	check(not b.ui.menu_options.has("Attack"), "unarmed Lord has no Attack")
+
+
+func test_trade_reorders_own_items() -> void:
+	var lord := unit_named("Lord")
+	var dancer := unit_named("Dancer")
+	clear_board([lord, dancer])
+	lord.set_cell(Vector2i(4, 2))
+	dancer.set_cell(Vector2i(5, 2))
+	b.cursor.cell = lord.cell
+	await press(KEY_Z)
+	await press(KEY_Z)
+	await pick("Trade")
+	await press(KEY_Z)
+	# Lord: Iron Sword, Knife, Potion. Pick up the Potion, come back across, drop it on the Knife.
+	await press(KEY_DOWN)
+	await press(KEY_DOWN)
+	await press(KEY_Z)
+	check_eq(b.input.trade.cursor.x, 1, "picking up still jumps to the partner's side")
+	await press(KEY_LEFT)
+	check_eq(b.input.trade.cursor, Vector2i(0, 1), "Left comes back to the Lord's side while holding")
+	await press(KEY_Z)
+	check_eq(lord.items.map(func(i): return i.name), ["Iron Sword", "Potion", "Knife"], "swapped within the Lord's items")
+	check_eq(dancer.items.map(func(i): return i.name), ["Potion"], "the Dancer's untouched")
+	check(b.input.move_committed, "reordering commits the move, like any trade")
+	# Picking an item and dropping it on itself puts it back.
+	await press(KEY_UP)
+	await press(KEY_Z)
+	await press(KEY_LEFT)
+	check_eq(b.input.trade.cursor, Vector2i(0, 0), "back on the held item")
+	await press(KEY_Z)
+	check_eq(b.input.trade.held, Vector2i(-1, -1), "dropped back where it was")
+	check_eq(lord.items.map(func(i): return i.name), ["Iron Sword", "Potion", "Knife"], "nothing moved")
 
 
 func test_trade_repeatable_and_keeps_action() -> void:

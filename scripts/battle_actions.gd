@@ -251,11 +251,13 @@ func steal_targets(u: Unit) -> Array[Unit]:
 ## `index`: the item in foe.items, or -1 for its gold.
 func do_steal(u: Unit, foe: Unit, index: int) -> void:
 	provoke(u, foe)
+	u.face(foe.cell)
 	if index < 0:
 		await u.lunge(foe.cell)
 		battle.add_gold(foe.gold, u)
 		foe.gold = 0
 		await get_tree().create_timer(0.5).timeout
+		u.face_clear()
 		if gains_exp(u):
 			await gain_exp(u, Experience.STEAL_EXP)
 		return
@@ -269,6 +271,7 @@ func do_steal(u: Unit, foe: Unit, index: int) -> void:
 		Campaign.convoy.append(item)
 		u.popup(tr("{item} to convoy").format({"item": item.name}), Color.GOLD)
 	await get_tree().create_timer(0.5).timeout
+	u.face_clear()
 	if gains_exp(u):
 		await gain_exp(u, Experience.STEAL_EXP)
 
@@ -311,6 +314,7 @@ func do_break(u: Unit, cell: Vector2i) -> void:
 	battle.map.clear_ranges()
 	var amount := tile_damage(u)
 	var tile_name: String = battle.map.terrain_at(cell).name
+	u.face(cell)
 	await u.lunge(cell)
 	Sound.play("hit")
 	u.popup(tr("{tile} -{damage}").format({"tile": tile_name, "damage": amount}), Color.WHITE)
@@ -322,6 +326,7 @@ func do_break(u: Unit, cell: Vector2i) -> void:
 		Sound.play("break")
 		u.popup(tr("{tile} broken!").format({"tile": tile_name}), Color.GOLD)
 	await get_tree().create_timer(0.5).timeout
+	u.face_clear()
 
 
 func do_open_door(u: Unit, cell: Vector2i) -> void:
@@ -365,10 +370,12 @@ func do_shove(shover: Unit, target: Unit) -> void:
 	var dest := shove_destination(shover, target)
 	battle.map.clear_ranges()
 	shover.popup(tr("Shove"), Color.WHITE)
+	shover.face(target.cell)
 	await shover.lunge(target.cell)
 	var path: Array[Vector2i] = [target.cell, dest]
 	await target.move_along(path)
 	await get_tree().create_timer(0.2).timeout
+	shover.face_clear()
 
 
 # --- Rescue and drop ----------------------------------------------------------
@@ -538,6 +545,7 @@ func duet(dancer: Unit, target: Unit) -> Dictionary:
 func do_dance(dancer: Unit, target: Unit) -> void:
 	var d := duet(dancer, target)
 	dancer.popup(tr("Duet") if d else tr("Dance"), Color.PINK)
+	dancer.face(target.cell)
 	await dancer.lunge(target.cell)
 	if d:
 		for t: Unit in d.troupe:
@@ -550,6 +558,7 @@ func do_dance(dancer: Unit, target: Unit) -> void:
 		target.has_acted = false
 		target.popup(tr("Refreshed"), Color.PINK)
 	await get_tree().create_timer(0.5).timeout
+	dancer.face_clear()
 	if earns_exp(dancer):
 		await gain_exp(dancer, Experience.DANCE_EXP)
 
@@ -560,6 +569,7 @@ func cast_heal(caster: Unit, target: Unit, spell_name: String) -> void:
 	caster.spend_mp(Spells.cost(caster, spell_name))
 	caster.popup(spell_name, Color.LIGHT_SKY_BLUE)
 	Sound.play("spell")
+	caster.face(target.cell)
 	await caster.lunge(target.cell)
 	if spell.get("cures", false):
 		Statuses.cure(target)
@@ -569,6 +579,7 @@ func cast_heal(caster: Unit, target: Unit, spell_name: String) -> void:
 		target.popup("+%d" % amount, Color.PALE_GREEN)
 	Sound.play("heal")
 	await get_tree().create_timer(0.5).timeout
+	caster.face_clear()
 	if gains_exp(caster):
 		await gain_exp(caster, spell.exp)
 
@@ -587,6 +598,8 @@ func do_combat(attacker: Unit, defender: Unit) -> void:
 	var dealt: Array[Unit] = []
 	var misses := {}  # Fury: strikes missed in a row, per unit
 	defender.notify_attacked()
+	attacker.face(defender.cell)
+	defender.face(attacker.cell)
 	for pair in Combat.strike_order(attacker, defender, battle.map):
 		var a: Unit = pair[0]
 		var d: Unit = pair[1]
@@ -614,6 +627,8 @@ func do_spell_attack(caster: Unit, target: Unit, spell_name: String) -> void:
 	var spell := Spells.get_spell(spell_name)
 	var dealt: Array[Unit] = []
 	target.notify_attacked()
+	caster.face(target.cell)
+	target.face(caster.cell)
 	caster.spend_mp(Spells.cost(caster, spell_name))
 	caster.popup(spell_name, Color.LIGHT_SKY_BLUE)
 	Sound.play("spell")
@@ -645,6 +660,7 @@ func cast_area(caster: Unit, center: Vector2i, spell_name: String) -> void:
 	caster.spend_mp(Spells.cost(caster, spell_name))
 	caster.popup(spell_name, Color.LIGHT_SKY_BLUE)
 	Sound.play("spell")
+	caster.face(center)
 	await caster.lunge(center)
 	battle.map.show_area([], Spells.area_cells(spell_name, center, battle.map))
 	var damaged: Array[Unit] = []
@@ -657,6 +673,7 @@ func cast_area(caster: Unit, center: Vector2i, spell_name: String) -> void:
 	if spell.has("terraform"):
 		battle.map.set_terrain(center, spell.terraform)
 	await get_tree().create_timer(0.6).timeout
+	caster.face_clear()
 	battle.map.clear_ranges()
 	# EXP: sum of what each target would give, capped at one level.
 	var awards: Array = []
@@ -782,6 +799,8 @@ func _record_close_call(d: Unit, a: Unit) -> void:
 
 ## EXP for both sides of a one-on-one exchange, then deaths.
 func _finish_exchange(attacker: Unit, defender: Unit, dealt: Array[Unit]) -> void:
+	attacker.face_clear()
+	defender.face_clear()
 	# Work out EXP before dead units are freed.
 	var awards: Array = []
 	for pair in [[attacker, defender], [defender, attacker]]:

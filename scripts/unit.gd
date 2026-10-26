@@ -162,7 +162,7 @@ var intelligence := 0
 ## they're rebuilt from the fields they read. Add any new computed property here.
 ## Also skipped: transient animation state (see Game feel below).
 const SAVE_SKIP: Array[String] = ["mov", "max_hp", "max_mp", "weapon", "min_range", "max_range", "moving",
-	"lifted", "_shown_hp", "_flash", "_bob", "_sprite", "_sprite_for", "_frame", "focused", "_walk", "_anim"]
+	"lifted", "_shown_hp", "_flash", "_bob", "_sprite", "_sprite_for", "_frame", "focused", "_walk", "_anim", "facing"]
 ## MOV from the roster and level-ups; `mov` adds the race's bonus (see Races).
 var base_mov := 5
 var mov_bonus := 0
@@ -242,6 +242,8 @@ var _frame := 0
 ## the step it's taking while it moves along a path ("" when not walking).
 var _anim := "idle"
 var _walk := ""
+## The walk pose it holds while it faces someone in an action (see face()), or "".
+var facing := ""
 ## Under the cursor or picked to move while it can act: it plays "selected", as in GBA
 ## Fire Emblem (Battle sets it).
 var focused := false
@@ -728,6 +730,19 @@ static func walk_toward(step: Vector2i) -> String:
 	return "walk_right" if step.x > 0 else "walk_side"
 
 
+## Turns to face `toward` (a fight, a steal, a dance...) until face_clear(): the walk
+## pose for that way, along whichever axis it's further on (sideways on a tie).
+func face(toward: Vector2i) -> void:
+	var d := toward - cell
+	if d == Vector2i.ZERO:
+		return
+	facing = walk_toward(Vector2i(signi(d.x), 0) if absi(d.x) >= absi(d.y) else Vector2i(0, signi(d.y)))
+
+
+func face_clear() -> void:
+	facing = ""
+
+
 ## Attack motion: a small pull back, then a quick thrust toward `toward`. A crit
 ## (`heavy`) flashes and holds the wind-up first, so it reads before it lands.
 func lunge(toward: Vector2i, heavy := false) -> void:
@@ -886,11 +901,13 @@ func _update_sprite() -> bool:
 	return true
 
 
-## The animation it should show: walking along a path, "selected" when focused (or
-## lifted) and able to act, else idle.
+## The animation it should show: walking along a path, the way it faces in an action,
+## "selected" when focused (or lifted) and able to act, else idle.
 func animation() -> String:
 	if moving and _walk != "":
 		return _walk
+	if facing != "":
+		return facing
 	if (focused or lifted) and not has_acted and hp > 0 and not Statuses.restricts(self, "act"):
 		return "selected"
 	return "idle"
@@ -945,7 +962,7 @@ func _draw() -> void:
 	_draw_bar(27, 2, high, 1.0, Color.BLACK)
 	if is_caster():
 		# No dark backing for MP, so spent MP doesn't read like missing HP.
-		_draw_bar(29, 3, 0.0, float(mp) / max_mp, MP_COLOR if can_cast_any() else MP_EMPTY_COLOR)
+		_draw_bar(29, 2, 0.0, float(mp) / max_mp, MP_COLOR if can_cast_any() else MP_EMPTY_COLOR)
 
 
 ## The map sprite: shadow, body (greyed once it has acted), and the hit flash over it,

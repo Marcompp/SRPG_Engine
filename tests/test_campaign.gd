@@ -261,6 +261,24 @@ func test_prep_trade() -> void:
 	_prep_press(prep, KEY_Z)
 	check_eq(lord.items.size(), lord_items.size() + 1, "handed over to the Lord")
 	check_eq(archer.items.size(), archer_items.size() - 1, "from the Archer")
+	# Reorder the Lord's own items: pick the first, come back across, drop it on the second.
+	var order: Array = lord.items.map(func(it): return it.name)
+	prep.column = 0
+	prep.index = 0
+	_prep_press(prep, KEY_Z)
+	_prep_press(prep, KEY_LEFT)
+	check_eq(prep.column, 0, "Left comes back to the Lord's side while holding")
+	prep.index = 1
+	_prep_press(prep, KEY_Z)
+	check_eq(lord.items.map(func(it): return it.name), [order[1], order[0]] + order.slice(2), "swapped within the Lord's items")
+	check_eq(archer.items.size(), archer_items.size() - 1, "the Archer's untouched")
+	# Dropping an item on itself puts it back.
+	_prep_press(prep, KEY_Z)
+	_prep_press(prep, KEY_LEFT)
+	prep.index = 1
+	_prep_press(prep, KEY_Z)
+	check_eq(prep.held, Vector2i(-1, -1), "dropped back where it was")
+	check_eq(lord.items.map(func(it): return it.name), [order[1], order[0]] + order.slice(2), "nothing moved")
 	# X with an item held puts it back; X again goes back to picking a partner.
 	_prep_press(prep, KEY_Z)
 	_prep_press(prep, KEY_X)
