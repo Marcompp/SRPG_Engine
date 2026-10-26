@@ -16,6 +16,14 @@ extends RefCounted
 ##             last HP (see Spells.cost_split).
 ## triangle:   multiplies the weapon triangle in its fights, for both sides (see
 ##             Combat.triangle). Several such skills don't stack: the highest counts.
+## crit_factor: multiplies its final Crit chance (Killing Machine: 2; the highest counts).
+## crit_per_missing_mp: +Crit per MP it's missing (Spellburn), on every attack.
+## precision:  +Crit per point its hit chance goes over 100, before the cap.
+## effective:  tags its weapons and spells are effective against: ["undead"].
+## status_spell_hit: +Hit with spells that inflict a status.
+## spell_cost: multiplies its spells' MP costs, rounded up (the lowest counts; see
+##             Spells.cost).
+## inspire_range: how far its Inspire reaches (1: adjacent; the highest counts).
 ## command:    adds a unit menu command: "dance", "inspire", "steal".
 ## turn_start: at the start of its side's phase: {"heal": fraction of max HP, "mp": MP,
 ##             "mp_fraction": fraction of max MP, "heal_allies": fraction of max HP for
@@ -29,7 +37,7 @@ extends RefCounted
 ## abilities:  racial attacks it can use (Spells entries with "ability"): each gets
 ##             its own unit menu entry.
 ## exp:        multiplier on EXP earned.
-## immune:     statuses it can't be given (see Statuses): ["Poison"].
+## immune:     statuses it can't be given (see Statuses): ["Poison"], or ["all"].
 ## battle:     combat modifiers while fighting: {"atk", "def", "res" (magic defense),
 ##             "hit", "avo", "crit", "crit_avo", "as"} (see BATTLE_KEYS). Shown in the
 ##             forecast.
@@ -38,7 +46,8 @@ extends RefCounted
 ##             "quick_riposte" (always double when attacked, if able to counter),
 ##             "wary_fighter" (nobody doubles in its fights), "no_counter" (foes can't
 ##             counter its attacks), "counter_any" (counters at any range when armed).
-## proc:       rolls on each strike: {"on": "attack"/"defend", "rate", "effect",
+## proc:       rolls on each strike: {"on": "attack"/"defend"/"crit" (an attack proc
+##             that only rolls on a crit), "rate", "effect",
 ##             "value"}. Rate: a number, or a stat of the owner ("dex", "lck", "lv",
 ##             also "dex/2" or "lck*2"). Effects (see PROC_EFFECTS): "pierce" (ignore
 ##             `value` of the foe's DEF), "drain" (heal `value` of damage dealt),
@@ -84,7 +93,8 @@ const PROC_EFFECTS: Array[String] = ["pierce", "drain", "damage_bonus", "lethal"
 const CONDITIONS: Array[String] = ["initiating", "defending", "phase", "hp_below", "hp_above", "range",
 	"weapon_type", "foe_weapon_type", "foe_tag", "terrain", "adjacent_ally", "no_adjacent_ally", "killed", "mounted"]
 const EFFECT_KEYS: Array[String] = ["description", "stats", "command", "turn_start", "exp", "immune", "battle",
-	"rules", "proc", "after_combat", "map", "aura", "growths", "terrain_ratios", "range", "weight_relief", "triangle", "hp_per_mp", "abilities", "if",
+	"rules", "proc", "after_combat", "map", "aura", "growths", "terrain_ratios", "range", "weight_relief", "triangle", "hp_per_mp", "crit_factor", "crit_per_missing_mp", "precision", "effective",
+	"status_spell_hit", "spell_cost", "inspire_range", "abilities", "if",
 	"hidden", "move", "tags", "foot_mov", "handling"]
 const AFTER_EFFECTS: Array[String] = ["heal", "refresh", "damage_foe", "damage_near_foe", "inflict"]
 const MAP_RULES: Array[String] = ["pass", "pathfinder", "canto", "footwork"]
@@ -260,20 +270,46 @@ static func weight_relief(u: Unit) -> int:
 	return total
 
 
+## The highest `key` among `u`'s skills, or `fallback` if none goes above it.
+static func highest(u: Unit, key: String, fallback: int) -> int:
+	var best := fallback
+	for skill in of(u):
+		best = maxi(best, get_data(skill).get(key, fallback))
+	return best
+
+
+## The sum of `key` over `u`'s skills.
+static func total(u: Unit, key: String) -> int:
+	var sum := 0
+	for skill in of(u):
+		sum += get_data(skill).get(key, 0)
+	return sum
+
+
 ## How many times the weapon triangle counts in `u`'s fights (1 without a skill).
 static func triangle_factor(u: Unit) -> int:
-	var factor := 1
-	for skill in of(u):
-		factor = maxi(factor, get_data(skill).get("triangle", 1))
-	return factor
+	return highest(u, "triangle", 1)
 
 
 ## HP `u` pays per missing MP when casting (0: it can't; the highest skill counts).
 static func hp_per_mp(u: Unit) -> int:
-	var rate := 0
+	return highest(u, "hp_per_mp", 0)
+
+
+## Tags `u`'s weapons and spells are effective against, from its skills.
+static func effective_tags(u: Unit) -> Array:
+	var tags := []
 	for skill in of(u):
-		rate = maxi(rate, get_data(skill).get("hp_per_mp", 0))
-	return rate
+		tags.append_array(get_data(skill).get("effective", []))
+	return tags
+
+
+## What `u`'s spells cost, as a fraction of their MP (the lowest skill counts).
+static func spell_cost_factor(u: Unit) -> float:
+	var factor := 1.0
+	for skill in of(u):
+		factor = minf(factor, get_data(skill).get("spell_cost", 1.0))
+	return factor
 
 
 ## Racial attacks (Spells names) `u`'s skills grant.
@@ -332,7 +368,9 @@ static func has_handling(u: Unit, handling: String) -> bool:
 
 
 static func is_immune(u: Unit, status: String) -> bool:
-	return of(u).any(func(skill: String) -> bool: return get_data(skill).get("immune", []).has(status))
+	return of(u).any(func(skill: String) -> bool:
+		var immune: Array = get_data(skill).get("immune", [])
+		return immune.has(status) or immune.has("all"))
 
 
 # --- Combat (see Combat) -------------------------------------------------------------
@@ -572,7 +610,7 @@ static func problems_in(skill: String, d: Dictionary) -> Array[String]:
 		if not Experience.STATS.has(key) and key != "all":
 			problems.append("%s: unknown growth %s" % [skill, key])
 	for status: String in d.get("immune", []):
-		if not Statuses.DATA.has(status):
+		if not Statuses.DATA.has(status) and status != "all":
 			problems.append("%s: unknown status %s" % [skill, status])
 	if d.has("move") and not BattleMap.MOVE_TYPES.has(d.move):
 		problems.append("%s: unknown move type %s" % [skill, d.move])
@@ -584,6 +622,6 @@ static func problems_in(skill: String, d: Dictionary) -> Array[String]:
 	if d.has("proc"):
 		if not PROC_EFFECTS.has(d.proc.get("effect", "")):
 			problems.append("%s: unknown proc effect" % skill)
-		if not d.proc.get("on", "") in ["attack", "defend"]:
+		if not d.proc.get("on", "") in ["attack", "defend", "crit"]:
 			problems.append("%s: proc needs on: attack/defend" % skill)
 	return problems

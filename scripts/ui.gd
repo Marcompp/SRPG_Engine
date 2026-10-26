@@ -626,7 +626,7 @@ func _fill_forecast_column(col: int, unit: Unit, stats: Dictionary, can_attack: 
 
 
 func show_heal_forecast(caster: Unit, target: Unit, spell_name: String, amount: int, cursor_cell: Vector2i) -> void:
-	var cost: int = Spells.get_spell(spell_name).mp
+	var cost: int = Spells.cost(caster, spell_name)
 	var effect := tr("HP %d -> %d") % [target.hp, target.hp + amount]
 	if Spells.get_spell(spell_name).get("cures", false):
 		effect = tr("Cures {statuses}").format({"statuses": ", ".join(target.statuses.keys())})
@@ -647,7 +647,7 @@ func _cost_text(caster: Unit, cost: int) -> String:
 ## `rows`: [name, hp, dmg, hit] per enemy inside the blast.
 ## `note` is an extra line, e.g. the terrain change a terraforming spell will make.
 func show_area_forecast(caster: Unit, spell_name: String, rows: Array, cursor_cell: Vector2i, note := "") -> void:
-	var cost: int = Spells.get_spell(spell_name).mp
+	var cost: int = Spells.cost(caster, spell_name)
 	var lines: Array[String] = ["%s  %s" % [spell_name, _cost_text(caster, cost)]]
 	if rows.is_empty():
 		lines.append(tr("No targets"))

@@ -70,7 +70,23 @@ static func base_avoid(u: Unit) -> int:
 
 
 static func base_crit(u: Unit) -> int:
-	return Weapons.crit(u.weapon) + int(u.combat_dex() * 0.5)
+	return Weapons.crit(u.weapon) + int(u.combat_dex() * 0.5) + skill_crit(u)
+
+
+## Crit from skills that raise the unit's own Crit on every attack (Spellburn).
+static func skill_crit(u: Unit) -> int:
+	return Skills.highest(u, "crit_per_missing_mp", 0) * (u.max_mp - u.mp)
+
+
+## The final Crit chance from `crit` (after the foe's crit avoid): skills that
+## multiply it (Killing Machine), then capped.
+static func final_crit(u: Unit, crit: int) -> int:
+	return clampi(crit * Skills.highest(u, "crit_factor", 1), 0, 100)
+
+
+## Crit from a hit chance over 100 (`margin`, before the cap), for Precision.
+static func precision_crit(u: Unit, margin: int) -> int:
+	return Skills.highest(u, "precision", 0) * maxi(0, margin - 100)
 
 
 ## Skill "battle" modifiers for `u` fighting `foe` in a fight `initiator` started.
@@ -97,12 +113,12 @@ static func damage(attacker: Unit, defender: Unit, map: BattleMap, initiator: Un
 		return 0
 	var init := initiator if initiator else attacker
 	var atk: int = base_attack(attacker) + triangle(attacker, defender) * TRIANGLE_DMG
-	atk += Weapons.mt(attacker.weapon) * (multiplier(attacker.weapon, defender) - 1)
+	atk += Weapons.mt(attacker.weapon) * (multiplier(attacker.weapon, defender, attacker) - 1)
 	atk += mods(attacker, defender, map, init).atk
 	var def: int = defender.combat_def() + map.unit_terrain_def(defender) + mods(defender, attacker, map, init).def
 	def -= floori(maxi(def, 0) * pierce)
 	var dmg := maxi(0, atk - def)
-	if resists(defender, attacker.weapon):
+	if resists(defender, attacker.weapon, attacker):
 		dmg = floori(dmg / 2.0)
 	return dmg
 
@@ -119,9 +135,13 @@ static func sources(attack: Dictionary) -> Array[String]:
 	return result
 
 
-## Whether `weapon` is effective against `target` (its might is tripled).
-static func is_effective(weapon: Dictionary, target: Unit) -> bool:
-	return weapon.get("effective", []).any(func(t): return target.tags.has(t))
+## Whether `weapon` (or a spell) is effective against `target` (its might is
+## tripled): by its own "effective" tags, or by `user`'s skills (Exorcism).
+static func is_effective(weapon: Dictionary, target: Unit, user: Unit = null) -> bool:
+	var tags: Array = weapon.get("effective", [])
+	if user:
+		tags = tags + Skills.effective_tags(user)
+	return tags.any(func(t): return target.tags.has(t))
 
 
 ## Whether `target`'s tags are weak to the weapon or spell `attack`.
@@ -130,8 +150,8 @@ static func is_weak(target: Unit, attack: Dictionary) -> bool:
 
 
 ## Might (or spell power) multiplier: x3 effective, x2 weak, else x1.
-static func multiplier(attack: Dictionary, target: Unit) -> int:
-	if is_effective(attack, target):
+static func multiplier(attack: Dictionary, target: Unit, user: Unit = null) -> int:
+	if is_effective(attack, target, user):
 		return EFFECTIVE_MULTIPLIER
 	if is_weak(target, attack):
 		return WEAK_MULTIPLIER
@@ -140,8 +160,8 @@ static func multiplier(attack: Dictionary, target: Unit) -> int:
 
 ## Whether `target` takes half damage from `attack`. Spirits resist weapons that
 ## aren't silver. Being effective or weak beats resisting (levels don't stack).
-static func resists(target: Unit, attack: Dictionary) -> bool:
-	if multiplier(attack, target) > 1:
+static func resists(target: Unit, attack: Dictionary, user: Unit = null) -> bool:
+	if multiplier(attack, target, user) > 1:
 		return false
 	if target.tags.has("spirit") and Items.is_weapon(attack) and not attack.get("silver", false):
 		return true
@@ -160,10 +180,15 @@ static func _trait_matches(target: Unit, attack: Dictionary, kind: String) -> bo
 static func hit_chance(attacker: Unit, defender: Unit, map: BattleMap, initiator: Unit = null) -> int:
 	if attacker.weapon.is_empty():
 		return 0
+	return clampi(hit_margin(attacker, defender, map, initiator), 0, 100)
+
+
+## The hit chance before it's capped to 0-100.
+static func hit_margin(attacker: Unit, defender: Unit, map: BattleMap, initiator: Unit = null) -> int:
 	var init := initiator if initiator else attacker
 	var hit: int = base_hit(attacker) + triangle(attacker, defender) * TRIANGLE_HIT \
 		+ mods(attacker, defender, map, init).hit
-	return clampi(hit - avoid(defender, attacker, map, init), 0, 100)
+	return hit - avoid(defender, attacker, map, init)
 
 
 static func crit_chance(attacker: Unit, defender: Unit, map: BattleMap = null, initiator: Unit = null) -> int:
@@ -171,8 +196,10 @@ static func crit_chance(attacker: Unit, defender: Unit, map: BattleMap = null, i
 		return 0
 	var init := initiator if initiator else attacker
 	var crit: int = base_crit(attacker) + mods(attacker, defender, map, init).crit
+	if map:
+		crit += precision_crit(attacker, hit_margin(attacker, defender, map, init))
 	var dodge: int = defender.combat_lck() + mods(defender, attacker, map, init).crit_avo
-	return clampi(crit - dodge, 0, 100)
+	return final_crit(attacker, crit - dodge)
 
 
 static func doubles(a: Unit, b: Unit, map: BattleMap = null, initiator: Unit = null) -> bool:
@@ -253,7 +280,12 @@ static func strike(attacker: Unit, defender: Unit, map: BattleMap, initiator: Un
 	result.inflict = roll_inflict(attacker.weapon)
 	result.crit = randi_range(0, 99) < crit_chance(attacker, defender, map, init)
 	var effect := {}
-	for skill in Skills.procs(attacker, defender, map, init == attacker, "attack"):
+	var attack_procs := Skills.procs(attacker, defender, map, init == attacker, "attack")
+	if result.crit:
+		attack_procs += Skills.procs(attacker, defender, map, init == attacker, "crit")
+	for skill in attack_procs:
+		if Skills.get_data(skill).proc.effect == "lethal" and defender.is_boss:
+			continue  # bosses can't be felled in one blow
 		if Skills.roll_proc(attacker, skill):
 			effect = Skills.get_data(skill).proc
 			result.procs.append([attacker, skill])
@@ -292,8 +324,8 @@ static func side_stats(attacker: Unit, defender: Unit, map: BattleMap, initiator
 		"crit": crit_chance(attacker, defender, map, init),
 		"double": doubles(attacker, defender, map, init),
 		"triangle": triangle(attacker, defender),
-		"multiplier": 1 if attacker.weapon.is_empty() else multiplier(attacker.weapon, defender),
-		"resisted": not attacker.weapon.is_empty() and resists(defender, attacker.weapon),
+		"multiplier": 1 if attacker.weapon.is_empty() else multiplier(attacker.weapon, defender, attacker),
+		"resisted": not attacker.weapon.is_empty() and resists(defender, attacker.weapon, attacker),
 		"inflict": attacker.weapon.get("inflict", {}),
 	}
 
@@ -319,26 +351,38 @@ static func magic_defense(u: Unit) -> int:
 static func spell_damage(caster: Unit, target: Unit, spell: Dictionary, map: BattleMap) -> int:
 	if spell.get("status_only", false):
 		return 0
-	var power: int = spell.power * multiplier(spell, target)
+	var power: int = spell.power * multiplier(spell, target, caster)
 	var physical: bool = spell.get("physical", false)
 	var atk: int = (caster.combat_str() if physical else caster.combat_int()) + power \
 		+ mods(caster, target, map, caster).atk
 	var res: int = (target.combat_def() if physical else magic_defense(target)) + map.unit_terrain_def(target) \
 		+ mods(target, caster, map, caster)["def" if physical else "res"]
 	var dmg := maxi(0, atk - res)
-	if resists(target, spell):
+	if resists(target, spell, caster):
 		dmg = floori(dmg / 2.0)
 	return dmg
 
 
 static func spell_hit_chance(caster: Unit, target: Unit, spell: Dictionary, map: BattleMap) -> int:
-	var hit: int = spell.hit + caster.combat_dex() * 2 + int(caster.combat_lck() * 0.5) 		+ mods(caster, target, map, caster).hit
-	return clampi(hit - avoid(target, caster, map, caster), 0, 100)
+	return clampi(spell_hit_margin(caster, target, spell, map), 0, 100)
+
+
+## The spell's hit chance before it's capped to 0-100. Hex-style skills add Hit to
+## spells that inflict a status.
+static func spell_hit_margin(caster: Unit, target: Unit, spell: Dictionary, map: BattleMap) -> int:
+	var hit: int = spell.hit + caster.combat_dex() * 2 + int(caster.combat_lck() * 0.5) \
+		+ mods(caster, target, map, caster).hit
+	if spell.has("inflict"):
+		hit += Skills.total(caster, "status_spell_hit")
+	return hit - avoid(target, caster, map, caster)
 
 
 static func spell_crit_chance(caster: Unit, target: Unit, spell: Dictionary, map: BattleMap = null) -> int:
-	var crit: int = spell.get("crit", 0) + int(caster.combat_dex() * 0.5) + mods(caster, target, map, caster).crit
-	return clampi(crit - target.combat_lck() - mods(target, caster, map, caster).crit_avo, 0, 100)
+	var crit: int = spell.get("crit", 0) + int(caster.combat_dex() * 0.5) + skill_crit(caster) \
+		+ mods(caster, target, map, caster).crit
+	if map:
+		crit += precision_crit(caster, spell_hit_margin(caster, target, spell, map))
+	return final_crit(caster, crit - target.combat_lck() - mods(target, caster, map, caster).crit_avo)
 
 
 ## Resolves one spell hit, same shape as strike().
@@ -369,8 +413,8 @@ static func spell_forecast(caster: Unit, target: Unit, spell: Dictionary, map: B
 			"crit": spell_crit_chance(caster, target, spell, map),
 			"double": false,
 			"triangle": 0,
-			"multiplier": multiplier(spell, target),
-			"resisted": resists(target, spell),
+			"multiplier": multiplier(spell, target, caster),
+			"resisted": resists(target, spell, caster),
 			"inflict": spell.get("inflict", {}),
 		},
 		"def": def_side,

@@ -201,10 +201,21 @@ func test_proc_skills() -> void:
 	brig.hp = 99
 	hit = Combat.strike(lord, brig, b.map)
 	check_eq(hit.heal, hit.dmg, "Sol heals the damage dealt")
+	# Lethality: a quarter of its crits kill outright, never a boss.
 	lord.personal_skills.assign(["Lethality"])
-	lord.dexterity = 400
-	hit = Combat.strike(lord, brig, b.map)
-	check(hit.dmg >= brig.hp, "Lethality kills")
+	lord.dexterity = 400  # every hit lands and crits
+	var kills := 0
+	for i in 400:
+		if Combat.strike(lord, brig, b.map).procs.has([lord, "Lethality"]):
+			kills += 1
+	check(kills > 60 and kills < 140, "a quarter of crits kill (%d of 400)" % kills)
+	brig.is_boss = true
+	kills = 0
+	for i in 100:
+		if Combat.strike(lord, brig, b.map).procs.has([lord, "Lethality"]):
+			kills += 1
+	check_eq(kills, 0, "bosses are immune")
+	brig.is_boss = false
 	lord.dexterity = 100
 	lord.personal_skills.clear()
 	brig.personal_skills.assign(["Pavise"])
@@ -447,6 +458,80 @@ func test_class_skill_effects() -> void:
 	# Races that only take plain foot classes can't be scouts.
 	check(not Races.allows("Stoneborn", "Tracker"), "Stoneborn can't be Trackers (scouts)")
 	check(Races.allows("Stoneborn", "Footman"), "but can be Footmen")
+
+
+func test_crit_skills() -> void:
+	var pair := await _duel()
+	var lord: Unit = pair[0]
+	var brig: Unit = pair[1]
+	lord.dexterity = 20
+	var base: int = Combat.crit_chance(lord, brig, b.map)
+	# Killing Machine doubles the final Crit chance.
+	lord.personal_skills.assign(["Killing Machine"])
+	check_eq(Combat.crit_chance(lord, brig, b.map), mini(base * 2, 100), "Killing Machine: Crit x2")
+	# Spellburn: +1 Crit per missing MP, shown on the stats screen too.
+	lord.personal_skills.assign(["Spellburn"])
+	lord.max_mp = 20
+	lord.mp = 20
+	var full := Combat.base_crit(lord)
+	lord.mp = 8
+	check_eq(Combat.base_crit(lord), full + 12, "Spellburn: +12 Crit with 12 MP missing")
+	lord.mp = lord.max_mp
+	# Precision: the hit chance over 100, before the cap, becomes Crit.
+	lord.personal_skills.clear()
+	var margin := Combat.hit_margin(lord, brig, b.map)
+	check(margin > 100, "the Lord hits the Brigand at over 100 (%d)" % margin)
+	lord.personal_skills.assign(["Precision"])
+	check_eq(Combat.crit_chance(lord, brig, b.map), mini(base + margin - 100, 100), "Precision: Crit + %d" % (margin - 100))
+	lord.personal_skills.clear()
+	lord.max_mp = 0
+	lord.mp = 0
+
+
+func test_spell_and_command_skills() -> void:
+	var pair := await _duel()
+	var lord: Unit = pair[0]
+	var brig: Unit = pair[1]
+	# Mana Thrift: spells cost half their MP, rounded up.
+	var cleric := Unit.create("Cleric", Unit.Team.PLAYER, Vector2i.ZERO, {"class": "Cleric", "items": [],
+		"hp": 20, "str": 1, "dex": 5, "agi": 5, "lck": 5, "def": 1, "mov": 5})
+	check_eq(Spells.cost(cleric, "Heal"), 4, "Heal costs 4 MP")
+	cleric.personal_skills.assign(["Mana Thrift"])
+	check_eq(Spells.cost(cleric, "Heal"), 2, "Mana Thrift: 2")
+	check(Spells.cost(cleric, "Restore") * 2 >= Spells.get_spell("Restore").mp, "rounded up")
+	cleric.free()
+	# Hex: +15 Hit with spells that inflict a status.
+	var sleep := Spells.get_spell("Sleep")
+	var plain := Combat.spell_hit_margin(lord, brig, sleep, b.map)
+	lord.personal_skills.assign(["Hex"])
+	check_eq(Combat.spell_hit_margin(lord, brig, sleep, b.map), plain + 15, "Hex: +15 Hit with Sleep")
+	lord.personal_skills.clear()
+	# Exorcism: effective against the undead.
+	brig.personal_skills.assign(["Undead"])
+	brig.set_class(brig.unit_class)
+	check_eq(Combat.multiplier(lord.weapon, brig, lord), 1, "a plain sword isn't effective")
+	lord.personal_skills.assign(["Exorcism"])
+	check_eq(Combat.multiplier(lord.weapon, brig, lord), Combat.EFFECTIVE_MULTIPLIER, "Exorcism is")
+	lord.personal_skills.clear()
+	brig.personal_skills.clear()
+	brig.set_class(brig.unit_class)
+	# Unstoppable: immune to every status, can't be Shoved.
+	brig.personal_skills.assign(["Unstoppable"])
+	check(Skills.is_immune(brig, "Sleep") and Skills.is_immune(brig, "Petrify"), "Unstoppable: immune to statuses")
+	check(not brig.can_be_shoved(), "and can't be Shoved")
+	brig.personal_skills.clear()
+	# Muster: Inspire reaches 2 tiles.
+	var banner := Unit.create("Banner", Unit.Team.PLAYER, Vector2i(3, 6), {"class": "Flagbearer", "items": [],
+		"hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5, "mov": 5})
+	b.units_root.add_child(banner)
+	brig.set_cell(Vector2i(9, 9))
+	lord.set_cell(Vector2i(5, 6))
+	check(not b.actions.inspire_targets(banner).has(lord), "Inspire reaches adjacent allies only")
+	banner.learned.assign(["Muster"])
+	check(b.actions.inspire_targets(banner).has(lord), "Muster: 2 tiles")
+	banner.queue_free()
+	check(Classes.get_data("Flagbearer").learn[10] == "Muster" and Classes.get_data("Wizard").skills.has("Mana Thrift"),
+		"Flagbearers learn Muster; Wizards have Mana Thrift")
 
 
 func test_blood_magic() -> void:

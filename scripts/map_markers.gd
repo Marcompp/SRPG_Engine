@@ -53,11 +53,11 @@ static func warning(foe: Unit, target: Unit) -> String:
 	if not Factions.hostile(foe.team, target.team):
 		return ""
 	for w in foe.weapons():
-		if Combat.multiplier(w, target) > 1:
+		if Combat.multiplier(w, target, foe) > 1:
 			return "effective"
 	var spells := _damage_spells(foe)
 	for s in spells:
-		if Combat.multiplier(Spells.get_spell(s), target) > 1:
+		if Combat.multiplier(Spells.get_spell(s), target, foe) > 1:
 			return "effective"
 	if _max_crit(foe, target, spells) >= CRIT_WARNING:
 		return "crit"

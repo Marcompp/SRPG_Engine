@@ -52,6 +52,9 @@ effect has a **kind**, saying when it applies, and optional **conditions**.
 | `turn_start` | Start of the unit's phase | Renewal (heal %), MP regen, Imbue |
 | `command` | Adds an entry to the unit menu | Dance, Inspire, Steal, Rally |
 | `map` | Movement and positioning | Pass (move through enemies), Pathfinder (all terrain costs 1), Canto (move again after acting) |
+| `crit_factor`, `crit_per_missing_mp`, `precision` | When Crit is computed: multiply the final chance, add Crit per missing MP, add the hit chance over 100 | Killing Machine (x2), Spellburn, Precision |
+| `effective` | Tags its weapons and spells are effective against | Exorcism (undead) |
+| `status_spell_hit`, `spell_cost`, `inspire_range` | Spells and commands: Hit with status spells, spell cost, Inspire's reach | Hex, Mana Thrift (half), Muster (2 tiles) |
 | `hp_per_mp` | When paying for a spell: MP it lacks, paid in HP instead | Blood Magic (1 HP per MP, never the last HP) |
 | `triangle` | When the weapon triangle is computed: multiplies it, for both sides | Triangle Adept (x2) |
 | `exp` | EXP and growth | Paragon (EXP x2), the Human EXP bonus, growth boosts |

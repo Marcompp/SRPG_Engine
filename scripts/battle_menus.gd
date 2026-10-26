@@ -127,7 +127,7 @@ func open_magic_menu() -> void:
 	spell_choices = battle.actions.castable_spells(selected)
 	var options: Array[String] = []
 	for s in spell_choices:
-		options.append("%s  %dMP" % [s, Spells.get_spell(s).mp])
+		options.append("%s  %dMP" % [s, Spells.cost(selected, s)])
 	open("magic", options)
 
 

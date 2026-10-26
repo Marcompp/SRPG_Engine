@@ -45,7 +45,13 @@ static func heal_amount(caster: Unit, spell: Dictionary, target: Unit) -> int:
 
 
 static func can_afford(caster: Unit, spell_name: String) -> bool:
-	return not cost_split(caster, get_spell(spell_name).mp).is_empty()
+	return not cost_split(caster, cost(caster, spell_name)).is_empty()
+
+
+## What `spell_name` costs `caster` in MP: its "mp", times the caster's
+## Skills.spell_cost_factor (Mana Thrift), rounded up.
+static func cost(caster: Unit, spell_name: String) -> int:
+	return ceili(get_spell(spell_name).mp * Skills.spell_cost_factor(caster))
 
 
 ## How `caster` pays `cost` MP: {"mp", "hp"}. Past its MP, Blood Magic-style skills

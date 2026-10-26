@@ -120,9 +120,9 @@ doesn't exist yet. Numbers are first drafts.
 | Sentry | – | Max HP +5 | built |
 | Mage | – | Magic +2 | built |
 | Cleric | – | Max MP +5 | built |
-| Occultist | **Hex** *(new)*: +15 Hit with status spells | **Blood Magic** | Lv 10 built |
+| Occultist | **Hex**: +15 Hit with status spells | **Blood Magic** | built |
 | Performer | Dance | Footwork; Lv 20 **Encore** *(new)*: once per turn, after Dancing, it can Dance a second ally (it still gets no action back itself) | Lv 10 built |
-| Flagbearer | Inspire | **Muster** *(new)*: Inspire reaches 2 tiles; Lv 20 **Hold the Line** *(new)*: every ally it Inspires is cured of its statuses (all but Petrify, which still needs Restore or a Panacea) and becomes Unbroken (a new status: immune to new statuses until the start of the next player phase) | planned |
+| Flagbearer | Inspire | **Muster**: Inspire reaches 2 tiles; Lv 20 **Hold the Line** *(new)*: every ally it Inspires is cured of its statuses (all but Petrify, which still needs Restore or a Panacea) and becomes Unbroken (a new status: immune to new statuses until the start of the next player phase) | Muster built |
 
 Loot: plunders chests and villages. A player who loots a village gets different
 rewards than one who visits it.
@@ -135,17 +135,17 @@ rewards than one who visits it.
 | Hoplite | Impale | **Discipline**: +10 Hit, Avo, Crit and Crit avoid | built |
 | Gladiator | Climbing, Solo Fighter | **Crowd Pleaser** *(new)*: each foe it defeats gives +2 STR and AGI until the start of its next turn (stacks) | innate built |
 | Berserker | Climbing, Wrath | **Fury** *(new)*: each strike it misses in a fight gives its next strike +15 Crit | innate built |
-| Marksman | Bow Range +1 | **Precision** *(new)*: its in-battle hit chance above 100 (before the cap) becomes Crit, one for one | innate built |
-| Assassin | Forester, Steal, Lockpick, **Killing Machine** *(new)*: doubles Crit | **Lethal strike** (Lethality reworked): a quarter of its crits kill outright; bosses are immune | Lethality is innate for now |
+| Marksman | Bow Range +1 | **Precision**: its in-battle hit chance above 100 (before the cap) becomes Crit, one for one | built |
+| Assassin | Forester, Steal, Lockpick, **Killing Machine**: doubles Crit | **Lethality** (reworked from DEX/4%): a quarter of its crits kill outright; bosses are immune | built |
 | Phantom | Steal, Lockpick, plus something once Steal is rebalanced | Pathfinder | built, minus the open innate |
 | Swashbuckler | Swimming, Pass | **Celerity**: +1 MOV (for now) | built |
 | Huntsman | Forester, Brawn | **Big Game**: +5 Atk and +15 Hit against mounted foes and beasts, monsters once they have a tag (numbers open) | built |
-| Juggernaut | Warding | **Unstoppable** *(new)*: immune to statuses; can't be Shoved or Dragged Back | innate built |
+| Juggernaut | Warding | **Unstoppable**: immune to statuses; can't be Shoved or Dragged Back | built, minus Drag Back (it doesn't exist yet) |
 | Vanguard | Triangle Adept | **Master at Arms** *(new)*: when attacked, switches to the weapon that wins the triangle | innate built |
 | Paviser | Bulwark | **Mantlet** (Aegis's effect, renamed): DEX% chance to halve damage from foes at range | built |
-| Sorcerer | Spell Range +1 | **Spellburn** *(new)*: +1 Crit per missing MP (its magic defence is its current MP, so it trades defence for offence as it casts; +1 per 2 if too strong) | innate built |
-| Chaplain | **Exorcism** *(new)*: effective (x3) against the undead | **Prayer** | Prayer built |
-| Wizard | **Mana Thrift** *(new)*: spells cost half their MP (rounded up) | **Double Cast** *(new)*: once per turn, casts a second spell | Mana Flow is innate for now |
+| Sorcerer | Spell Range +1 | **Spellburn**: +1 Crit per missing MP (its magic defence is its current MP, so it trades defence for offence as it casts; +1 per 2 if too strong) | built |
+| Chaplain | **Exorcism**: effective (x3) against the undead | **Prayer** | built |
+| Wizard | **Mana Thrift**: spells cost half their MP (rounded up) | **Double Cast** *(new)*: once per turn, casts a second spell | innate built |
 
 Decided along the way: Spellburn raises the unit's Crit on every attack, not only
 spells. Big Game counts mounted foes and beasts until monsters get a tag. Enemy
@@ -407,10 +407,10 @@ Status: **current** = in the game; **idea** = proposed, not decided.
 | Sentry | Juggernaut | current |
 | | Paviser, shared with Archer | current |
 | Mage | Sorcerer | current |
-| | Wizard (Staff; Mana Flow), shared with Cleric | current |
+| | Wizard (Staff; Mana Thrift), shared with Cleric | current |
 | Cleric | Chaplain | current |
 | | Wizard | current |
-| Occultist | Sorcerer, Chaplain (placeholder: shares Mage's and Cleric's) | current |
+| Occultist | Sorcerer, Chaplain (placeholder: shares Mage's and Cleric's) | built |
 | Performer, Flagbearer | – | no promotion |
 
 

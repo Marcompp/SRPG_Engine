@@ -313,7 +313,7 @@ static func _best_attack(enemy: Unit, battle: Battle, cells: Dictionary, foes: A
 		if spell.has("terraform") or spell.get("status_only", false):
 			continue
 		# Spending MP has a cost, so a big spell must earn its price.
-		var mp_cost: float = spell.mp * MP_COST_WEIGHT
+		var mp_cost: float = Spells.cost(enemy, s) * MP_COST_WEIGHT
 		for cell in cells:
 			enemy.cell = cell
 			if spell.target == "enemy":

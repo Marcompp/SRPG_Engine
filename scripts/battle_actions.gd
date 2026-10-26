@@ -80,14 +80,15 @@ func dance_targets(u: Unit) -> Array[Unit]:
 	return result
 
 
-## Inspire: every adjacent ally gets +STR/DEF (Classes.inspire_bonus, growing with
-## the user's level) until the start of its side's next phase. Ends the user's turn.
+## Inspire: every adjacent ally (within Skills "inspire_range" with Muster) gets +STR/DEF
+## (Classes.inspire_bonus, growing with the user's level) until the start of its side's
+## next phase. Ends the user's turn.
 func inspire_targets(u: Unit) -> Array[Unit]:
 	var result: Array[Unit] = []
 	if not Skills.commands(u).has("inspire"):
 		return result
 	for ally in battle.units_of(u.team):
-		if ally != u and BattleMap.distance(u.cell, ally.cell) == 1:
+		if ally != u and BattleMap.distance(u.cell, ally.cell) <= Skills.highest(u, "inspire_range", 1):
 			result.append(ally)
 	return result
 
@@ -529,7 +530,7 @@ func do_dance(dancer: Unit, target: Unit) -> void:
 func cast_heal(caster: Unit, target: Unit, spell_name: String) -> void:
 	var spell := Spells.get_spell(spell_name)
 	var amount := Spells.heal_amount(caster, spell, target)
-	caster.spend_mp(spell.mp)
+	caster.spend_mp(Spells.cost(caster, spell_name))
 	caster.popup(spell_name, Color.LIGHT_SKY_BLUE)
 	Sound.play("spell")
 	await caster.lunge(target.cell)
@@ -578,7 +579,7 @@ func do_spell_attack(caster: Unit, target: Unit, spell_name: String) -> void:
 	var spell := Spells.get_spell(spell_name)
 	var dealt: Array[Unit] = []
 	target.notify_attacked()
-	caster.spend_mp(spell.mp)
+	caster.spend_mp(Spells.cost(caster, spell_name))
 	caster.popup(spell_name, Color.LIGHT_SKY_BLUE)
 	Sound.play("spell")
 	var result := Combat.spell_strike(caster, target, spell, battle.map)
@@ -606,7 +607,7 @@ func cast_area(caster: Unit, center: Vector2i, spell_name: String) -> void:
 		provoke(caster, v)
 	for v in victims:
 		v.notify_attacked()
-	caster.spend_mp(spell.mp)
+	caster.spend_mp(Spells.cost(caster, spell_name))
 	caster.popup(spell_name, Color.LIGHT_SKY_BLUE)
 	Sound.play("spell")
 	await caster.lunge(center)
