@@ -24,6 +24,8 @@ extends RefCounted
 ## spell_cost: multiplies its spells' MP costs, rounded up (the lowest counts; see
 ##             Spells.cost).
 ## inspire_range: how far its Inspire reaches (1: adjacent; the highest counts).
+## rally_status: its Inspire also cures its targets' statuses (all but lingering ones
+##             and buffs) and gives them this status (Hold the Line: "Unbroken").
 ## command:    adds a unit menu command: "dance", "inspire", "steal".
 ## turn_start: at the start of its side's phase: {"heal": fraction of max HP, "mp": MP,
 ##             "mp_fraction": fraction of max MP, "heal_allies": fraction of max HP for
@@ -59,7 +61,8 @@ extends RefCounted
 ##             {"effect", "value"}: "heal" (`value` of max HP), "refresh" (act again,
 ##             once per turn), "damage_foe" (the foe loses `value` of its max HP, never
 ##             below 1), "damage_near_foe" (so do the foe's allies within 2 of it),
-##             "inflict" (the foe, if still standing, gets the status named by `value`).
+##             "inflict" (the foe, if still standing, gets the status named by `value`),
+##             "gain_status" (it gets the status named by `value` itself: Flow).
 ## map:        movement rules: "pass" (move through enemies), "pathfinder" (every
 ##             passable tile costs 1 MOV), "canto" (move again with the MOV left after
 ##             acting; player units), "footwork" (Canto, but only after Dancing).
@@ -94,9 +97,9 @@ const CONDITIONS: Array[String] = ["initiating", "defending", "phase", "hp_below
 	"weapon_type", "foe_weapon_type", "foe_tag", "terrain", "adjacent_ally", "no_adjacent_ally", "killed", "mounted"]
 const EFFECT_KEYS: Array[String] = ["description", "stats", "command", "turn_start", "exp", "immune", "battle",
 	"rules", "proc", "after_combat", "map", "aura", "growths", "terrain_ratios", "range", "weight_relief", "triangle", "hp_per_mp", "crit_factor", "crit_per_missing_mp", "precision", "effective",
-	"status_spell_hit", "spell_cost", "inspire_range", "abilities", "if",
+	"status_spell_hit", "spell_cost", "inspire_range", "rally_status", "abilities", "if",
 	"hidden", "move", "tags", "foot_mov", "handling"]
-const AFTER_EFFECTS: Array[String] = ["heal", "refresh", "damage_foe", "damage_near_foe", "inflict"]
+const AFTER_EFFECTS: Array[String] = ["heal", "refresh", "damage_foe", "damage_near_foe", "inflict", "gain_status"]
 const MAP_RULES: Array[String] = ["pass", "pathfinder", "canto", "footwork"]
 ## Skills that make terrain cheaper (see terrain_ratios): innate to scouts, climbers and
 ## swimmers.
@@ -115,6 +118,13 @@ static func get_data(skill: String) -> Dictionary:
 		return Statuses.skill_data(skill)
 	assert(DATA.has(skill), "unknown skill: " + skill)
 	return DATA[skill]
+
+
+## get_data, with a stacking status's effects counted once per stack `u` has.
+static func data_for(u: Unit, skill: String) -> Dictionary:
+	if u.status_stacks.has(skill):
+		return Statuses.skill_data(skill, u.status_stacks[skill])
+	return get_data(skill)
 
 
 static func is_hidden(skill: String) -> bool:
@@ -173,7 +183,10 @@ static func _sources(u: Unit, equipment: bool) -> Array:
 		if not Items.is_weapon(item):
 			add.call(item.get("skills", []), item.name)
 	for status: String in u.statuses:
-		add.call([status], Statuses.duration_text(u.statuses[status]))
+		var label := Statuses.duration_text(u.statuses[status], status)
+		if u.status_stacks.get(status, 1) > 1:
+			label += " x%d" % u.status_stacks[status]
+		add.call([status], label)
 	return result
 
 
@@ -199,7 +212,7 @@ static func visible_sources(u: Unit) -> Array:
 static func stat_bonus(u: Unit, key: String) -> int:
 	var total := 0
 	for skill in of(u):
-		total += get_data(skill).get("stats", {}).get(key, 0)
+		total += data_for(u, skill).get("stats", {}).get(key, 0)
 	return total
 
 
@@ -458,7 +471,7 @@ static func battle_mods(u: Unit, foe: Unit, map: BattleMap, initiating: bool) ->
 	for key in BATTLE_KEYS:
 		mods[key] = 0
 	for skill in of(u):
-		var battle: Dictionary = get_data(skill).get("battle", {})
+		var battle: Dictionary = data_for(u, skill).get("battle", {})
 		if battle.is_empty() or not conditions_met(skill, u, foe, map, initiating):
 			continue
 		for key in battle:
@@ -587,8 +600,11 @@ static func problems_in(skill: String, d: Dictionary) -> Array[String]:
 			problems.append("%s: unknown map rule %s" % [skill, r])
 	if d.has("after_combat") and not AFTER_EFFECTS.has(d.after_combat.get("effect", "")):
 		problems.append("%s: unknown after_combat effect" % skill)
-	if d.get("after_combat", {}).get("effect", "") == "inflict" and not Statuses.DATA.has(d.after_combat.get("value", "")):
-		problems.append("%s: after_combat inflict needs a status as its value" % skill)
+	if d.get("after_combat", {}).get("effect", "") in ["inflict", "gain_status"] \
+			and not Statuses.DATA.has(d.after_combat.get("value", "")):
+		problems.append("%s: after_combat %s needs a status as its value" % [skill, d.after_combat.effect])
+	if d.has("rally_status") and not Statuses.DATA.has(d.rally_status):
+		problems.append("%s: unknown rally status %s" % [skill, d.rally_status])
 	if d.has("aura"):
 		for key: String in d.aura.get("battle", {}):
 			if not BATTLE_KEYS.has(key):

@@ -122,7 +122,7 @@ doesn't exist yet. Numbers are first drafts.
 | Cleric | – | Max MP +5 | built |
 | Occultist | **Hex**: +15 Hit with status spells | **Blood Magic** | built |
 | Performer | Dance | Footwork; Lv 20 **Encore** *(new)*: once per turn, after Dancing, it can Dance a second ally (it still gets no action back itself) | Lv 10 built |
-| Flagbearer | Inspire | **Muster**: Inspire reaches 2 tiles; Lv 20 **Hold the Line** *(new)*: every ally it Inspires is cured of its statuses (all but Petrify, which still needs Restore or a Panacea) and becomes Unbroken (a new status: immune to new statuses until the start of the next player phase) | Muster built |
+| Flagbearer | Inspire | **Muster**: Inspire reaches 2 tiles; Lv 20 **Hold the Line**: every ally it Inspires is cured of its statuses (all but Petrify, which still needs Restore or a Panacea) and becomes Unbroken (a new status: immune to new statuses until the start of the next player phase) | built |
 
 Loot: plunders chests and villages. A player who loots a village gets different
 rewards than one who visits it.
@@ -131,9 +131,9 @@ rewards than one who visits it.
 
 | Class | Innate | Mastery | Status |
 |---|---|---|---|
-| Swordmaster | Crit +20 | **Flow** *(new)*: after defeating a foe, +20 Avo until its next turn | innate built |
+| Swordmaster | Crit +20 | **Flow**: after defeating a foe, +20 Avo until its next turn | built |
 | Hoplite | Impale | **Discipline**: +10 Hit, Avo, Crit and Crit avoid | built |
-| Gladiator | Climbing, Solo Fighter | **Crowd Pleaser** *(new)*: each foe it defeats gives +2 STR and AGI until the start of its next turn (stacks) | innate built |
+| Gladiator | Climbing, Solo Fighter | **Crowd Pleaser**: each foe it defeats gives +2 STR and AGI until the start of its next turn (stacks) | built |
 | Berserker | Climbing, Wrath | **Fury** *(new)*: each strike it misses in a fight gives its next strike +15 Crit | innate built |
 | Marksman | Bow Range +1 | **Precision**: its in-battle hit chance above 100 (before the cap) becomes Crit, one for one | built |
 | Assassin | Forester, Steal, Lockpick, **Killing Machine**: doubles Crit | **Lethality** (reworked from DEX/4%): a quarter of its crits kill outright; bosses are immune | built |

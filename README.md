@@ -147,8 +147,8 @@ Innate skills come with the class (a promoted class lists its own full set); Lv 
 
 | Group | Class | Weapons | Move | Innate skills | Lv 10 | Promotes to (innate skills) |
 |---|---|---|---|---|---|---|
-| Foot | Swordsman | Sword | foot | | Speed +2 | Swordmaster (Sword; Crit +20) |
-| | Footman | Spear | foot | | Open Ground | Hoplite (Spear; Impale), Gladiator (Spear, Axe; Climbing, Solo Fighter) |
+| Foot | Swordsman | Sword | foot | | Speed +2 | Swordmaster (Sword; Crit +20; Lv 20 Flow) |
+| | Footman | Spear | foot | | Open Ground | Hoplite (Spear; Impale), Gladiator (Spear, Axe; Climbing, Solo Fighter; Lv 20 Crowd Pleaser) |
 | | Axeman | Axe | foot | | Strength +2 | Berserker (Axe; Climbing, Wrath), Huntsman |
 | | Archer | Bow | foot | | Skill +4 | Marksman (Bow; Bow Range +1; Lv 20 Precision), Paviser (Bow, Sword, Spear; heavy; Bulwark) |
 | Rogue | Rogue | Sword | foot | Steal, Lockpick | Evasion | Assassin (Sword, Bow; Forester, Steal, Lockpick, Killing Machine; Lv 20 Lethality), Phantom (Sword; Steal, Lockpick; Lv 20 Pathfinder) |
@@ -173,7 +173,7 @@ Innate skills come with the class (a promoted class lists its own full set); Lv 
 | | Mahout (Elephant) | Bow | horse | | | |
 | Ship | Galley | Bow | ship | (Board/Unload, holds 2) | | |
 | Special | Performer | Sword | foot | Dance | Footwork | |
-| | Flagbearer | Spear | foot | Inspire | Muster | |
+| | Flagbearer | Spear | foot | Inspire | Muster (Lv 20 Hold the Line) | |
 
 Mounted classes are what a unit becomes on a mount (see Mounts): which one, and who may ride at all, is the mounts' data, not the classes'. On a horse, sword users ride as Gallants, spear users as Jousters, axe users as Chargers, bow users as Outriders, staff users as Wayfarers; on a pegasus, spear users as Fliers; on a drake, axe users as Drakeriders; on a warg, bow users as Packrunners. Promoted units pick among the promotions of what their tier 1 class would ride as, plus the promoted classes some lines give straight away by weapon: axes ride Thestrals (Reaper), swords Gryphons (Stormer), bows Elephants (Mahout) and Bears (Beastmaster). A roster's `"mounts"` can pair one unit differently. Special classes don't promote, mounted or not.
 

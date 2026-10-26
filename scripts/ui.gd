@@ -717,7 +717,12 @@ static func unit_notes(unit: Unit) -> Array[String]:
 		var shown: Array[String] = []
 		for s: String in unit.statuses:
 			var turns: int = unit.statuses[s]
-			shown.append(s if turns < 0 else "%s (%d)" % [s, turns])
+			if unit.status_stacks.get(s, 1) > 1:
+				shown.append("%s x%d" % [s, unit.status_stacks[s]])
+			elif turns < 0 or Statuses.get_data(s).get("ends", "") == "phase_start":
+				shown.append(s)
+			else:
+				shown.append("%s (%d)" % [s, turns])
 		lines.append(TranslationServer.translate("Status: %s") % ", ".join(shown))
 	if unit.inspire_bonus > 0:
 		lines.append(TranslationServer.translate("Inspired: STR/DEF +%d") % unit.inspire_bonus)

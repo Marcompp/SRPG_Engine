@@ -57,11 +57,13 @@ func start_player_phase() -> void:
 	battle.input.refresh_info()
 
 
-## Inspire lasts until the start of the inspired side's next phase.
+## Inspire lasts until the start of the inspired side's next phase, and so do statuses
+## that end then (Statuses.end_at_phase_start).
 func clear_inspire(team: Unit.Team) -> void:
 	for u in battle.units_root.get_children():
 		if u is Unit and u.team == team:
 			u.inspire_bonus = 0
+			Statuses.end_at_phase_start(u)
 
 
 ## Healing tiles (e.g. Forts), regeneration (Trolls) and allies' Prayer restore a

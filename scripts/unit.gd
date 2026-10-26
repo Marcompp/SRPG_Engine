@@ -117,6 +117,8 @@ var inspire_bonus := 0:
 var gold := 0
 ## Active status effects: {name: turns left} (-1: until cured). See Statuses.
 var statuses := {}
+## Stacks of stacking statuses (Crowd's Favor): {name: count}, 1 when missing.
+var status_stacks := {}
 ## Enemy behavior (see AIProfiles), resolved from the roster's "ai" entry.
 var ai: Dictionary = AIProfiles.resolve({})
 ## Galeforce-style skills: it may act again once this action is done, and it already

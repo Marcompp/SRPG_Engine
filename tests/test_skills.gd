@@ -534,6 +534,58 @@ func test_spell_and_command_skills() -> void:
 		"Flagbearers learn Muster; Wizards have Mana Thrift")
 
 
+func test_buff_statuses() -> void:
+	var pair := await _duel()
+	var lord: Unit = pair[0]
+	var brig: Unit = pair[1]
+	# Flow: a kill gives Flowing (+20 Avo), until the start of the unit's next phase.
+	lord.personal_skills.assign(["Flow"])
+	lord.dexterity = 100
+	brig.hp = 1
+	var foe := _spawn_enemy(Vector2i(9, 9))
+	var avo := Combat.avoid(lord, foe, b.map, lord)
+	await b.actions.do_combat(lord, brig)
+	check(lord.statuses.has("Flowing"), "Flow: a kill gives Flowing")
+	check(Statuses.count_down(lord).is_empty() and lord.statuses.has("Flowing"), "it doesn't count down")
+	check_eq(Statuses.end_at_phase_start(lord), ["Flowing"] as Array[String], "it ends at the start of its next phase")
+	lord.personal_skills.clear()
+	# Buffs: immunity doesn't block them, and cures don't remove them.
+	lord.personal_skills.assign(["Unstoppable"])
+	check(Statuses.inflict(lord, "Flowing"), "an Unstoppable unit still gets buffs")
+	check(not Statuses.inflict(lord, "Poison"), "but no Poison")
+	lord.personal_skills.clear()
+	Statuses.inflict(lord, "Poison")
+	Statuses.cure(lord)
+	check(lord.statuses.has("Flowing") and not lord.statuses.has("Poison"), "a cure-all spares buffs")
+	check_eq(Combat.avoid(lord, foe, b.map, lord), avo + 20, "Flowing: +20 Avo")
+	Statuses.cure(lord, "Flowing")
+	# Crowd's Favor stacks: +2 STR and AGI each.
+	var str_before := lord.combat_str()
+	Statuses.inflict(lord, "Crowd's Favor")
+	Statuses.inflict(lord, "Crowd's Favor")
+	check_eq(lord.combat_str(), str_before + 4, "Crowd's Favor x2: +4 STR")
+	Statuses.end_at_phase_start(lord)
+	check(lord.status_stacks.is_empty() and lord.combat_str() == str_before, "the stacks go with it")
+
+
+func test_hold_the_line() -> void:
+	var banner := unit_named("Flagbearer")
+	var lord := unit_named("Lord")
+	isolate([lord, banner])
+	banner.set_cell(Vector2i(3, 6))
+	lord.set_cell(Vector2i(4, 6))
+	Statuses.inflict(lord, "Poison")
+	Statuses.inflict(lord, "Petrify")
+	banner.learned.assign(["Hold the Line"])
+	await b.actions.do_inspire(banner)
+	check(not lord.statuses.has("Poison"), "Hold the Line cures Poison")
+	check(lord.statuses.has("Petrify"), "but not Petrify")
+	check(lord.statuses.has("Unbroken") and not Statuses.inflict(lord, "Sleep"), "and makes it Unbroken")
+	banner.learned.clear()
+	Statuses.cure(lord, "Petrify")
+	Statuses.cure(lord, "Unbroken")
+
+
 func test_blood_magic() -> void:
 	# Short on MP, a Blood Magic caster pays the rest in HP, but never its last HP.
 	var cleric := unit_named("Cleric")

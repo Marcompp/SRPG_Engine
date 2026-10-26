@@ -394,7 +394,7 @@ func _render_statuses(pos: Vector2) -> void:
 		initial.size = square.size
 		initial.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		initial.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		_entry(square, "%s (%s): %s" % [status, Statuses.duration_text(unit.statuses[status]).to_lower(),
+		_entry(square, "%s (%s): %s" % [status, Statuses.duration_text(unit.statuses[status], status).to_lower(),
 			Statuses.get_data(status).description])
 		x += 38.0
 

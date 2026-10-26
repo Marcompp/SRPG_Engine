@@ -48,7 +48,8 @@ effect has a **kind**, saying when it applies, and optional **conditions**.
 | `battle` | When combat numbers are computed (forecast, AI, the real fight): changes to Atk, Def, Hit, Avo, Crit, Crit avoid, AS | Wrath, Darting Blow, Fortress, Charm-like auras |
 | `rules` | Combat structure: strike order and counters | Vantage, Desperation, Quick Riposte, Wary Fighter, Close/Distant Counter, Dazzle (no counter) |
 | `proc` | Each strike, with an activation rate | Luna, Sol, Pavise, Aegis, Lethality, Miracle, Astra |
-| `after_combat` | Once the fight is over | Lifetaker (heal on kill), Galeforce (act again after a kill), Poison Strike, Savage Blow |
+| `after_combat` | Once the fight is over | Lifetaker (heal on kill), Galeforce (act again after a kill), Poison Strike, Savage Blow, Flow and Crowd Pleaser (`gain_status`: a buff on a kill) |
+| `rally_status` | When it Inspires: cures its targets (but lingering statuses and buffs) and gives them a status | Hold the Line (Unbroken) |
 | `turn_start` | Start of the unit's phase | Renewal (heal %), MP regen, Imbue |
 | `command` | Adds an entry to the unit menu | Dance, Inspire, Steal, Rally |
 | `map` | Movement and positioning | Pass (move through enemies), Pathfinder (all terrain costs 1), Canto (move again after acting) |

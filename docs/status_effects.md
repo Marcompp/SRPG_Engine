@@ -42,6 +42,9 @@ runs out or is cured.
 | `no_avoid` | Its Avoid is 0 |
 | `control` | `"berserk"`: the AI moves it, attacking the nearest unit of any side |
 | `lingers` | Survives the end of the chapter |
+| `buff` | A helpful status: immunity doesn't block it, cures don't remove it |
+| `ends` | `"phase_start"`: ends at the start of its side's next phase instead of counting down ("until its next turn") |
+| `stacks` | Giving it again adds a stack; its `stats` and `battle` effects count once per stack |
 
 ## The first set
 
@@ -53,6 +56,10 @@ runs out or is cured.
 | Paralyse | Can't move (can still act where it stands) | 1 turn |
 | Berserk | The AI controls it at the start of its side's phase: attacks the nearest unit of any side | 3 turns |
 | Petrify | Can't move, act or counter; +10 DEF (magic defense unchanged), Avoid 0. Lingers | Until cured |
+
+Buffs (2026-10-26), from skills: **Flowing** (+20 Avo; Flow), **Crowd's Favor** (+2 STR
+and AGI per stack; Crowd Pleaser) and **Unbroken** (immune to new statuses; Hold the
+Line). All last until the start of the unit's next phase.
 
 Carried units (rescued, aboard a ship) don't tick: they're off the map.
 

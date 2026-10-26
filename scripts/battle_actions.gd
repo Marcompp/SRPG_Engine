@@ -474,9 +474,15 @@ func do_inspire(u: Unit) -> void:
 	battle.map.clear_ranges()
 	u.popup(tr("Inspire"), Color.GOLD)
 	await get_tree().create_timer(0.3).timeout
+	var rally: String = ""
+	for skill in Skills.of(u):
+		rally = Skills.get_data(skill).get("rally_status", rally)
 	for ally in allies:
 		ally.inspire_bonus = maxi(ally.inspire_bonus, bonus)
 		ally.popup(tr("STR/DEF +%d") % bonus, Color.GOLD)
+		if rally != "":
+			Statuses.cure(ally, "", false)
+			Statuses.inflict(ally, rally)
 	await get_tree().create_timer(0.5).timeout
 	if gains_exp(u):
 		await gain_exp(u, Experience.INSPIRE_EXP)
@@ -794,6 +800,8 @@ func _after_combat(u, foe, foe_cell: Vector2i, effect: Dictionary) -> void:
 			if not is_instance_valid(foe) or foe.hp <= 0:
 				return
 			inflict(foe, effect.value)
+		"gain_status":
+			inflict(u, effect.value)
 		"damage_foe", "damage_near_foe":
 			var victims: Array[Unit] = []
 			if effect.effect == "damage_foe":

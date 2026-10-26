@@ -20,11 +20,16 @@ extends RefCounted
 ##              units too), attacking the nearest unit of any side it can reach.
 ## lingers:     kept when the chapter ends (others are cleared).
 ## effects:     skill keys (see Skills) that apply while it lasts.
+## buff:        a helpful status: immunity doesn't block it and cures don't remove it.
+## ends:        "phase_start": instead of counting down, it ends at the start of its
+##              side's next phase ("Until its next turn").
+## stacks:      giving it again adds a stack instead of refreshing it; its "stats" and
+##              "battle" effects count once per stack (Unit.status_stacks).
 
 static var DATA := GameData.entries("statuses")
 
 const KEYS: Array[String] = ["description", "color", "duration", "tick", "restrict", "cure_on_hit", "cured_text",
-	"no_avoid", "control", "lingers", "effects"]
+	"no_avoid", "control", "lingers", "effects", "buff", "ends", "stacks"]
 const RESTRICTIONS: Array[String] = ["move", "act", "magic", "items"]
 const TICK_KEYS: Array[String] = ["damage"]
 
@@ -34,11 +39,25 @@ static func get_data(status: String) -> Dictionary:
 	return DATA[status]
 
 
-## The status as a skill (see Skills.get_data): its effects plus its description.
-static func skill_data(status: String) -> Dictionary:
-	var d: Dictionary = get_data(status).get("effects", {}).duplicate()
+## The status as a skill (see Skills.get_data): its effects plus its description,
+## with "stats" and "battle" counted `stacks` times.
+static func skill_data(status: String, stacks := 1) -> Dictionary:
+	var d: Dictionary = get_data(status).get("effects", {}).duplicate(true)
 	d.description = get_data(status).description
+	for key in ["stats", "battle"]:
+		for k in d.get(key, {}):
+			d[key][k] *= stacks
 	return d
+
+
+static func is_buff(status: String) -> bool:
+	return get_data(status).get("buff", false)
+
+
+## Removes `status` from `u` along with its stacks.
+static func _remove(u: Unit, status: String) -> void:
+	u.statuses.erase(status)
+	u.status_stacks.erase(status)
 
 
 ## Whether one of `u`'s statuses stops it doing `what` (see RESTRICTIONS).
@@ -69,26 +88,31 @@ static func is_berserk(u: Unit) -> bool:
 static func on_damaged(u: Unit) -> void:
 	for s: String in u.statuses.keys():
 		if get_data(s).get("cure_on_hit", false):
-			u.statuses.erase(s)
+			_remove(u, s)
 			u.popup(get_data(s).get("cured_text", s + " ended"), Color.LIGHT_GRAY, 10.0)
 	u.queue_redraw()
 
 
-## "3 turns", "1 turn" or "Until cured".
-static func duration_text(turns: int) -> String:
+## "3 turns", "1 turn", "Until cured" or (for `status` with "ends") "Until its next turn".
+static func duration_text(turns: int, status := "") -> String:
+	if status != "" and get_data(status).get("ends", "") == "phase_start":
+		return TranslationServer.translate("Until its next turn")
 	if turns < 0:
 		return TranslationServer.translate("Until cured")
 	return TranslationServer.translate_plural("%d turn", "%d turns", turns) % turns
 
 
 ## Inflicts `status` on `u` for `turns` (its default duration when 0). Again on a unit
-## that has it: refreshes it to the longer of the two. Returns false if `u` is immune.
+## that has it: refreshes it to the longer of the two, or adds a stack. Returns false
+## if `u` is immune (never to buffs).
 static func inflict(u: Unit, status: String, turns := 0) -> bool:
-	if Skills.is_immune(u, status):
+	if not is_buff(status) and Skills.is_immune(u, status):
 		return false
 	if turns == 0:
 		turns = get_data(status).duration
 	var current: int = u.statuses.get(status, 0)
+	if get_data(status).get("stacks", false) and u.statuses.has(status):
+		u.status_stacks[status] = u.status_stacks.get(status, 1) + 1
 	if current < 0 or turns < 0:
 		u.statuses[status] = -1
 	else:
@@ -97,13 +121,15 @@ static func inflict(u: Unit, status: String, turns := 0) -> bool:
 	return true
 
 
-## Removes `status` from `u`; with no status, every status. Returns what was cured.
-static func cure(u: Unit, status := "") -> Array[String]:
+## Removes `status` from `u`; with no status, every status but buffs (and lingering
+## ones too, unless `lingering`). Returns what was cured.
+static func cure(u: Unit, status := "", lingering := true) -> Array[String]:
 	var cured: Array[String] = []
 	for s: String in u.statuses.keys():
-		if status == "" or s == status:
+		var all_of_them: bool = status == "" and not is_buff(s) and (lingering or not get_data(s).get("lingers", false))
+		if all_of_them or s == status:
 			cured.append(s)
-			u.statuses.erase(s)
+			_remove(u, s)
 	u.queue_redraw()
 	return cured
 
@@ -121,14 +147,26 @@ static func tick_damage(u: Unit) -> int:
 
 
 ## Counts down every status by one turn; returns the ones that ran out (removed).
+## Statuses that end at the start of a phase don't count down (see end_at_phase_start).
 static func count_down(u: Unit) -> Array[String]:
 	var ended: Array[String] = []
 	for s: String in u.statuses.keys():
-		if u.statuses[s] < 0:
+		if u.statuses[s] < 0 or get_data(s).get("ends", "") == "phase_start":
 			continue
 		u.statuses[s] -= 1
 		if u.statuses[s] <= 0:
-			u.statuses.erase(s)
+			_remove(u, s)
+			ended.append(s)
+	u.queue_redraw()
+	return ended
+
+
+## Start of `u`'s side's phase: its "ends": "phase_start" statuses end. Returns them.
+static func end_at_phase_start(u: Unit) -> Array[String]:
+	var ended: Array[String] = []
+	for s: String in u.statuses.keys():
+		if get_data(s).get("ends", "") == "phase_start":
+			_remove(u, s)
 			ended.append(s)
 	u.queue_redraw()
 	return ended
@@ -138,7 +176,7 @@ static func count_down(u: Unit) -> Array[String]:
 static func clear_for_next_map(u: Unit) -> void:
 	for s: String in u.statuses.keys():
 		if not get_data(s).get("lingers", false):
-			u.statuses.erase(s)
+			_remove(u, s)
 
 
 ## Problems in DATA (unknown keys, bad effects); empty when it's fine.
@@ -155,6 +193,8 @@ static func validate() -> Array[String]:
 		for r: String in d.get("restrict", []):
 			if not RESTRICTIONS.has(r):
 				problems.append("%s: unknown restriction %s" % [s, r])
+		if d.get("ends", "phase_start") != "phase_start":
+			problems.append("%s: unknown ends %s" % [s, d.ends])
 		for key: String in d.get("tick", {}):
 			if not TICK_KEYS.has(key):
 				problems.append("%s: unknown tick key %s" % [s, key])
