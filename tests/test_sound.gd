@@ -33,7 +33,7 @@ func test_step_sounds() -> void:
 	check_eq(Sound.played.count(Unit.step_sound(lord.move_type)), 2, "one step per tile moved")
 
 
-
+func test_phase_music() -> void:
 	check_eq(Sound.track, "player_phase", "the player phase has its track")
 	Sound.played.clear()
 	await b.phases.end_player_phase()

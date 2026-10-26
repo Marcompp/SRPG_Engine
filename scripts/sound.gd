@@ -25,7 +25,8 @@ static var EFFECTS := GameData.section("sounds", "effects")
 
 ## The current track's name ("" for none), even while its file is missing.
 static var track := ""
-## The effects asked for lately, newest last (for tests; at most 32).
+## The effects asked for lately, newest last (for tests; at most 128: footsteps add
+## up over an enemy phase).
 static var played: Array[String] = []
 
 static var _node: Sound
@@ -46,7 +47,7 @@ static func play(effect: String) -> void:
 		push_error("Sound.play: no effect \"%s\" in data/sounds.cfg" % effect)
 		return
 	played.append(effect)
-	if played.size() > 32:
+	if played.size() > 128:
 		played.pop_front()
 	var node := _player()
 	if node and node.is_inside_tree():

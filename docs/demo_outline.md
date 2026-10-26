@@ -42,7 +42,7 @@ its yellow crowd would count as catchers).
 | Fennick | Rogue | Knew she was the princess at once; hasn't said so, because it's funnier |
 | Mags | Cleric | Medic and cook. Mothers everyone |
 | Juniper | Archer | Quiet; the company's best shot |
-| Sir Hollow | Ghost | Ch 5. A manor ghost, lonely for 200 years |
+| Sir Hollow | Guard (Ghost) | Ch 5. A manor ghost, lonely for 200 years |
 | Wren | (rival mercenary) | Ch 6. Defects from the rival company |
 | Sir Plinth | Stoneborn | Ch 7. A palace garden statue that came alive and followed her on foot |
 | Moth | Fairy | Ch 8. A bored swamp fairy |
@@ -57,7 +57,7 @@ Rosalind gets a pegasus in chapter 7.
 | 2 | Honest Work (built) | **First job, with the Guard clock.** Rout bandits from a farmstead before the Guard arrives on turn 8. Teaches the caught rule | Rosalind insists on helping, badly. The Guard finds a grateful farmer | Juniper |
 | 3 | Market Day (built) | **Cut him off.** A market town full of neutral townsfolk, who let the thieves slip past but block the company; a thief steals her tiara and runs for the gate (objective `getaway`: lose if he reaches it). Shop on the prep screen and a stall on the map. No Guard clock (the crowd is yellow); Thorne has a cameo in the ending | Her first shopping; she doesn't understand money | – |
 | 4 | The Ferry (built) | **Ships.** Ferry the army across the Wend (Board, Unload) while river pirates raid; Rosalind escapes by the east road. Two ferries, crewed by guests Old Moss and Tilly (two passengers each, must stay afloat). The Guard arrives behind the company, on the near bank, on turn 7 | The Guard watches the ferry leave | – |
-| 5 | The Haunted Manor | **Dungeon crawl.** A paid job: evict the "ghosts". Doors, keys, Lockpick, cracked walls, chests; the ghosts are harmless, the burglars aren't. Seize the study | The company finally gets paid | Sir Hollow |
+| 5 | The Haunted Manor (built) | **Dungeon crawl.** A paid job: evict the "ghosts". Doors, keys, Lockpick, cracked walls, chests; the real ghosts are yellow and harmless (nobody can attack them), the burglars faking the haunting aren't. Sir Hollow (Ghost Guard) drifts after Rosalind through the walls until she talks to him. Seize the study from Lady Veil (Phantom) | The company finally gets paid | Sir Hollow |
 | 6 | The Tourney | **Three-way fight.** Village tournament: the company, a rival company and bandits who crashed it. Talk a rival over. Thorne entered in disguise | Thorne almost catches her and loses on a technicality | Wren |
 | 7 | Wings | **Mounts.** A ranch gives Rosalind a pegasus (female riders only, as built), then a mountain pass of archers and harpies | She flies for the first time and refuses to land | Sir Plinth |
 | 8 | The Wandering Lights | **Status effects.** A swamp fairy casts Sleep, Silence and Berserk; Rosalind is silenced and has to use her staff | The fairy was only bored | Moth |

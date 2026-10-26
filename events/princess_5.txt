@@ -1,0 +1,64 @@
+# The Princess Is Out, chapter 5: The Haunted Manor. Format: scripts/event_script.gd
+# (and docs/events.md). Outline: docs/demo_outline.md.
+
+== start ==
+@narrate Pettigrew Manor, two days east of the Wend.
+Pettigrew: Ghosts! Moaning, rattling, doors slamming all night. Nobody will buy the place.
+Doran: Evict the ghosts. Two thousand gold. Half up front?
+Pettigrew: Nothing up front. But I'll throw in the key. Here.
+@give Rosalind, Chest Key
+Mags: Two thousand. That's three months of soup. Real soup, with things in it.
+Rosalind: How do you evict a ghost? Is there a form?
+@camera (10, 1)
+Lady Veil: Hear that, boys? The old man's hired help. Keep moaning. And find that vault.
+Fennick: Funny. Ghosts don't usually need the vault.
+Doran: Search the place. Break what's cracked, open what's locked. Whoever's in the study is in charge.
+
+== turn 2 ==
+@camera (17, 2)
+Sir Hollow: Visitors! Living ones! Oh, it's been two hundred years. Wait for me!
+Bex: Did that suit of armour just walk through a wall?
+Rosalind: I think it wants to say hello.
+
+== talk Rosalind, Sir Hollow ==
+Sir Hollow: Halt! Who goes— oh, you're lovely. Are you staying? Nobody ever stays.
+Rosalind: We're only here to evict the ghosts. Sorry. Is that you?
+Sir Hollow: Me? I'm the manor's knight! I can't be evicted. I'm sworn to it.
+Rosalind: Then swear to us instead! We have soup. Mags makes very good soup.
+Sir Hollow: I haven't eaten in two hundred years. But I should like to watch someone enjoy it.
+@recruit Sir Hollow
+Sir Hollow: Sir Hollow, at your service. The thieves are in my lord's study. Follow me!
+
+== talk Mags, Pale Maid ==
+Pale Maid: Mind the floor, dear, I've only just mopped it. A hundred years ago, but still.
+Mags: You keep a lovely kitchen. Is there anything I can do for you?
+Pale Maid: Take the pot off the stove. It's been boiling for a hundred years. Oh, and this.
+@give Mags, Ether
+
+== talk Fennick, Pale Butler ==
+Pale Butler: The library is closed to guests, sir.
+Fennick: I'm not a guest. I'm a burglar. A different burglar. A nice one.
+Pale Butler: ...Very good, sir. Do mind the first editions.
+
+== battle Lady Veil ==
+Lady Veil: You can't evict a ghost, darling. Unless the ghost is me. Woooo.
+Rosalind: That's not how you do it at all. Sir Hollow does it much better.
+
+== death Lady Veil ==
+Lady Veil: Two months of moaning... for nothing...
+
+== death Sir Hollow ==
+Sir Hollow: I shall just... lie down for another century or so...
+
+== victory ==
+@narrate The burglars are gone. The moaning stops, mostly.
+Pettigrew: The ghosts are gone? All of them?
+Sir Hollow: Not all of us! Good evening!
+Pettigrew: ...Well, one's practically a selling point. Here: two thousand, as promised.
+Doran: Paid. In full. On time.
+Bex: Doran's crying.
+Doran: I've got dust in my eye. Two hundred years of it.
+@narrate A day later, the Royal Guard knocks at Pettigrew Manor.
+Captain Thorne: A girl, mercenaries, and... a suit of armour?
+Pettigrew: Oh, the knight. He went with them. Said he'd always wanted to see the sea.
+Captain Thorne: The sea. They're going to the coast. Pell! We ride east.

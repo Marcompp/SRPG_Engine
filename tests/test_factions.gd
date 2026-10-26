@@ -435,3 +435,37 @@ func test_ferry_guard_and_phases() -> void:
 	await b.events.on_turn(7, "player")
 	check_eq(b.units_of(Unit.Team.NEUTRAL).size(), 3, "the Guard arrives on turn 7")
 	Levels.selected = "river_crossing"
+
+
+# --- The Haunted Manor (demo chapter 5): harmless ghosts, a ghost recruit --------
+
+func test_haunted_manor_sir_hollow_joins() -> void:
+	Campaign.select("princess")
+	await start_chapter(4)
+	Levels.selected = Chapters.ORDER[4]
+	var rosalind := unit_named("Rosalind")
+	var hollow := unit_named("Sir Hollow", Unit.Team.NEUTRAL)
+	check(hollow != null and hollow.move_type == "spirit", "Sir Hollow is a yellow ghost who moves through walls")
+	check(rosalind.items.any(func(it): return it.name == "Chest Key"), "Pettigrew hands over a key")
+	check(not Factions.hostile(Unit.Team.PLAYER, hollow.team), "the ghosts are nobody's foes")
+	var before := hollow.cell
+	await EnemyAI.take_turn(hollow, b)
+	check(BattleMap.distance(hollow.cell, rosalind.cell) < BattleMap.distance(before, rosalind.cell),
+		"he drifts toward Rosalind (%s)" % hollow.cell)
+	hollow.set_cell(rosalind.cell + Vector2i.UP)
+	check(b.events.talk_targets(rosalind).has(hollow), "she can talk to him")
+	await b.events.run_talk(rosalind, hollow)
+	check_eq(hollow.team, Unit.Team.PLAYER, "he joins")
+	b.battle_result = "victory"
+	Campaign.finish_chapter(b)
+	check(not Campaign.army_unit("Sir Hollow").is_empty(), "and stays in the army")
+	Levels.selected = "river_crossing"
+
+
+func test_haunted_manor_phases_run() -> void:
+	Campaign.select("princess")
+	await start_chapter(4)
+	Levels.selected = Chapters.ORDER[4]
+	await run_enemy_phases()
+	check(is_instance_valid(unit_named("Pale Maid", Unit.Team.NEUTRAL)), "nobody hurts the harmless ghosts")
+	Levels.selected = "river_crossing"
