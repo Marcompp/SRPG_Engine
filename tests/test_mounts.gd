@@ -33,8 +33,12 @@ func test_mounted_classes_and_stats() -> void:
 	rogue.set_class("Rogue")
 	rogue.mount_up(Mounts.generate("Horse", 1, {"skills": ["Loyal"]}))
 	check(Skills.has(rogue, "Steal") and Skills.has(rogue, "Lockpick"), "a mounted Rogue still steals")
-	check(not Skills.has(rogue, "Forester"), "but the horse does the moving")
 	check(Skills.has(rogue, "Loyal"), "the mount's skills count")
+	var tracker := Unit.create("Tracker", Unit.Team.PLAYER, Vector2i.ZERO, {"class": "Tracker", "items": [],
+		"hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5, "mov": 5})
+	tracker.mount_up(Mounts.generate("Horse", 1))
+	check(not Skills.has(tracker, "Forester"), "but the horse does the moving")
+	tracker.free()
 
 
 func test_status_screen_mount_page() -> void:

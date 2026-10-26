@@ -112,7 +112,7 @@ doesn't exist yet. Numbers are first drafts.
 | Footman | – | Open Ground | built |
 | Axeman | – | Strength +2 | built |
 | Archer | – | Skill +4 | built |
-| Rogue | Steal, Lockpick (dropping Forester: the Tracker owns forests) | Evasion | Forester still in |
+| Rogue | Steal, Lockpick (no Forester: the Tracker owns forests) | Evasion | built |
 | Corsair | Swimming, **Loot** *(new)* | Sea Legs | Loot planned |
 | Brute | Climbing, **Loot** *(new)* | Highlander | Loot planned |
 | Tracker | Forester | Ambush | built |
@@ -120,7 +120,7 @@ doesn't exist yet. Numbers are first drafts.
 | Sentry | – | Max HP +5 | built |
 | Mage | – | Magic +2 | built |
 | Cleric | – | Max MP +5 | built |
-| Occultist | **Hex** *(new)*: +15 Hit with status spells | **Blood Magic** | Blood Magic is innate for now |
+| Occultist | **Hex** *(new)*: +15 Hit with status spells | **Blood Magic** | Lv 10 built |
 | Performer | Dance | Footwork; Lv 20 **Encore** *(new)*: once per turn, after Dancing, it can Dance a second ally (it still gets no action back itself) | Lv 10 built |
 | Flagbearer | Inspire | **Muster** *(new)*: Inspire reaches 2 tiles; Lv 20 **Hold the Line** *(new)*: every ally it Inspires is cured of its statuses (all but Petrify, which still needs Restore or a Panacea) and becomes Unbroken (a new status: immune to new statuses until the start of the next player phase) | planned |
 
@@ -132,20 +132,56 @@ rewards than one who visits it.
 | Class | Innate | Mastery | Status |
 |---|---|---|---|
 | Swordmaster | Crit +20 | **Flow** *(new)*: after defeating a foe, +20 Avo until its next turn | innate built |
-| Hoplite | Impale | **Discipline** *(new)*: +10 Hit, Avo, Crit and Crit avoid | innate built |
+| Hoplite | Impale | **Discipline**: +10 Hit, Avo, Crit and Crit avoid | built |
 | Gladiator | Climbing, Solo Fighter | **Crowd Pleaser** *(new)*: each foe it defeats gives +2 STR and AGI until the start of its next turn (stacks) | innate built |
 | Berserker | Climbing, Wrath | **Fury** *(new)*: each strike it misses in a fight gives its next strike +15 Crit | innate built |
 | Marksman | Bow Range +1 | **Precision** *(new)*: its in-battle hit chance above 100 (before the cap) becomes Crit, one for one | innate built |
 | Assassin | Forester, Steal, Lockpick, **Killing Machine** *(new)*: doubles Crit | **Lethal strike** (Lethality reworked): a quarter of its crits kill outright; bosses are immune | Lethality is innate for now |
-| Phantom | Forester (dropping it), Steal, Lockpick, plus something once Steal is rebalanced | Pathfinder | built, minus the open innate |
-| Swashbuckler | Swimming, Pass | **Celerity**: +1 MOV (for now) | innate built |
-| Huntsman | Forester, Brawn | **Big Game** *(new)*: +5 Atk and +15 Hit against mounted foes, beasts and monsters (numbers open) | innate built |
+| Phantom | Steal, Lockpick, plus something once Steal is rebalanced | Pathfinder | built, minus the open innate |
+| Swashbuckler | Swimming, Pass | **Celerity**: +1 MOV (for now) | built |
+| Huntsman | Forester, Brawn | **Big Game**: +5 Atk and +15 Hit against mounted foes and beasts, monsters once they have a tag (numbers open) | built |
 | Juggernaut | Warding | **Unstoppable** *(new)*: immune to statuses; can't be Shoved or Dragged Back | innate built |
 | Vanguard | Triangle Adept | **Master at Arms** *(new)*: when attacked, switches to the weapon that wins the triangle | innate built |
-| Paviser | Bulwark | **Aegis** (renamed): DEX% chance to halve damage from foes at range | innate built |
+| Paviser | Bulwark | **Mantlet** (Aegis's effect, renamed): DEX% chance to halve damage from foes at range | built |
 | Sorcerer | Spell Range +1 | **Spellburn** *(new)*: +1 Crit per missing MP (its magic defence is its current MP, so it trades defence for offence as it casts; +1 per 2 if too strong) | innate built |
-| Chaplain | **Exorcism** *(new)*: effective (x3) against the undead | **Prayer** | Prayer is innate for now |
-| Wizard | **Half spell cost** *(new)* | **Double Cast** *(new)*: once per turn, casts a second spell | Mana Flow is innate for now |
+| Chaplain | **Exorcism** *(new)*: effective (x3) against the undead | **Prayer** | Prayer built |
+| Wizard | **Mana Thrift** *(new)*: spells cost half their MP (rounded up) | **Double Cast** *(new)*: once per turn, casts a second spell | Mana Flow is innate for now |
+
+Decided along the way: Spellburn raises the unit's Crit on every attack, not only
+spells. Big Game counts mounted foes and beasts until monsters get a tag. Enemy
+Assassins move to Killing Machine and the crit-based kill too. Looting needs the Loot
+skill on either side (an enemy of another class that loots gets it as a personal
+skill); a player who loots a village gets gold (the village's own amount, or a
+default), not its visit reward.
+
+### Build plan
+
+In phases, a commit after each:
+
+0. **Data only:** the Rogue and Phantom drop Forester; Lv 20 Celerity (Swashbuckler),
+   Prayer (Chaplain, no longer innate), Mantlet (Paviser: Aegis's effect, renamed),
+   Discipline (Hoplite) and Big Game (Huntsman); the Occultist's Blood Magic moves to
+   Lv 10.
+1. **One skill key or condition each:** Killing Machine (crit multiplier), the
+   crit-based kill (a proc on crit, replacing Lethality), Precision (hit chance above
+   100, before the cap, becomes Crit), Spellburn, Mana Thrift (one function for a
+   spell's cost: the menu, the forecast, the AI and payment all read `spell.mp` today),
+   Exorcism (a skill granting effectiveness, through the check weapons use), Hex (a
+   "casting a status spell" condition), Muster (Inspire range), Unstoppable (immune to
+   every status, can't be Shoved; Drag Back immunity once Drag Back exists).
+2. **Temporary buffs as statuses** (statuses are already skill sources): statuses that
+   end at the start of the unit's next phase, stacking statuses, and an after-combat
+   "give myself a status on a kill". Then Flow, Crowd Pleaser and Hold the Line
+   (cures, plus the Unbroken status) are mostly data.
+3. **Combat flow and turns:** Fury (misses tracked per fight; the forecast shows the
+   base Crit), Master at Arms (a defending Vanguard switches weapons before the fight,
+   and the attacker's forecast shows it), Encore and Double Cast (the command comes
+   back once per turn; player units only at first, the AI ignores them), Loot (a player
+   command, loot gold for villages, enemy looting gated on the skill).
+
+Waiting on other work: the Phantom's extra innate skill (the Steal rebalance) and
+Unstoppable's Drag Back immunity (Drag Back). Each phase also covers tests, status
+screen and glossary text, and the translation template.
 
 ## Stats
 
@@ -230,7 +266,8 @@ combat.
 
 - **Rogue:** Steal and Lockpick are unique utility and should feel very impactful.
   In level design, enemy thieves are anti-turtling incentives: they grab treasure and
-  flee, so the player has to pick up the pace. Forester; Lv 10 Evasion.
+  flee, so the player has to pick up the pace. Lv 10 Evasion. (No Forester since
+  2026-10-25: the Tracker owns forests.)
 - **Assassin:** makes Rogues more combat-viable, though far from reliable. Their main
   value is still the Rogue skills; Lethality is something of a gimmick. Adds bows.
   Idea: **Killing Machine** (doubles crit) for a low-damage, high-crit identity

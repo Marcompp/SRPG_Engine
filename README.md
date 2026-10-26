@@ -151,15 +151,15 @@ Innate skills come with the class (a promoted class lists its own full set); Lv 
 | | Footman | Spear | foot | | Open Ground | Hoplite (Spear; Impale), Gladiator (Spear, Axe; Climbing, Solo Fighter) |
 | | Axeman | Axe | foot | | Strength +2 | Berserker (Axe; Climbing, Wrath), Huntsman |
 | | Archer | Bow | foot | | Skill +4 | Marksman (Bow; Bow Range +1), Paviser (Bow, Sword, Spear; heavy; Bulwark) |
-| Rogue | Rogue | Sword | foot | Forester, Steal, Lockpick | Evasion | Assassin (Sword, Bow; Forester, Steal, Lockpick, Lethality), Phantom (Sword; Forester, Steal, Lockpick; Lv 20 Pathfinder) |
+| Rogue | Rogue | Sword | foot | Steal, Lockpick | Evasion | Assassin (Sword, Bow; Forester, Steal, Lockpick, Lethality), Phantom (Sword; Steal, Lockpick; Lv 20 Pathfinder) |
 | | Corsair | Sword | foot | Swimming | Sea Legs | Swashbuckler (Sword, Axe; Swimming, Pass) |
 | | Brute | Axe | foot | Climbing | Highlander | Berserker, Gladiator |
 | | Tracker | Bow | foot | Forester | Ambush | Huntsman (Bow, Axe; Forester, Brawn), Assassin |
 | Armor | Guard | Spear | heavy | | Defense +2 | Juggernaut (Spear, Axe, Bow; Warding), Vanguard (Spear, Sword, Axe; Triangle Adept) |
 | | Sentry | Bow | heavy | | Max HP +5 | Juggernaut, Paviser |
 | Mage | Mage | Staff | foot | | Magic +2 | Sorcerer (Staff, Sword; Spell Range +1), Wizard (Staff; Mana Flow) |
-| | Cleric | Staff | foot | | Max MP +5 | Chaplain (Staff, Spear; Prayer), Wizard |
-| | Occultist | Staff | foot | Blood Magic | | Sorcerer, Chaplain |
+| | Cleric | Staff | foot | | Max MP +5 | Chaplain (Staff, Spear; Lv 20 Prayer), Wizard |
+| | Occultist | Staff | foot | | Blood Magic | Sorcerer, Chaplain |
 | Horse | Gallant | Sword | horse | Canto | | Chevalier (Sword, Spear; Canto), Spellknight, Sagittary (Sword, Bow; Canto) |
 | | Jouster | Spear | horse | Canto | | Chevalier, Paladin (Spear, Staff; Canto), Hussar |
 | | Charger | Axe | horse | Canto | | Cataphract (Axe, Spear; Canto; also counts as heavy), Ravager (Bow, Axe; Canto), Harbinger (Axe, Staff; Canto; also counts as heavy) |

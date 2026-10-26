@@ -305,7 +305,7 @@ func test_swim_and_climb_costs() -> void:
 	brig.set_cell(Vector2i(1, 3))
 	check(m.get_reachable(brig, b.units()).cells.has(Vector2i(2, 3)), "and scales the mountain")
 	# Scouts: Forester.
-	brig.set_class("Rogue")
+	brig.set_class("Tracker")
 	check_eq(m.unit_cost(brig, Vector2i(4, 5)), 1.5, "Forester: forests cost 1.5")
 	# Terrain skills multiply the move type's cost: a horse with Swimming still pays 4 in
 	# forests, and a third of its 8 in rivers.
@@ -317,7 +317,7 @@ func test_swim_and_climb_costs() -> void:
 	check_eq(BattleMap.ratio_cost(1.5, 0.5), 1.0, "a bonus never takes a cost under 1")
 	check_eq(BattleMap.ratio_cost(0.7, 0.5), 0.7, "nor raises a cost already under 1")
 	check_eq(BattleMap.ratio_cost(2.0, 2.0), 4.0, "a ratio above 1 is a penalty")
-	brig.set_class("Rogue")
+	brig.set_class("Tracker")
 	brig.learned.assign(["Forester"])
 	check_eq(m.unit_cost(brig, Vector2i(4, 5)), 1.5, "the same skill from two sources counts once")
 
@@ -541,8 +541,8 @@ func test_race_class_bans() -> void:
 		["Naga", "Jouster", false], ["Naga", "Charger", false], ["Naga", "Footman", true],
 		["Centaur", "Guard", true], ["Minotaur", "Outrider", false],
 		["Harpy", "Guard", false], ["Harpy", "Jouster", true], ["Ent", "Gallant", false],
-		["Ent", "Rogue", false], ["Ent", "Archer", true], ["Ent", "Sentry", true],
-		["Stoneborn", "Rogue", false], ["Stoneborn", "Jouster", false], ["Stoneborn", "Guard", true],
+		["Ent", "Tracker", false], ["Ent", "Archer", true], ["Ent", "Sentry", true],
+		["Stoneborn", "Tracker", false], ["Stoneborn", "Jouster", false], ["Stoneborn", "Guard", true],
 		["Stoneborn", "Axeman", true], ["Human", "Wayfarer", true],
 	]:
 		check_eq(Races.allows(c[0], c[1]), c[2], "%s %s allowed" % [c[0], c[1]])
@@ -572,6 +572,7 @@ func test_race_movement_and_tags() -> void:
 		and is_equal_approx(b.map.unit_cost(knight, Vector2i(2, 3)), 4.0), "Lizal on foot swims and climbs")
 	check_eq(knight.badge_key(), "swim_climb", "and shows it on its badge")
 	check_eq(knight.mov, base, "bonus gone with the race")
+	thief.set_class("Tracker")
 	thief.set_race("Lizal")
 	check(is_equal_approx(b.map.unit_cost(thief, Vector2i(4, 5)), 1.5)
 		and is_equal_approx(b.map.unit_cost(thief, Vector2i(7, 0)), 2.0)

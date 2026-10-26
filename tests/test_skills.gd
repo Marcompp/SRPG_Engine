@@ -138,6 +138,12 @@ func test_battle_modifier_skills() -> void:
 	check_eq(Combat.forecast(lord, brig, b.map).atk.triangle, 2, "two Triangle Adepts don't stack")
 	brig.personal_skills.clear()
 	lord.personal_skills.clear()
+	# Discipline: +10 Hit and Crit (and Avo and Crit avoid).
+	lord.personal_skills.assign(["Discipline"])
+	f = Combat.forecast(lord, brig, b.map)
+	check_eq(f.atk.hit, mini(base.atk.hit + 10, 100), "Discipline: +10 Hit")
+	check_eq(f.def.hit, maxi(base.def.hit - 10, 0), "and +10 Avo")
+	lord.personal_skills.clear()
 	# Bulwark: +5 DEF against adjacent foes (the duel is at range 1).
 	lord.personal_skills.assign(["Bulwark"])
 	check_eq(Combat.forecast(brig, lord, b.map).atk.dmg, maxi(base_counter.atk.dmg - 5, 0), "Bulwark: +5 DEF up close")
@@ -439,14 +445,14 @@ func test_class_skill_effects() -> void:
 	await pick("Wait")
 	check(not b.input.canto_move and lord.has_acted, "but not after other actions")
 	# Races that only take plain foot classes can't be scouts.
-	check(not Races.allows("Stoneborn", "Rogue"), "Stoneborn can't be Rogues")
+	check(not Races.allows("Stoneborn", "Tracker"), "Stoneborn can't be Trackers (scouts)")
 	check(Races.allows("Stoneborn", "Footman"), "but can be Footmen")
 
 
 func test_blood_magic() -> void:
 	# Short on MP, a Blood Magic caster pays the rest in HP, but never its last HP.
 	var cleric := unit_named("Cleric")
-	check(Classes.get_data("Occultist").skills.has("Blood Magic"), "Occultists have Blood Magic")
+	check_eq(Classes.get_data("Occultist").learn[10], "Blood Magic", "Occultists learn Blood Magic at Lv 10")
 	cleric.mp = 1
 	cleric.hp = 10
 	check(not Spells.can_afford(cleric, "Heal"), "without it, 1 MP can't pay for Heal (4)")
@@ -495,6 +501,11 @@ func test_max_hp_weight_and_crit_skills() -> void:
 	lord.personal_skills.clear()
 	check_eq(vs_horse, mini(Combat.forecast(lord, brig, b.map).atk.crit + 25, 100), "Impale: +25 Crit vs horses")
 	# Class data: Chaplains pray, Clerics learn Max MP +5.
-	check(Classes.get_data("Chaplain").skills.has("Prayer"), "Chaplain: Prayer")
+	check_eq(Classes.get_data("Chaplain").learn[20], "Prayer", "Chaplain masters Prayer at Lv 20")
+	# Lv 20 masteries.
+	for mastery in [["Hoplite", "Discipline"], ["Huntsman", "Big Game"], ["Paviser", "Mantlet"],
+			["Swashbuckler", "Celerity"], ["Phantom", "Pathfinder"]]:
+		check_eq(Classes.get_data(mastery[0]).learn[20], mastery[1], "%s masters %s" % mastery)
+	check(not Classes.get_data("Rogue").skills.has("Forester"), "the Tracker owns forests, not the Rogue")
 	check_eq(Classes.get_data("Cleric").learn[10], "Max MP +5", "Cleric Lv 10: Max MP +5")
 	check(Classes.get_data("Vanguard").skills.has("Triangle Adept"), "Vanguard: Triangle Adept")
