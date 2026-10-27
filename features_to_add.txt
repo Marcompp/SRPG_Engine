@@ -93,7 +93,7 @@ makes playtesting easier to read)
 (X) Mounts
 (X) Add special interaction for when Dancers dance to other Dancers (something powerful but not game breaking)
 ( ) Transforming skills/commands
-( ) Battles need to show the dmg/hit/crit while they are happening
+(X) Battles need to show the dmg/hit/crit while they are happening (a window per fighter during the exchange, GBA-style; scripts/combat_hud.gd)
 
 (X) Icon for when unit is weak to the selected unit
 
@@ -228,7 +228,7 @@ Playtest feedback:
 (X) No damage should have its own sfx (and says "No damage")
 (/) Camera can be jarring (long jumps now pan and ease in)
 (/) Weapons breaking needs an indication (big "<weapon> broke!", the break sound, a beat to read it; more later)
-( ) Loads of cutscenes need camera movement to focus on whatever is happening
+(X) Loads of cutscenes need camera movement to focus on whatever is happening (the view goes to each speaker and each unit a command is about; docs/events.md)
 (X) It should be posible to disable the ability to move a character's deployment slot (for the princess in the prison chapter) (chapter "locked")
 
 (X) Units should face the unit they are talking to (Talk turns both; events: @face)

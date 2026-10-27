@@ -905,6 +905,9 @@ func test_units_keep_facing_after_moving_and_fighting() -> void:
 	await lord.move_along([Vector2i(5, 2), Vector2i(4, 2), Vector2i(4, 3)] as Array[Vector2i])
 	check_eq(lord.faces, -1, "walking left, then down: it still faces left")
 	brig.set_cell(Vector2i(5, 3))
+	for u in [lord, brig]:
+		u.max_hp = 99  # both live through it, whatever the rolls
+		u.hp = 99
 	await b.actions.do_combat(lord, brig)
 	check_eq(lord.faces, 1, "after a fight it faces the foe it fought")
 	check_eq(brig.faces, -1, "and so does the foe")

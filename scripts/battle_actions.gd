@@ -604,6 +604,7 @@ func cast_heal(caster: Unit, target: Unit, spell_name: String) -> void:
 func do_combat(attacker: Unit, defender: Unit) -> void:
 	provoke(attacker, defender)
 	await battle.events.before_battle(attacker, defender)
+	battle.ui.show_combat(attacker, defender, Combat.forecast(attacker, defender, battle.map))
 	# Master at Arms: the defender takes up the weapon that wins the triangle.
 	var switch := Combat.triangle_weapon(defender, attacker, battle.map)
 	if switch >= 0:
@@ -626,6 +627,7 @@ func do_combat(attacker: Unit, defender: Unit) -> void:
 		var result := Combat.strike(a, d, battle.map, attacker, fury)
 		misses[a] = 0 if result.hit else misses.get(a, 0) + 1
 		result["counter"] = a != attacker
+		battle.ui.combat_hud.striking(a)
 		await a.lunge(d.cell, result.crit)
 		_apply_strike(a, d, result, dealt)
 		if result.hit and a.use_weapon():
@@ -648,6 +650,8 @@ func do_spell_attack(caster: Unit, target: Unit, spell_name: String) -> void:
 	await battle.events.before_battle(caster, target)
 	var spell := Spells.get_spell(spell_name)
 	var dealt: Array[Unit] = []
+	battle.ui.show_combat(caster, target, Combat.spell_forecast(caster, target, spell, battle.map), spell_name)
+	battle.ui.combat_hud.striking(caster)
 	target.notify_attacked()
 	caster.face(target.cell)
 	target.face(caster.cell)
@@ -661,6 +665,7 @@ func do_spell_attack(caster: Unit, target: Unit, spell_name: String) -> void:
 	if target.hp > 0 and not spell.get("status_only", false) and Combat.can_counter(caster, target, battle.map):
 		var counter := Combat.strike(target, caster, battle.map, caster)
 		counter["counter"] = true
+		battle.ui.combat_hud.striking(target)
 		await target.lunge(caster.cell, counter.crit)
 		_apply_strike(target, caster, counter, dealt)
 		if counter.hit and target.use_weapon():
@@ -828,6 +833,10 @@ func _record_close_call(d: Unit, a: Unit) -> void:
 
 ## EXP for both sides of a one-on-one exchange, then deaths.
 func _finish_exchange(attacker: Unit, defender: Unit, dealt: Array[Unit]) -> void:
+	# The bars finish draining, then the numbers go.
+	while battle.ui.combat_hud.visible and not battle.ui.combat_hud.settled():
+		await get_tree().process_frame
+	battle.ui.hide_combat()
 	attacker.face_clear()
 	defender.face_clear()
 	# Work out EXP before dead units are freed.

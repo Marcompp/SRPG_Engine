@@ -143,6 +143,30 @@ func test_face_and_ai_talk() -> void:
 	check_eq(lord.hp, lord.max_hp, "instead of attacking")
 
 
+func test_scene_camera_goes_to_the_speaker() -> void:
+	await start_level("great_valley")
+	var ember := unit_named("Ember")
+	var wyrm := unit_named("Wyrm", Unit.Team.ENEMY)
+	b.cursor.cell = ember.cell
+	var bottom: float = b.ui.dialogue.covered_top()
+	# Before a line, the camera brings the speaker into view above the dialogue box.
+	await b.events._focus_for(["say", "Wyrm", "Rrr."])
+	check_eq(b.cursor.cell, wyrm.cell, "the cursor goes to the speaker")
+	var at: Vector2 = b.camera.screen_point(wyrm.cell) * b.camera.zoom.y
+	check(at.y >= 0.0 and at.y + BattleMap.TILE * b.camera.zoom.y <= bottom, "above the box (%s, box at %s)" % [at, bottom])
+	# A speaker on the bottom row still shows above the box: scenes may scroll past the edge.
+	var low: Vector2i = Vector2i(wyrm.cell.x, b.map.rows - 1)
+	b.camera.show_above(low, bottom)
+	check(b.camera.screen_point(low).y * b.camera.zoom.y + BattleMap.TILE * b.camera.zoom.y <= bottom + 1.0,
+		"the bottom row clears the box")
+	b.camera.end_scene()
+	check(b.camera.origin.y <= maxi(0, b.map.rows - b.camera.view.y), "back inside the map after the scene")
+	# After a scene, the cursor goes back where it was.
+	b.cursor.cell = ember.cell
+	await b.events.run([["face", "Wyrm", "left"]])
+	check_eq(b.cursor.cell, ember.cell, "the cursor returns after the scene")
+
+
 func test_great_valley_events() -> void:
 	await start_level("great_valley")
 	check(b.events.events.size() >= 5, "events/great_valley.txt loaded")

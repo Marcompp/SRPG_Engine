@@ -108,6 +108,7 @@ Not translated yet, but ready for it: player-facing text goes through `tr()` wit
 - Classes (see below): each decides a unit's weapon types, movement type and abilities
 - Races (see below): per-unit, independent of class; can change movement, add effectiveness tags, weaknesses and resistances, and give regen or EXP perks
 - FE-style combat: hit/crit with "two RN" true hit, weapon triangle (sword > axe > spear > sword), doubling, weapon weight and durability. A weapon that runs out of uses breaks but stays (as in Three Houses): still usable at half Mt, -30 Hit and no Crit until repaired, and labeled "broken" in menus
+- During a fight (weapons, or a spell at one target), a window per fighter shows its name, weapon, an HP bar that drains as hits land, and its HIT, DMG and CRT, the player's side on the right as in GBA; the striker's window is lit (`scripts/combat_hud.gd`)
 - Ranged weapons (bows, javelins, hatchets, knives); bows win the triangle at range. Staves are melee weapons outside the triangle
 - Effectiveness levels, checked against a unit's tags (its class's move type plus its race's tags). **Effective** (×3 might, tagged "x3" in the forecast): bows vs fliers, Pike vs horses, Hammer vs heavy armor, Woodcutter vs ships, silver weapons vs spirits. **Weak** (×2 might or spell power, "x2"): whole weapon types and spell elements vs some races (see Races). **Resistant** (half damage, "1/2"): spirits vs non-silver weapons, and some races vs elements. Levels don't stack: the strongest one counts
 - 5-slot inventories with weapon choice on attack. Items opens the inventory; picking an item opens its submenu, GBA-style, with only what applies: Equip (a weapon that isn't equipped; doesn't end the turn), Use (a consumable that would do something; ends the turn) and Discard (asks first; doesn't end the turn, but the move can't be taken back). Consumables (Potion: 3 uses, heals 15; Ether: 3 uses, restores 15 MP; Antitoxin: 3 uses, cures Poison; Panacea: 1 use, cures every status; Repair Kit: 2 uses, restores a chosen weapon to full uses). Units can carry weapons their class can't wield (marked `(x)`), but not equip them
@@ -281,7 +282,7 @@ Presets: `charger` (default), `ambusher`, `boss`, `turret`, `sentry`, `sleeper`,
 - `scripts/combat.gd`, `experience.gd`: formulas
 - `scripts/classes.gd`, `races.gd`, `weapons.gd`, `items.gd`, `spells.gd`: data rules (their tables are in `data/`)
 - `scripts/enemy_ai.gd`, `ai_profiles.gd`: enemy behavior and its settings/presets
-- `scripts/battle_map.gd`, `unit.gd`, `map_markers.gd`, `cursor.gd`, `ui.gd`, `atmosphere.gd`: map, units, the marks over them, HUD and the map's light and depth effects
+- `scripts/battle_map.gd`, `unit.gd`, `map_markers.gd`, `cursor.gd`, `ui.gd`, `combat_hud.gd`, `atmosphere.gd`: map, units, the marks over them, HUD (and the fight's numbers) and the map's light and depth effects
 - `scripts/ui_theme.gd`, `ui_layer.gd`, `gilded_style_box.gd`, `gilded_bar.gd`, `gilded_banner.gd`, `diamond_cursor.gd`: the UI's look (see UI above)
 - `scripts/status_screen.gd`, `glossary.gd`: the GBA-style status screen and its detail-mode help text
 - `scripts/unit_list.gd`, `options_screen.gd`: the Units and Options screens

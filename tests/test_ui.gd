@@ -360,6 +360,30 @@ func test_suspend_discarded_when_map_ends() -> void:
 	check(not SaveGame.has_suspend(), "the finished map's suspend is deleted")
 
 
+func test_combat_numbers_show_during_a_fight() -> void:
+	var lord := unit_named("Lord")
+	var brig := unit_named("Brigand", Unit.Team.ENEMY)
+	clear_board([lord, brig])
+	brig.set_cell(lord.cell + Vector2i.RIGHT)
+	for u in [lord, brig]:
+		u.max_hp = 99
+		u.hp = 99
+	var f := Combat.forecast(lord, brig, b.map)
+	b.ui.show_combat(lord, brig, f)
+	var hud: CombatHud = b.ui.combat_hud
+	check(hud.visible, "the numbers show for the fight")
+	check_eq(hud.units, [brig, lord] as Array[Unit], "the player's side on the right")
+	check_eq(hud._sides[1].values.HIT.text, str(f.atk.hit), "the attacker's hit")
+	check(hud._sides[1].values.DMG.text.begins_with(str(f.atk.dmg)), "and damage")
+	hud.striking(lord)
+	check(hud._sides[0].panel.modulate != Color.WHITE and hud._sides[1].panel.modulate == Color.WHITE,
+		"the striker's window is lit, the other dimmed")
+	b.ui.hide_combat()
+	await b.actions.do_combat(lord, brig)
+	check(not hud.visible, "and go once it's over")
+	check_eq(hud._sides[0].hp.text, str(brig.hp), "after the bars caught up with the HP")
+
+
 func test_restart_asks_first() -> void:
 	b.cursor.cell = Vector2i(5, 5)
 	await press(KEY_Z)

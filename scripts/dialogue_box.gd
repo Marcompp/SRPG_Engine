@@ -157,6 +157,11 @@ func close() -> void:
 	_typing = false
 
 
+## The top of the portraits, in viewport pixels: the map shows clear above it.
+func covered_top() -> float:
+	return _box.get_global_transform_with_canvas().origin.y - (PORTRAIT.y - TUCK) * _box.get_global_transform_with_canvas().get_scale().y
+
+
 ## Hides the box (e.g. while units move) but keeps who's on screen.
 func hide_box() -> void:
 	visible = false

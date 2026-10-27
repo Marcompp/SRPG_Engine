@@ -11,6 +11,8 @@ var menu_index := 0
 var _menu_title := ""
 ## Level-up windows wait for confirm; the test suite turns this off (2 s timeout instead).
 var level_up_waits := true
+## The fighters' numbers during a fight (see show_combat).
+var combat_hud: CombatHud
 ## Dialogue box for map events (see BattleEvents).
 var dialogue: DialogueBox
 ## The camera, for placing panels away from the cursor (the battle sets it).
@@ -112,6 +114,8 @@ func _ready() -> void:
 	_trade = _make_trade()
 	_objective_label = Label.new()
 	_objective = _make_panel(_objective_label)
+	combat_hud = CombatHud.new()
+	_hd.root.add_child(combat_hud)
 	# Full-screen views over the HUD; the status screen over the unit list, which opens it.
 	dialogue = DialogueBox.new()
 	_hd.root.add_child(dialogue)
@@ -798,6 +802,26 @@ func show_trade(left: Unit, right: Unit, cursor: Vector2i, held: Vector2i) -> vo
 
 func hide_trade() -> void:
 	_trade.visible = false
+
+
+## The combat windows for a fight (CombatHud), centered at the top of the screen, or
+## the bottom when the fighters are in the top half.
+func show_combat(attacker: Unit, defender: Unit, f: Dictionary, atk_label := "") -> void:
+	hide_info()
+	hide_forecast()
+	combat_hud.fill(attacker, defender, f, atk_label)
+	var middle := (_cell_center(attacker.cell).y + _cell_center(defender.cell).y) / 2.0
+	var bottom := middle < _hd.root.size.y / UiLayer.UNITS / 2.0
+	combat_hud.reset_size()
+	combat_hud.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM if bottom else Control.PRESET_CENTER_TOP,
+		Control.PRESET_MODE_MINSIZE, MARGIN)
+	combat_hud.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	combat_hud.grow_vertical = Control.GROW_DIRECTION_BEGIN if bottom else Control.GROW_DIRECTION_END
+	_open(combat_hud)
+
+
+func hide_combat() -> void:
+	combat_hud.visible = false
 
 
 func hide_forecast() -> void:

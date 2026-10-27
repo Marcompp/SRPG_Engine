@@ -178,13 +178,18 @@ func run(script: Array) -> void:
 	if script.is_empty():
 		return
 	var previous := battle.state
+	var cursor_was := battle.cursor.cell
 	battle.state = Battle.State.DIALOGUE
 	skipping = false
 	battle.ui.hide_info()
 	for command in script:
+		await _focus_for(command)
 		await _run_command(command)
 	battle.ui.dialogue.close()
 	_unface()
+	# Back to where the player was looking (the camera pans back with it).
+	battle.cursor.cell = cursor_was
+	battle.camera.end_scene()
 	skipping = false
 	battle.state = previous
 
@@ -202,6 +207,33 @@ func skip() -> void:
 	skipping = true
 	battle.ui.dialogue.advance()
 	battle.ui.dialogue.advance()
+
+
+## Commands that are about a unit on the map: the camera goes to it first.
+const FOCUS_COMMANDS: Array[String] = ["say", "move", "remove", "recruit", "give", "status", "cure", "side", "face"]
+
+
+## Before a command: brings the unit it's about (or the cell a unit spawns on) into view
+## above the dialogue box, panning only if it isn't there already.
+func _focus_for(c: Array) -> void:
+	var cell := Vector2i(-1, -1)
+	if c[0] == "spawn":
+		cell = c[2]
+	elif FOCUS_COMMANDS.has(c[0]):
+		var u := find_unit(c[1])
+		if u != null:
+			cell = u.cell
+	if cell == Vector2i(-1, -1) or not battle.map.in_bounds(cell):
+		return
+	battle.cursor.cell = cell
+	battle.camera.show_above(cell, battle.ui.dialogue.covered_top())
+	if skipping:
+		battle.camera.snap(cell)
+		battle.cursor.snap()
+	elif not battle.camera.is_settled():
+		# The last line doesn't stay up while the view moves to the next speaker.
+		battle.ui.dialogue.hide_box()
+		await battle.camera.settle()
 
 
 func _run_command(c: Array) -> void:
