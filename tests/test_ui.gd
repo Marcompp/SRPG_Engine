@@ -704,6 +704,19 @@ Lord: Hello.
 	check(is_equal_approx(pop.scale.x, 1.0 / b.camera.zoom.x) and b.camera.zoom.x > 1.0
 		and pop.get_theme_font_size("font_size") == roundi(12 * b.camera.zoom.x),
 		"zoomed in, a pop-up's font grows with the zoom and its label shrinks by as much")
+	# A unit at the map's edge: a long pop-up is shifted in to stay on screen.
+	var home := lord.cell
+	lord.set_cell(Vector2i(0, 5))
+	b.camera.follow(lord.cell)
+	await b.camera.settle()
+	lord.popup("A very long pop-up message", Color.WHITE)
+	pop = lord.get_children().filter(func(n): return n is Label)[-1]
+	var text_w: float = pop.get_theme_font("font").get_string_size(pop.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+		pop.get_theme_font_size("font_size")).x * pop.scale.x
+	var mid := pop.position.x + 80.0
+	var left_edge := (lord.get_global_transform_with_canvas() * Vector2(mid - text_w / 2.0, 0)).x
+	check(left_edge >= 0.0, "a pop-up at the left edge stays on screen (%.1f)" % left_edge)
+	lord.set_cell(home)
 	Settings.set_value("zoom", 1.0)
 	b.ui.hide_status()
 	b.ui.show_status(brig)

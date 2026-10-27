@@ -81,8 +81,9 @@ Thief: Ugh...
 	check(b.ui._spell_label.text.contains("Talk to Brigand"), "forecast")
 	await press(KEY_Z)
 	check_eq(brig.team, Unit.Team.PLAYER, "recruited")
-	check(brig.has_acted, "it can't act this turn")
-	check(lord.has_acted, "talking ends the turn")
+	check(not brig.has_acted, "it can act the turn it joins")
+	check(not lord.has_acted and b.state == b.State.MENU, "talking doesn't end the turn")
+	await pick("Wait")
 	check(b.events.flags.has("talked"), "flag set")
 	check(b.events.talk_targets(lord).is_empty(), "the talk runs once")
 	check(Text.render(brig.biography[-1]).begins_with("Joined the army"), "biography entry")
@@ -119,9 +120,20 @@ func test_great_valley_events() -> void:
 	var wyrm := unit_named("Wyrm", Unit.Team.ENEMY)
 	ember.set_cell(wyrm.cell + Vector2i(0, 1))
 	check_eq(b.events.talk_targets(ember), [wyrm] as Array[Unit], "Ember can talk to the Wyrm")
-	b.input.selected = ember
-	await b.events.run_talk(ember, wyrm)
+	# Through the menu: select Ember, stay put, Talk, pick the Wyrm.
+	b.cursor.cell = ember.cell
+	await press(KEY_Z)
+	await press(KEY_Z)
+	await pick("Talk")
+	await press(KEY_Z)
 	check_eq(wyrm.team, Unit.Team.PLAYER, "the Wyrm joins")
+	check_eq(b.state, b.State.MENU, "talking doesn't end Ember's turn: her menu comes back")
+	check(not b.ui.menu_options.has("Talk"), "without Talk")
+	check(not ember.has_acted and not wyrm.has_acted, "and the Wyrm can act the turn it joins")
+	await press(KEY_X)
+	check_eq(b.state, b.State.MENU, "the move is committed: X doesn't undo it")
+	await pick("Wait")
+	check(ember.has_acted, "Wait ends it")
 	check(b.events.flags.has("wyrm_joined"), "flag for the General's other quote")
 
 
@@ -169,3 +181,29 @@ func test_area_visit_and_end_events() -> void:
 		await process_frame
 	check(b.events.flags.has("won"), "victory scene ran")
 	check_eq(b.battle_result, "victory", "and the map is won")
+
+
+func test_victory_scene_isnt_cut_short() -> void:
+	var errors: Array = b.events.load_text("""
+== victory ==
+Lord: We won!
+Lord: Let's go home.
+@flag won
+""")
+	check_eq(errors, [], "test events parse")
+	DialogueBox.auto_advance = false
+	for e in b.units_of(Unit.Team.ENEMY):
+		e.hp = 0
+	b.phases.check_game_over()
+	await process_frame
+	check_eq(b.state, b.State.DIALOGUE, "the victory scene plays")
+	# The end of the action checks again (bonus actions, Canto, the turn end).
+	check(b.phases.check_game_over(), "the map is still over")
+	check_eq(b.state, b.State.DIALOGUE, "and the scene keeps the input, instead of the end screen")
+	await press(KEY_Z)
+	check(not b.events.flags.has("won"), "Z moves to the next line, not off the map")
+	await press(KEY_Z)
+	while b.state != b.State.GAME_OVER:
+		await process_frame
+	check(b.events.flags.has("won"), "the whole scene played")
+	DialogueBox.auto_advance = true

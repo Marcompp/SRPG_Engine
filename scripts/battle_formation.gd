@@ -42,8 +42,13 @@ func accept() -> void:
 		elif can_place(held, cell) and (u == null or can_place(u, held.cell)):
 			swap_start_cells(held, cell)
 			drop_held()
+		else:
+			Sound.play("invalid")
 		return
-	if u and u.team == Unit.Team.PLAYER:
+	if u and u.team == Unit.Team.PLAYER and is_locked(u):
+		Sound.play("invalid")
+		u.popup(tr("Starts here"), Color.LIGHT_GRAY)
+	elif u and u.team == Unit.Team.PLAYER:
 		held = u
 		input.battle.map.held_cell = u.cell
 	elif u:
@@ -60,9 +65,16 @@ func drop_held() -> void:
 	input.refresh_info()
 
 
-## Whether `u` may start on `cell`: a deploy cell it can stand on.
+## Whether `u` may start on `cell`: a deploy cell it can stand on, and neither of them
+## held in place by the chapter's "locked".
 func can_place(u: Unit, cell: Vector2i) -> bool:
-	return cells.has(cell) and input.battle.map.unit_cost(u, cell) >= 0
+	var there := input.battle.unit_at(cell)
+	return cells.has(cell) and input.battle.map.unit_cost(u, cell) >= 0 and not is_locked(u) 		and not (there and is_locked(there))
+
+
+## Whether the chapter's "locked" keeps `u` on its starting cell.
+func is_locked(u: Unit) -> bool:
+	return Levels.get_level(Levels.selected).get("locked", {}).has(u.unit_name)
 
 
 ## Moves `u` to `cell`; a unit already there takes u's old cell. Saved to

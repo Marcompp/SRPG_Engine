@@ -7,7 +7,7 @@ Bex: Pretty! Let's follow them!
 Juniper: Lights like that lead people into the bog. And bandits wait where they lead.
 @camera (20, 7)
 Gristle: More lost lambs. Lovely. Rats! Into the water. Let the lights bring them in.
-@camera (11, 4)
+@camera (8, 2)
 Moth: Visitors! Real ones! Oh, this is the best night in a hundred years.
 Rosalind: Hello! Are you making the lights? They're beautiful! How do you—
 Moth: Shh. Let's play a game. You're it.

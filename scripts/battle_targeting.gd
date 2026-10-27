@@ -110,7 +110,15 @@ func accept() -> void:
 			input.menus.open_unit_menu()
 			return
 		"talk":
+			# Talking doesn't end the unit's turn either, but commits its move.
 			await battle.events.run_talk(selected, targets[index])
+			input.move_committed = true
+			battle.map.clear_ranges()
+			battle.cursor.cell = selected.cell
+			if battle.phases.check_game_over():
+				return
+			input.menus.open_unit_menu()
+			return
 		"drop":
 			await actions.do_drop(selected, cells[index])
 		"break":

@@ -84,6 +84,9 @@ extends RefCounted
 ##             (the foe gets DEF or Avo from its tile), "adjacent_ally"/
 ##             "no_adjacent_ally": true, "killed": true (after_combat: the foe died),
 ##             "mounted": true/false.
+## rides:      {mount family: class}: it can ride that family whatever its class, as
+##             that class (Pegasus Lover). The mount's other rules (gender, race)
+##             still apply; a roster's "mounts" override wins (Unit.mount_options).
 ## hidden:     never shown to the player (status screen, info panel, proc popups),
 ##             on either side.
 ## Body keys (racial movement and build: Winged, Equine, Stone Body...) only count
@@ -106,7 +109,7 @@ const CONDITIONS: Array[String] = ["initiating", "defending", "phase", "hp_below
 const EFFECT_KEYS: Array[String] = ["description", "stats", "command", "turn_start", "exp", "immune", "battle",
 	"rules", "proc", "after_combat", "map", "aura", "growths", "terrain_ratios", "range", "weight_relief", "triangle", "hp_per_mp", "crit_factor", "crit_per_missing_mp", "precision", "effective",
 	"status_spell_hit", "spell_cost", "inspire_range", "rally_status", "miss_crit", "auto_weapon", "bonus_action",
-	"abilities", "if",
+	"abilities", "if", "rides",
 	"hidden", "move", "tags", "foot_mov", "handling"]
 const AFTER_EFFECTS: Array[String] = ["heal", "refresh", "damage_foe", "damage_near_foe", "inflict", "gain_status"]
 const MAP_RULES: Array[String] = ["pass", "pathfinder", "canto", "footwork"]
@@ -196,6 +199,14 @@ static func _sources(u: Unit, equipment: bool) -> Array:
 		if u.status_stacks.get(status, 1) > 1:
 			label += " x%d" % u.status_stacks[status]
 		add.call([status], label)
+	return result
+
+
+## {mount family: class} from its skills' "rides" (Pegasus Lover).
+static func rides(u: Unit) -> Dictionary:
+	var result := {}
+	for skill in of(u):
+		result.merge(get_data(skill).get("rides", {}))
 	return result
 
 
@@ -634,6 +645,9 @@ static func problems_in(skill: String, d: Dictionary) -> Array[String]:
 	for key: String in d.get("range", {}):
 		if not ["sword", "spear", "axe", "bow", "staff", "spell"].has(key):
 			problems.append("%s: unknown range kind %s" % [skill, key])
+	for family: String in d.get("rides", {}):
+		if not Mounts.FAMILIES.has(family) or not Classes.DATA.has(d.rides[family]):
+			problems.append("%s: rides needs a mount family and a class (%s)" % [skill, family])
 	for a: String in d.get("abilities", []):
 		if not Spells.DATA.has(a) or not Spells.DATA[a].get("ability", false):
 			problems.append("%s: %s isn't an ability in Spells" % [skill, a])

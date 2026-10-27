@@ -197,7 +197,7 @@ var intelligence := 0
 ## they're rebuilt from the fields they read. Add any new computed property here.
 ## Also skipped: transient animation state (see Game feel below).
 const SAVE_SKIP: Array[String] = ["mov", "max_hp", "max_mp", "weapon", "min_range", "max_range", "moving",
-	"lifted", "_shown_hp", "_flash", "_bob", "_sprite", "_sprite_for", "_frame", "focused", "_walk", "_anim", "facing"]
+	"lifted", "_shown_hp", "_flash", "_bob", "_sprite", "_sprite_for", "_frame", "focused", "_walk", "_anim", "facing", "faces"]
 ## MOV from the roster and level-ups; `mov` adds the race's bonus (see Races).
 var base_mov := 5
 var mov_bonus := 0
@@ -279,6 +279,9 @@ var _anim := "idle"
 var _walk := ""
 ## The walk pose it holds while it faces someone in an action (see face()), or "".
 var facing := ""
+## The way it last turned sideways, walking or facing someone (1 right, -1 left; 0:
+## its team's way, see MapSprites.mirror): it stands facing that way after.
+var faces := 0
 ## Under the cursor or picked to move while it can act: it plays "selected", as in GBA
 ## Fire Emblem (Battle sets it).
 var focused := false
@@ -402,9 +405,12 @@ func foot_options() -> Array:
 	return Classes.foot_options(base_class, branches)
 
 
-## The classes it could ride `species` as: see Classes.mount_options.
+## The classes it could ride `species` as: see Classes.mount_options. Its skills'
+## "rides" (Pegasus Lover) count as overrides, under its own mount_classes.
 func mount_options(species: String) -> Array:
-	return Classes.mount_options(base_class, branches, mount_classes, species)
+	var overrides := Skills.rides(self)
+	overrides.merge(mount_classes, true)
+	return Classes.mount_options(base_class, branches, overrides, species)
 
 
 ## The foot class it goes back to while mounted ("" on foot): its own, or while it
@@ -753,6 +759,8 @@ func move_along(path: Array[Vector2i]) -> void:
 	for i in range(1, path.size()):
 		tw.tween_callback(func() -> void:
 			_walk = walk_toward(path[i] - path[i - 1])
+			if path[i].x != path[i - 1].x:
+				faces = signi(path[i].x - path[i - 1].x)
 			if visible:
 				Sound.play(step))
 		tw.tween_property(self, "position", Vector2(path[i] * BattleMap.TILE), 0.07)
@@ -782,6 +790,8 @@ func face(toward: Vector2i) -> void:
 	var d := toward - cell
 	if d == Vector2i.ZERO:
 		return
+	if d.x != 0:
+		faces = signi(d.x)
 	facing = walk_toward(Vector2i(signi(d.x), 0) if absi(d.x) >= absi(d.y) else Vector2i(0, signi(d.y)))
 
 
@@ -880,9 +890,19 @@ func popup(text: String, color: Color, raise := 0.0, big := false) -> void:
 	if (get_global_transform_with_canvas() * Vector2(0, end)).y < 0.0:
 		start = BattleMap.TILE - 14.0 + lift
 		end = BattleMap.TILE + 4.0 + lift
-	label.position = Vector2(BattleMap.TILE / 2.0 - 80.0, start)
+	# Sideways, it's shifted in from the screen's edge (a unit in the first or last column).
+	var font_size := roundi((15 if big else 12) * zoom)
+	var half := POPUP_FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x / zoom / 2.0 + 4.0
+	var center := BattleMap.TILE / 2.0
+	var left := (get_global_transform_with_canvas() * Vector2(center - half, 0)).x
+	var right := (get_global_transform_with_canvas() * Vector2(center + half, 0)).x
+	if left < 0.0:
+		center -= left / zoom
+	elif right > get_viewport_rect().size.x:
+		center -= (right - get_viewport_rect().size.x) / zoom
+	label.position = Vector2(center - 80.0, start)
 	label.add_theme_font_override("font", POPUP_FONT)
-	label.add_theme_font_size_override("font_size", roundi((15 if big else 12) * zoom))
+	label.add_theme_font_size_override("font_size", font_size)
 	label.add_theme_color_override("font_color", color)
 	label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
 	label.add_theme_constant_override("outline_size", roundi(4 * zoom))
@@ -1023,7 +1043,7 @@ func _draw_sprite() -> void:
 	var cell: int = _sprite.cell
 	var src := Rect2(_frame * cell, 0, cell, cell)
 	var at := Rect2(-Vector2(_sprite.tile), Vector2(cell, cell))
-	MapSprites.mirror_on_tile(self, MapSprites.mirror(_sprite, _anim, team))
+	MapSprites.mirror_on_tile(self, MapSprites.mirror(_sprite, _anim, team, faces))
 	if _sprite.shadow:
 		draw_texture_rect_region(_sprite.shadow, at, src, Color(1, 1, 1, MapSprites.SHADOW_ALPHA))
 	draw_texture_rect_region(_sprite.acted if has_acted else _sprite.body, at, src)

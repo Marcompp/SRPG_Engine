@@ -9,10 +9,13 @@ extends RefCounted
 ## plus:
 ##   deploy:          player starting cells, in order (the Lord takes the first);
 ##                    its size is the number of units the chapter allows.
+##   locked:          {unit name: deploy cell}: if deployed, the unit always starts
+##                    there, and Check Map can't move it or swap anyone into its cell.
 ##   recruits:        units (roster format) that join the army at this chapter.
 ##   mounts:          mounts (a roster "mount" entry plus "species" and "level") that
 ##                    join the stable at this chapter; with "rider", an army unit that
-##                    gets on it, and "class", the mounted class it rides it as.
+##                    gets on it, "skill", a personal skill the rider learns first
+##                    (Pegasus Lover), and "class", the mounted class it rides it as.
 ##   guests:          units (roster format, with "cell") on the player's side for this
 ##                    chapter only (Unit.guest): ferrymen, escorts.
 ##   objective:       see Objectives.

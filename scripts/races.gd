@@ -15,7 +15,9 @@ extends RefCounted
 ##             {"female": 70, "male": 30} (default 50:50). "none": no gender.
 ## colors:     the pools a unit's colors are rolled from (see roll_colors): {"skin": [...],
 ##             "hair": [...], "eye": [...]}, color names (ramps in map_sprite_ramps.cfg
-##             and portrait_ramps.cfg). A name listed twice is twice as likely.
+##             and portrait_ramps.cfg). A name listed twice is twice as likely. "hair":
+##             ["skin"]: the hair is the skin's color (Stoneborn: carved hair), so
+##             every skin name needs a hair ramp too.
 
 static var DATA := GameData.entries("races")
 
@@ -111,8 +113,9 @@ static func pick_gender(ratio: Dictionary) -> String:
 ## (the art's own colors).
 static func roll_colors(race: String, given := {}) -> Dictionary:
 	var pools: Dictionary = get_data(race).get("colors", {})
-	var colors := {"skin": given.get("skin", pick_color(pools.get("skin", []))),
-		"hair": given.get("hair", pick_color(pools.get("hair", [])))}
+	var colors := {"skin": given.get("skin", pick_color(pools.get("skin", [])))}
+	var matching: bool = pools.get("hair", []) == ["skin"]
+	colors["hair"] = given.get("hair", colors.skin if matching else pick_color(pools.get("hair", [])))
 	var eye: String = given.get("eye", "")
 	if eye != "" or given.has("eye_l") or given.has("eye_r"):
 		colors["eye_l"] = given.get("eye_l", eye if eye != "" else given.get("eye_r"))

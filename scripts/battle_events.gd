@@ -278,8 +278,9 @@ func _run_command(c: Array) -> void:
 ## The unit `u` switches to the player's side for good (it joins the campaign army
 ## when the chapter is won). It can't act until the next player phase.
 func recruit(u: Unit) -> void:
+	# It can act the turn it joins.
 	u.team = Unit.Team.PLAYER
-	u.has_acted = true
+	u.has_acted = false
 	battle.marked.erase(u)
 	u.biography.append(Text.entry("Joined the army at {map}.", {"map": battle.actions.map_title()}))
 	u.popup(tr("Joined!"), Color.GOLD)

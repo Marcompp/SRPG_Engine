@@ -56,7 +56,9 @@ func test_weapon_break_ends_strikes() -> void:
 	brig.set_cell(Vector2i(6, 2))
 	lord.items[0].uses = 1
 	lord.dexterity = 100
+	Sound.played.clear()
 	await b.actions.do_combat(lord, brig)
+	check(Sound.played.has("break"), "breaking is heard")
 	check_eq(lord.weapon.get("name", ""), "Iron Sword", "a broken weapon stays equipped")
 	check(Weapons.is_broken(lord.weapon), "and is broken")
 	check_eq(lord.weapon.uses, 0, "at 0 uses, never below")
@@ -892,3 +894,17 @@ func test_item_submenu_equip_and_discard() -> void:
 	check_eq(b.input.menus.context, "items", "back in the items menu")
 	check(not lord.has_acted, "discarding doesn't end the turn")
 	check(b.input.move_committed, "but the move can't be taken back")
+
+
+func test_units_keep_facing_after_moving_and_fighting() -> void:
+	var lord := unit_named("Lord")
+	var brig := unit_named("Brigand", Unit.Team.ENEMY)
+	clear_board([lord, brig])
+	lord.set_cell(Vector2i(5, 2))
+	check_eq(lord.faces, 0, "at first it faces its team's way")
+	await lord.move_along([Vector2i(5, 2), Vector2i(4, 2), Vector2i(4, 3)] as Array[Vector2i])
+	check_eq(lord.faces, -1, "walking left, then down: it still faces left")
+	brig.set_cell(Vector2i(5, 3))
+	await b.actions.do_combat(lord, brig)
+	check_eq(lord.faces, 1, "after a fight it faces the foe it fought")
+	check_eq(brig.faces, -1, "and so does the foe")

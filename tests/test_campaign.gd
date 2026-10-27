@@ -19,6 +19,8 @@ func test_all_chapters_are_valid() -> void:
 			check(inside.call(c) and BattleMap.cost_for(at.call(c), "foot") >= 0, "%s: deploy cell %s usable" % [id, c])
 			check(not taken.has(c), "%s: deploy cell %s listed once" % [id, c])
 			taken[c] = true
+		for unit_name in level.get("locked", {}):
+			check(taken.has(level.locked[unit_name]), "%s: %s is locked on a deploy cell" % [id, unit_name])
 		var all_units: Array = level.get("enemies", []) + level.get("recruits", []) + level.get("guests", [])
 		for wave in level.get("reinforcements", []):
 			all_units += wave.units
@@ -412,6 +414,44 @@ func test_prep_screen_info_and_scrolling() -> void:
 	check(shown.size() * prep._right.get_line_height() <= prep.HINT_TOP - prep.LIST_TOP, "and the list fits above the hint")
 	check_eq(shown[1], "...", "rows above are marked hidden")
 	prep.queue_free()
+
+
+func test_locked_deploy_cell() -> void:
+	# The Kidnapping (demo chapter 9) locks Rosalind in her cell.
+	Campaign.select("princess")
+	Campaign.start_new()
+	for i in range(1, 9):
+		Campaign.chapter = i
+		Campaign.add_recruits()
+	Campaign.army.append(Campaign.army.filter(func(d): return not d.is_lord)[0].duplicate(true))
+	Campaign.army[-1].unit_name = "Stand-in"
+	Campaign.active = true
+	Campaign.deployed = Campaign.default_deployment()
+	Levels.selected = Chapters.ORDER[8]
+	var cells: Array = Campaign.chapter_data().deploy
+	var locked: Vector2i = Campaign.chapter_data().locked.Rosalind
+	Campaign.placement["Rosalind"] = cells[4]
+	Campaign.checking_map = true
+	b.queue_free()
+	await process_frame
+	await _fresh_battle(Battle.State.FORMATION)
+	var rosalind := unit_named("Rosalind")
+	check_eq(rosalind.cell, locked, "a locked unit starts on its cell, whatever the placement")
+	b.cursor.cell = locked
+	b.input.formation.accept()
+	check(b.input.formation.held == null, "Check Map can't pick it up")
+	var other: Unit = b.units_of(Unit.Team.PLAYER).filter(func(u): return u != rosalind)[0]
+	var home := other.cell
+	b.cursor.cell = home
+	b.input.formation.accept()
+	b.cursor.cell = locked
+	b.input.formation.accept()
+	check(other.cell == home and rosalind.cell == locked, "or swap anyone onto its cell")
+	b.input.formation.drop_held()
+	Campaign.placement.clear()
+	b.input.formation.end()
+	Campaign.select(Chapters.CAMPAIGNS.keys()[0])
+	Levels.selected = "river_crossing"
 
 
 func test_check_map_formation() -> void:

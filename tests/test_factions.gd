@@ -515,6 +515,8 @@ func test_wings_pegasus_and_plinth() -> void:
 	var rosalind := unit_named("Rosalind")
 	check_eq(rosalind.mount.get("name", ""), "Clover", "the ranch's pegasus comes with the chapter")
 	check_eq(rosalind.unit_class, "Flier", "Rosalind rides her as a Flier")
+	check(rosalind.personal_skills.has("Pegasus Lover"), "thanks to Pegasus Lover, learned with her")
+	check(rosalind.mount_classes.is_empty(), "a visible skill, not a hidden override")
 	check_eq(rosalind.move_type, "flying", "and flies")
 	check(rosalind.spells.has("Fire"), "keeping her spells")
 	check(rosalind.items.any(func(it): return it.name == "Javelin"), "with a Javelin from the rancher")

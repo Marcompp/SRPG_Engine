@@ -58,6 +58,7 @@ makes playtesting easier to read)
 (/) UI - Reorganise Info Screen for new Resolution
 ( ) UI - Full map minimap preview view, like in GBA FE. It'll be used in the status screen, and the rewind menu
 
+
 (X) Sauce - EXP Bar + FE-style Level up screen
 (/) Sauce - improve the sound effects - add walking sounds, etc (step sounds per move type hooked up, placeholder synth)
 
@@ -92,6 +93,7 @@ makes playtesting easier to read)
 (X) Mounts
 (X) Add special interaction for when Dancers dance to other Dancers (something powerful but not game breaking)
 ( ) Transforming skills/commands
+( ) Battles need to show the dmg/hit/crit while they are happening
 
 (X) Icon for when unit is weak to the selected unit
 
@@ -211,3 +213,37 @@ Presentation wishlist (long term goals)
 ( ) FE4/5 style flow for battle animations (with a more gba fe inspired style to the graphics)
 ( ) 2D-HD artstyle (if possible) 
 (ideally, the artstyle can be determined by campaign)
+
+
+
+
+Playtest feedback:
+
+
+(/) QoL - Skip dialogue and skip cutscene (S already skipped a scene and held X types faster; the dialogue box now says so)
+
+(X) Talking should not end the turn
+(X) Being recruited should not count as having already moved
+(X) I always seem to skip the end of dialogues (the victory check re-ran during the scene and handed Z to the end screen)
+(X) No damage should have its own sfx (and says "No damage")
+(/) Camera can be jarring (long jumps now pan and ease in)
+(/) Weapons breaking needs an indication (big "<weapon> broke!", the break sound, a beat to read it; more later)
+( ) Loads of cutscenes need camera movement to focus on whatever is happening
+(X) It should be posible to disable the ability to move a character's deployment slot (for the princess in the prison chapter) (chapter "locked")
+
+(X) Map popup text can sometimes escape the screen to the side
+
+( ) Inventory management is super clunky
+( ) The prep screen in general is super duper clunky
+
+(X) Every chapter ending only shows one line that gets skipped
+
+(X) Stoneborn is missing proper skin color (hair carved from the same stone as the skin)
+
+(X) Sauce - make units stay facing the direction they are facing after moving or battling
+
+(X) Huntsman boss is way overtuned (takes nearly no damage, high hp, high str)
+(X) Moth always dies to the Archer in the first turn
+(X) The rogue in chap 9 just stayed in the corner the whole map (chapter 10's: it had nothing it could steal)
+
+(X) Maybe explain the princess's ability to mount Pegasi by giving her a Pegasus Lover skill (can mount Pegasi regardless of class) when she gains her pegasi?

@@ -36,6 +36,8 @@ var _text: Label
 var _portraits: Array[Panel] = []
 var _letters: Array[Label] = []
 var _arrow: Polygon2D
+## The keys: hold X to type faster, S to skip the scene.
+var _hint: Label
 var _typing := false
 var _shown := 0.0
 ## Letters shown when the "text" sound last played.
@@ -87,6 +89,14 @@ func _ready() -> void:
 	_arrow.color = UiTheme.GOLD_PALE
 	_arrow.visible = false
 	_box.add_child(_arrow)
+	_hint = Label.new()
+	_hint.theme_type_variation = &"SubLabel"
+	_hint.add_theme_font_size_override("font_size", UiTheme.SIZE_CAPTION)
+	_hint.text = tr("Hold X: faster   S: skip scene")
+	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_hint.size = Vector2(400, 24)
+	_hint.position = Vector2(UiLayer.FRAME.x - MARGIN - 64 - _hint.size.x, box_top + BOX_HEIGHT - 32)
+	add_child(_hint)
 	_name_plate = PanelContainer.new()
 	_name_plate.theme_type_variation = &"PlatePanel"
 	_name_label = Label.new()

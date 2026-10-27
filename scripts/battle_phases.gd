@@ -248,7 +248,9 @@ func free_cell_near(u: Unit, origin: Vector2i) -> Vector2i:
 ## Checks the map objective (see Objectives); `turn_over` is true right after an
 ## enemy phase ends, when survive/defend maps count a turn as done.
 func check_game_over(turn_over := false) -> bool:
-	if battle.state == Battle.State.GAME_OVER:
+	# Once decided, it stays decided: the victory scene switches the state to
+	# DIALOGUE, and a later check must not start the scene again.
+	if battle.state == Battle.State.GAME_OVER or battle.battle_result != "":
 		return true
 	var result := Objectives.result(battle, turn_over)
 	if result == "":

@@ -14,8 +14,13 @@ extends Camera2D
 
 ## Tiles kept between the focus and the screen edge.
 const MARGIN := 2
-## Scroll speed in pixels per second (scaled by game speed, like everything else).
-const SPEED := 1200.0
+## Scrolling (pixels per second, scaled by game speed like everything else): EASE
+## times the distance left, between MIN_SPEED (fast enough to keep up with a held
+## cursor) and SPEED. So a long jump (a new phase, the next enemy) pans across and
+## slows as it arrives, instead of seeming to teleport.
+const SPEED := 900.0
+const MIN_SPEED := 420.0
+const EASE := 6.0
 
 ## Top-left cell of the view the camera is heading for (scrolling works in whole
 ## cells; the screen may show a part of one more row or column past `view`).
@@ -129,7 +134,9 @@ func _process(delta: float) -> void:
 	var z := _crisp(Settings.value("zoom"))
 	if not is_equal_approx(z, zoom.x):
 		_set_zoom(z)
-	position = position.move_toward(target(), SPEED * delta)
+	var to := target()
+	var speed := clampf(position.distance_to(to) * EASE, MIN_SPEED, SPEED)
+	position = position.move_toward(to, speed * delta)
 	if _shake > 0.0:
 		_shake = maxf(0.0, _shake - delta * 24.0)
 		offset = Vector2(randf_range(-1, 1), randf_range(-1, 1)).normalized() * _shake

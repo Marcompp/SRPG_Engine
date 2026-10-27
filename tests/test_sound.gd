@@ -67,6 +67,17 @@ func test_combat_sounds() -> void:
 	Sound.played.clear()
 	await b.actions.do_combat(lord, brig)
 	check(Sound.played.any(func(e): return e in ["hit", "crit", "miss"]), "strikes sound: %s" % [Sound.played])
+	# A sure hit on a wall of armour: its own sound (and "No damage" instead of "0").
+	lord.hp = lord.max_hp
+	brig.hp = brig.max_hp
+	lord.dexterity = 60
+	lord.luck = 0
+	brig.agility = 0
+	brig.luck = 0
+	brig.defense = 99
+	Sound.played.clear()
+	await b.actions.do_combat(lord, brig)
+	check(Sound.played.has("no_damage"), "a blow that does nothing clanks: %s" % [Sound.played])
 
 
 func test_volume_options() -> void:

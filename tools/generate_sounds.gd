@@ -62,6 +62,12 @@ static func recipes() -> Dictionary:
 			{"wave": "noise", "f0": 6000.0, "f1": 800.0, "dur": 0.12, "vol": 0.55, "curve": 3.0, "lp": 0.6},
 			{"wave": "square", "f0": 320.0, "f1": 60.0, "dur": 0.1, "vol": 0.45, "duty": 0.5, "curve": 2.0},
 		],
+		# A blow that glances off: a dull clank with a bright ring, no thump.
+		"no_damage": [
+			{"wave": "square", "f0": 1900.0, "f1": 1750.0, "dur": 0.16, "vol": 0.22, "duty": 0.125, "curve": 2.5},
+			{"wave": "square", "f0": 2850.0, "f1": 2700.0, "dur": 0.1, "vol": 0.1, "duty": 0.25, "curve": 3.0},
+			{"wave": "noise", "f0": 5000.0, "f1": 2000.0, "dur": 0.04, "vol": 0.3, "curve": 3.0, "lp": 0.5},
+		],
 		"spell": arp(["C5", "G5", "D6", "A6", "E7"], 0.035, {"wave": "triangle", "vol": 0.3, "curve": 1.2,
 			"dur": 0.12, "vib": 0.02, "vib_rate": 30.0}, 0.3)
 			+ [{"wave": "noise", "f0": 12000.0, "dur": 0.35, "vol": 0.08, "attack": 0.1, "curve": 1.0, "lp": 0.5}],

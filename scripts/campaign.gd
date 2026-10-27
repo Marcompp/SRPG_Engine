@@ -194,8 +194,10 @@ static func ride_problem(unit_name: String, mount: Dictionary) -> String:
 ## The classes `unit_name` could ride `mount` as: more than one when there's a choice
 ## (prep asks).
 static func mount_options(unit_name: String, mount: Dictionary) -> Array:
-	var d := army_unit(unit_name)
-	return Classes.mount_options(d.base_class, d.branches, d.get("mount_classes", {}), mount.species)
+	var u := SaveGame.unit_from_dict(army_unit(unit_name))
+	var options := u.mount_options(mount.species)
+	u.free()
+	return options
 
 
 ## The foot classes `unit_name` could get off its mount into (as mount_options).
@@ -273,6 +275,8 @@ static func add_recruits() -> void:
 			continue
 		if data.has("class"):
 			rider.get_or_add("mount_classes", {})[Mounts.family(data.species)] = data["class"]
+		if data.has("skill") and not rider.get("personal_skills", []).has(data.skill):
+			rider.get_or_add("personal_skills", []).append(data.skill)
 		if ride_problem(rider.unit_name, record) == "":
 			assign_mount(rider.unit_name, record, data.get("class", ""))
 

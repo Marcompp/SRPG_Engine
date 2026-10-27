@@ -242,6 +242,21 @@ func test_camera_on_small_and_big_maps() -> void:
 	check(b.ui._away_right(b.cursor.cell), "cursor on the left of the screen: panels on the right")
 	await b.camera.settle()
 	check_eq(b.camera.position, b.camera.target(), "scrolling finishes")
+	# A long jump (a new phase starting on the Lord) pans over several frames, fast
+	# at first and slowing as it arrives; a one-tile scroll keeps up with the cursor.
+	b.camera.follow(Vector2i(0, 0))
+	var from: Vector2 = b.camera.position
+	var far: float = from.distance_to(b.camera.target())
+	b.camera._process(1.0 / 60.0)
+	var first: float = from.distance_to(b.camera.position)
+	check(first > 0.0 and first < far / 10.0, "a long jump pans, it doesn't teleport (%.0f of %.0f px)" % [first, far])
+	while b.camera.position.distance_to(b.camera.target()) > 40.0:
+		b.camera._process(1.0 / 60.0)
+	var before: Vector2 = b.camera.position
+	b.camera._process(1.0 / 60.0)
+	check(before.distance_to(b.camera.position) < first, "and slows down as it arrives")
+	check(BattleCamera.MIN_SPEED / 60.0 >= 6.0, "one tile scrolls in a few frames")
+	await b.camera.settle()
 	# A moving unit is followed instead of the cursor.
 	var lord := unit_named("Lord")
 	b.cursor.cell = lord.cell

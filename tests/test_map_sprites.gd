@@ -194,6 +194,8 @@ func test_map_sprite_stand_ins() -> void:
 		"anyone walking right faces right")
 	var left := MapSprites.frames("Footman", look, "walk_side")
 	check(not MapSprites.mirror(left, "walk_side", Unit.Team.PLAYER), "anyone walking left faces left")
+	check(not MapSprites.mirror(idle, "idle", Unit.Team.PLAYER, -1) and MapSprites.mirror(idle, "idle", Unit.Team.ENEMY, 1),
+		"a unit that last turned the other way stands facing that way")
 	# A sheet without an animation's tag: the idle's first frame plays its data version.
 	var fake: Dictionary = MapSprites.SPRITES.Footman.duplicate(true)
 	fake.animations = {"idle": fake.animations.idle}
@@ -603,7 +605,10 @@ func test_color_names_have_ramps() -> void:
 		var pools: Dictionary = Races.DATA[race].get("colors", {})
 		for key: String in _UNIT_ROLES:
 			check(not pools.get(key, []).is_empty(), "%s: a %s pool" % [race, key])
-			for name: String in pools.get(key, []):
+			var names: Array = pools.get(key, [])
+			if key == "hair" and names == ["skin"]:
+				names = pools.get("skin", [])
+			for name: String in names:
 				for role: String in _UNIT_ROLES[key]:
 					check(MapSprites.RAMPS[role].has(name), "%s %s: %s has a map sprite %s ramp" % [race, key, name, role])
 				check(Portraits.RAMPS[_PORTRAIT_FAMILIES[key]].has(name), "%s %s: %s has a portrait ramp" % [race, key, name])
@@ -633,6 +638,11 @@ func test_units_roll_their_colors() -> void:
 		if c.eye_l != c.eye_r:
 			odd += 1
 	check_eq(Races.roll_colors("Human").keys(), Array(Races.COLOR_KEYS), "every color")
+	for i in 20:
+		var stone := Races.roll_colors("Stoneborn")
+		if stone.hair != stone.skin:
+			check(false, "a Stoneborn's hair is carved from its skin's stone: %s" % stone)
+			break
 	# 5% of 2000 is 100 (a little less: an odd roll can't land on the same color);
 	# this range fails by chance far less than once in a million runs.
 	check(odd > 50 and odd < 160, "odd eyes about %d%% of the time (%d of %d)" % [Races.ODD_EYES_CHANCE * 100, odd, runs])

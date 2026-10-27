@@ -283,10 +283,12 @@ static func paint_table(look: Dictionary, merges := {}) -> Dictionary:
 
 ## Whether a unit of `team` shows `sprite` (a frames() result for `anim`) mirrored: the
 ## animation's own rule (mirror="side": the MIRRORED sides face right), flipped again if
-## it's a mirrored stand-in (walk_right from walk_side).
-static func mirror(sprite: Dictionary, anim: String, team: Unit.Team) -> bool:
-	var side: bool = ANIMATIONS.get(anim, {}).get("mirror", "") == "side" and mirrored(team)
-	return side != sprite.flip
+## it's a mirrored stand-in (walk_right from walk_side). `faces`: the way the unit last
+## turned (Unit.faces: 1 right, -1 left), or 0 for its team's way.
+static func mirror(sprite: Dictionary, anim: String, team: Unit.Team, faces := 0) -> bool:
+	var right := mirrored(team) if faces == 0 else faces > 0
+	var turned: bool = ANIMATIONS.get(anim, {}).get("mirror", "") == "side" and right
+	return turned != sprite.flip
 
 
 ## Whether `team`'s sprites are drawn mirrored (see MIRRORED).

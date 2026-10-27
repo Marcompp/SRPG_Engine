@@ -324,7 +324,7 @@ func do_break(u: Unit, cell: Vector2i) -> void:
 	Sound.play("hit")
 	u.popup(tr("{tile} -{damage}").format({"tile": tile_name, "damage": amount}), Color.WHITE)
 	if u.use_weapon():
-		u.popup(tr("Broke!"), Color.LIGHT_GRAY)
+		await _weapon_broke(u)
 	var broke := battle.map.damage_tile(cell, amount, u.cell)
 	if broke:
 		await get_tree().create_timer(0.3).timeout
@@ -619,10 +619,17 @@ func do_combat(attacker: Unit, defender: Unit) -> void:
 		await a.lunge(d.cell, result.crit)
 		_apply_strike(a, d, result, dealt)
 		if result.hit and a.use_weapon():
-			a.popup(tr("Broke!"), Color.LIGHT_GRAY)
-			Sound.play("break")
+			await _weapon_broke(a)
 		await get_tree().create_timer(0.45).timeout
 	await _finish_exchange(attacker, defender, dealt)
+
+
+## `u`'s weapon just used up its last use: a big "<weapon> broke!" over the damage
+## popups, the break sound, and a beat to read it.
+func _weapon_broke(u: Unit) -> void:
+	u.popup(tr("%s broke!") % tr(u.weapon.name), Color.ORANGE_RED, 12.0, true)
+	Sound.play("break")
+	await get_tree().create_timer(0.5).timeout
 
 
 ## Single-target damage spell: one cast (never doubles), then the target may counter once.
@@ -647,8 +654,7 @@ func do_spell_attack(caster: Unit, target: Unit, spell_name: String) -> void:
 		await target.lunge(caster.cell, counter.crit)
 		_apply_strike(target, caster, counter, dealt)
 		if counter.hit and target.use_weapon():
-			target.popup(tr("Broke!"), Color.LIGHT_GRAY)
-			Sound.play("break")
+			await _weapon_broke(target)
 		await get_tree().create_timer(0.45).timeout
 	await _finish_exchange(caster, target, dealt)
 
@@ -711,9 +717,13 @@ func _apply_strike(a: Unit, d: Unit, result: Dictionary, dealt: Array[Unit]) -> 
 		d.take_damage(result.dmg)
 		if result.dmg > 0 and not dealt.has(a):
 			dealt.append(a)
-		Sound.play("crit" if result.crit else "hit")
-		d.popup((tr("Crit! %d") if result.crit else "%d") % result.dmg,
-			Color.ORANGE if result.crit else Color.WHITE, 0.0, result.crit)
+		if result.dmg == 0:
+			Sound.play("no_damage")
+			d.popup(tr("No damage"), Color.LIGHT_GRAY)
+		else:
+			Sound.play("crit" if result.crit else "hit")
+			d.popup((tr("Crit! %d") if result.crit else "%d") % result.dmg,
+				Color.ORANGE if result.crit else Color.WHITE, 0.0, result.crit)
 		if result.dmg > 0:
 			d.recoil(a.cell, result.crit)
 		if result.crit or d.hp <= 0:

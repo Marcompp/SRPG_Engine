@@ -134,15 +134,21 @@ func _add_part(part: Node, part_name: String) -> Node:
 
 
 ## Campaign chapter: the units picked in the prep screen on the chapter's deploy
-## cells. Units placed with Check Map (Campaign.placement) keep their cell; the rest
-## take the free cells in order (so by default the Lord gets the first).
+## cells. The chapter's "locked" units take their own cell; units placed with Check
+## Map (Campaign.placement) keep theirs; the rest take the free cells in order (so by
+## default the Lord gets the first).
 func deploy_army(level: Dictionary) -> void:
 	var cells: Array = level.deploy
 	var names: Array = Campaign.deployed if not Campaign.deployed.is_empty() else Campaign.default_deployment()
 	var cell_of := {}
+	# Locked units first: they always start on their own cell.
+	var locked: Dictionary = level.get("locked", {})
+	for unit_name in names:
+		if locked.has(unit_name):
+			cell_of[unit_name] = locked[unit_name]
 	for unit_name in names:
 		var placed: Variant = Campaign.placement.get(unit_name)
-		if placed != null and cells.has(placed) and not cell_of.values().has(placed):
+		if placed != null and not cell_of.has(unit_name) and cells.has(placed) and not cell_of.values().has(placed):
 			cell_of[unit_name] = placed
 	var free := cells.filter(func(c): return not cell_of.values().has(c))
 	for unit_name in names:
