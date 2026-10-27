@@ -62,7 +62,8 @@ laptops, ultrawide) show more map instead of bars. `UiLayer.root` follows the vi
 (1280x720 units at 16:9); HUD windows, the phase banner and the dialogue box anchor to
 it. Full-screen menus (status, unit list, options, level select, prep) keep their
 960x640 layouts in `UiLayer.frame`, centered, with a `backdrop()` reaching past it;
-laying them out for the wider screen is still to do, except the status screen (below).
+laying them out for the wider screen is still to do, except the status screen (below)
+and the prep screen ([prep_screen.md](prep_screen.md)).
 
 **Status screen at 16:9** (2026-10-24). Laid out in 1280x720 units of its own
 (`StatusScreen.SIZE`), centered on the frame. Left column: a 288x240 portrait slot

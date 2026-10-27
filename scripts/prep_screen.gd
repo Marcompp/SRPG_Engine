@@ -1,15 +1,22 @@
 extends Control
-## Battle preparations for the next campaign chapter (see Campaign):
+## Battle preparations for the next campaign chapter (see Campaign), laid out like GBA
+## Fire Emblem's (mockups: docs/prep_screen.md):
 ##   Pick Units: who deploys (the Lord always does; up to the chapter's slots; not
 ##               the wounded resting this chapter, see Campaign.resting).
-##   Items:      move items between a unit and the convoy.
-##   Trade:      pick two units, then swap items between them as in a battle's Trade:
-##               Z picks an item up, Z on the other side swaps it or hands it over, Z on
-##               the same side swaps it within that unit's items (on itself: puts it back).
-##   Shop:       buy into the convoy (left: the chapter's stock, see Shop) and sell
-##               from it (right) for gold (docs/economy.md).
-##   Repair:     restore any worn weapon in the army or convoy to full uses, for the
-##               price of the uses it restores (Items.repair_cost).
+##   Items:      the same unit grid, each card showing how full its bag is; the side
+##               panel shows the highlighted unit's items. Z opens its commands:
+##                 Trade:    pick a partner, then swap items between them as in a
+##                           battle's Trade: Z picks an item up, Z on the other side
+##                           swaps it or hands it over, Z on the same side swaps it
+##                           within that unit's items (on itself: puts it back).
+##                 Convoy:   move items between the unit and the convoy.
+##                 List:     every item in the army and convoy by type, with who holds
+##                           it; Z takes it for the unit (its own: into the convoy).
+##                           F: find by name.
+##                 Give All: everything the unit carries into the convoy.
+##   Shop:       tabs Buy (the chapter's stock, see Shop; into the convoy), Sell (from
+##               the convoy; docs/economy.md) and Repair (any worn weapon in the army or
+##               convoy, for the price of the uses it restores: Items.repair_cost).
 ##   Stable:     every mount: Z on a ridden one takes its rider off; Z on a free one
 ##               picks a rider (riding reclasses the unit; see Mounts). D: rename. A
 ##               promoted unit switching for the first time picks its class for the
@@ -19,34 +26,62 @@ extends Control
 ##   Check Map:  the chapter's map, to look around and swap the deployed units'
 ##               starting cells (see BattleFormation.start); Fight! from there too.
 ##   Fight!:     start the chapter.
-## Up/Down: choose. Z: confirm. X: back. D: info (the status screen for a unit, help
-## for an item; on the status screen, its detail mode). Long lists scroll. Changes
-## are saved to the campaign at once.
-## Drawn on an HD layer in the Gilded Night look (docs/ui_theme.md), in the frame of a
-## UiLayer (960x640 units): each list column is a gilded panel, the highlighted row has
-## the gold band and diamond.
+## The menu shows the objective and a Minimap of the chapter. Arrows: choose (Left/Right
+## also move across the grid, and switch tabs and columns). Z: confirm. X: back. D:
+## info (the status screen for a unit, help for an item; on the status screen, its
+## detail mode). Long lists scroll. Changes are saved to the campaign at once.
+## Drawn on an HD layer in the Gilded Night look (docs/ui_theme.md), in SIZE units (the
+## 16:9 screen) centered on the frame of a UiLayer; built from PrepUi and UnitGrid.
 
 const BATTLE_SCENE := "res://scenes/main.tscn"
 const LEVEL_SELECT_SCENE := "res://scenes/level_select.tscn"
-const DIM := UiTheme.DIM
-## The two list panels (the left one takes the full width when the right one is empty),
-## and where their text starts inside them.
-const LEFT_PANEL := Rect2(28, 128, 440, 430)
-const RIGHT_PANEL := Rect2(492, 128, 440, 430)
-const FULL_PANEL := Rect2(28, 128, 904, 430)
-const TEXT_INSET := 62.0
-## The lists sit between here and the panels' bottom; the hint goes under them.
-const LIST_TOP := 152.0
-const HINT_TOP := 540.0
+const SIZE := Vector2(1280, 720)
 ## Entries are ids, translated where shown.
-const MENU: Array[String] = ["Pick Units", "Items", "Trade", "Shop", "Repair", "Stable", "Promote", "Status", "Check Map", "Fight!",  # i18n
+const MENU: Array[String] = ["Pick Units", "Items", "Shop", "Stable", "Promote", "Status", "Check Map", "Fight!",  # i18n
 	"Level Select"]
+## What each menu entry is for (the footer).
+const MENU_HELP := {  # i18n
+	"Pick Units": "Choose who fights. {lord} always deploys.",
+	"Items": "Trade, use the convoy, and find any item in the army.",
+	"Shop": "Buy, sell and repair.",
+	"Stable": "Choose who rides which mount.",
+	"Promote": "Units at Lv {lv} can change into a stronger class.",
+	"Status": "Every unit's full details.",
+	"Check Map": "Look over the map and change where units start.",
+	"Fight!": "Start the chapter.",
+	"Level Select": "Leave the campaign for the level select.",
+}
+const ITEM_COMMANDS: Array[String] = ["Trade", "Convoy", "List", "Give All"]  # i18n
+const ITEM_COMMAND_HELP := {  # i18n
+	"Trade": "Swap items with another unit.",
+	"Convoy": "Give items to the convoy, or take them.",
+	"List": "Every item in the army, by type.",
+	"Give All": "Everything this unit carries, into the convoy.",
+}
+const SHOP_TABS: Array[String] = ["Buy", "Sell", "Repair"]  # i18n
+## The List's tabs: every item, a weapon type, consumables and rings; [id, icon, name].
+const LIST_TABS := [["all", "all", "All"], ["sword", "sword", "Swords"], ["spear", "spear", "Spears"],  # i18n
+	["axe", "axe", "Axes"], ["bow", "bow", "Bows"], ["staff", "heal", "Staves"], ["items", "potion", "Items"],
+	["rings", "ring", "Rings"]]
+## The modes that pick a unit from the grid.
+const GRID_MODES: Array[String] = ["pick", "items_unit", "items_cmd", "trade_partner", "status_unit", "stable_rider",
+	"promote_unit"]
+const GRID_PANEL := Rect2(40, 96, 720, 560)
+const SIDE_PANEL := Rect2(784, 96, 456, 560)
+const FOOTER_Y := 676.0
+## Rows of the List, the Convoy and the Shop.
+const LIST_ROW := 44.0
+## The convoy in the List's "Held by" column.
+const CONVOY_CHIP := Color8(160, 112, 60)
+const CONVOY_TEXT := Color8(226, 196, 138)
 
-## "menu", "pick", "items_unit", "items", "trade_unit", "trade_partner", "trade", "shop", "repair",
-## "stable", "stable_rider", "stable_class", "promote_unit", "promote_class", "status_unit", "status"
+## "menu", "pick", "items_unit", "items_cmd", "items" (Convoy), "list", "trade_partner",
+## "trade", "shop", "repair", "stable", "stable_rider", "stable_class", "promote_unit",
+## "promote_class", "status_unit", "status"
 var mode := "menu"
 var index := 0
-## Items mode: 0 = the unit's inventory, 1 = the convoy. Trade: 0 = current_unit, 1 = the partner.
+## Convoy: 0 = the unit's inventory, 1 = the convoy. Trade: 0 = current_unit, 1 = the
+## partner. Shop: 0 = Buy, 1 = Sell (Repair is its own mode).
 var column := 0
 var current_unit := ""
 ## Trade: the second unit, and the picked-up item's (column, row), or (-1, -1) when none.
@@ -54,19 +89,16 @@ var trade_partner := ""
 var held := Vector2i(-1, -1)
 var picked: Array = []
 var message := ""
+## The List: its tab (LIST_TABS), and the name being searched for ("": none).
+var list_tab := 0
+var find_text := ""
+## Each list column's shown rows as (first, end), as last rendered.
+var shown_rows: Array[Vector2i] = [Vector2i.ZERO, Vector2i.ZERO]
 
 var _hd: UiLayer
-var _title: Label
-var _objective: Label
-var _left_panel: Panel
-var _right_panel: Panel
-var _left: Label
-var _right: Label
-## The gold band (with the diamond) on each column's highlighted row.
-var _cursors: Array[Panel] = []
-## Each column's highlighted row among its shown lines (-1: none), as last rendered.
-var _selected_rows: Array[int] = [-1, -1]
-var _hint: Label
+var _screen: Control
+## Rebuilt on every render.
+var _view: Control
 var _status: StatusScreen
 var _status_unit: Unit
 ## Where X on the status screen goes back to.
@@ -78,6 +110,10 @@ var _help_label: Label
 ## name editor.
 var _mount: Dictionary = {}
 var _rename: LineEdit
+## The List's search box.
+var _find: LineEdit
+## The army as Units, for the cards and panels: {name: Unit}, rebuilt on every render.
+var _units := {}
 
 
 func _ready() -> void:
@@ -86,32 +122,19 @@ func _ready() -> void:
 	_hd = UiLayer.new(1)
 	add_child(_hd)
 	_hd.frame.add_child(UiLayer.backdrop(Color(8 / 255.0, 9 / 255.0, 26 / 255.0)))
-	_title = _label(Vector2(40, 26), &"NameLabel")
-	_title.add_theme_font_size_override("font_size", 34)
-	_objective = _label(Vector2(42, 76), &"SubLabel")
-	_left_panel = Panel.new()
-	_right_panel = Panel.new()
-	for panel in [_left_panel, _right_panel]:
-		_hd.frame.add_child(panel)
-		var band := Panel.new()
-		band.theme_type_variation = &"SelectedRow"
-		band.visible = false
-		_hd.frame.add_child(band)
-		var diamond := DiamondCursor.new()
-		band.add_child(diamond)
-		_cursors.append(band)
-	_left = _label(Vector2.ZERO)
-	_right = _label(Vector2.ZERO)
-	for column_label in [_left, _right]:
-		column_label.clip_text = true
-		column_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	_hint = _label(Vector2(40, HINT_TOP + 28), &"SubLabel")
-	_hint.size = Vector2(UiLayer.FRAME.x - 80, 0)
-	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_screen = Control.new()
+	_screen.size = SIZE
+	_screen.position = (UiLayer.FRAME - SIZE) / 2.0
+	_screen.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hd.frame.add_child(_screen)
+	_view = Control.new()
+	_view.size = SIZE
+	_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_screen.add_child(_view)
 	_help_label = Label.new()
 	_help_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_help_label.add_theme_font_size_override("font_size", UiTheme.SIZE_SMALL)
-	_help_label.custom_minimum_size.x = FULL_PANEL.size.x - 40
+	_help_label.custom_minimum_size.x = SIZE.x - 120
 	_help = PanelContainer.new()
 	var box: GildedStyleBox = UiTheme.hd().get_stylebox("panel", "PanelContainer").duplicate()
 	box.fill_top = Color(UiTheme.NAVY_TOP, 1.0)  # opaque: the list behind shouldn't show through
@@ -119,22 +142,13 @@ func _ready() -> void:
 	_help.add_theme_stylebox_override("panel", box)
 	_help.visible = false
 	_help.add_child(_help_label)
-	_hd.frame.add_child(_help)
-	_rename = LineEdit.new()
-	_rename.visible = false
-	_rename.position = Vector2(300, 470)
-	_rename.size = Vector2(360, 48)
-	_rename.max_length = 16
-	var field := StyleBoxFlat.new()
-	field.bg_color = Color(UiTheme.NAVY_BOTTOM, 1.0)
-	field.border_color = UiTheme.GOLD
-	field.set_border_width_all(1)
-	field.set_content_margin_all(10)
-	_rename.add_theme_stylebox_override("normal", field)
-	_rename.add_theme_stylebox_override("focus", field)
-	_rename.add_theme_color_override("caret_color", UiTheme.GOLD_BRIGHT)
+	_screen.add_child(_help)
+	_rename = _line_edit(Rect2(460, 520, 360, 48), 16)
 	_rename.text_submitted.connect(_finish_rename)
-	_hd.frame.add_child(_rename)
+	_find = _line_edit(Rect2(1012, 26, 220, 40), 24)
+	_find.placeholder_text = tr("type a name")
+	_find.text_changed.connect(_on_find_changed)
+	_find.text_submitted.connect(func(_t): _close_find())
 	_status = StatusScreen.new()
 	_status.veil_alpha = 1.0
 	_hd.frame.add_child(_status)
@@ -147,12 +161,26 @@ func _ready() -> void:
 	Sound.music("prep")
 
 
-func _label(pos: Vector2, variation := &"") -> Label:
-	var label := Label.new()
-	label.position = pos
-	label.theme_type_variation = variation
-	_hd.frame.add_child(label)
-	return label
+func _exit_tree() -> void:
+	_free_units()
+
+
+func _line_edit(rect: Rect2, max_length: int) -> LineEdit:
+	var edit := LineEdit.new()
+	edit.visible = false
+	edit.position = rect.position
+	edit.size = rect.size
+	edit.max_length = max_length
+	var field := StyleBoxFlat.new()
+	field.bg_color = Color(UiTheme.NAVY_BOTTOM, 1.0)
+	field.border_color = UiTheme.GOLD
+	field.set_border_width_all(1)
+	field.set_content_margin_all(8)
+	edit.add_theme_stylebox_override("normal", field)
+	edit.add_theme_stylebox_override("focus", field)
+	edit.add_theme_color_override("caret_color", UiTheme.GOLD_BRIGHT)
+	_screen.add_child(edit)
+	return edit
 
 
 # --- Input --------------------------------------------------------------------------
@@ -171,13 +199,23 @@ func _unhandled_input(event: InputEvent) -> void:
 			_render()
 			get_viewport().set_input_as_handled()
 		return
-	if not (up or down or left or right or accept or cancel or info):
+	if _find.visible:
+		if cancel or accept or up or down:
+			_close_find()
+			get_viewport().set_input_as_handled()
+		return
+	var find: bool = mode == "list" and event is InputEventKey and event.pressed and not event.echo \
+		and (event as InputEventKey).physical_keycode == KEY_F
+	if not (up or down or left or right or accept or cancel or info or find):
 		return
 	get_viewport().set_input_as_handled()
 	if _help.visible:
 		_help.visible = false
 		Sound.play("cancel")
 		_render()
+		return
+	if find:
+		_open_find()
 		return
 	if info and mode == "stable" and index < Campaign.all_mounts().size():
 		_start_rename(Campaign.all_mounts()[index].mount)
@@ -211,20 +249,40 @@ func _unhandled_input(event: InputEvent) -> void:
 		_info()
 		_render()
 		return
-	if up or down:
-		index = wrapi(index + (1 if down else -1), 0, maxi(1, _row_count()))
-	elif (left or right) and mode in ["items", "shop"]:
-		column = 1 - column
-		index = 0
-	elif (left or right) and mode == "trade":
-		if held.x >= 0 or not _trade_items(1 - column).is_empty():
-			column = 1 - column
-			index = mini(index, _row_count() - 1)
+	if up or down or left or right:
+		_move(Vector2i(int(right) - int(left), int(down) - int(up)))
 	elif accept:
 		_accept()
 	elif cancel:
 		_back()
 	_render()
+
+
+## Arrows: Up/Down move through rows; Left/Right move across the grid, between
+## columns (Convoy, Trade) or tabs (Shop, List).
+func _move(step: Vector2i) -> void:
+	if mode in GRID_MODES and mode != "items_cmd":
+		index = UnitGrid.moved(index, _row_count(), step)
+		return
+	if step.y != 0:
+		index = wrapi(index + step.y, 0, maxi(1, _row_count()))
+		return
+	match mode:
+		"items":
+			column = 1 - column
+			index = mini(index, maxi(0, _row_count() - 1))
+		"trade":
+			if held.x >= 0 or not _trade_items(1 - column).is_empty():
+				column = 1 - column
+				index = mini(index, _row_count() - 1)
+		"shop", "repair":
+			var tab := wrapi((2 if mode == "repair" else column) + step.x, 0, SHOP_TABS.size())
+			mode = "repair" if tab == 2 else "shop"
+			column = tab if tab < 2 else 0
+			index = 0
+		"list":
+			list_tab = wrapi(list_tab + step.x, 0, LIST_TABS.size())
+			index = 0
 
 
 func _accept() -> void:
@@ -235,13 +293,9 @@ func _accept() -> void:
 					_enter("pick")
 				"Items":
 					_enter("items_unit")
-				"Trade":
-					_enter("trade_unit")
 				"Shop":
 					column = 0
 					_enter("shop")
-				"Repair":
-					_enter("repair")
 				"Stable":
 					_enter("stable")
 				"Promote":
@@ -259,13 +313,24 @@ func _accept() -> void:
 			_toggle_pick(_army_names()[index])
 		"items_unit":
 			current_unit = _army_names()[index]
-			column = 0
-			_enter("items")
+			_enter("items_cmd")
+		"items_cmd":
+			match ITEM_COMMANDS[index]:
+				"Trade":
+					_enter("trade_partner")
+				"Convoy":
+					column = 0
+					_enter("items")
+				"List":
+					list_tab = 0
+					find_text = ""
+					_enter("list")
+				"Give All":
+					_give_all()
 		"items":
 			_move_item()
-		"trade_unit":
-			current_unit = _army_names()[index]
-			_enter("trade_partner")
+		"list":
+			_take_listed()
 		"trade_partner":
 			trade_partner = _trade_partners()[index]
 			held = Vector2i(-1, -1)
@@ -304,16 +369,19 @@ func _accept() -> void:
 		"stable_class":
 			_switch(_switch_options()[index])
 		"promote_unit":
-			var eligible := _promotable()
-			if not eligible.is_empty():
-				current_unit = eligible[index]
+			var unit_name: String = _army_names()[index]
+			if Campaign.can_promote(Campaign.army_unit(unit_name)):
+				current_unit = unit_name
 				_enter("promote_class")
+			else:
+				message = tr("{unit} can promote at Lv {lv}.").format({"unit": unit_name, "lv": Classes.PROMOTION_LEVEL})
 		"promote_class":
 			var options := Campaign.promotion_options(Campaign.army_unit(current_unit))
 			var gains := Campaign.promote(current_unit, options[index])
 			Campaign.save()
 			message = tr("{unit} is now a {class}!").format({"unit": current_unit, "class": options[index]}) + " " + _gains_text(gains)
 			_enter("promote_unit")
+			index = maxi(0, _army_names().find(current_unit))
 		"status_unit":
 			_show_status(_army_names()[index])
 
@@ -328,19 +396,17 @@ func _info() -> void:
 	if not it.is_empty():
 		_help_label.text = Glossary.item(it)
 		_help.reset_size()
-		_help.position = Vector2(FULL_PANEL.position.x, UiLayer.FRAME.y - 28 - _help.get_combined_minimum_size().y)
+		_help.position = Vector2(60, FOOTER_Y - 16 - _help.get_combined_minimum_size().y)
 		_help.visible = true
 
 
 ## The units listed in this mode, in row order (empty where the rows aren't units).
 func _list_units() -> Array:
 	match mode:
-		"pick", "items_unit", "status_unit", "stable_rider", "trade_unit":
+		"pick", "items_unit", "status_unit", "stable_rider", "promote_unit":
 			return _army_names()
 		"trade_partner":
 			return _trade_partners()
-		"promote_unit":
-			return _promotable()
 	return []
 
 
@@ -350,6 +416,8 @@ func _highlighted_item() -> Dictionary:
 	match mode:
 		"items":
 			list = Campaign.army_unit(current_unit).items if column == 0 else Campaign.convoy
+		"list":
+			list = _list_rows().map(func(r): return r.item)
 		"trade":
 			list = _trade_items(column)
 		"shop":
@@ -364,11 +432,13 @@ func _highlighted_item() -> Dictionary:
 
 func _back() -> void:
 	match mode:
-		"items":
+		"items_cmd":
 			_enter("items_unit")
-		"trade_partner":
-			_enter("trade_unit")
 			index = maxi(0, _army_names().find(current_unit))
+		"items", "list", "trade_partner":
+			var command: String = {"items": "Convoy", "list": "List", "trade_partner": "Trade"}[mode]
+			_enter("items_cmd")
+			index = ITEM_COMMANDS.find(command)
 		"trade":
 			if held.x >= 0:
 				# Put the held item back down first.
@@ -380,12 +450,16 @@ func _back() -> void:
 			index = maxi(0, _trade_partners().find(trade_partner))
 		"promote_class":
 			_enter("promote_unit")
+			index = maxi(0, _army_names().find(current_unit))
 		"stable_rider":
 			_enter("stable")
 		"stable_class":
 			_enter("stable" if _mount.is_empty() else "stable_rider")
 		_:
+			var from := mode
 			_enter("menu")
+			index = maxi(0, MENU.find({"pick": "Pick Units", "items_unit": "Items", "shop": "Shop", "repair": "Shop",
+				"stable": "Stable", "promote_unit": "Promote", "status_unit": "Status"}.get(from, "")))
 
 
 func _enter(new_mode: String) -> void:
@@ -401,12 +475,15 @@ func _toggle_pick(unit_name: String) -> void:
 	if picked.has(unit_name):
 		if d.is_lord:
 			message = tr("Your Lord must fight.")
+			Sound.play("invalid")
 		else:
 			picked.erase(unit_name)
 	elif Campaign.resting.has(unit_name):
 		message = tr("{unit} is still recovering.").format({"unit": unit_name})
+		Sound.play("invalid")
 	elif picked.size() >= slots:
 		message = tr("Only %d units can deploy.") % slots
+		Sound.play("invalid")
 	else:
 		picked.append(unit_name)
 
@@ -414,12 +491,108 @@ func _toggle_pick(unit_name: String) -> void:
 func _move_item() -> void:
 	var d := Campaign.army_unit(current_unit)
 	if column == 0 and index < d.items.size():
+		message = tr("{item} is in the convoy.").format({"item": d.items[index].name})
 		Campaign.store_item(current_unit, index)
 	elif column == 1 and index < Campaign.convoy.size():
-		if not Campaign.take_item(current_unit, index):
+		var item_name: String = Campaign.convoy[index].name
+		if Campaign.take_item(current_unit, index):
+			message = tr("{unit} took {item}.").format({"unit": current_unit, "item": item_name})
+		else:
 			message = tr("{unit} can't carry more.").format({"unit": current_unit})
+			Sound.play("invalid")
 	Campaign.save()
 	index = clampi(index, 0, maxi(0, _row_count() - 1))
+
+
+## Give All: everything current_unit carries goes into the convoy.
+func _give_all() -> void:
+	var d := Campaign.army_unit(current_unit)
+	if d.items.is_empty():
+		message = tr("{unit} carries nothing.").format({"unit": current_unit})
+		Sound.play("invalid")
+		return
+	var count: int = d.items.size()
+	while not d.items.is_empty():
+		Campaign.store_item(current_unit, 0)
+	Campaign.save()
+	message = tr("{unit} gave {count} items to the convoy.").format({"unit": current_unit, "count": count})
+
+
+## The List's rows: {"item", "owner" (a unit's name, "" for the convoy), "slot" (its
+## index there)}: current_unit's items, then the convoy's, then everyone else's, in
+## the tab's category (every one while searching), matching the search.
+func _list_rows() -> Array:
+	var rows := []
+	var owners: Array = [current_unit, ""]
+	for n in _army_names():
+		if n != current_unit:
+			owners.append(n)
+	var tab: String = "all" if find_text != "" else LIST_TABS[list_tab][0]
+	for owner: String in owners:
+		var items: Array = Campaign.convoy if owner == "" else Campaign.army_unit(owner).items
+		for i in items.size():
+			var it: Dictionary = items[i]
+			if tab != "all" and _category(it) != tab:
+				continue
+			if find_text != "" and not tr(it.name).to_lower().contains(find_text.to_lower()):
+				continue
+			rows.append({"item": it, "owner": owner, "slot": i})
+	return rows
+
+
+## The List tab an item goes under: its weapon type, "rings", or "items".
+static func _category(item: Dictionary) -> String:
+	if Items.is_weapon(item):
+		return item.type
+	return "rings" if item.get("kind", "") == "ring" else "items"
+
+
+## Z in the List: takes the highlighted item for current_unit (from the convoy or
+## another unit), or puts one of its own into the convoy.
+func _take_listed() -> void:
+	var rows := _list_rows()
+	if index >= rows.size():
+		return
+	var row: Dictionary = rows[index]
+	var item_name: String = row.item.name
+	var d := Campaign.army_unit(current_unit)
+	if row.owner == current_unit:
+		Campaign.store_item(current_unit, row.slot)
+		message = tr("{item} is in the convoy.").format({"item": item_name})
+	elif d.items.size() >= Unit.MAX_ITEMS:
+		message = tr("{unit} can't carry more.").format({"unit": current_unit})
+		Sound.play("invalid")
+		return
+	elif row.owner == "":
+		Campaign.take_item(current_unit, row.slot)
+		message = tr("{unit} took {item}.").format({"unit": current_unit, "item": item_name})
+	else:
+		var from: Array = Campaign.army_unit(row.owner).items
+		d.items.append(from[row.slot])
+		from.remove_at(row.slot)
+		message = tr("{unit} took {item} from {owner}.").format({"unit": current_unit, "item": item_name, "owner": row.owner})
+	Campaign.save()
+	index = clampi(index, 0, maxi(0, _row_count() - 1))
+
+
+func _open_find() -> void:
+	_find.text = find_text
+	_find.visible = true
+	_find.grab_focus()
+	_find.caret_column = _find.text.length()
+	_render()
+
+
+func _close_find() -> void:
+	_find.visible = false
+	_find.release_focus()
+	_render()
+
+
+func _on_find_changed(text: String) -> void:
+	find_text = text.strip_edges()
+	index = 0
+	_render()
 
 
 ## Trade: everyone in the army but the unit already picked.
@@ -492,8 +665,8 @@ func _repairables() -> Array:
 	return result
 
 
-## Buys the highlighted stock item into the convoy (left), or sells the highlighted
-## convoy item (right).
+## Buys the highlighted stock item into the convoy (Buy), or sells the highlighted
+## convoy item (Sell) for gold.
 func _shop() -> void:
 	if column == 0:
 		var stock := Shop.stock_for(Campaign.chapter_data())
@@ -502,6 +675,7 @@ func _shop() -> void:
 		var item_name: String = stock[index]
 		if not Shop.can_afford(item_name, Campaign.gold):
 			message = tr("Not enough gold for {item}.").format({"item": item_name})
+			Sound.play("invalid")
 			return
 		Campaign.gold -= Items.cost(item_name)
 		Campaign.convoy.append(Items.make(item_name))
@@ -513,6 +687,7 @@ func _shop() -> void:
 		var price := Items.sell_price(item)
 		if price <= 0:
 			message = tr("{item} can't be sold.").format({"item": item.name})
+			Sound.play("invalid")
 			return
 		Campaign.gold += price
 		Campaign.convoy.remove_at(index)
@@ -529,6 +704,7 @@ func _repair() -> void:
 	var price := Items.repair_cost(it)
 	if price > Campaign.gold:
 		message = tr("Not enough gold: {item} costs {price} to repair.").format({"item": it.name, "price": price})
+		Sound.play("invalid")
 		return
 	Campaign.gold -= price
 	it.uses = Weapons.max_uses(it)
@@ -580,7 +756,7 @@ func _show_status(unit_name: String) -> void:
 	mode = "status"
 
 
-# --- Lists and rendering -----------------------------------------------------------------
+# --- Lists -----------------------------------------------------------------------------
 
 func _army_names() -> Array:
 	return Campaign.army.map(func(d): return d.unit_name)
@@ -615,8 +791,10 @@ func _row_count() -> int:
 	match mode:
 		"menu":
 			return MENU.size()
-		"pick", "items_unit", "status_unit", "trade_unit":
+		"pick", "items_unit", "status_unit", "promote_unit", "stable_rider":
 			return Campaign.army.size()
+		"items_cmd":
+			return ITEM_COMMANDS.size()
 		"trade_partner":
 			return _trade_partners().size()
 		"trade":
@@ -625,18 +803,16 @@ func _row_count() -> int:
 			return count + 1 if held.x >= 0 and held.x != column and count < Unit.MAX_ITEMS else count
 		"items":
 			return Campaign.army_unit(current_unit).items.size() if column == 0 else Campaign.convoy.size()
+		"list":
+			return _list_rows().size()
 		"shop":
 			return Shop.stock_for(Campaign.chapter_data()).size() if column == 0 else Campaign.convoy.size()
 		"repair":
 			return _repairables().size()
 		"stable":
 			return Campaign.all_mounts().size()
-		"stable_rider":
-			return Campaign.army.size()
 		"stable_class":
 			return _switch_options().size()
-		"promote_unit":
-			return _promotable().size()
 		"promote_class":
 			return Campaign.promotion_options(Campaign.army_unit(current_unit)).size()
 	return 0
@@ -650,214 +826,746 @@ func _gains_text(gains: Dictionary) -> String:
 	return " ".join(parts)
 
 
+## How many of `item_name` the army and convoy have.
+func _owned(item_name: String) -> int:
+	var n := Campaign.convoy.filter(func(it): return it.name == item_name).size()
+	for d in Campaign.army:
+		n += d.items.filter(func(it): return it.name == item_name).size()
+	return n
+
+
+# --- Rendering -------------------------------------------------------------------------
+
+func _free_units() -> void:
+	for u: Unit in _units.values():
+		u.free()
+	_units = {}
+
+
+func _unit(unit_name: String) -> Unit:
+	return _units.get(unit_name)
+
+
 func _render() -> void:
+	_free_units()
+	for d in Campaign.army:
+		_units[d.unit_name] = SaveGame.unit_from_dict(d)
+	for c in _view.get_children():
+		c.free()
+	_view.visible = mode != "status"
+	_find.visible = _find.visible and mode == "list"
+	if mode == "status":
+		return
 	var chapter := Campaign.chapter_data()
-	_title.text = tr(chapter.name)
-	_objective.text = tr("Victory: {text}").format({"text": Objectives.victory_text(Objectives.of(chapter))})
-	var lines: Array[String] = []
-	var side: Array[String] = []
-	# Lines at the top of a column that stay put while its rows scroll.
-	var left_head := 1 if mode in ["items", "trade_partner", "trade", "shop", "repair", "stable_rider", "stable_class", "promote_class"] else 0
-	var side_head := 1 if mode in ["items", "trade_unit", "trade_partner", "trade", "shop"] else 0
+	var titles := {  # i18n
+		"menu": "Battle Preparations", "pick": "Pick Units", "items_unit": "Items", "items_cmd": "Items",
+		"items": "Convoy", "list": "List", "trade_partner": "Trade", "trade": "Trade", "shop": "Shop",
+		"repair": "Shop", "stable": "Stable", "stable_rider": "Stable", "stable_class": "Stable",
+		"promote_unit": "Promote", "promote_class": "Promote", "status_unit": "Status",
+	}
+	var title := PrepUi.label(_view, tr(titles.get(mode, "")), Vector2(40, 22), &"NameLabel", 34)
+	# Beside it: the chapter, or whose items these are.
+	var subtitle: String = tr(chapter.name)
+	if mode in ["items", "list", "trade"]:
+		subtitle = tr("for %s") % current_unit if mode == "list" else ""
+	PrepUi.label(_view, subtitle, Vector2(60 + title.get_combined_minimum_size().x, 38), &"CaptionLabel")
 	match mode:
 		"menu":
-			for i in MENU.size():
-				lines.append(tr(MENU[i]))
-			side.append(tr("Gold %d") % Campaign.gold)
-			side.append(tr("Deployed %d/%d") % [picked.size(), chapter.deploy.size()])
-			for unit_name in picked:
-				side.append("  " + unit_name)
-			if not Campaign.fallen.is_empty():
-				side.append(tr("Fallen: %s") % ", ".join(Campaign.fallen.map(func(f): return f.unit.unit_name)))
-			if not Campaign.resting.is_empty():
-				side.append(tr("Recovering: %s") % ", ".join(Campaign.resting))
-		"pick":
-			var names := _army_names()
-			for i in names.size():
-				# deployed / benched / sitting out (wounded)
-				var mark := "◆" if picked.has(names[i]) else ("×" if Campaign.resting.has(names[i]) else "◇")
-				lines.append("%s  %s" % [mark, names[i]])
-			var d := Campaign.army_unit(names[index])
-			side.append(tr("%s  Lv %d") % [d.unit_class, d.level])
-			if Campaign.resting.has(names[index]):
-				side.append(tr("Recovering: sits out this chapter"))
-			side.append(tr("Deployed %d/%d") % [picked.size(), chapter.deploy.size()])
-		"items_unit", "status_unit":
-			var names := _army_names()
-			for i in names.size():
-				var d := Campaign.army_unit(names[i])
-				lines.append(tr("%s  Lv %d") % [names[i], d.level])
-			side.append(tr("Convoy: %d items") % Campaign.convoy.size())
+			_render_menu(chapter)
+		"pick", "items_unit", "items_cmd", "trade_partner", "status_unit", "stable_rider", "promote_unit":
+			_render_grid_mode(chapter)
 		"items":
-			var d := Campaign.army_unit(current_unit)
-			lines.append(current_unit)
-			for i in d.items.size():
-				lines.append(Items.label(d.items[i], " "))
-			side.append(tr("Convoy"))
-			for i in Campaign.convoy.size():
-				side.append(Items.label(Campaign.convoy[i], " "))
-			if Campaign.convoy.is_empty():
-				side.append(tr("(empty)"))
-		"trade_unit", "trade_partner":
-			var names := _army_names() if mode == "trade_unit" else _trade_partners()
-			if mode == "trade_partner":
-				lines.append(tr("Trade with whom? ({unit})").format({"unit": current_unit}))
-			for i in names.size():
-				lines.append(tr("%s  Lv %d") % [names[i], Campaign.army_unit(names[i]).level])
-			# The highlighted unit's items.
-			if index < names.size():
-				var items: Array = Campaign.army_unit(names[index]).items
-				side.append(names[index])
-				for it in items:
-					side.append(Items.label(it, " "))
-				if items.is_empty():
-					side.append(tr("(empty)"))
+			_render_convoy()
+		"list":
+			_render_list()
 		"trade":
-			for c in 2:
-				var column_lines := lines if c == 0 else side
-				column_lines.append(current_unit if c == 0 else trade_partner)
-				var items := _trade_items(c)
-				for i in items.size():
-					# ◆ marks the item picked up.
-					column_lines.append(("◆ " if held == Vector2i(c, i) else "") + Items.label(items[i], " "))
-				if held.x >= 0 and held.x != c and items.size() < Unit.MAX_ITEMS:
-					column_lines.append("—")  # the empty slot it can be handed to
-				elif items.is_empty():
-					column_lines.append(tr("(empty)"))
-		"shop":
-			var stock := Shop.stock_for(Campaign.chapter_data())
-			lines.append(tr("Buy  Gold %d") % Campaign.gold)
-			for i in stock.size():
-				lines.append(Shop.buy_label(stock[i], Campaign.gold))
-			side.append(tr("Sell (convoy)"))
-			for i in Campaign.convoy.size():
-				side.append(Shop.sell_label(Campaign.convoy[i]))
-			if Campaign.convoy.is_empty():
-				side.append(tr("(empty)"))
-		"repair":
-			var list := _repairables()
-			lines.append(tr("Gold %d") % Campaign.gold)
-			if list.is_empty():
-				lines.append(tr("Every weapon is in good repair."))
-			for i in list.size():
-				var it: Dictionary = list[i][1]
-				lines.append("%s: %s  %s/%d  %dG" % [tr(list[i][0]), it.name,
-					tr("broken") if Weapons.is_broken(it) else str(it.uses), Weapons.max_uses(it), Items.repair_cost(it)])
+			_render_trade()
+		"shop", "repair":
+			_render_shop()
 		"stable":
-			var mounts := Campaign.all_mounts()
-			if mounts.is_empty():
-				lines.append(tr("No mounts yet."))
-			for i in mounts.size():
-				var m: Dictionary = mounts[i].mount
-				lines.append(tr("%s  %s Lv %d") % [m.name, m.species, m.level])
-			if index < mounts.size():
-				var m: Dictionary = mounts[index].mount
-				side.append(tr("Rider: %s") % (mounts[index].rider if mounts[index].rider != "" else tr("none")))
-				side.append("%s, %s" % [m.species, m.gender])
-				for s in Mounts.STATS:
-					side.append("%s %d" % [tr(Experience.STAT_LABELS[s]), m.stats[s]])
-				side.append(", ".join(m.get("skills", [])))
-		"stable_rider":
-			var names := _army_names()
-			lines.append(tr("Who rides {mount}?").format({"mount": _mount.name}))
-			for i in names.size():
-				var d := Campaign.army_unit(names[i])
-				# × marks those the mount refuses (Z on one says why).
-				var mark := "◇" if Campaign.ride_problem(names[i], _mount) == "" else "×"
-				lines.append("%s  %s  %s" % [mark, names[i], d.unit_class])
-		"stable_class":
-			var options := _switch_options()
-			lines.append(tr("{unit} on foot becomes:").format({"unit": current_unit}) if _mount.is_empty()
-				else tr("{unit} riding {mount} becomes:").format({"unit": current_unit, "mount": _mount.name}))
-			for option: String in options:
-				lines.append(option)
-			var data := Classes.get_data(options[index])
-			side.append(tr("Weapons: %s") % ", ".join(data.weapons.map(func(w): return str(w).capitalize())))
-			side.append(tr("A promoted unit picks this once, for good."))
-		"promote_unit":
-			var eligible := _promotable()
-			if eligible.is_empty():
-				lines.append(tr("No unit has reached Lv %d.") % Classes.PROMOTION_LEVEL)
-			for i in eligible.size():
-				var d := Campaign.army_unit(eligible[i])
-				lines.append(tr("%s  %s Lv %d") % [eligible[i], d.unit_class, d.level])
-		"promote_class":
-			var options := Campaign.promotion_options(Campaign.army_unit(current_unit))
-			lines.append(tr("Promote {unit} to:").format({"unit": current_unit}))
-			for i in options.size():
-				lines.append(options[i])
-			var bonus := Classes.promotion_bonus(options[index])
-			side.append(_gains_text(bonus))
-	var side_active := mode in ["items", "trade", "shop"] and column == 1
-	var has_rows := _row_count() > 0
-	var full := side.is_empty()
-	_right_panel.visible = not full
-	_right.visible = not full
-	_layout_column(0, FULL_PANEL if full else LEFT_PANEL, lines, left_head, index if has_rows and not side_active else -1)
-	_layout_column(1, RIGHT_PANEL, side, side_head, index if has_rows and side_active else -1)
-	var hints := {  # i18n
-		"menu": "Up/Down: choose  Z: select",
-		"pick": "Z: deploy / bench  D: info  X: back",
-		"items_unit": "Z: select  D: info  X: back",
-		"status_unit": "Z: select  D: info  X: back",
-		"promote_unit": "Z: select  D: info  X: back",
-		"items": "Z: move item  Left/Right: unit/convoy  D: info  X: back",
-		"trade_unit": "Z: select  D: info  X: back",
-		"trade_partner": "Z: trade with  D: info  X: back",
-		"trade": "Z: pick up / swap  Left/Right: other unit  D: info  X: back",
-		"shop": "Z: buy / sell  Left/Right: buy/sell  D: info  X: back",
-		"repair": "Z: repair  D: info  X: back",
-		"stable": "Z: assign / unassign  D: rename  X: back",
-		"stable_rider": "Z: ride  D: info  X: back",
-		"stable_class": "Z: pick  X: back",
-	}
-	_hint.text = message if message != "" else tr(hints.get(mode, "Z: select  X: back"))
-	# The status screen has its own hint; item help covers it.
-	_hint.visible = mode != "status" and not _help.visible
+			_render_stable()
+		"stable_class", "promote_class":
+			_render_class_choice()
+	_render_footer()
 
 
-## Places column `c` (0 left, 1 right) in `rect` and shows the `lines` that fit, with
-## the gold band on row `selected` (-1: none; see _fit).
-func _layout_column(c: int, rect: Rect2, lines: Array[String], head: int, selected: int) -> void:
-	var panel: Panel = [_left_panel, _right_panel][c]
-	var label: Label = [_left, _right][c]
-	panel.position = rect.position
-	panel.size = rect.size
-	label.position = Vector2(rect.position.x + TEXT_INSET, LIST_TOP)
-	label.size = Vector2(rect.size.x - TEXT_INSET - 24, HINT_TOP - LIST_TOP)
-	label.text = "\n".join(_fit(lines, head, selected))
-	_selected_rows[c] = _fit_selected
-	var band := _cursors[c]
-	band.visible = _fit_selected >= 0 and label.visible
-	if band.visible:
-		var h := label.get_line_height()
-		band.position = Vector2(rect.position.x + 12, LIST_TOP + _fit_selected * h)
-		band.size = Vector2(rect.size.x - 24, h)
-		band.get_child(0).position = Vector2(26, h / 2.0)
+func _render_footer() -> void:
+	var text := message
+	if text == "":
+		match mode:
+			"menu":
+				text = tr(MENU_HELP[MENU[index]]).format({"lord": _lord_name(), "lv": Classes.PROMOTION_LEVEL})
+			"items_cmd":
+				text = tr(ITEM_COMMAND_HELP[ITEM_COMMANDS[index]])
+	var foot := PrepUi.label(_view, text, Vector2(40, FOOTER_Y), &"SubLabel", 19)
+	if message != "":
+		foot.add_theme_color_override("font_color", UiTheme.GOLD_BRIGHT)
+	# The key hints in a row, then moved so the last one ends at the margin.
+	var row := Control.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_view.add_child(row)
+	var x := 0.0
+	for h: Array in _hints():
+		x += PrepUi.key_hint(row, h[0], tr(h[1]), Vector2(x, 0))
+	row.position = Vector2(SIZE.x - 40 - x + 24, FOOTER_Y)
+	_help.visible = _help.visible and mode != "status"
 
 
-## Row `selected` among the lines _fit last returned (-1: none).
-var _fit_selected := -1
+## [[key, what it does]] for the footer.
+func _hints() -> Array:
+	match mode:
+		"menu":
+			return [["Z", "Select"]]
+		"pick":
+			return [["Z", "Deploy / Bench"], ["D", "Status"], ["X", "Back"]]
+		"items_unit", "trade_partner", "status_unit", "stable_rider", "promote_unit":
+			return [["Z", "Choose"], ["D", "Status"], ["X", "Back"]]
+		"items":
+			return [["Z", "Move"], ["←→", "Unit / Convoy"], ["D", "Help"], ["X", "Back"]]
+		"list":
+			return [["←→", "Type"], ["Z", "Take" if index >= _list_rows().size() or _list_rows()[index].owner != current_unit else "Store"],
+				["F", "Find"], ["D", "Help"], ["X", "Back"]]
+		"trade":
+			return [["Z", "Pick up" if held.x < 0 else "Swap / Give"], ["←→", "Side"], ["D", "Help"],
+				["X", "Back" if held.x < 0 else "Put back"]]
+		"shop", "repair":
+			return [["←→", "Buy / Sell / Repair"], ["Z", SHOP_TABS[2 if mode == "repair" else column]], ["D", "Help"], ["X", "Leave"]]
+		"stable":
+			return [["Z", "Assign / Unassign"], ["D", "Rename"], ["X", "Back"]]
+	return [["Z", "Choose"], ["X", "Back"]]
 
 
-## The rows of a column that fit above the hint, scrolled to keep row `selected`
-## (-1: none) in view; the first `head` lines (titles) always show. "..." stands
-## in for rows hidden above or below.
-func _fit(lines: Array[String], head: int, selected: int) -> Array[String]:
-	var rows := int((HINT_TOP - LIST_TOP) / _left.get_line_height()) - head
-	_fit_selected = head + selected if selected >= 0 else -1
-	if lines.size() - head <= rows:
-		return lines
-	var body := lines.slice(head)
-	var first := clampi(selected - rows / 2, 0, body.size() - rows)
-	var shown := body.slice(first, first + rows)
-	if selected >= 0:
-		_fit_selected = head + selected - first
+func _lord_name() -> String:
+	for d in Campaign.army:
+		if d.is_lord:
+			return d.unit_name
+	return ""
+
+
+## A list's rows in `rect`, scrolled to keep `selected` (-1: none) in view; `row(i,
+## rect)` draws row i. Records the shown range in shown_rows[c].
+func _list(c: int, rect: Rect2, count: int, selected: int, row: Callable, row_h := LIST_ROW) -> void:
+	var fits := maxi(1, int(rect.size.y / row_h))
+	var first := 0
+	if count > fits and selected >= 0:
+		first = clampi(selected - fits / 2, 0, count - fits)
+	var end := mini(count, first + fits)
+	shown_rows[c] = Vector2i(first, end)
+	for i in range(first, end):
+		var r := Rect2(rect.position.x, rect.position.y + (i - first) * row_h, rect.size.x, row_h)
+		if i == selected:
+			PrepUi.band(_view, Rect2(r.position.x - 30, r.position.y, r.size.x + 44, row_h))
+		row.call(i, r)
 	if first > 0:
-		shown[0] = "..."
-	if first + rows < body.size():
-		shown[-1] = "..."
-	var result: Array[String] = []
-	result.assign(lines.slice(0, head) + shown)
-	return result
+		PrepUi.label(_view, "▲", Vector2(rect.position.x - 50, rect.position.y - 4), &"CaptionLabel")
+	if end < count:
+		PrepUi.label(_view, "▼", Vector2(rect.position.x - 50, rect.position.y + (end - first - 1) * row_h + row_h - 20), &"CaptionLabel")
 
+
+# --- The menu --------------------------------------------------------------------------
+
+func _render_menu(chapter: Dictionary) -> void:
+	var nav := Rect2(40, 96, 300, 560)
+	PrepUi.panel(_view, nav)
+	var promotable := _promotable().size()
+	var badges := {
+		"Pick Units": "%d/%d" % [picked.size(), chapter.deploy.size()],
+		"Stable": str(Campaign.all_mounts().size()) if not Campaign.all_mounts().is_empty() else "",
+		"Promote": tr("%d ready") % promotable if promotable > 0 else "",
+	}
+	for i in MENU.size():
+		var y := nav.position.y + 22 + i * 52 + (10 if i >= MENU.find("Check Map") else 0)
+		if i == MENU.find("Check Map"):
+			PrepUi.rule(_view, Vector2(nav.position.x + 28, y - 8), nav.size.x - 56)
+		if i == index:
+			PrepUi.band(_view, Rect2(nav.position.x + 10, y, nav.size.x - 20, 46))
+		var l := PrepUi.label(_view, tr(MENU[i]), Vector2(nav.position.x + 46, y + 4), &"TitleLabel", 23)
+		if i != index:
+			l.add_theme_color_override("font_color", UiTheme.TEXT)
+		if badges.get(MENU[i], "") != "":
+			PrepUi.label_right(_view, badges[MENU[i]], nav.end.x - 28, y + 8, &"SubLabel", 18)
+
+	var info := Rect2(372, 96, 868, 420)
+	PrepUi.panel(_view, info)
+	var x := info.position.x + 30
+	var obj := Objectives.of(chapter)
+	PrepUi.label(_view, tr("Victory"), Vector2(x, info.position.y + 22), &"CaptionLabel")
+	PrepUi.wrapped(_view, Objectives.victory_text(obj), Vector2(x, info.position.y + 42), info.size.x - 60, &"", 24)
+	PrepUi.wrapped(_view, tr("Defeat: {text}").format({"text": Objectives.defeat_text(obj)}),
+		Vector2(x, info.position.y + 78), info.size.x - 60, &"SubLabel", 19)
+	var preview := Minimap.new()
+	preview.position = Vector2(x, info.position.y + 118)
+	preview.size = Vector2(560, 276)
+	preview.level = chapter
+	_view.add_child(preview)
+	var ly := preview.position.y + 4
+	for row: Array in preview.legend():
+		var marker := _MarkerView.new()
+		marker.key = row[0]
+		marker.position = Vector2(x + 590, ly + 4)
+		marker.size = Vector2(18, 18)
+		_view.add_child(marker)
+		PrepUi.label(_view, row[1], Vector2(x + 620, ly - 2), &"", 19)
+		ly += 34
+
+	var enemies: int = chapter.get("enemies", []).size()
+	var later := 0
+	for r: Dictionary in chapter.get("reinforcements", []):
+		later += r.units.size()
+	var tiles := [
+		["Deployed", str(picked.size()), "/ %d" % chapter.deploy.size()],
+		["Gold", _thousands(Campaign.gold), ""],
+		["Enemies", str(enemies), tr("+%d later") % later if later > 0 else ""],
+		["Convoy", str(Campaign.convoy.size()), tr("items")],
+	]
+	var tile_w := (868.0 - 3 * 16) / 4
+	for i in tiles.size():
+		var r := Rect2(372 + i * (tile_w + 16), 536, tile_w, 120)
+		PrepUi.panel(_view, r)
+		PrepUi.label(_view, tr(tiles[i][0]), r.position + Vector2(22, 20), &"CaptionLabel")
+		var v := PrepUi.label(_view, tiles[i][1], r.position + Vector2(22, 44), &"NameLabel", 34)
+		if tiles[i][2] != "":
+			PrepUi.label(_view, tiles[i][2], r.position + Vector2(30 + v.get_combined_minimum_size().x, 58), &"SubLabel", 18)
+
+
+static func _thousands(n: int) -> String:
+	var s := str(absi(n))
+	var out := ""
+	while s.length() > 3:
+		out = "," + s.substr(s.length() - 3) + out
+		s = s.substr(0, s.length() - 3)
+	return ("-" if n < 0 else "") + s + out
+
+
+## A Minimap legend marker.
+class _MarkerView extends Control:
+	var key := ""
+
+	func _draw() -> void:
+		Minimap.draw_marker(self, key, Rect2(Vector2.ZERO, size))
+
+
+# --- The unit grid (Pick Units and every menu that picks a unit) -------------------------
+
+func _render_grid_mode(chapter: Dictionary) -> void:
+	PrepUi.panel(_view, GRID_PANEL)
+	var names := _trade_partners() if mode == "trade_partner" else _army_names()
+	var grid := UnitGrid.new()
+	grid.position = GRID_PANEL.position + Vector2(24, 26)
+	grid.size = GRID_PANEL.size - Vector2(48, 52)
+	var selected := index if mode != "items_cmd" else maxi(0, names.find(current_unit))
+	grid.selected = selected
+	for n: String in names:
+		grid.entries.append(_grid_entry(n))
+	_view.add_child(grid)
+	grid.refresh()
+	if names.is_empty():
+		return
+	var shown: String = names[clampi(selected, 0, names.size() - 1)]
+	match mode:
+		"pick":
+			var counter := Rect2(940, 22, 300, 54)
+			PrepUi.panel(_view, counter)
+			PrepUi.label(_view, tr("Deploying"), counter.position + Vector2(22, 18), &"CaptionLabel")
+			PrepUi.label_right(_view, tr("%d of %d") % [picked.size(), chapter.deploy.size()], counter.end.x - 22,
+				counter.position.y + 10, &"TitleLabel", 26)
+			_render_unit_detail(_unit(shown))
+		"items_unit", "items_cmd", "trade_partner":
+			_render_inventory(_unit(shown))
+		"stable_rider":
+			_render_unit_detail(_unit(shown), Campaign.ride_problem(shown, _mount))
+		_:
+			_render_unit_detail(_unit(shown))
+
+
+## A unit's card in this mode's grid (see UnitGrid).
+func _grid_entry(unit_name: String) -> Dictionary:
+	var u := _unit(unit_name)
+	var d := Campaign.army_unit(unit_name)
+	var e := {"unit": u, "bright": true}
+	match mode:
+		"pick":
+			e.bright = picked.has(unit_name)
+			if d.is_lord:
+				e.tag = tr("Leader")
+			elif Campaign.resting.has(unit_name):
+				e.tag = tr("Recovering")
+				e.tag_color = PrepUi.WARN
+		"items_unit", "items_cmd", "trade_partner":
+			e.pips = d.items.size()
+		"stable_rider":
+			e.bright = Campaign.ride_problem(unit_name, _mount) == ""
+			if not d.mount.is_empty():
+				e.tag = tr("Rides %s") % d.mount.name
+		"promote_unit":
+			e.bright = Campaign.can_promote(d)
+			if e.bright:
+				e.tag = tr("Ready")
+				e.tag_color = PrepUi.GOOD
+	return e
+
+
+## The side panel for a unit: portrait, name, class and race, level, what this menu
+## says about it, HP, stats and items. `problem`: why it can't (the Stable's rider).
+func _render_unit_detail(u: Unit, problem := "") -> void:
+	PrepUi.panel(_view, SIDE_PANEL)
+	var x := SIDE_PANEL.position.x + 26
+	var top := SIDE_PANEL.position.y + 24
+	var w := SIDE_PANEL.size.x - 52
+	PrepUi.portrait(_view, u, Rect2(x, top, 144, 120))
+	var tx := x + 162
+	PrepUi.label(_view, u.unit_name, Vector2(tx, top), &"NameLabel", 28)
+	PrepUi.label(_view, "%s · %s" % [tr(u.unit_class), tr(u.race)], Vector2(tx, top + 40), &"", 20)
+	PrepUi.label(_view, tr("Lv %d") % u.level + "   " + tr("Exp %d") % u.exp_points, Vector2(tx, top + 68), &"SubLabel", 18)
+	var state := ""
+	var state_color := UiTheme.DIM
+	if problem != "":
+		state = problem
+		state_color = PrepUi.WARN
+	elif mode == "pick":
+		if Campaign.resting.has(u.unit_name):
+			state = tr("Recovering: sits out this chapter")
+			state_color = PrepUi.WARN
+		elif picked.has(u.unit_name):
+			state = tr("Deploying")
+			state_color = PrepUi.GOOD
+		else:
+			state = tr("Staying behind")
+	elif mode == "promote_unit":
+		var d := Campaign.army_unit(u.unit_name)
+		if Campaign.can_promote(d):
+			state = tr("Can become: %s") % ", ".join(Campaign.promotion_options(d).map(func(c): return tr(c)))
+			state_color = PrepUi.GOOD
+		else:
+			state = tr("Promotes at Lv %d") % Classes.PROMOTION_LEVEL
+	if state != "":
+		var s := PrepUi.wrapped(_view, state, Vector2(tx, top + 94), w - 162, &"", 17)
+		s.add_theme_color_override("font_color", state_color)
+	PrepUi.hp_bar(_view, u, Vector2(x, top + 140), w)
+	var stats := [["str", u.strength], ["int", u.intelligence], ["dex", u.dexterity], ["agi", u.agility],
+		["lck", u.luck], ["def", u.defense], ["mov", u.mov], ["mp", u.max_mp]]
+	var col_w := (w - 26) / 2.0
+	for i in stats.size():
+		var sx := x + (i % 2) * (col_w + 26)
+		var sy := top + 180 + floori(i / 2.0) * 32
+		var cap: String = "Mov" if stats[i][0] == "mov" else Experience.STAT_LABELS[stats[i][0]]
+		PrepUi.label(_view, tr(cap), Vector2(sx, sy + 6), &"CaptionLabel", 14)
+		PrepUi.label_right(_view, str(stats[i][1]), sx + col_w, sy, &"", 20)
+		PrepUi.rule(_view, Vector2(sx, sy + 30), col_w, 0.15)
+	PrepUi.label(_view, tr("Items"), Vector2(x, top + 318), &"CaptionLabel")
+	var equipped := u.equipped_index()
+	for i in Unit.MAX_ITEMS:
+		var it: Dictionary = u.items[i] if i < u.items.size() else {}
+		PrepUi.item_row(_view, it, Rect2(x, top + 340 + i * 38, w, 38), tr("E") if i == equipped else "",
+			not it.is_empty() and Items.is_weapon(it) and not u.can_wield(it))
+
+
+## The side panel for Items: the unit's inventory, and below it the equipped weapon's
+## numbers, or (once picked) the item commands.
+func _render_inventory(u: Unit) -> void:
+	PrepUi.panel(_view, SIDE_PANEL)
+	var x := SIDE_PANEL.position.x + 26
+	var top := SIDE_PANEL.position.y + 22
+	var w := SIDE_PANEL.size.x - 52
+	PrepUi.portrait(_view, u, Rect2(x, top, 96, 80))
+	PrepUi.label(_view, u.unit_name, Vector2(x + 112, top + 2), &"NameLabel", 26)
+	PrepUi.label(_view, "%s · %s" % [tr(u.unit_class), tr("Lv %d") % u.level], Vector2(x + 112, top + 40), &"SubLabel", 18)
+	PrepUi.label(_view, tr("Carrying"), Vector2(x + w - 90, top + 4), &"CaptionLabel", 13)
+	PrepUi.label_right(_view, "%d / %d" % [u.items.size(), Unit.MAX_ITEMS], x + w, top + 24, &"TitleLabel", 24)
+	var rows_top := top + 100
+	PrepUi.rule(_view, Vector2(x, rows_top), w, 0.25)
+	var equipped := u.equipped_index()
+	for i in Unit.MAX_ITEMS:
+		var it: Dictionary = u.items[i] if i < u.items.size() else {}
+		PrepUi.item_row(_view, it, Rect2(x + 10, rows_top + 4 + i * 44, w - 20, 44), tr("E") if i == equipped else PrepUi.wear_note(it),
+			not it.is_empty() and Items.is_weapon(it) and not u.can_wield(it))
+	var bottom := rows_top + 4 + Unit.MAX_ITEMS * 44 + 14
+	if mode == "items_cmd":
+		PrepUi.rule(_view, Vector2(x, bottom - 6), w, 0.25)
+		for i in ITEM_COMMANDS.size():
+			var y := bottom + 4 + i * 46
+			if i == index:
+				PrepUi.band(_view, Rect2(x - 10, y, w + 20, 44))
+			var l := PrepUi.label(_view, tr(ITEM_COMMANDS[i]), Vector2(x + 30, y + 6), &"TitleLabel", 21)
+			if i != index:
+				l.add_theme_color_override("font_color", UiTheme.TEXT)
+	elif equipped >= 0:
+		PrepUi.weapon_cells(_view, u.items[equipped], Vector2(x, bottom + 4), w)
+		PrepUi.label(_view, tr("Equipped: %s") % u.items[equipped].name, Vector2(x, bottom + 76), &"SubLabel", 18)
+
+
+# --- Convoy, List, Trade -------------------------------------------------------------------
+
+func _render_convoy() -> void:
+	var u := _unit(current_unit)
+	var left := Rect2(40, 96, 560, 560)
+	var right := Rect2(624, 96, 616, 560)
+	PrepUi.panel(_view, left)
+	PrepUi.panel(_view, right)
+	PrepUi.portrait(_view, u, Rect2(left.position.x + 26, left.position.y + 22, 96, 80))
+	PrepUi.label(_view, current_unit, left.position + Vector2(138, 24), &"NameLabel", 26)
+	PrepUi.label(_view, "%s · %d / %d" % [tr(u.unit_class), u.items.size(), Unit.MAX_ITEMS], left.position + Vector2(138, 62), &"SubLabel", 18)
+	var rows := Rect2(left.position.x + 56, left.position.y + 130, left.size.x - 82, Unit.MAX_ITEMS * LIST_ROW)
+	PrepUi.rule(_view, rows.position - Vector2(30, 6), rows.size.x + 30, 0.25)
+	var items: Array = Campaign.army_unit(current_unit).items
+	_list(0, rows, Unit.MAX_ITEMS, index if column == 0 else -1, _inventory_row.bind(items, u))
+	PrepUi.label(_view, tr("Convoy"), right.position + Vector2(30, 24), &"TitleLabel", 26)
+	PrepUi.label_right(_view, tr("%d items") % Campaign.convoy.size(), right.end.x - 30, right.position.y + 30, &"SubLabel", 19)
+	var crows := Rect2(right.position.x + 56, right.position.y + 80, right.size.x - 82, 460)
+	PrepUi.rule(_view, crows.position - Vector2(30, 6), crows.size.x + 30, 0.25)
+	if Campaign.convoy.is_empty():
+		PrepUi.label(_view, tr("(empty)"), crows.position + Vector2(44, 8), &"SubLabel")
+	_list(1, crows, Campaign.convoy.size(), index if column == 1 else -1, _inventory_row.bind(Campaign.convoy, u))
+
+
+## Row i of `items` (an empty slot past its end), greyed when `u` can't use it.
+func _inventory_row(i: int, r: Rect2, items: Array, u: Unit) -> void:
+	var it: Dictionary = items[i] if i < items.size() else {}
+	PrepUi.item_row(_view, it, r, PrepUi.wear_note(it), not it.is_empty() and Items.is_weapon(it) and not u.can_wield(it))
+
+
+func _render_list() -> void:
+	var u := _unit(current_unit)
+	var panel := Rect2(40, 96, 800, 560)
+	PrepUi.panel(_view, panel)
+	# Find: the search box, or what's being searched for.
+	var find_box := Rect2(940, 22, 300, 52)
+	PrepUi.panel(_view, find_box)
+	PrepUi.label(_view, tr("Find"), find_box.position + Vector2(20, 17), &"CaptionLabel")
+	if not _find.visible:
+		var shown := PrepUi.label(_view, find_text if find_text != "" else tr("F to search"), find_box.position + Vector2(76, 10), &"", 20)
+		if find_text == "":
+			shown.add_theme_color_override("font_color", PrepUi.FADED)
+	# Tabs: an icon and how many items each has (dimmed while searching).
+	var counts := {}
+	var saved_find := find_text
+	find_text = ""
+	var saved_tab := list_tab
+	for t in LIST_TABS.size():
+		list_tab = t
+		counts[t] = _list_rows().size()
+	list_tab = saved_tab
+	find_text = saved_find
+	var tx := panel.position.x + 24
+	for t in LIST_TABS.size():
+		var active := t == list_tab and find_text == ""
+		var w := 88.0
+		if active:
+			PrepUi.box(_view, Rect2(tx, panel.position.y + 10, w, 52), Color(UiTheme.GOLD, 0.18))
+			PrepUi.box(_view, Rect2(tx, panel.position.y + 60, w, 2), UiTheme.GOLD_PALE)
+		var tint := UiTheme.GOLD_BRIGHT if active else UiTheme.DIM
+		PrepUi.icon(_view, ClassIcon.ICONS[LIST_TABS[t][1]].pixels, Vector2(tx + 16, panel.position.y + 25), PrepUi.ICON, tint)
+		var c := PrepUi.label(_view, str(counts[t]), Vector2(tx + 44, panel.position.y + 22), &"", 18)
+		c.add_theme_color_override("font_color", tint)
+		tx += w + 4
+	PrepUi.rule(_view, Vector2(panel.position.x + 14, panel.position.y + 62), panel.size.x - 28, 0.4)
+	var heading: String = tr("Results for \"%s\"") % find_text if find_text != "" else tr(LIST_TABS[list_tab][2])
+	PrepUi.label(_view, heading, Vector2(panel.position.x + 30, panel.position.y + 76), &"CaptionLabel")
+	PrepUi.label(_view, tr("Uses"), Vector2(panel.position.x + 470, panel.position.y + 76), &"CaptionLabel")
+	PrepUi.label(_view, tr("Held by"), Vector2(panel.position.x + 570, panel.position.y + 76), &"CaptionLabel")
+	var rows := _list_rows()
+	var rect := Rect2(panel.position.x + 56, panel.position.y + 104, panel.size.x - 82, 440)
+	if rows.is_empty():
+		PrepUi.label(_view, tr("Nothing here."), rect.position + Vector2(44, 8), &"SubLabel")
+	_list(0, rect, rows.size(), index, _list_row.bind(rows, u))
+	# The highlighted item.
+	var side := Rect2(864, 96, 376, 560)
+	PrepUi.panel(_view, side)
+	if index < rows.size():
+		_render_item_detail(rows[index].item, side, tr("in the convoy") if rows[index].owner == "" else tr("held by %s") % rows[index].owner, u)
+
+
+## Row i of the List: the item and its uses (the unit's own tinted), then who holds it.
+func _list_row(i: int, r: Rect2, rows: Array, u: Unit) -> void:
+	var row: Dictionary = rows[i]
+	var it: Dictionary = row.item
+	if row.owner == current_unit:
+		PrepUi.box(_view, Rect2(r.position.x - 30, r.position.y + 2, r.size.x + 44, r.size.y - 4), Color(0.5, 0.7, 1.0, 0.08))
+	PrepUi.item_row(_view, it, Rect2(r.position.x, r.position.y, 460, r.size.y), PrepUi.wear_note(it),
+		Items.is_weapon(it) and not u.can_wield(it))
+	var owner_x := r.position.x + 490
+	if row.owner == "":
+		PrepUi.box(_view, Rect2(owner_x + 4, r.position.y + 11, 22, 22), CONVOY_CHIP)
+	else:
+		PrepUi.token(_view, _unit(row.owner), Rect2(owner_x, r.position.y + 7, 30, 30))
+	var h := PrepUi.label(_view, tr("Convoy") if row.owner == "" else row.owner, Vector2(owner_x + 40, r.position.y + 6), &"", 20)
+	if row.owner == "":
+		h.add_theme_color_override("font_color", CONVOY_TEXT)
+
+
+## An item's panel: icon, name, where it is, its numbers and help, and whether `u`
+## (if any) can use it.
+func _render_item_detail(it: Dictionary, rect: Rect2, where: String, u: Unit = null) -> void:
+	var x := rect.position.x + 26
+	var y := rect.position.y + 24
+	var w := rect.size.x - 52
+	PrepUi.box(_view, Rect2(x, y, 52, 52), Color(UiTheme.GOLD, 0.12), Color(UiTheme.GOLD, 0.4))
+	PrepUi.icon(_view, ClassIcon.for_item(it), Vector2(x + 8.5, y + 8.5), 35)
+	PrepUi.label(_view, it.name, Vector2(x + 66, y), &"TitleLabel", 24)
+	var kind := tr(str(it.type).capitalize()) if Items.is_weapon(it) else tr("Item")
+	PrepUi.label(_view, kind + (" · " + where if where != "" else ""), Vector2(x + 66, y + 30), &"SubLabel", 17)
+	y += 72
+	if Items.is_weapon(it):
+		PrepUi.weapon_cells(_view, it, Vector2(x, y), w)
+		y += 70
+	var uses := PrepUi.uses_text(it)
+	if uses != "":
+		PrepUi.label(_view, tr("Uses"), Vector2(x, y + 4), &"CaptionLabel", 14)
+		PrepUi.label_right(_view, uses, x + w, y, &"", 20)
+		y += 34
+	# What it does (a weapon's numbers are in the cells above).
+	var body: String = Glossary.weapon_notes(it) if Items.is_weapon(it) else Glossary.item(it)
+	if body != "":
+		var desc := PrepUi.wrapped(_view, body, Vector2(x, y), w, &"", 18)
+		y += desc.get_combined_minimum_size().y + 16
+	if u and Items.is_weapon(it):
+		var can := u.can_wield(it)
+		var note := tr("{unit} can use it.") if can else tr("{unit} can't use {type}s.")
+		var n := PrepUi.wrapped(_view, note.format({"unit": u.unit_name, "type": tr(str(it.type))}), Vector2(x, y), w, &"", 18)
+		n.add_theme_color_override("font_color", PrepUi.GOOD if can else PrepUi.WARN)
+
+
+func _render_trade() -> void:
+	var sides := [current_unit, trade_partner]
+	var arrow := PrepUi.label(_view, "⇄", Vector2(0, 420), &"TitleLabel", 34)
+	arrow.size.x = SIZE.x
+	arrow.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	for c in 2:
+		var u := _unit(sides[c])
+		var panel := Rect2(80 + c * 600, 250, 520, 390)
+		PrepUi.portrait(_view, u, Rect2(panel.position.x + (40 if c == 0 else panel.size.x - 240), 70, 200, 166))
+		PrepUi.panel(_view, panel)
+		PrepUi.label(_view, u.unit_name, panel.position + Vector2(28, 20), &"NameLabel", 26)
+		PrepUi.label_right(_view, "%s · %d / %d" % [tr(u.unit_class), u.items.size(), Unit.MAX_ITEMS], panel.end.x - 28,
+			panel.position.y + 26, &"SubLabel", 17)
+		var items := _trade_items(c)
+		var rows := Rect2(panel.position.x + 56, panel.position.y + 70, panel.size.x - 82, Unit.MAX_ITEMS * 52)
+		PrepUi.rule(_view, rows.position - Vector2(30, 6), rows.size.x + 30, 0.25)
+		var selected := index if c == column else -1
+		_list(c, rows, Unit.MAX_ITEMS, selected, _trade_row.bind(c, u), 52.0)
+		# Swapping or handing over: warn when the receiver can't use the weapon.
+		if held.x >= 0 and held.x != c and c == column:
+			var it: Dictionary = _trade_items(held.x)[held.y]
+			if Items.is_weapon(it) and not u.can_wield(it):
+				var strip := Rect2(panel.position.x + 26, panel.end.y - 52, panel.size.x - 52, 36)
+				PrepUi.box(_view, strip, Color(PrepUi.WARN, 0.12), Color(PrepUi.WARN, 0.5))
+				var warn := PrepUi.label(_view, tr("{unit} can't use {type}s.").format({"unit": u.unit_name, "type": tr(str(it.type))}),
+					strip.position + Vector2(12, 4), &"", 18)
+				warn.add_theme_color_override("font_color", PrepUi.WARN)
+	if held.x >= 0:
+		message = message if message != "" else tr("Holding {item}, from {unit}.").format({"item": _trade_items(held.x)[held.y].name,
+			"unit": sides[held.x]})
+
+
+## Row i of Trade column `c` (`u`'s items); the held item is outlined where it was.
+func _trade_row(i: int, r: Rect2, c: int, u: Unit) -> void:
+	var items := _trade_items(c)
+	var it: Dictionary = items[i] if i < items.size() else {}
+	var is_held := held == Vector2i(c, i)
+	if is_held:
+		PrepUi.box(_view, Rect2(r.position.x - 24, r.position.y + 3, r.size.x + 32, r.size.y - 6), Color.TRANSPARENT,
+			Color(UiTheme.GOLD_PALE, 0.7))
+	var note := tr("held") if is_held else PrepUi.wear_note(it)
+	PrepUi.item_row(_view, it, r, note, is_held or not it.is_empty() and Items.is_weapon(it) and not u.can_wield(it))
+
+
+# --- Shop ------------------------------------------------------------------------------------
+
+func _render_shop() -> void:
+	var tab := 2 if mode == "repair" else column
+	var line := Rect2(40, 96, 876, 80)
+	PrepUi.panel(_view, line)
+	var says := message if message != "" else tr(["What'll it be?", "Selling? Let's see what you've got.",
+		"Worn blades, dented axes: I'll fix them up."][tab])
+	var said := PrepUi.wrapped(_view, says, line.position + Vector2(28, 22), line.size.x - 56, &"", 23)
+	if message != "":
+		said.add_theme_color_override("font_color", UiTheme.GOLD_BRIGHT)
+	var gold_box := Rect2(940, 96, 300, 80)
+	PrepUi.panel(_view, gold_box)
+	PrepUi.label(_view, tr("Gold"), gold_box.position + Vector2(24, 18), &"CaptionLabel")
+	PrepUi.label_right(_view, _thousands(Campaign.gold), gold_box.end.x - 24, gold_box.position.y + 10, &"NameLabel", 30)
+	var it := _highlighted_item()
+	var cost := 0
+	if not it.is_empty():
+		cost = -Items.cost(it.name) if tab == 0 else Items.sell_price(it) if tab == 1 else -Items.repair_cost(it)
+	if cost != 0:
+		var after := PrepUi.label_right(_view, tr("after: %s") % _thousands(Campaign.gold + cost), gold_box.end.x - 24,
+			gold_box.position.y + 46, &"SubLabel", 17)
+		if Campaign.gold + cost < 0:
+			after.add_theme_color_override("font_color", PrepUi.WARN)
+
+	var panel := Rect2(40, 196, 720, 460)
+	PrepUi.panel(_view, panel)
+	var tx := panel.position.x + 24
+	for t in SHOP_TABS.size():
+		var l := PrepUi.label(_view, tr(SHOP_TABS[t]), Vector2(tx + 20, panel.position.y + 18), &"TitleLabel", 21)
+		var w := l.get_combined_minimum_size().x + 40
+		if t == tab:
+			var back := PrepUi.box(_view, Rect2(tx, panel.position.y + 10, w, 46), Color(UiTheme.GOLD, 0.18))
+			PrepUi.box(_view, Rect2(tx, panel.position.y + 54, w, 2), UiTheme.GOLD_PALE)
+			_view.move_child(back, l.get_index())
+		else:
+			l.add_theme_color_override("font_color", UiTheme.DIM)
+		tx += w + 6
+	if tab == 2 and not _repairables().is_empty():
+		PrepUi.label(_view, tr("%d worn") % _repairables().size(), Vector2(tx + 6, panel.position.y + 24), &"SubLabel", 17)
+	PrepUi.rule(_view, Vector2(panel.position.x + 14, panel.position.y + 56), panel.size.x - 28, 0.4)
+	var rect := Rect2(panel.position.x + 56, panel.position.y + 100, panel.size.x - 82, 340)
+	# Headings: [text, x in the rows, right-aligned there (numbers) or left].
+	var end := rect.size.x
+	var heads: Array = [["Item", 44.0, false], ["Uses", 420.0, true], ["Owned", 544.0, true], ["Price", end, true]] if tab == 0 \
+		else [["Item", 44.0, false], ["Uses", 420.0, true], ["Pays", end, true]] if tab == 1 \
+		else [["Weapon", 44.0, false], ["Uses", 420.0, true], ["Held by", 444.0, false], ["Cost", end, true]]
+	for h: Array in heads:
+		if h[2]:
+			PrepUi.label_right(_view, tr(h[0]), rect.position.x + h[1], panel.position.y + 68, &"CaptionLabel")
+		else:
+			PrepUi.label(_view, tr(h[0]), Vector2(rect.position.x + h[1], panel.position.y + 68), &"CaptionLabel")
+	var stock := Shop.stock_for(Campaign.chapter_data())
+	var repairs := _repairables()
+	var count := stock.size() if tab == 0 else Campaign.convoy.size() if tab == 1 else repairs.size()
+	if count == 0:
+		var empty: String = [tr("Nothing for sale."), tr("The convoy is empty."), tr("Every weapon is in good repair.")][tab]
+		PrepUi.label(_view, empty, rect.position + Vector2(44, 8), &"SubLabel")
+	_list(0, rect, count, index, _shop_list_row.bind(tab, stock, repairs))
+
+	var side := Rect2(784, 196, 456, 460)
+	PrepUi.panel(_view, side)
+	if it.is_empty():
+		return
+	_render_item_detail(it, side, "")
+	if Items.is_weapon(it):
+		var users := Campaign.army.filter(func(d): return _unit(d.unit_name).can_wield(it)).map(func(d): return d.unit_name)
+		var y := side.end.y - 150
+		PrepUi.label(_view, tr("Who can use it"), Vector2(side.position.x + 26, y), &"CaptionLabel")
+		if users.is_empty():
+			PrepUi.label(_view, tr("Nobody in the army."), Vector2(side.position.x + 26, y + 24), &"SubLabel", 18)
+		var ux := side.position.x + 26
+		var uy := y + 28
+		for n: String in users:
+			var name_w := PrepUi.label(_view, n, Vector2(ux + 36, uy), &"", 18).get_combined_minimum_size().x
+			if ux + 36 + name_w > side.end.x - 20:
+				ux = side.position.x + 26
+				uy += 36
+				if uy > side.end.y - 40:
+					break
+			PrepUi.token(_view, _unit(n), Rect2(ux, uy + 1, 28, 28))
+			_view.get_child(-2).position = Vector2(ux + 36, uy)
+			ux += 36 + name_w + 18
+
+
+## Row i of the shop's `tab`: Buy (with how many the army owns and the price), Sell
+## (what it pays) or Repair (who holds it and the cost).
+func _shop_list_row(i: int, r: Rect2, tab: int, stock: Array, repairs: Array) -> void:
+	var x0 := r.position.x
+	match tab:
+		0:
+			var item := Items.make(stock[i])
+			var poor := not Shop.can_afford(stock[i], Campaign.gold)
+			_shop_row(item, r, poor)
+			PrepUi.label_right(_view, str(_owned(stock[i])), x0 + 44 + 500, r.position.y + 6, &"SubLabel", 19)
+			var p := PrepUi.label_right(_view, _thousands(Items.cost(stock[i])), r.end.x, r.position.y + 6, &"", 20)
+			p.add_theme_color_override("font_color", PrepUi.FADED if poor else UiTheme.GOLD_BRIGHT)
+		1:
+			var item: Dictionary = Campaign.convoy[i]
+			var price := Items.sell_price(item)
+			_shop_row(item, r, price <= 0)
+			PrepUi.label_right(_view, _thousands(price) if price > 0 else "—", r.end.x, r.position.y + 6, &"", 20)
+		2:
+			var item: Dictionary = repairs[i][1]
+			_shop_row(item, r, false)
+			PrepUi.label(_view, tr(repairs[i][0]), Vector2(x0 + 44 + 400, r.position.y + 6), &"SubLabel", 19)
+			var price := Items.repair_cost(item)
+			var p := PrepUi.label_right(_view, _thousands(price), r.end.x, r.position.y + 6, &"", 20)
+			p.add_theme_color_override("font_color", PrepUi.FADED if price > Campaign.gold else UiTheme.GOLD_BRIGHT)
+
+
+## A shop row: the item (greyed when it can't be bought or sold) and its uses.
+func _shop_row(item: Dictionary, r: Rect2, faded: bool) -> void:
+	PrepUi.item_row(_view, item, Rect2(r.position.x, r.position.y, 420, r.size.y), PrepUi.wear_note(item), faded)
+
+
+# --- Stable, class choices ---------------------------------------------------------------
+
+func _render_stable() -> void:
+	var panel := Rect2(40, 96, 720, 560)
+	PrepUi.panel(_view, panel)
+	var mounts := Campaign.all_mounts()
+	var rect := Rect2(panel.position.x + 56, panel.position.y + 30, panel.size.x - 82, 500)
+	if mounts.is_empty():
+		PrepUi.label(_view, tr("No mounts yet."), rect.position + Vector2(0, 8), &"SubLabel")
+	_list(0, rect, mounts.size(), index, _stable_row.bind(mounts), 56.0)
+	PrepUi.panel(_view, SIDE_PANEL)
+	if index >= mounts.size():
+		return
+	var m: Dictionary = mounts[index].mount
+	var x := SIDE_PANEL.position.x + 26
+	var y := SIDE_PANEL.position.y + 24
+	PrepUi.label(_view, m.name, Vector2(x, y), &"NameLabel", 28)
+	PrepUi.label(_view, "%s, %s · %s" % [tr(m.species), tr(m.gender), tr("Lv %d") % m.level], Vector2(x, y + 40), &"SubLabel", 18)
+	y += 84
+	for s: String in Mounts.STATS:
+		PrepUi.label(_view, tr(Experience.STAT_LABELS.get(s, s.capitalize())), Vector2(x, y + 6), &"CaptionLabel", 14)
+		PrepUi.label_right(_view, str(m.stats[s]), x + 404, y, &"", 20)
+		PrepUi.rule(_view, Vector2(x, y + 30), 404, 0.15)
+		y += 34
+	var skills: Array = m.get("skills", [])
+	if not skills.is_empty():
+		PrepUi.label(_view, tr("Skills"), Vector2(x, y + 10), &"CaptionLabel")
+		PrepUi.wrapped(_view, ", ".join(skills.map(func(k): return tr(k))), Vector2(x, y + 32), 404, &"", 19)
+
+
+## Row i of the Stable: the mount, its species and level, and its rider.
+func _stable_row(i: int, r: Rect2, mounts: Array) -> void:
+	var m: Dictionary = mounts[i].mount
+	PrepUi.label(_view, m.name, Vector2(r.position.x, r.position.y + 6), &"NameLabel", 21)
+	PrepUi.label(_view, "%s · %s" % [tr(m.species), tr("Lv %d") % m.level], Vector2(r.position.x + 220, r.position.y + 10), &"SubLabel", 18)
+	var rider: String = mounts[i].rider
+	var rl := PrepUi.label_right(_view, tr("Ridden by %s") % rider if rider != "" else tr("Free"), r.end.x, r.position.y + 10, &"", 18)
+	rl.add_theme_color_override("font_color", UiTheme.TEXT if rider != "" else PrepUi.GOOD)
+
+
+## Stable (a mount's class for its rider) and Promote (the new class): the options,
+## and what the highlighted one gives.
+func _render_class_choice() -> void:
+	var panel := Rect2(40, 96, 720, 560)
+	PrepUi.panel(_view, panel)
+	var options := _switch_options() if mode == "stable_class" else Campaign.promotion_options(Campaign.army_unit(current_unit))
+	var heading := tr("Promote {unit} to:").format({"unit": current_unit}) if mode == "promote_class" \
+		else tr("{unit} on foot becomes:").format({"unit": current_unit}) if _mount.is_empty() \
+		else tr("{unit} riding {mount} becomes:").format({"unit": current_unit, "mount": _mount.name})
+	PrepUi.label(_view, heading, panel.position + Vector2(30, 26), &"TitleLabel", 24)
+	var rect := Rect2(panel.position.x + 56, panel.position.y + 80, panel.size.x - 82, 440)
+	_list(0, rect, options.size(), index, _class_row.bind(options), 52.0)
+	PrepUi.panel(_view, SIDE_PANEL)
+	if index >= options.size():
+		return
+	var x := SIDE_PANEL.position.x + 26
+	var y := SIDE_PANEL.position.y + 24
+	var data := Classes.get_data(options[index])
+	PrepUi.label(_view, tr(options[index]), Vector2(x, y), &"NameLabel", 28)
+	y += 52
+	PrepUi.label(_view, tr("Weapons"), Vector2(x, y), &"CaptionLabel")
+	var wx := x
+	for w in data.weapons:
+		PrepUi.icon(_view, ClassIcon.for_weapon_type(w), Vector2(wx, y + 28), PrepUi.ICON)
+		wx += 30 + PrepUi.label(_view, tr(str(w).capitalize()), Vector2(wx + 28, y + 22), &"", 19).get_combined_minimum_size().x + 14
+	y += 70
+	if mode == "promote_class":
+		PrepUi.label(_view, tr("Gains"), Vector2(x, y), &"CaptionLabel")
+		var bonus := Classes.promotion_bonus(options[index])
+		var gy := y + 26
+		for key in bonus:
+			if bonus[key] > 0:
+				PrepUi.label(_view, tr(Experience.STAT_LABELS.get(key, key)), Vector2(x, gy + 4), &"CaptionLabel", 14)
+				var g := PrepUi.label_right(_view, "+%d" % bonus[key], x + 404, gy, &"", 20)
+				g.add_theme_color_override("font_color", PrepUi.GOOD)
+				gy += 32
+	else:
+		PrepUi.wrapped(_view, tr("A promoted unit picks this once, for good."), Vector2(x, y), 404, &"SubLabel", 18)
+
+
+## Row i of a class choice: the class's icon and name.
+func _class_row(i: int, r: Rect2, options: Array) -> void:
+	PrepUi.icon(_view, ClassIcon.for_class(options[i]), Vector2(r.position.x, r.position.y + 12), PrepUi.ICON)
+	PrepUi.label(_view, tr(options[i]), Vector2(r.position.x + 36, r.position.y + 6), &"NameLabel", 22)

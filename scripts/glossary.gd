@@ -131,30 +131,8 @@ static func item(it: Dictionary) -> String:
 		var rng := str(it.min_rng) if it.min_rng == it.max_rng else "%d-%d" % [it.min_rng, it.max_rng]
 		var text := TranslationServer.translate("%s (%s). Mt %d  Hit %d  Crit %d  Wt %d  Rng %s  Uses %d/%d.") % [
 			it.name, str(it.type).capitalize(), it.mt, it.hit, it.crit, it.wt, rng, it.uses, base.uses]
-		if it.get("mys", 0) > 0:
-			text += " " + TranslationServer.translate("Mys {mys}: adds to INT while equipped.").format({"mys": it.mys})
-		var effective: Array = it.get("effective", [])
-		if not effective.is_empty():
-			text += " " + TranslationServer.translate("Effective (x{multiplier} might) against {targets}.").format({
-				"multiplier": Combat.EFFECTIVE_MULTIPLIER,
-				"targets": ", ".join(effective.map(func(t): return str(t).capitalize()))})
-		if it.has("inflict"):
-			text += " " + TranslationServer.translate("Hits inflict {status} ({chance}%).").format({"status": it.inflict.status,
-				"chance": it.inflict.get("chance", 100)})
-		if it.get("silver", false):
-			text += " " + TranslationServer.translate("Silver: spirits don't resist it, and the undead are weak to it.")
-		if WEAPON_NOTES.has(it.name):
-			text += " " + TranslationServer.translate(WEAPON_NOTES[it.name])
-		for skill: String in it.get("skills", []):
-			text += " " + TranslationServer.translate("Equipped: {skill} ({description})").format({"skill": skill,
-				"description": Skills.get_data(skill).description})
-		if it.has("trait"):
-			text += " " + TranslationServer.translate("Kills: %d.") % it.kills
-		elif it.get("kills", 0) > 0:
-			text += " " + TranslationServer.translate("Kills: %d (a trait at %d).") % [it.kills, WeaponTraits.KILLS_FOR_TRAIT]
-		if Weapons.is_broken(it):
-			text += " " + TranslationServer.translate("BROKEN: half Mt and Mys, -%d Hit, no Crit until repaired.") % Weapons.BROKEN_HIT_PENALTY
-		return text
+		var notes := weapon_notes(it)
+		return text + (" " + notes if notes != "" else "")
 	match it.get("kind", ""):
 		"heal":
 			return TranslationServer.translate("{item}: restores {amount} HP to the user and ends its turn. Uses {uses}.").format({
@@ -178,6 +156,36 @@ static func item(it: Dictionary) -> String:
 	if it.has("uses"):
 		text += " " + TranslationServer.translate("Uses %d.") % it.uses
 	return text
+
+
+## What a weapon does beyond its numbers (Mys, effectiveness, statuses, silver, its
+## note, skills, kills, broken), as sentences; "" when nothing.
+static func weapon_notes(it: Dictionary) -> String:
+	var text := ""
+	if it.get("mys", 0) > 0:
+		text += " " + TranslationServer.translate("Mys {mys}: adds to INT while equipped.").format({"mys": it.mys})
+	var effective: Array = it.get("effective", [])
+	if not effective.is_empty():
+		text += " " + TranslationServer.translate("Effective (x{multiplier} might) against {targets}.").format({
+			"multiplier": Combat.EFFECTIVE_MULTIPLIER,
+			"targets": ", ".join(effective.map(func(t): return str(t).capitalize()))})
+	if it.has("inflict"):
+		text += " " + TranslationServer.translate("Hits inflict {status} ({chance}%).").format({"status": it.inflict.status,
+			"chance": it.inflict.get("chance", 100)})
+	if it.get("silver", false):
+		text += " " + TranslationServer.translate("Silver: spirits don't resist it, and the undead are weak to it.")
+	if WEAPON_NOTES.has(it.name):
+		text += " " + TranslationServer.translate(WEAPON_NOTES[it.name])
+	for skill: String in it.get("skills", []):
+		text += " " + TranslationServer.translate("Equipped: {skill} ({description})").format({"skill": skill,
+			"description": Skills.get_data(skill).description})
+	if it.has("trait"):
+		text += " " + TranslationServer.translate("Kills: %d.") % it.kills
+	elif it.get("kills", 0) > 0:
+		text += " " + TranslationServer.translate("Kills: %d (a trait at %d).") % [it.kills, WeaponTraits.KILLS_FOR_TRAIT]
+	if Weapons.is_broken(it):
+		text += " " + TranslationServer.translate("BROKEN: half Mt and Mys, -%d Hit, no Crit until repaired.") % Weapons.BROKEN_HIT_PENALTY
+	return text.strip_edges()
 
 
 static func spell(spell_name: String) -> String:

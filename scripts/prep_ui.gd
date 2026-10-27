@@ -1,0 +1,239 @@
+class_name PrepUi
+extends RefCounted
+## Building blocks for the prep screen's Gilded Night layouts (docs/ui_theme.md): panels,
+## labels, the selected-row band, item rows with icons, unit tokens and portrait
+## placeholders. Everything is built as child Controls of `parent`, in its units.
+
+## Text for empty item slots and items a unit can't use.
+const FADED := Color(UiTheme.DIM, 0.5)
+## Warnings ("can't use swords") and good news ("deploying").
+const WARN := Color8(240, 170, 130)
+const GOOD := Color8(159, 211, 138)
+const ROW_H := 46.0
+## Item icons are 7x7 pixels at 3x.
+const ICON := 21.0
+
+
+static func panel(parent: Control, rect: Rect2) -> Panel:
+	var p := Panel.new()
+	p.position = rect.position
+	p.size = rect.size
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(p)
+	return p
+
+
+static func label(parent: Control, text: String, pos: Vector2, variation := &"", font_size := 0) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.position = pos
+	l.theme_type_variation = variation
+	if font_size > 0:
+		l.add_theme_font_size_override("font_size", font_size)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(l)
+	return l
+
+
+## A label right-aligned so it ends at `right_x`.
+static func label_right(parent: Control, text: String, right_x: float, y: float, variation := &"", font_size := 0) -> Label:
+	var l := label(parent, text, Vector2(right_x - 400, y), variation, font_size)
+	l.size.x = 400
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	return l
+
+
+## A label that wraps within `width`.
+static func wrapped(parent: Control, text: String, pos: Vector2, width: float, variation := &"", font_size := 0) -> Label:
+	var l := label(parent, text, pos, variation, font_size)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size.x = width
+	l.size.x = width
+	return l
+
+
+## The highlighted row's gold band, with the diamond at its left.
+static func band(parent: Control, rect: Rect2) -> Panel:
+	var b := Panel.new()
+	b.theme_type_variation = &"SelectedRow"
+	b.position = rect.position
+	b.size = rect.size
+	b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(b)
+	var d := DiamondCursor.new()
+	d.position = Vector2(14, rect.size.y / 2.0)
+	b.add_child(d)
+	return b
+
+
+## A thin gold rule across `width`.
+static func rule(parent: Control, pos: Vector2, width: float, alpha := 0.3) -> void:
+	var r := ColorRect.new()
+	r.color = Color(UiTheme.GOLD, alpha)
+	r.position = pos
+	r.size = Vector2(width, 1)
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(r)
+
+
+## A flat box (a well behind an icon, a stat cell): fill and optional outline.
+static func box(parent: Control, rect: Rect2, fill: Color, edge := Color.TRANSPARENT) -> Panel:
+	var p := Panel.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = fill
+	if edge.a > 0.0:
+		sb.border_color = edge
+		sb.set_border_width_all(1)
+	sb.set_corner_radius_all(3)
+	p.add_theme_stylebox_override("panel", sb)
+	p.position = rect.position
+	p.size = rect.size
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(p)
+	return p
+
+
+## Pixel icon rows (ClassIcon) at `pos`, `side` units square.
+static func icon(parent: Control, pixels: Array, pos: Vector2, side := ICON, tint := UiTheme.GOLD_BRIGHT) -> void:
+	if pixels.is_empty():
+		return
+	var view := ClassIcon.new()
+	view.pixels = pixels
+	view.color = tint
+	view.position = pos
+	view.size = Vector2(side, side)
+	view.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(view)
+
+
+## "uses/max" for a weapon ("broken" when broken), "uses" for a consumable, "" for
+## items that never run out.
+static func uses_text(item: Dictionary) -> String:
+	if Items.is_weapon(item):
+		return TranslationServer.translate("broken") if Weapons.is_broken(item) else "%d/%d" % [item.uses, Weapons.max_uses(item)]
+	if item.has("uses"):
+		var most: int = Items.CONSUMABLES.get(item.name, {}).get("uses", item.uses)
+		return "%d/%d" % [item.uses, most]
+	return ""
+
+
+## A short note for an item in a list: worn or broken weapons.
+static func wear_note(item: Dictionary) -> String:
+	if not Items.is_weapon(item):
+		return ""
+	if Weapons.is_broken(item):
+		return ""
+	return TranslationServer.translate("Worn") if item.uses * 4 <= Weapons.max_uses(item) else ""
+
+
+## An inventory row in `rect`: icon in a well, name, a note and uses. `item` {} is an
+## empty slot. `faded` greys it out (an item the unit can't use, or a held one).
+static func item_row(parent: Control, item: Dictionary, rect: Rect2, note := "", faded := false) -> void:
+	var y := rect.position.y + (rect.size.y - 30) / 2.0
+	var x := rect.position.x
+	var color := FADED if item.is_empty() or faded else UiTheme.TEXT
+	if not item.is_empty():
+		box(parent, Rect2(x, y, 30, 30), Color(UiTheme.GOLD, 0.12))
+		icon(parent, ClassIcon.for_item(item), Vector2(x + 4.5, y + 4.5), ICON, UiTheme.GOLD_BRIGHT if not faded else FADED)
+	var name_label := label(parent, item.get("name", TranslationServer.translate("Empty")), Vector2(x + 44, y - 2))
+	name_label.add_theme_color_override("font_color", color)
+	var right := rect.end.x
+	var uses := label_right(parent, uses_text(item), right, y - 2)
+	uses.add_theme_color_override("font_color", color)
+	if note != "":
+		var n := label_right(parent, note, right - 90, y + 2, &"SubLabel", 17)
+		if note == TranslationServer.translate("Worn") or Items.is_weapon(item) and Weapons.is_broken(item):
+			n.add_theme_color_override("font_color", WARN)
+
+
+## A unit's map token: its idle map sprite, or its class icon (or initial) on its team
+## color when its class has no sprite. `dim` greys it (benched, can't).
+static func token(parent: Control, u: Unit, rect: Rect2, dim := false) -> void:
+	var back := box(parent, rect, Factions.COLORS[u.team].darkened(0.45 if not dim else 0.7), Color(1, 1, 1, 0.15))
+	back.clip_contents = true
+	var sprite_name := MapSprites.sprite_name(u.unit_class, u.mount.get("species", ""))
+	if sprite_name != "":
+		var view := StatusScreen.MapSpriteView.new()
+		view.sprite = MapSprites.frames(sprite_name, MapSprites.look_for(u), "idle")
+		view.mirrored = MapSprites.mirror(view.sprite, "idle", u.team)
+		view.size = Vector2.ONE * view.sprite.cell * StatusScreen.MapSpriteView.SCALE
+		view.position = (rect.size - view.size) / 2.0
+		if dim:
+			view.modulate = Color(0.6, 0.6, 0.7)
+		back.add_child(view)
+		return
+	var pixels := ClassIcon.for_class(u.unit_class)
+	if not pixels.is_empty():
+		icon(back, pixels, rect.size * 0.2, minf(rect.size.x, rect.size.y) * 0.6, Color.WHITE if not dim else UiTheme.DIM)
+	else:
+		var l := label(back, u.token_letter(), Vector2.ZERO, &"NameLabel")
+		l.size = rect.size
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+
+
+## A portrait placeholder in a gilded frame, until units have portraits: team color with
+## the class icon (or initial), as on the status screen.
+static func portrait(parent: Control, u: Unit, rect: Rect2) -> void:
+	var frame := box(parent, rect, Factions.COLORS[u.team].darkened(0.3), Color(UiTheme.GOLD, 0.6))
+	var pixels := ClassIcon.for_class(u.unit_class)
+	if not pixels.is_empty():
+		var side := minf(rect.size.x, rect.size.y) * 0.55
+		icon(frame, pixels, (rect.size - Vector2(side, side)) / 2.0, side, Color.WHITE)
+	else:
+		var l := label(frame, u.token_letter(), Vector2.ZERO, &"NameLabel", int(rect.size.y * 0.6))
+		l.size = rect.size
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+
+
+## An HP bar with "hp / max" after it, `width` wide in all.
+static func hp_bar(parent: Control, u: Unit, pos: Vector2, width: float) -> void:
+	label(parent, "HP", pos + Vector2(0, 2), &"CaptionLabel")
+	var bar := GildedBar.new()
+	bar.position = pos + Vector2(44, 10)
+	bar.size = Vector2(width - 44 - 96, 8)
+	bar.ratio = float(u.hp) / maxf(1.0, u.max_hp)
+	parent.add_child(bar)
+	label_right(parent, "%d / %d" % [u.hp, u.max_hp], pos.x + width, pos.y - 2)
+
+
+## A weapon's numbers as a row of small cells (Mt Hit Crit Wt Rng), `width` wide.
+static func weapon_cells(parent: Control, w: Dictionary, pos: Vector2, width: float) -> void:
+	var rng := str(w.min_rng) if w.min_rng == w.max_rng else "%d-%d" % [w.min_rng, w.max_rng]
+	var cells := [["Mt", str(w.mt)], ["Hit", str(w.hit)], ["Crit", str(w.crit)], ["Wt", str(w.wt)], ["Rng", rng]]  # i18n
+	var gap := 8.0
+	var cell_w := (width - gap * (cells.size() - 1)) / cells.size()
+	for i in cells.size():
+		var x := pos.x + i * (cell_w + gap)
+		box(parent, Rect2(x, pos.y, cell_w, 58), Color(0, 0, 0, 0.25), Color(UiTheme.GOLD, 0.2))
+		var cap := label(parent, TranslationServer.translate(cells[i][0]), Vector2(x, pos.y + 4), &"CaptionLabel", 13)
+		cap.size.x = cell_w
+		cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var v := label(parent, cells[i][1], Vector2(x, pos.y + 22), &"", 22)
+		v.size.x = cell_w
+		v.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+
+## A tag on a unit card ("Leader", "Recovering"): small capitals in an outlined box,
+## its right edge at `right`.
+## (Text is measured once it's in the tree, where the theme's fonts apply.)
+static func tag(parent: Control, text: String, right: float, center_y: float, color: Color) -> void:
+	var b := box(parent, Rect2(right, center_y - 12, 0, 24), Color.TRANSPARENT, color)
+	var l := label(b, text, Vector2(8, 3), &"CaptionLabel", 12)
+	l.add_theme_color_override("font_color", color)
+	var w := l.get_combined_minimum_size().x + 16
+	b.position.x = right - w
+	b.size.x = w
+
+
+## A key hint: the key in an outlined box, then what it does. Returns its width.
+static func key_hint(parent: Control, key: String, text: String, pos: Vector2) -> float:
+	var b := box(parent, Rect2(pos.x, pos.y + 4, 24, 24), Color.TRANSPARENT, Color(UiTheme.GOLD, 0.6))
+	var k := label(b, key, Vector2.ZERO, &"CaptionLabel", 13)
+	k.add_theme_color_override("font_color", UiTheme.GOLD_BRIGHT)
+	var kw := maxf(24.0, k.get_combined_minimum_size().x + 12)
+	b.size.x = kw
+	k.position = Vector2((kw - k.get_combined_minimum_size().x) / 2.0, 3)
+	var t := label(parent, text, Vector2(pos.x + kw + 8, pos.y), &"SubLabel", 18)
+	return kw + 8 + t.get_combined_minimum_size().x + 24

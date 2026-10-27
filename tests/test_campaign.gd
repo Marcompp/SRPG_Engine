@@ -319,12 +319,16 @@ func test_prep_trade() -> void:
 	var archer: Dictionary = Campaign.army_unit("Archer")
 	var lord_items: Array = lord.items.map(func(it): return it.name)
 	var archer_items: Array = archer.items.map(func(it): return it.name)
-	prep.index = prep.MENU.find("Trade")
+	# Items: pick a unit, then Trade from its commands.
+	prep.index = prep.MENU.find("Items")
 	_prep_press(prep, KEY_Z)
-	check_eq(prep.mode, "trade_unit", "Trade: pick a unit")
+	check_eq(prep.mode, "items_unit", "Items: pick a unit")
 	prep.index = prep._army_names().find("Lord")
 	_prep_press(prep, KEY_Z)
-	check(not prep._trade_partners().has("Lord"), "then a partner, not the same unit")
+	check_eq(prep.mode, "items_cmd", "then a command")
+	prep.index = prep.ITEM_COMMANDS.find("Trade")
+	_prep_press(prep, KEY_Z)
+	check(not prep._trade_partners().has("Lord"), "Trade: a partner, not the same unit")
 	prep.index = prep._trade_partners().find("Archer")
 	_prep_press(prep, KEY_Z)
 	check_eq(prep.mode, "trade", "then trade")
@@ -367,6 +371,79 @@ func test_prep_trade() -> void:
 	check_eq(prep.held, Vector2i(-1, -1), "X drops the held item")
 	_prep_press(prep, KEY_X)
 	check_eq(prep.mode, "trade_partner", "X: back to the partners")
+	_prep_press(prep, KEY_X)
+	check_eq(prep.mode, "items_cmd", "X: back to the commands")
+	check_eq(prep.ITEM_COMMANDS[prep.index], "Trade", "on Trade")
+	prep.queue_free()
+
+
+func test_prep_item_list() -> void:
+	Campaign.start_new()
+	var lord: Dictionary = Campaign.army_unit("Lord")
+	var archer: Dictionary = Campaign.army_unit("Archer")
+	lord.items.resize(mini(lord.items.size(), 2))
+	archer.items.append(Items.make("Speed Ring"))
+	Campaign.convoy.append(Items.make("Potion"))
+	Campaign.save()
+	var prep: Control = load("res://scenes/prep.tscn").instantiate()
+	root.add_child(prep)
+	await process_frame
+	lord = Campaign.army_unit("Lord")
+	archer = Campaign.army_unit("Archer")
+	prep.current_unit = "Lord"
+	prep._enter("list")
+	var rows: Array = prep._list_rows()
+	check_eq(rows[0].owner, "Lord", "the unit's own items come first")
+	check(rows.any(func(r): return r.owner == "" and r.item.name == "Potion"), "then the convoy's")
+	check(rows.any(func(r): return r.owner == "Archer" and r.item.name == "Speed Ring"), "and everyone else's")
+	prep.list_tab = prep.LIST_TABS.map(func(t): return t[0]).find("axe")
+	check(prep._list_rows().all(func(r): return Items.is_weapon(r.item) and r.item.type == "axe"), "a tab shows one type")
+	# Find: by name, across every tab.
+	prep.find_text = "speed r"
+	rows = prep._list_rows()
+	check(rows.size() == 1 and rows[0].item.name == "Speed Ring", "Find matches names")
+	prep.index = 0
+	prep._take_listed()
+	check(lord.items.any(func(it): return it.name == "Speed Ring"), "Z takes it for the unit")
+	check(not archer.items.any(func(it): return it.name == "Speed Ring"), "from whoever held it")
+	prep.find_text = ""
+	prep.list_tab = 0
+	var count: int = Campaign.convoy.size()
+	prep.index = 0
+	prep._take_listed()
+	check_eq(Campaign.convoy.size(), count + 1, "Z on its own item puts it in the convoy")
+	# Give All empties the unit into the convoy.
+	prep._enter("items_cmd")
+	prep.index = prep.ITEM_COMMANDS.find("Give All")
+	prep._accept()
+	check(lord.items.is_empty() and prep.message != "", "Give All, and says so")
+	check(Campaign.load_save() and Campaign.army_unit("Lord").items.is_empty(), "saved at once")
+	prep.queue_free()
+
+
+func test_prep_promote_grid_and_minimap() -> void:
+	Campaign.start_new()
+	Campaign.army_unit("Archer").level = Classes.PROMOTION_LEVEL
+	Campaign.save()
+	var prep: Control = load("res://scenes/prep.tscn").instantiate()
+	root.add_child(prep)
+	await process_frame
+	# Promote shows the whole army; only those ready can be picked.
+	prep._enter("promote_unit")
+	check_eq(prep._row_count(), Campaign.army.size(), "every unit is on the grid")
+	prep.index = prep._army_names().find("Lord")
+	prep._accept()
+	check(prep.mode == "promote_unit" and prep.message.contains("Lv"), "a unit not ready says when it can")
+	prep.index = prep._army_names().find("Archer")
+	prep._accept()
+	check_eq(prep.mode, "promote_class", "a ready one picks its class")
+	# The menu's map preview knows what it shows.
+	var preview := Minimap.new()
+	preview.size = Vector2(300, 200)
+	preview.level = Campaign.chapter_data()
+	var keys: Array = preview.legend().map(func(r): return r[0])
+	check(keys.has("lord") and keys.has("deploy") and keys.has("enemy"), "the preview marks the start and the enemies")
+	preview.free()
 	prep.queue_free()
 
 
@@ -409,10 +486,8 @@ func test_prep_screen_info_and_scrolling() -> void:
 	# Long lists scroll to keep the highlighted row on screen.
 	prep.index = 19
 	prep._render()
-	var shown: PackedStringArray = prep._right.text.split("\n")
-	check_eq(prep._selected_rows[1], shown.size() - 1, "the last convoy row is shown, highlighted")
-	check(shown.size() * prep._right.get_line_height() <= prep.HINT_TOP - prep.LIST_TOP, "and the list fits above the hint")
-	check_eq(shown[1], "...", "rows above are marked hidden")
+	var shown: Vector2i = prep.shown_rows[0]
+	check(shown.x > 0 and shown.y == 20, "the last convoy row is shown, rows above scrolled away")
 	prep.queue_free()
 
 
@@ -600,8 +675,11 @@ func test_prep_screen_repair() -> void:
 	root.add_child(prep)
 	await process_frame
 	lord_data = Campaign.army_unit("Lord")
-	check(prep.MENU.has("Repair"), "prep has Repair")
-	prep._enter("repair")
+	# Repair is the Shop's third tab.
+	prep._enter("shop")
+	_prep_press(prep, KEY_RIGHT)
+	_prep_press(prep, KEY_RIGHT)
+	check_eq(prep.mode, "repair", "the Shop has Repair")
 	check_eq(prep._row_count(), 2, "a broken weapon and a worn one in the convoy")
 	prep._repair()
 	check_eq(lord_data.items[0].uses, Weapons.max_uses(lord_data.items[0]), "the Lord's weapon repaired")

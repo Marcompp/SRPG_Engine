@@ -233,8 +233,8 @@ Playtest feedback:
 
 (X) Map popup text can sometimes escape the screen to the side
 
-( ) Inventory management is super clunky
-( ) The prep screen in general is super duper clunky
+(/) Inventory management is super clunky - prep side redone (Items on the unit grid, List with find, visual Trade; docs/prep_screen.md). The in-battle item menus are still the old ones
+(X) The prep screen in general is super duper clunky - redone GBA-style at 16:9 (docs/prep_screen.md)
 
 (X) Every chapter ending only shows one line that gets skipped
 

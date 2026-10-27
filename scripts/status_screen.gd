@@ -26,8 +26,6 @@ const MP_TO := Color8(170, 200, 255)
 ## Modifiers that raise a stat, and ones that lower it (their numbers and bar segments).
 const RAISED := Color8(96, 205, 150)
 const LOWERED := Color8(235, 120, 105)
-## Weapon types drawn with another name's icon (data/icons.cfg); the rest use their own.
-const WEAPON_ICONS := {"staff": "heal"}
 ## Type squares for tags without a move type's badge color.
 const TAG_COLOR := Color8(120, 96, 60)
 ## Page ids, translated where shown; pages() picks the ones a unit has.
@@ -610,10 +608,10 @@ func _render_weapon_types() -> void:
 	if unit.weapon_types.is_empty():
 		_label(_page, tr("None"), Vector2(x, 0), &"SubLabel")
 	for type: String in unit.weapon_types:
-		var icon: String = WEAPON_ICONS.get(type, type)
-		if ClassIcon.ICONS.has(icon):
+		var icon := ClassIcon.for_weapon_type(type)
+		if not icon.is_empty():
 			var view := ClassIcon.new()
-			view.pixels = ClassIcon.ICONS[icon].pixels
+			view.pixels = icon
 			view.position = Vector2(x, 4)
 			view.size = Vector2(21, 21)
 			_page.add_child(view)

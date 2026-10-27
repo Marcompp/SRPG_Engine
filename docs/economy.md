@@ -47,13 +47,14 @@ nothing (it isn't your army's purse).
   inventory (full: the campaign's convoy, outside it no room means no buying), sell
   from its inventory. Buying or selling ends the unit's turn; leaving without one goes
   back to the unit menu.
-- Prices and the funds are shown; items you can't afford are marked (x). On the map
-  the shop is the unit menu's Shop > Buy / Sell; on the prep screen, one screen with
-  the stock on the left and the convoy on the right (Left/Right to switch).
+- Prices and the funds are shown; items you can't afford are marked (x) on the map
+  and greyed on the prep screen. On the map the shop is the unit menu's Shop > Buy /
+  Sell; on the prep screen, one screen with Buy, Sell and Repair tabs (Left/Right),
+  how many of each item the army owns, who can use it and the gold left after.
 
 ## Services
 
-- **Repair** (prep screen) costs the price of the uses it restores: cost times
+- **Repair** (the prep screen Shop's third tab) costs the price of the uses it restores: cost times
   missing uses over max uses. Repair Kits stay free to use.
 
 ## Build order
