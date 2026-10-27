@@ -31,14 +31,14 @@ static func victory_text(obj: Dictionary) -> String:
 		"boss":
 			return TranslationServer.translate("Defeat %s.") % obj.boss
 		"seize":
-			return TranslationServer.translate("Seize the marked tile with your Lord.")
+			return TranslationServer.translate("Seize the marked tile with your Leader.")
 		"survive":
 			return TranslationServer.translate_plural("Survive %d turn.", "Survive %d turns.", obj.turns) % obj.turns
 		"defend":
 			return TranslationServer.translate_plural("Defend the marked tile for %d turn.",
 				"Defend the marked tile for %d turns.", obj.turns) % obj.turns
 		"escape":
-			return TranslationServer.translate("Escape with your Lord through a marked exit.")
+			return TranslationServer.translate("Escape with your Leader through a marked exit.")
 	return TranslationServer.translate("Defeat every enemy.")
 
 
@@ -60,7 +60,7 @@ static func short_text(obj: Dictionary) -> String:
 
 ## Translated: the ways to lose, joined with ", or ".
 static func defeat_text(obj: Dictionary) -> String:
-	var ways: Array[String] = [TranslationServer.translate("Your Lord falls")]
+	var ways: Array[String] = [TranslationServer.translate("Your Leader falls")]
 	if obj.type == "defend":
 		ways.append(TranslationServer.translate("an enemy reaches the marked tile"))
 	if obj.has("protect"):
@@ -69,7 +69,7 @@ static func defeat_text(obj: Dictionary) -> String:
 	if obj.has("getaway"):
 		ways.append(TranslationServer.translate("{unit} gets away").format({"unit": obj.getaway.unit}))
 	if obj.has("caught_by"):
-		ways.append(TranslationServer.translate("a {side} unit gets next to your Lord").format({
+		ways.append(TranslationServer.translate("a {side} unit gets next to your Leader").format({
 			"side": TranslationServer.translate(Factions.NAMES[Factions.from_key(obj.caught_by)])}))
 	return TranslationServer.translate(", or ").join(ways) + "."
 
@@ -138,13 +138,18 @@ static func result(battle: Battle, turn_over := false) -> String:
 ## Whether a unit of the "caught_by" side stands next to a player Lord on the map. A
 ## sleeping one (AI "wake", or a status that stops it acting) catches nobody.
 static func is_caught(battle: Battle, obj: Dictionary) -> bool:
+	return not catch(battle, obj).is_empty()
+
+
+## [catcher, Lord] for the first catch on the map (see is_caught), or [].
+static func catch(battle: Battle, obj: Dictionary) -> Array[Unit]:
 	for u in catchers(battle, obj):
 		if EnemyAI.is_asleep(u) or Statuses.restricts(u, "act"):
 			continue
 		for lord in battle.units_of(Unit.Team.PLAYER):
 			if lord.is_lord and BattleMap.distance(u.cell, lord.cell) == 1:
-				return true
-	return false
+				return [u, lord]
+	return []
 
 
 ## The units of the objective's "caught_by" side (none without one).

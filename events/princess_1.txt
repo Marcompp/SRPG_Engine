@@ -53,3 +53,8 @@ Doran: ...We're owed three months anyway. Company, follow the lady.
 @narrate An hour later, the Royal Guard arrives at the empty gate.
 Captain Thorne: Footprints. Small ones, and four sets of boots. Mercenaries.
 Captain Thorne: Saddle up. She can't have gone far.
+
+== caught ==
+@narrate A lantern swings up into Rosalind's face.
+Rosalind: Good evening! I was just... admiring the roses. In the dark.
+@narrate She is back in bed before the second bell, with a guard outside the door.

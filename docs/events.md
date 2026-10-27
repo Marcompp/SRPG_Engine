@@ -19,12 +19,13 @@ otherwise.
 |---|---|---|
 | `start` | Before the first player phase | Opening scene |
 | `turn` (N, phase) | Start of turn N's player or enemy phase | Reinforcement taunts, story beats |
-| `talk` (A, B) | A has a **Talk** command next to B | Conversations, recruiting an enemy |
+| `talk` (A, B) | A has a **Talk** command next to B; an AI unit with `talk` starts it from either side. The two face each other | Conversations, recruiting an enemy |
 | `battle` (unit, optionally with whom) | Before a fight involving the unit | Boss quotes, special matchups |
 | `death` (unit) | The unit falls | Death quotes |
 | `wake` (optionally unit) | A sleeping unit (AI `wake` settings) wakes up, at the start of its side's phase | "Who goes there?!" |
 | `area` (cells, optionally who) | A unit ends its move there | Ambush triggers, "the gate is open" |
 | `visit` (cell) | A village is visited | Village text (the item reward is separate) |
+| `caught` (optionally the catcher) | The objective's `caught_by` side caught the Lord, before the defeat; the two face each other | "Your Highness. That's quite enough." |
 | `victory` | The map is won, before the end screen | Closing scene |
 
 Conditions: a flag is set or not set (`if: {"flag": "spared_thief"}`), a unit
@@ -43,6 +44,7 @@ is alive, a minimum turn.
 | status / cure | Gives a unit a status (optionally for a number of turns), or cures one or all of its statuses |
 | hostile / peace | Two sides start or stop fighting each other (see docs/factions.md) |
 | side | A unit changes sides |
+| face | A unit turns toward another unit, a cell or a way (left, right, up, down) until the scene ends; after it, it keeps facing that way sideways. In a Talk, the two turn to each other on their own |
 | camera | Pans to a cell |
 | wait | Pause |
 | flag | Sets a flag (kept for the map; campaign flags later) |

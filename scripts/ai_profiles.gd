@@ -31,6 +31,8 @@ extends RefCounted
 ## retreat_attacks: whether it still attacks while retreating
 ## loot:            heads for the nearest intact village or chest; burns the village or
 ##                  takes the chest's item when it gets there (then `move` as usual)
+## talk:            walks up to a unit it has a Talk event with (either named first) and
+##                  starts it, when it can get next to them this turn (Sir Hollow)
 ## breaks:          when moving, opens doors (if it can open chests) and breaks
 ##                  breakable tiles that block a shorter way to its goal
 
@@ -52,6 +54,7 @@ const DEFAULTS := {
 	"retreat_attacks": false,
 	"loot": false,
 	"breaks": true,
+	"talk": false,
 }
 
 ## Classic Fire Emblem enemy archetypes.

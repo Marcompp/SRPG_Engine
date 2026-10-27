@@ -35,7 +35,13 @@ built one uses the Pick Units grid).
   one.
 
 Feedback: every action says what happened in the footer (or the shop's line), and
-refusals play the invalid sound.
+refusals play the invalid sound. Menu entries and item commands that can't be used
+(Stable with no mounts, Promote with nobody ready, Trade with nobody to trade with,
+Give All with nothing to give...) are greyed out; the footer says why, and Z on one
+says it again.
+
+A campaign battle's Restart can also go back to the prep screen (the army as it was
+before the chapter, as after a loss).
 
 ## Pieces
 

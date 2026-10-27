@@ -75,3 +75,12 @@ Captain Thorne: COME DOWN!
 Rosalind: Never!
 Pell: Captain, our horses can't climb that.
 Captain Thorne: Then we go round. We always go round.
+
+== caught Captain Thorne ==
+Captain Thorne: Down. Now. And leave the pegasus. It is not coming to the palace.
+Rosalind: Her name is Clover, and she very much is.
+@narrate The Guard takes the princess home. The pegasus follows.
+
+== caught ==
+Rosalind: Oh dear. Is Captain Thorne very far behind you?
+@narrate She isn't. The Guard takes the princess home.

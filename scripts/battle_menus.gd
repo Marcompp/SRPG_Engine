@@ -230,10 +230,16 @@ func accept() -> void:
 			else:
 				input.browse()
 		"restart":
-			if battle.ui.menu_choice() == "Restart":
-				input.get_tree().reload_current_scene()
-			else:
-				input.browse()
+			match battle.ui.menu_choice():
+				"Restart":
+					input.get_tree().reload_current_scene()
+				"Back to Prep":
+					# As after a loss: the army as it was before the chapter.
+					battle.phases.discard_suspend()
+					Campaign.load_save()
+					input.get_tree().change_scene_to_file(BattlePhases.PREP_SCENE)
+				_:
+					input.browse()
 		"quit":
 			if battle.ui.menu_choice() == "Quit":
 				Campaign.active = false
@@ -257,7 +263,12 @@ func accept() -> void:
 					battle.phases.suspend()
 				"Restart":
 					var options: Array[String] = ["Cancel", "Restart"]  # i18n
-					open("restart", options, tr("Restart this map?"))
+					var ask := tr("Restart this map?")
+					if Campaign.active:
+						# Or back to the prep screen, to change who fights and what they carry.
+						options.append("Back to Prep")  # i18n
+						ask = tr("Restart this map from turn 1, or go back to the preparations?")
+					open("restart", options, ask)
 				"Level Select":
 					var options: Array[String] = ["Cancel", "Quit"]  # i18n
 					var note := tr("You can resume from the start of this turn.") if Settings.value("auto_save") \

@@ -20,6 +20,11 @@ var flags := {}
 var skipping := false
 ## Which speaker spoke last (for picking portrait sides).
 var _last_side := 1
+## Units turned by @face or a Talk: back to their idle pose when the scene ends
+## (they keep facing that way sideways, see Unit.faces).
+var _faced: Array[Unit] = []
+## @face's ways, as steps from the unit's cell.
+const FACE_WAYS := {"left": Vector2i.LEFT, "right": Vector2i.RIGHT, "up": Vector2i.UP, "down": Vector2i.DOWN}
 
 
 func load_for(id: String) -> void:
@@ -81,7 +86,22 @@ func talk_partners(u: Unit) -> Array[Unit]:
 func run_talk(a: Unit, b: Unit) -> void:
 	var test := func(e: Dictionary) -> bool:
 		return e.trigger == "talk" and e.args[0] == a.unit_name and e.args[1] == b.unit_name
+	a.face(b.cell)
+	b.face(a.cell)
+	_faced.append_array([a, b])
 	await _fire(test, true)
+	_unface()
+
+
+## Caught by the objective's "caught_by" side: the two face each other, and the first
+## "caught <catcher>" event plays, else the first "caught" one.
+func on_caught(catcher: Unit, lord: Unit) -> void:
+	catcher.face(lord.cell)
+	lord.face(catcher.cell)
+	_faced.append_array([catcher, lord])
+	if not await _fire(func(e): return e.trigger == "caught" and e.args == [catcher.unit_name], true):
+		await _fire(func(e): return e.trigger == "caught" and e.args.is_empty(), true)
+	_unface()
 
 
 ## Before a fight: "battle X" events for either side, "battle X, Y" for this pair.
@@ -164,8 +184,17 @@ func run(script: Array) -> void:
 	for command in script:
 		await _run_command(command)
 	battle.ui.dialogue.close()
+	_unface()
 	skipping = false
 	battle.state = previous
+
+
+func _unface() -> void:
+	for u in _faced:
+		if is_instance_valid(u):
+			u.face_clear()
+			u.queue_redraw()
+	_faced.clear()
 
 
 ## The skip key: finish the scene without waiting (commands still take effect).
@@ -249,6 +278,23 @@ func _run_command(c: Array) -> void:
 			var u := find_unit(c[1])
 			if u and not Statuses.cure(u, c[2]).is_empty():
 				u.popup(tr("Cured"), Color.PALE_GREEN)
+		"face":
+			var u := find_unit(c[1])
+			if u == null:
+				return
+			var toward: Vector2i
+			if c[2] is Vector2i:
+				toward = c[2]
+			elif FACE_WAYS.has(c[2]):
+				toward = u.cell + FACE_WAYS[c[2]]
+			else:
+				var other := find_unit(c[2])
+				if other == null:
+					return
+				toward = other.cell
+			u.face(toward)
+			_faced.append(u)
+			u.queue_redraw()
 		"camera":
 			battle.cursor.cell = c[1]
 			if skipping:

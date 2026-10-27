@@ -870,9 +870,12 @@ func use_weapon() -> bool:
 ## Floating text over the unit. `raise` lifts it (in 16 px tile pixels: callers stack
 ## popups by 10), so two popups at once don't overlap. It pops up past its resting
 ## height and settles back, then fades; `big` (crits) is larger. Drawn at the screen's
-## resolution in the HUD's display font, not scaled, so it stays crisp.
-func popup(text: String, color: Color, raise := 0.0, big := false) -> void:
+## resolution in the HUD's display font, not scaled, so it stays crisp. `at`: over that
+## cell instead (the wall it hit).
+func popup(text: String, color: Color, raise := 0.0, big := false, at := Vector2i(-1, -1)) -> void:
 	var lift := raise * BattleMap.LEGACY_SCALE
+	# Over another cell (a wall it hits): shifted there from the unit.
+	var shift := Vector2(at - cell) * BattleMap.TILE if at != Vector2i(-1, -1) else Vector2.ZERO
 	var label := Label.new()
 	label.text = text
 	label.z_index = 10
@@ -885,15 +888,15 @@ func popup(text: String, color: Color, raise := 0.0, big := false) -> void:
 	label.size = Vector2(160, 24) * zoom
 	# It rises over the unit, unless that would take it off the top of the screen
 	# (a unit in the top row): then it drops below the unit instead.
-	var start := -10.0 - lift
-	var end := -28.0 - lift
+	var start := shift.y - 10.0 - lift
+	var end := shift.y - 28.0 - lift
 	if (get_global_transform_with_canvas() * Vector2(0, end)).y < 0.0:
-		start = BattleMap.TILE - 14.0 + lift
-		end = BattleMap.TILE + 4.0 + lift
+		start = shift.y + BattleMap.TILE - 14.0 + lift
+		end = shift.y + BattleMap.TILE + 4.0 + lift
 	# Sideways, it's shifted in from the screen's edge (a unit in the first or last column).
 	var font_size := roundi((15 if big else 12) * zoom)
 	var half := POPUP_FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x / zoom / 2.0 + 4.0
-	var center := BattleMap.TILE / 2.0
+	var center := BattleMap.TILE / 2.0 + shift.x
 	var left := (get_global_transform_with_canvas() * Vector2(center - half, 0)).x
 	var right := (get_global_transform_with_canvas() * Vector2(center + half, 0)).x
 	if left < 0.0:

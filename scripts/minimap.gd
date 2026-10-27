@@ -17,7 +17,7 @@ const MARKED := Color8(255, 120, 100)
 const TERRAIN_DIM := 0.25
 ## Marker names, translated where shown.
 const LEGEND := {  # i18n
-	"lord": "Your Lord", "deploy": "Deploy cells", "enemy": "Enemies", "boss": "Boss",
+	"lord": "Your Leader", "deploy": "Deploy cells", "enemy": "Enemies", "boss": "Boss",
 	"ally": "Allies", "neutral": "Neutral", "other": "Others", "chest": "Chests", "marked": "Objective",
 }
 

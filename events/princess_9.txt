@@ -55,3 +55,12 @@ Prince Fabian: The poor girl is confused. It's the shock.
 Rosalind: I am NOT confused! I'm furious!
 Doran: Run.
 @narrate The company scatters into the woods with their princess. Behind them, Fabian is already writing to the King.
+
+== caught Captain Thorne ==
+Captain Thorne: You're safe, Your Highness. Kidnappers, mercenaries... it's over now.
+Rosalind: Nobody kidnapped me! Well, somebody did, but not THEM!
+@narrate Captain Thorne doesn't listen. The princess goes home, and the company goes to jail.
+
+== caught ==
+Rosalind: Please, they're not kidnappers! They're my friends!
+@narrate Nobody listens. The princess goes home, and the company goes to jail.

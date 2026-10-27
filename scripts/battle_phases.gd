@@ -271,6 +271,12 @@ func check_game_over(turn_over := false) -> bool:
 
 ## The map's victory/defeat scene (if any), then the end screen.
 func _show_end(won: bool, hint: String) -> void:
+	# Caught: the catcher speaks to the Lord ("caught" events) before the defeat scene.
+	var caught: Array[Unit] = []
+	if not won:
+		caught = Objectives.catch(battle, Objectives.of(Levels.get_level(Levels.selected)))
+	if not caught.is_empty():
+		await battle.events.on_caught(caught[0], caught[1])
 	await battle.events.on_end(battle.battle_result)
 	Sound.music("victory" if won else "defeat")
 	battle.ui.show_end(tr("Victory!") if won else tr("Defeat..."), Color("2850b0") if won else Color("602020"), hint)

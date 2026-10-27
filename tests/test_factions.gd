@@ -235,6 +235,14 @@ func test_royal_guard_catches_the_lord() -> void:
 	check_eq(BattleMap.distance(pell.cell, rosalind.cell), 1, "Pell walks up to her (%s)" % pell.cell)
 	check_eq(rosalind.hp, hp, "without attacking")
 	check_eq(Objectives.result(b), "defeat", "and catches her")
+	# The catch plays as the catcher talking to her: its own "caught" scene first.
+	check_eq(b.events.load_text("== caught ==
+@flag any
+== caught Pell ==
+@flag pell
+"), [], "caught events parse")
+	await b.events.on_caught(pell, rosalind)
+	check(b.events.flags.has("pell") and not b.events.flags.has("any"), "Pell's own scene plays")
 	pell.set_cell(rosalind.cell + Vector2i(2, 0))
 	check_eq(Objectives.result(b), "", "two tiles away isn't caught")
 	# Nor is she while an ally carries her.

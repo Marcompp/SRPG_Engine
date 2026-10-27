@@ -179,7 +179,7 @@ static func take_turn(enemy: Unit, battle: Battle) -> void:
 	var map: BattleMap = battle.map
 	# "players": whoever its side is hostile to (the player's units, for enemies).
 	var players: Array[Unit] = battle.foes_of(enemy)
-	if players.is_empty() and current_move(enemy) != "follow":
+	if players.is_empty() and current_move(enemy) != "follow" and not enemy.ai.talk:
 		return
 
 	battle.cursor.cell = enemy.cell
@@ -194,6 +194,10 @@ static func take_turn(enemy: Unit, battle: Battle) -> void:
 	var reach: Dictionary = map.get_reachable(enemy, battle.units())
 	var mode := current_move(enemy)
 	var allowed: Dictionary = reach.cells if enemy.retreating else allowed_cells(enemy, mode, reach.cells)
+
+	if enemy.ai.talk and not enemy.retreating and await _try_talk(enemy, battle, allowed, reach.parents):
+		_finish(enemy)
+		return
 
 	if await _try_heal(enemy, battle, {"cells": allowed, "parents": reach.parents}):
 		_finish(enemy)
@@ -547,6 +551,27 @@ static func _try_loot(enemy: Unit, battle: Battle, reach: Dictionary) -> bool:
 		await battle.actions.loot(enemy, target)
 	else:
 		await _clear_obstacle(enemy, battle, field)
+	return true
+
+
+## AI "talk": walks next to the nearest unit it has a Talk event with (either one named
+## first) and starts it. False if none can be reached this turn (it moves as usual).
+static func _try_talk(u: Unit, battle: Battle, cells: Dictionary, parents: Dictionary) -> bool:
+	var best_cell := Vector2i(-1, -1)
+	var partner: Unit = null
+	for other in battle.events.talk_links(u):
+		for c in cells:
+			if BattleMap.distance(c, other.cell) == 1 and (best_cell == Vector2i(-1, -1) or cells[c] < cells[best_cell]):
+				best_cell = c
+				partner = other
+	if partner == null:
+		return false
+	if best_cell != u.cell:
+		await u.move_along(battle.map.build_path(parents, u.cell, best_cell))
+	if battle.events.talk_partners(u).has(partner):
+		await battle.events.run_talk(u, partner)
+	else:
+		await battle.events.run_talk(partner, u)
 	return true
 
 

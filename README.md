@@ -13,7 +13,7 @@ Open the folder in Godot 4.4 and press F5. The game starts on a level select scr
 | Options | Game speed, fast-forward speed, text speed (Normal, Fast, Slow, Instant), danger zone at start, objective window, autocursor (each player phase starts on the Lord; off, the cursor goes back where it was at End Turn), auto-end turn, end turn warning, level-up window, auto save, turn rewinds, atmosphere (the map's light and depth effects), music and sound effects volume (saved to `user://settings.cfg`) |
 | Rewind | Back to the start of any earlier player phase on this map (this turn's included), newest first. Uses per map come from Options (3 by default; 1, 5, unlimited or off); history and uses are kept in suspends |
 | Suspend | Saves the battle to `user://suspend.save` and returns to the level select (deleted when the map ends) |
-| Restart | Restarts the map (asks first) |
+| Restart | Restarts the map from turn 1 (asks first); in a campaign, or goes back to the prep screen with the army as it was before the chapter |
 | Level Select | Back to the level select (on the Victory/Defeat screen, X also goes there) |
 | End Turn | Ends the player phase. Always last, so Up from the top of the menu reaches it. Asks first if units haven't acted, unless the "End turn warning" option is off |
 
@@ -68,7 +68,7 @@ Campaigns live in `data/campaigns/<id>/` (`campaign.cfg`: name, description, cha
 - **Check Map** opens the chapter's map before it starts, with the deploy cells outlined: look around as in battle (ranges, danger zone, marks, status, unit list, objective), and Z on a unit then Z on a deploy cell to move it there (swapping with whoever is on it). The layout is kept for the battle, for restarts and for retries after a defeat. Z on an empty tile: Fight! (start from the map), Units, Objective, Options, Back to Prep; X also goes back to prep
 - **Biography** logs joining, promotion, seizing and falling, plus moments from play: a unit's first kill, defeating a boss (noting a critical finishing blow), barely surviving a hit (10% HP or less, once per battle) and being saved by Miracle.
 - **Generic enemies** (roster `"generic": true`, all non-boss campaign enemies) get a random name by race and gender (`data/names.cfg`; races without their own lists use the default ones).
-- **Objectives** (`scripts/objectives.gd`) work on any level: `"objective": {"type": "rout" | "boss" | "seize" | "survive" | "defend" | "escape", ...}` (any type can add `"protect": [names]`, losing if one of them falls, `"caught_by": side`, losing if a unit of that side is ever next to the Lord; the danger zone shows where they could catch it; and `"getaway": {"unit", "cells"}`, losing if that unit reaches one of the cells, outlined in red), plus `"objects"` (villages, chests) and `"reinforcements"` (enemies arriving on a given turn).
+- **Objectives** (`scripts/objectives.gd`) work on any level: `"objective": {"type": "rout" | "boss" | "seize" | "survive" | "defend" | "escape", ...}` (any type can add `"protect": [names]`, losing if one of them falls, `"caught_by": side`, losing if a unit of that side is ever next to the Lord, after its `caught` scene; the danger zone shows where they could catch it; and `"getaway": {"unit", "cells"}`, losing if that unit reaches one of the cells, outlined in red), plus `"objects"` (villages, chests) and `"reinforcements"` (enemies arriving on a given turn).
 
 ## Tests
 
@@ -262,6 +262,7 @@ Each enemy roster entry in a map (`data/levels/`, a campaign's `chapters/`) can 
 | `targeting` / `priority` | `damage`, `kill`, `weakest`; plus a list of unit names to prefer |
 | `caution` | Weight on expected counter damage (0 = reckless) |
 | `retreat_below` / `retreat_until` / `retreat_to` / `retreat_attacks` | Retreat at low HP to a healer, a healing tile, or away from players |
+| `talk` | `true`: walks up to a unit it has a Talk event with (named either way) and starts it, when it can get next to them this turn (Sir Hollow) |
 | `breaks` | Default `true`: when moving, opens doors (if it could open a chest) and breaks breakable tiles that block a shorter way to its goal |
 
 Presets: `charger` (default), `ambusher`, `boss`, `turret`, `sentry`, `sleeper`, `reinforcement`, `coward`, `thief`, `pursuer` (follows the Lord, never attacks, breaks nothing: the Royal Guard).

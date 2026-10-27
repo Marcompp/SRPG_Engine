@@ -231,6 +231,19 @@ Playtest feedback:
 ( ) Loads of cutscenes need camera movement to focus on whatever is happening
 (X) It should be posible to disable the ability to move a character's deployment slot (for the princess in the prison chapter) (chapter "locked")
 
+(X) Units should face the unit they are talking to (Talk turns both; events: @face)
+
+(X) Prep screen - unit map sprites are centered vertically incorrectly
+(X) Prep screen - text is going behind the minimap
+(X) Prep screen - inconsistent language lord vs leader (leader is correct) (everywhere on screen)
+(X) Prep screen - gray out invalid options (trade with only 1 unit, stable with no mounts, etc)
+
+(X) Terrain damage appears on top of the attacker, not the terrain taking the damage
+(X) Nothing says what enemy rogues loot from chests/houses, etc sometimes (chest gold, and items lost to a full bag; villages stay "Looted!")
+
+(X) NPCs and other faction units should be able to initiate talks (ie:Sir Hollow) (AI "talk"; the Guard's catches play a "caught" scene)
+(X) There needs to be a way to go back to the prep screen (Restart > Back to Prep)
+
 (X) Map popup text can sometimes escape the screen to the side
 
 (/) Inventory management is super clunky - prep side redone (Items on the unit grid, List with find, visual Trade; docs/prep_screen.md). The in-battle item menus are still the old ones

@@ -72,3 +72,12 @@ Doran: That isn't waving. Wave back anyway.
 Captain Thorne: Pell. Can you swim?
 Pell: In armour, Captain?
 Captain Thorne: ...Find a bridge.
+
+== caught Captain Thorne ==
+Captain Thorne: No ferry, no river, no more running. We're going home, Your Highness.
+Rosalind: Could we at least go home by boat?
+@narrate The princess goes home by carriage.
+
+== caught ==
+Rosalind: Please don't tell the Captain I was nearly on a ferry.
+@narrate She tells the Captain herself, at length. The Guard takes her home.

@@ -52,6 +52,11 @@ static func wrapped(parent: Control, text: String, pos: Vector2, width: float, v
 	return l
 
 
+## How tall a label's text is, wrapped lines included (it must be in the tree).
+static func text_height(l: Label) -> float:
+	return l.get_line_count() * l.get_line_height() + maxi(0, l.get_line_count() - 1) * l.get_theme_constant("line_spacing")
+
+
 ## The highlighted row's gold band, with the diamond at its left.
 static func band(parent: Control, rect: Rect2) -> Panel:
 	var b := Panel.new()
@@ -157,7 +162,13 @@ static func token(parent: Control, u: Unit, rect: Rect2, dim := false) -> void:
 		view.sprite = MapSprites.frames(sprite_name, MapSprites.look_for(u), "idle")
 		view.mirrored = MapSprites.mirror(view.sprite, "idle", u.team)
 		view.size = Vector2.ONE * view.sprite.cell * StatusScreen.MapSpriteView.SCALE
-		view.position = (rect.size - view.size) / 2.0
+		# Frames leave room above the figure: center what's drawn of the first frame.
+		var cell: int = view.sprite.cell
+		var drawn := Rect2(view.sprite.body.get_image().get_region(Rect2i(0, 0, cell, cell)).get_used_rect())
+		var center := drawn.get_center()
+		if view.mirrored:
+			center.x = cell - center.x
+		view.position = (rect.size / 2.0 - center * StatusScreen.MapSpriteView.SCALE).floor()
 		if dim:
 			view.modulate = Color(0.6, 0.6, 0.7)
 		back.add_child(view)

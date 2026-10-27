@@ -45,3 +45,12 @@ Doran: No time for pie. Out the back, everyone!
 @narrate Moments later, Captain Thorne rides into an empty yard.
 Captain Thorne: Farmer. Where did they go?
 Farmer Hal: Would you like some pie?
+
+== caught Captain Thorne ==
+Captain Thorne: Your Highness. That's quite enough farm work for one lifetime.
+Rosalind: But I haven't even milked anything yet!
+@narrate The Royal Guard escorts the princess home. The company is paid for nothing.
+
+== caught ==
+Rosalind: Oh! Hello. Is the Captain very cross?
+@narrate Very. The Royal Guard escorts the princess home.

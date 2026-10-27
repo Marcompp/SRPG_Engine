@@ -437,6 +437,22 @@ func test_prep_promote_grid_and_minimap() -> void:
 	prep.index = prep._army_names().find("Archer")
 	prep._accept()
 	check_eq(prep.mode, "promote_class", "a ready one picks its class")
+	# Menu entries and item commands that can't be used are greyed out, and say why.
+	prep._enter("menu")
+	check_eq(prep._unavailable(prep.MENU.find("Promote")), "", "Promote with someone ready")
+	Campaign.army_unit("Archer").level = 1
+	var why: String = prep._unavailable(prep.MENU.find("Promote"))
+	check(why != "", "greyed with nobody ready")
+	if Campaign.all_mounts().is_empty():
+		check(prep._unavailable(prep.MENU.find("Stable")) != "", "Stable greyed with no mounts")
+	prep.index = prep.MENU.find("Promote")
+	prep._accept()
+	check(prep.mode == "menu" and prep.message == why, "Z on it says why and stays")
+	prep.current_unit = "Lord"
+	prep._enter("items_cmd")
+	Campaign.army_unit("Lord").items.clear()
+	check(prep._unavailable(prep.ITEM_COMMANDS.find("Give All")) != "", "Give All greyed with an empty bag")
+	check_eq(prep._unavailable(prep.ITEM_COMMANDS.find("Trade")), "", "Trade with others in the army")
 	# The menu's map preview knows what it shows.
 	var preview := Minimap.new()
 	preview.size = Vector2(300, 200)

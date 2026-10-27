@@ -196,12 +196,22 @@ func loot(enemy: Unit, object: Dictionary) -> void:
 		enemy.popup(tr("Looted!"), Color.ORANGE_RED)
 	else:
 		object.state = "opened"
+		# Each thing taken (or lost) gets its own popup, stacked.
+		var said: Array[String] = []
 		if object.has("item"):
 			if enemy.items.size() < Unit.MAX_ITEMS:
 				enemy.items.append(Items.make(object.item))
-			enemy.popup(tr("Stole {item}").format({"item": object.item}), Color.ORANGE_RED)
+				said.append(tr("Stole {item}").format({"item": object.item}))
+			else:
+				said.append(tr("{item} lost").format({"item": object.item}))
 		# The chest's gold goes with the looter: defeat it to get it back.
-		enemy.gold += object.get("gold", 0)
+		if object.get("gold", 0) > 0:
+			enemy.gold += object.gold
+			said.append(tr("Stole {gold} gold").format({"gold": object.gold}))
+		if said.is_empty():
+			said.append(tr("Empty!"))
+		for i in said.size():
+			enemy.popup(said[i], Color.ORANGE_RED, 10.0 * (said.size() - 1 - i))
 	battle.map.queue_redraw()
 	await get_tree().create_timer(0.6).timeout
 
@@ -322,14 +332,14 @@ func do_break(u: Unit, cell: Vector2i) -> void:
 	u.face(cell)
 	await u.lunge(cell)
 	Sound.play("hit")
-	u.popup(tr("{tile} -{damage}").format({"tile": tile_name, "damage": amount}), Color.WHITE)
+	u.popup(tr("{tile} -{damage}").format({"tile": tile_name, "damage": amount}), Color.WHITE, 0.0, false, cell)
 	if u.use_weapon():
 		await _weapon_broke(u)
 	var broke := battle.map.damage_tile(cell, amount, u.cell)
 	if broke:
 		await get_tree().create_timer(0.3).timeout
 		Sound.play("break")
-		u.popup(tr("{tile} broken!").format({"tile": tile_name}), Color.GOLD)
+		u.popup(tr("{tile} broken!").format({"tile": tile_name}), Color.GOLD, 0.0, false, cell)
 	await get_tree().create_timer(0.5).timeout
 	u.face_clear()
 

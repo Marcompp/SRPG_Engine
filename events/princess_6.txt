@@ -68,3 +68,8 @@ Marshal: Ah. Hold on. The masked knight's entry is signed "Captain A. Thorne, Ro
 Masked Knight: I am NOT on duty. I am on... holiday.
 Marshal: Prize to the Copper Kettles!
 @narrate By the time the masked knight finishes arguing, the Copper Kettles are long gone.
+
+== caught ==
+Masked Knight: Yield! I mean... Your Highness, the tourney is over. For you.
+Rosalind: Captain Thorne?! I knew that feather was too big!
+@narrate The masked knight carries the princess off the field, to great applause.

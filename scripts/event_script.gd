@@ -12,6 +12,8 @@ extends RefCounted
 ##   == battle Bandit King ==          before any fight involving the Bandit King
 ##   == battle Lord, Bandit King ==    before a fight between these two
 ##   == death Rider ==                 when Rider falls
+##   == caught ==                      the objective's "caught_by" side caught the Lord
+##   == caught Pell ==                 ...by this unit (played instead of a plain "caught")
 ##   == area (12, 3)-(14, 5), (20, 1) ==   a unit ends its move on one of these cells
 ##                                     ("(x, y)-(x, y)" is a rectangle)
 ##   == area (12, 3)-(14, 5), Lord ==  ...only this unit (or a side: "player", "ally"...)
@@ -34,6 +36,8 @@ extends RefCounted
 ##   @hostile other, player            these two sides fight each other (see Factions;
 ##   @peace other, enemy               sides by name or color: "purple, blue"); or stop
 ##   @side Varga, ally                 a unit changes sides (@recruit: joins the player)
+##   @face Thief, Lord                 a unit turns toward another (or a cell, "(3, 4)",
+##                                     or a way: left, right, up, down) for the scene
 ##   @camera (10, 4)                   pan the view
 ##   @wait 0.5                         pause, in seconds
 ##   @flag bridge_held                 set a flag (see "if"/"unless")
@@ -47,15 +51,16 @@ extends RefCounted
 ## ["narrate", text], ["move", unit, cell], ["spawn", name, cell], ["remove", unit],
 ## ["recruit", unit], ["give", unit, item], ["status", unit, status, turns (0: its
 ## default)], ["cure", unit, status ("": all)], ["hostile", side, side], ["peace", side,
-## side], ["side", unit, side] (sides as Unit.Team), ["camera", cell], ["wait", seconds],
+## side], ["side", unit, side] (sides as Unit.Team), ["face", unit, unit name, cell
+## or way], ["camera", cell], ["wait", seconds],
 ## ["flag", name], ["banner", text], ["music", track ("": stop)], ["sound", effect]. A level's "events" entry can hold events in
 ## that same shape (with "script" written as command arrays) for anything the text
 ## can't express.
 
 const TRIGGERS: Array[String] = ["start", "turn", "talk", "battle", "death", "wake", "area", "visit", "victory",
-	"defeat"]
+	"defeat", "caught"]
 const COMMANDS: Array[String] = ["say", "narrate", "move", "spawn", "remove", "recruit", "give", "status",
-	"cure", "hostile", "peace", "side", "camera", "wait", "flag", "banner", "music", "sound"]
+	"cure", "hostile", "peace", "side", "face", "camera", "wait", "flag", "banner", "music", "sound"]
 
 
 ## Events in the file at `path`, or [] if there's none. Errors are pushed (and
@@ -133,9 +138,9 @@ static func _header(text: String, n: int, errors: Array) -> Dictionary:
 			if args.size() != 1:
 				errors.append("line %d: \"death\" needs a unit name" % n)
 				return {}
-		"wake":
+		"wake", "caught":
 			if args.size() > 1:
-				errors.append("line %d: \"wake\" takes at most one unit name" % n)
+				errors.append("line %d: \"%s\" takes at most one unit name" % [n, word])
 				return {}
 		"area":
 			if args[0].is_empty():
@@ -184,6 +189,13 @@ static func _command(line: String, n: int, errors: Array) -> Array:
 				errors.append("line %d: @%s needs a name and a cell, like \"@%s Thief (3, 4)\"" % [n, word, word])
 				return []
 			return [word, name, cell]
+		"face":
+			var parts := rest.split(",", false, 1)
+			if parts.size() != 2:
+				errors.append("line %d: @face needs \"Unit, who\" (a unit, a cell or left, right, up, down)" % n)
+				return []
+			var toward: Variant = _cell(parts[1])
+			return ["face", parts[0].strip_edges(), toward if toward != null else parts[1].strip_edges()]
 		"camera":
 			var cell: Variant = _cell(rest)
 			if cell == null:

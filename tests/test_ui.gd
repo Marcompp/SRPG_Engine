@@ -278,7 +278,7 @@ func test_objective_screen() -> void:
 	var text: String = b.ui._objective_label.text
 	check(text.contains("River Crossing"), "names the map")
 	check(text.contains("Victory: Defeat every enemy."), "victory condition")
-	check(text.contains("Defeat: Your Lord falls."), "defeat condition")
+	check(text.contains("Defeat: Your Leader falls."), "defeat condition")
 	check(text.contains("Turn 1"), "turn number")
 	check(text.contains("Enemy %d" % b.units_of(Unit.Team.ENEMY).size()), "enemy count")
 	check(text.contains("Player %d" % b.units_of(Unit.Team.PLAYER).size()), "and yours")

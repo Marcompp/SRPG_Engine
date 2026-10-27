@@ -286,6 +286,11 @@ func _move(step: Vector2i) -> void:
 
 
 func _accept() -> void:
+	var why := _unavailable()
+	if why != "":
+		message = why
+		Sound.play("invalid")
+		return
 	match mode:
 		"menu":
 			match MENU[index]:
@@ -474,7 +479,7 @@ func _toggle_pick(unit_name: String) -> void:
 	var slots: int = Campaign.chapter_data().deploy.size()
 	if picked.has(unit_name):
 		if d.is_lord:
-			message = tr("Your Lord must fight.")
+			message = tr("Your Leader must fight.")
 			Sound.play("invalid")
 		else:
 			picked.erase(unit_name)
@@ -507,10 +512,6 @@ func _move_item() -> void:
 ## Give All: everything current_unit carries goes into the convoy.
 func _give_all() -> void:
 	var d := Campaign.army_unit(current_unit)
-	if d.items.is_empty():
-		message = tr("{unit} carries nothing.").format({"unit": current_unit})
-		Sound.play("invalid")
-		return
 	var count: int = d.items.size()
 	while not d.items.is_empty():
 		Campaign.store_item(current_unit, 0)
@@ -783,6 +784,36 @@ func _switch(pick: String) -> void:
 	_enter("stable")
 
 
+## Why the highlighted menu entry or item command can't be used now ("" if it can):
+## those are greyed out, and Z on one says why.
+func _unavailable(i := index) -> String:
+	match mode:
+		"menu":
+			match MENU[i]:
+				"Stable":
+					if Campaign.all_mounts().is_empty():
+						return tr("The army has no mounts.")
+				"Promote":
+					if _promotable().is_empty():
+						return tr("Nobody is ready to promote (Lv %d).") % Classes.PROMOTION_LEVEL
+		"items_cmd":
+			var carries: bool = not Campaign.army_unit(current_unit).items.is_empty()
+			match ITEM_COMMANDS[i]:
+				"Trade":
+					if _trade_partners().is_empty():
+						return tr("There's nobody to trade with.")
+				"Convoy":
+					if not carries and Campaign.convoy.is_empty():
+						return tr("{unit} carries nothing, and the convoy is empty.").format({"unit": current_unit})
+				"List":
+					if Campaign.convoy.is_empty() and Campaign.army.all(func(d): return d.items.is_empty()):
+						return tr("The army has no items.")
+				"Give All":
+					if not carries:
+						return tr("{unit} carries nothing.").format({"unit": current_unit})
+	return ""
+
+
 func _promotable() -> Array:
 	return Campaign.army.filter(func(d): return Campaign.can_promote(d)).map(func(d): return d.unit_name)
 
@@ -892,11 +923,13 @@ func _render() -> void:
 func _render_footer() -> void:
 	var text := message
 	if text == "":
-		match mode:
-			"menu":
-				text = tr(MENU_HELP[MENU[index]]).format({"lord": _lord_name(), "lv": Classes.PROMOTION_LEVEL})
-			"items_cmd":
-				text = tr(ITEM_COMMAND_HELP[ITEM_COMMANDS[index]])
+		text = _unavailable()
+		if text == "":
+			match mode:
+				"menu":
+					text = tr(MENU_HELP[MENU[index]]).format({"lord": _lord_name(), "lv": Classes.PROMOTION_LEVEL})
+				"items_cmd":
+					text = tr(ITEM_COMMAND_HELP[ITEM_COMMANDS[index]])
 	var foot := PrepUi.label(_view, text, Vector2(40, FOOTER_Y), &"SubLabel", 19)
 	if message != "":
 		foot.add_theme_color_override("font_color", UiTheme.GOLD_BRIGHT)
@@ -980,7 +1013,9 @@ func _render_menu(chapter: Dictionary) -> void:
 		if i == index:
 			PrepUi.band(_view, Rect2(nav.position.x + 10, y, nav.size.x - 20, 46))
 		var l := PrepUi.label(_view, tr(MENU[i]), Vector2(nav.position.x + 46, y + 4), &"TitleLabel", 23)
-		if i != index:
+		if _unavailable(i) != "":
+			l.add_theme_color_override("font_color", PrepUi.FADED)
+		elif i != index:
 			l.add_theme_color_override("font_color", UiTheme.TEXT)
 		if badges.get(MENU[i], "") != "":
 			PrepUi.label_right(_view, badges[MENU[i]], nav.end.x - 28, y + 8, &"SubLabel", 18)
@@ -990,12 +1025,14 @@ func _render_menu(chapter: Dictionary) -> void:
 	var x := info.position.x + 30
 	var obj := Objectives.of(chapter)
 	PrepUi.label(_view, tr("Victory"), Vector2(x, info.position.y + 22), &"CaptionLabel")
-	PrepUi.wrapped(_view, Objectives.victory_text(obj), Vector2(x, info.position.y + 42), info.size.x - 60, &"", 24)
-	PrepUi.wrapped(_view, tr("Defeat: {text}").format({"text": Objectives.defeat_text(obj)}),
-		Vector2(x, info.position.y + 78), info.size.x - 60, &"SubLabel", 19)
+	# The objective's text can wrap: each line goes below the last, and the map takes
+	# what room is left.
+	var victory := PrepUi.wrapped(_view, Objectives.victory_text(obj), Vector2(x, info.position.y + 42), info.size.x - 60, &"", 24)
+	var defeat := PrepUi.wrapped(_view, tr("Defeat: {text}").format({"text": Objectives.defeat_text(obj)}),
+		Vector2(x, victory.position.y + PrepUi.text_height(victory) + 4), info.size.x - 60, &"SubLabel", 19)
 	var preview := Minimap.new()
-	preview.position = Vector2(x, info.position.y + 118)
-	preview.size = Vector2(560, 276)
+	preview.position = Vector2(x, defeat.position.y + PrepUi.text_height(defeat) + 14)
+	preview.size = Vector2(560, info.end.y - 24 - preview.position.y)
 	preview.level = chapter
 	_view.add_child(preview)
 	var ly := preview.position.y + 4
@@ -1187,7 +1224,9 @@ func _render_inventory(u: Unit) -> void:
 			if i == index:
 				PrepUi.band(_view, Rect2(x - 10, y, w + 20, 44))
 			var l := PrepUi.label(_view, tr(ITEM_COMMANDS[i]), Vector2(x + 30, y + 6), &"TitleLabel", 21)
-			if i != index:
+			if _unavailable(i) != "":
+				l.add_theme_color_override("font_color", PrepUi.FADED)
+			elif i != index:
 				l.add_theme_color_override("font_color", UiTheme.TEXT)
 	elif equipped >= 0:
 		PrepUi.weapon_cells(_view, u.items[equipped], Vector2(x, bottom + 4), w)
