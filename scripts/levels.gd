@@ -16,6 +16,11 @@ static var ORDER := GameData.strings("levels/index", "", "order")
 static var DATA := GameData.folder("levels")
 
 
+## Keys tests set over a map's data: {map id: {key: value}}.
+static var patches := {}
+
+
 ## A test map (DATA) or a campaign chapter (Chapters.DATA).
 static func get_level(id: String) -> Dictionary:
-	return DATA[id] if DATA.has(id) else Chapters.DATA[id]
+	var level: Dictionary = DATA[id] if DATA.has(id) else Chapters.DATA[id]
+	return level.merged(patches[id], true) if patches.has(id) else level

@@ -155,10 +155,52 @@ func test_reinforcements() -> void:
 	await start_chapter(3)
 	var before: int = b.units_of(Unit.Team.ENEMY).size()
 	b.turn = 2
-	await b.phases.spawn_reinforcements()
+	b.phases.phase_side = Unit.Team.ENEMY
+	await b.events.on_turn(2, "enemy")
 	var arrived: Array = b.units_of(Unit.Team.ENEMY).filter(func(u): return u.has_acted)
 	check_eq(b.units_of(Unit.Team.ENEMY).size(), before + 2, "turn 2: two reinforcements arrive")
 	check_eq(arrived.size(), 2, "and wait until the next phase to act")
+	check(b.events.fired.has("reinforcements_2"), "as the turn's reinforcement event")
+
+
+func test_lent_resting_and_joining() -> void:
+	# Chapter 2 lends the Cleric to the enemy (the data is changed for the test).
+	Levels.patches[Chapters.ORDER[1]] = {"lent": {"Cleric": {"team": "enemy", "cell": Vector2i(1, 4), "spared": true}}}
+	for falls in [false, true]:
+		await start_chapter(1)
+		check_eq(Campaign.away("Cleric"), "lent", "a lent unit is away")
+		check(not Campaign.default_deployment().has("Cleric"), "and isn't deployed")
+		var cleric := unit_named("Cleric", Unit.Team.ENEMY)
+		check(cleric != null and cleric.cell == Vector2i(1, 4) and b.lent.has(cleric), "it fights for the enemy")
+		if cleric == null:
+			break
+		if falls:
+			cleric.hp = 0
+			await b.actions._remove_dead_and_award([cleric] as Array[Unit], [])
+		else:
+			cleric.exp_points = 77
+		b.events.event_units = {"Ted": {"team": "player", "class": "Brute", "items": ["Iron Axe"], "hp": 20, "str": 5,
+			"dex": 4, "agi": 3, "lck": 0, "def": 2, "mov": 5, "cell": Vector2i(2, 4)}}
+		await b.events.run([["spawn", "Ted", null, {}], ["rest", "Fighter", 2], ["rest", "Archer", -1]])
+		Campaign.finish_chapter(b)
+		var back := Campaign.army_unit("Cleric")
+		check(not back.is_empty() and Campaign.fallen.is_empty(), "falls %s: back in the army" % falls)
+		if not falls:
+			check_eq(back.get("exp_points"), 77, "with what it gained on the other side")
+		check(not Campaign.army_unit("Ted").is_empty(), "a player unit spawned mid-chapter joins")
+		check_eq(Campaign.away("Fighter"), "resting", "@rest keeps a unit out of the next chapter")
+		check(not Campaign.default_deployment().has("Fighter"), "and out of the deployment")
+	Levels.patches = {}
+	# Each chapter counts down; -1 lasts until @unrest.
+	b.events.rest_changes = {}
+	b.campaign_deaths = []
+	Campaign.finish_chapter(b)
+	check_eq(Campaign.resting.get("Fighter", {}).get("chapters"), 1, "one chapter sat out, one to go")
+	Campaign.finish_chapter(b)
+	check(not Campaign.resting.has("Fighter") and Campaign.resting.has("Archer"), "two: back; until @unrest: still away")
+	b.events.rest_changes = {"Archer": 0}
+	Campaign.finish_chapter(b)
+	check(not Campaign.resting.has("Archer"), "@unrest")
 
 
 func test_campaign_army_carries_over() -> void:
@@ -210,11 +252,11 @@ func test_death_rules() -> void:
 			"%s: and the biography says so" % death_rule)
 		check_eq(Campaign.resting.has("Fighter"), death_rule == "wounded", "%s: wounded units sit out the next chapter" % death_rule)
 		check_eq(Campaign.default_deployment().has("Fighter"), death_rule == "retreat", "%s: and aren't deployed" % death_rule)
-	Campaign.resting = ["Fighter"]
+	Campaign.resting = {"Fighter": {"chapters": 1, "wounded": true}}
 	Campaign.save()
-	Campaign.resting = []
+	Campaign.resting = {}
 	Campaign.load_save()
-	check_eq(Campaign.resting, ["Fighter"], "who's resting is saved")
+	check_eq(Campaign.resting, {"Fighter": {"chapters": 1, "wounded": true}}, "who's resting is saved")
 	Campaign.overrides = {}
 
 
@@ -291,10 +333,10 @@ func test_prep_screen() -> void:
 	check(prep.picked.has("Lord"), "the Lord can't be benched")
 	prep._toggle_pick("Archer")
 	check(not prep.picked.has("Archer"), "others can")
-	Campaign.resting = ["Archer"]
+	Campaign.resting = {"Archer": {"chapters": 1, "wounded": true}}
 	prep._toggle_pick("Archer")
 	check(not prep.picked.has("Archer") and prep.message.contains("recovering"), "a wounded unit can't deploy")
-	Campaign.resting = []
+	Campaign.resting = {}
 	# Closing Pick Units puts the picked units first, for good.
 	check(prep._army_names().find("Archer") < prep._army_names().size() - 1, "the Archer isn't last yet")
 	prep._back()

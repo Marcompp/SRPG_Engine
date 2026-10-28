@@ -1,7 +1,7 @@
 class_name BattlePhases
 extends Node
-## Turn flow: player and enemy phases, reinforcements, game over, and
-## leaving the battle (campaign, suspend/resume).
+## Turn flow: player and enemy phases, game over, and leaving the battle (campaign,
+## suspend/resume). Reinforcements are events (see BattleEvents.load_for).
 
 var battle: Battle
 
@@ -9,6 +9,8 @@ const PREP_SCENE := "res://scenes/prep.tscn"
 
 ## Where the cursor was when the player phase ended (Autocursor off brings it back there).
 var _end_turn_cell := Vector2i(-1, -1)
+## Whose phase it is.
+var phase_side := Unit.Team.PLAYER
 
 
 # --- Phases -------------------------------------------------------------------
@@ -16,6 +18,7 @@ var _end_turn_cell := Vector2i(-1, -1)
 func start_player_phase() -> void:
 	battle.state = Battle.State.BUSY
 	battle.enemy_phase = false
+	phase_side = Unit.Team.PLAYER
 	battle.ui.hide_info()
 	# Every unit, including carried ones, so passengers can act once set down.
 	for u in battle.units_root.get_children():
@@ -153,8 +156,8 @@ func end_player_phase() -> void:
 	start_player_phase()
 
 
-## The phase's track and sound (see Sound): the map's "music" entry for the side
-## ({"enemy": "boss_theme"}), or "<side>_phase".
+## The phase's track and sound (see Sound): an event's @theme for the side, else the
+## map's "music" entry for it ({"enemy": "boss_theme"}), else "<side>_phase".
 func start_phase_music(side: Unit.Team) -> void:
 	Sound.music(phase_track(side))
 	Sound.play("phase")
@@ -162,12 +165,15 @@ func start_phase_music(side: Unit.Team) -> void:
 
 func phase_track(side: Unit.Team) -> String:
 	var key := Factions.key(side)
+	if battle.events.themes.has(key):
+		return battle.events.themes[key]
 	return Levels.get_level(Levels.selected).get("music", {}).get(key, key + "_phase")
 
 
 ## One AI side's phase: start-of-phase effects, then each of its units' turns.
 ## Returns false if the battle ended during it.
 func ai_phase(side: Unit.Team) -> bool:
+	phase_side = side
 	# Greyed out means "done this phase", so the other sides' units turn back to color.
 	for u in battle.units_root.get_children():
 		if u is Unit and u.team != side:
@@ -181,9 +187,9 @@ func ai_phase(side: Unit.Team) -> bool:
 	await tick_statuses(side)
 	if check_game_over():
 		return false
-	if side == Unit.Team.ENEMY:
-		await spawn_reinforcements()
 	await battle.events.on_turn(battle.turn, Factions.key(side))
+	if check_game_over():
+		return false
 	for u in battle.units_of(side):
 		u.ai_waking = maxi(0, u.ai_waking - 1)
 	var sleepers := battle.units_of(side).filter(EnemyAI.is_asleep)
@@ -191,8 +197,10 @@ func ai_phase(side: Unit.Team) -> bool:
 	for u: Unit in sleepers:
 		if is_instance_valid(u) and u.ai_awake:
 			await battle.events.on_wake(u)
+	if check_game_over():
+		return false
 	for e in battle.units_of(side):
-		# has_acted: reinforcements that just arrived wait for the next phase.
+		# has_acted: units that arrived this phase wait for the next one.
 		if not is_instance_valid(e) or e.hp <= 0 or e.has_acted:
 			continue
 		await EnemyAI.take_turn(e, battle)
@@ -209,42 +217,6 @@ func ai_phase(side: Unit.Team) -> bool:
 				return false
 	await count_down_statuses(side)
 	return true
-
-
-## The level's reinforcements for this turn appear on their cell, or the nearest
-## free cell they can stand on within 2 tiles (blocked otherwise), and wait a phase.
-func spawn_reinforcements() -> void:
-	var arrived := false
-	for wave in Levels.get_level(Levels.selected).get("reinforcements", []):
-		if wave.turn != battle.turn:
-			continue
-		for data in wave.units:
-			var u := Unit.create(data.name, Unit.Team.ENEMY, data.cell, data)
-			var cell := free_cell_near(u, data.cell)
-			if cell == Vector2i(-1, -1):
-				u.free()
-				continue
-			u.set_cell(cell)
-			u.has_acted = true
-			battle.units_root.add_child(u)
-			arrived = true
-	if arrived:
-		battle.refresh_threat()
-		await battle.ui.show_banner(tr("Reinforcements!"), Color("b02828"))
-
-
-## The free cell within 2 of `origin` nearest to it that `u` can stand on, or
-## (-1, -1) if there's none (reinforcements, and units spawned by events).
-func free_cell_near(u: Unit, origin: Vector2i) -> Vector2i:
-	var best := Vector2i(-1, -1)
-	for dy in range(-2, 3):
-		for dx in range(-2, 3):
-			var c := origin + Vector2i(dx, dy)
-			if absi(dx) + absi(dy) > 2 or battle.unit_at(c) != null or not battle.can_stand_on(u, c):
-				continue
-			if best == Vector2i(-1, -1) or BattleMap.distance(origin, c) < BattleMap.distance(origin, best):
-				best = c
-	return best
 
 
 ## Checks the map objective (see Objectives); `turn_over` is true right after an

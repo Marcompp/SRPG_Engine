@@ -2,7 +2,7 @@ extends Control
 ## Battle preparations for the next campaign chapter (see Campaign), laid out like GBA
 ## Fire Emblem's (mockups: docs/prep_screen.md):
 ##   Pick Units: who deploys (the Lord always does; up to the chapter's slots; not
-##               the wounded resting this chapter, see Campaign.resting).
+##               those away this chapter: Campaign.away).
 ##   Items:      the same unit grid, each card showing how full its bag is; the side
 ##               panel shows the highlighted unit's items. Z opens its commands:
 ##                 Trade:    pick a partner, then swap items between them as in a
@@ -485,8 +485,9 @@ func _toggle_pick(unit_name: String) -> void:
 			Sound.play("invalid")
 		else:
 			picked.erase(unit_name)
-	elif Campaign.resting.has(unit_name):
-		message = tr("{unit} is still recovering.").format({"unit": unit_name})
+	elif Campaign.away(unit_name) != "":
+		message = tr("{unit} is still recovering.").format({"unit": unit_name}) if Campaign.away(unit_name) == "wounded" \
+			else tr("{unit} is away this chapter.").format({"unit": unit_name})
 		Sound.play("invalid")
 	elif picked.size() >= slots:
 		message = tr("Only %d units can deploy.") % slots
@@ -721,7 +722,7 @@ func _repair() -> void:
 ## fit the army; otherwise the default deployment.
 func _kept_picks() -> Array:
 	var slots: int = Campaign.chapter_data().deploy.size()
-	var kept := Campaign.deployed.filter(func(n): return not Campaign.army_unit(n).is_empty() and not Campaign.resting.has(n))
+	var kept := Campaign.deployed.filter(func(n): return not Campaign.army_unit(n).is_empty() and Campaign.away(n) == "")
 	var has_lord := Campaign.army.all(func(d): return not d.is_lord or kept.has(d.unit_name))
 	if kept.is_empty() or kept.size() > slots or not has_lord:
 		Campaign.placement = {}
@@ -1111,8 +1112,8 @@ func _grid_entry(unit_name: String) -> Dictionary:
 			e.bright = picked.has(unit_name)
 			if d.is_lord:
 				e.tag = tr("Leader")
-			elif Campaign.resting.has(unit_name):
-				e.tag = tr("Recovering")
+			elif Campaign.away(unit_name) != "":
+				e.tag = tr("Recovering") if Campaign.away(unit_name) == "wounded" else tr("Away")
 				e.tag_color = PrepUi.WARN
 		"items_unit", "items_cmd", "trade_partner":
 			e.pips = d.items.size()
@@ -1146,8 +1147,9 @@ func _render_unit_detail(u: Unit, problem := "") -> void:
 		state = problem
 		state_color = PrepUi.WARN
 	elif mode == "pick":
-		if Campaign.resting.has(u.unit_name):
-			state = tr("Recovering: sits out this chapter")
+		if Campaign.away(u.unit_name) != "":
+			state = tr("Recovering: sits out this chapter") if Campaign.away(u.unit_name) == "wounded" \
+				else tr("Away this chapter")
 			state_color = PrepUi.WARN
 		elif picked.has(u.unit_name):
 			state = tr("Deploying")

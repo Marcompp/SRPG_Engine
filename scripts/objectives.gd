@@ -7,6 +7,8 @@ extends RefCounted
 ##   {"type": "survive", "turns": N}                still standing when turn N ends
 ##   {"type": "defend", "turns": N, "cell": Vector2i} as survive, but an enemy on the cell loses
 ##   {"type": "escape", "cells": [Vector2i, ...]}   the Lord uses Escape on an exit tile
+## Any type can add "turn_limit": N: losing when turn N ends without a win (N turns to
+## do it, shown as "Turn 3 / N").
 ## Any type can add "protect": ["Name", ...]: losing if one of those units falls
 ## (green allies or neutrals to keep alive; units that haven't arrived yet count as fine), and "caught_by": a side key ("neutral",
 ## "yellow"...): losing if a unit of that side is ever next to the player's Lord (the
@@ -63,6 +65,8 @@ static func defeat_text(obj: Dictionary) -> String:
 	var ways: Array[String] = [TranslationServer.translate("Your Leader falls")]
 	if obj.type == "defend":
 		ways.append(TranslationServer.translate("an enemy reaches the marked tile"))
+	if obj.has("turn_limit"):
+		ways.append(TranslationServer.translate("turn {turn} ends").format({"turn": obj.turn_limit}))
 	if obj.has("protect"):
 		ways.append(TranslationServer.translate("{units} falls").format({
 			"units": TranslationServer.translate(" or ").join(obj.protect)}))
@@ -97,9 +101,12 @@ static func can_escape(obj: Dictionary, u: Unit) -> bool:
 
 
 ## "victory", "defeat" or "" for the battle's current state. `turn_over` is true
-## right after an enemy phase ends (when survive/defend count a turn as done).
+## right after an enemy phase ends (when survive/defend count a turn as done, and a
+## turn limit runs out). An event's @win or @lose decides it outright.
 static func result(battle: Battle, turn_over := false) -> String:
 	var obj := of(Levels.get_level(Levels.selected))
+	if battle.forced_result != "":
+		return battle.forced_result
 	if not _lord_alive(battle):
 		return "defeat"
 	for unit_name: String in obj.get("protect", []):
@@ -121,7 +128,7 @@ static func result(battle: Battle, turn_over := false) -> String:
 	var routed: bool = battle.threats_to(Unit.Team.PLAYER).is_empty()
 	match obj.type:
 		"seize", "escape":
-			return ""
+			pass
 		"boss":
 			if routed or not battle.all_units().any(
 					func(u: Unit) -> bool: return u.team != Unit.Team.PLAYER and u.unit_name == obj.boss):
@@ -132,6 +139,8 @@ static func result(battle: Battle, turn_over := false) -> String:
 		_:
 			if routed:
 				return "victory"
+	if obj.has("turn_limit") and turn_over and battle.turn >= obj.turn_limit:
+		return "defeat"
 	return ""
 
 

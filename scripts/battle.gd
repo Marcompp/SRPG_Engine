@@ -22,8 +22,15 @@ var marked: Array[Unit] = []
 var turn := 0
 ## True during the enemy phase, when holding cancel fast-forwards.
 var enemy_phase := false
+## Units the camera doesn't follow while they move (@move ... | no camera).
+var unfollowed: Array[Unit] = []
+## Army units lent to another side this chapter (a chapter's "lent", see
+## Campaign.finish_chapter): on the map, or until they fall.
+var lent: Array[Unit] = []
 ## Set by Seize, or by the Lord's Escape: wins seize/escape objectives.
 var objective_done := false
+## Set by an event's @win or @lose ("victory", "defeat"): ends the map that way.
+var forced_result := ""
 ## Player units that fell this battle ({"name", "turn"}), for campaign permadeath.
 var campaign_deaths: Array = []
 ## Names of the units of every side that fell this battle (objective "protect").
@@ -110,6 +117,8 @@ func _ready() -> void:
 func begin() -> void:
 	Sound.music(phases.phase_track(Unit.Team.PLAYER))
 	await events.on_start()
+	if phases.check_game_over():
+		return
 	phases.start_player_phase()
 
 
@@ -122,7 +131,7 @@ func _start_camera() -> void:
 ## The cell the camera keeps in view: a unit while it moves, otherwise the cursor.
 func camera_focus() -> Vector2i:
 	for u in units():
-		if u.moving:
+		if u.moving and not unfollowed.has(u):
 			return Vector2i((u.position / BattleMap.TILE).round())
 	return cursor.cell
 
@@ -164,6 +173,18 @@ func deploy_army(level: Dictionary) -> void:
 		u.team = Unit.Team.PLAYER
 		u.set_cell(cell_of[unit_name])
 		units_root.add_child(u)
+	# Army units lent to another side this chapter, as they are.
+	var lending: Dictionary = level.get("lent", {})
+	for unit_name: String in lending:
+		var data := Campaign.army_unit(unit_name)
+		if data.is_empty() or names.has(unit_name):
+			continue
+		var u := SaveGame.unit_from_dict(data)
+		u.team = maxi(Factions.from_key(lending[unit_name].get("team", "enemy")), 0) as Unit.Team
+		u.ai = AIProfiles.resolve(lending[unit_name].get("ai", {}))
+		u.set_cell(lending[unit_name].cell)
+		units_root.add_child(u)
+		lent.append(u)
 
 
 # --- Queries ------------------------------------------------------------------
@@ -241,13 +262,14 @@ func can_stand_on(u: Unit, cell: Vector2i) -> bool:
 	return cost >= 0 and cost <= u.mov
 
 
-## Nearest empty cell to `from` that `u` can stand on, or (-1, -1) if there's none.
-func nearest_free_cell(u: Unit, from: Vector2i) -> Vector2i:
+## Nearest empty cell to `from` that `u` can stand on, not in `taken`, or (-1, -1) if
+## there's none.
+func nearest_free_cell(u: Unit, from: Vector2i, taken: Array[Vector2i] = []) -> Vector2i:
 	var best := Vector2i(-1, -1)
 	for y in map.rows:
 		for x in map.cols:
 			var c := Vector2i(x, y)
-			if not can_stand_on(u, c) or unit_at(c) != null:
+			if not can_stand_on(u, c) or unit_at(c) != null or taken.has(c):
 				continue
 			if best == Vector2i(-1, -1) or BattleMap.distance(from, c) < BattleMap.distance(from, best):
 				best = c
@@ -285,6 +307,8 @@ func turn_text() -> String:
 	var objective := Objectives.of(Levels.get_level(Levels.selected))
 	if objective.type in ["survive", "defend"]:
 		return tr("Turn %d / %d") % [turn, objective.turns]
+	if objective.has("turn_limit"):
+		return tr("Turn %d / %d") % [turn, objective.turn_limit]
 	return tr("Turn %d") % turn
 
 

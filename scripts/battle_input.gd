@@ -427,6 +427,8 @@ func move_selected(dest: Vector2i) -> void:
 	# An area event's scene commits the move (it can't be undone after a cutscene).
 	if await battle.events.on_area(selected):
 		move_committed = true
+		if battle.phases.check_game_over():
+			return
 		if not is_instance_valid(selected) or selected.hp <= 0 or selected.team != Unit.Team.PLAYER:
 			finish_action(true)
 			return

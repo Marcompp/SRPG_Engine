@@ -8,8 +8,24 @@ extends Node
 const EVENTS_DIR := "res://events/"
 
 var battle: Battle
-## The map these events belong to (its "event_units" are what @spawn adds).
+## The map these events belong to.
 var level_id := ""
+## What @spawn adds: the map's "event_units" ({name: roster entry}) and "groups"
+## ({group: [roster entries, each with its "cell"]}). Its "reinforcements" become
+## groups too ("reinforcements_<turn>"), each spawned by a turn event (see load_for).
+var event_units := {}
+var groups := {}
+## The map's "tile_changes" ({set: [{"cell", "terrain"}]}): what @tiles applies.
+var tile_changes := {}
+## Phase tracks set by @theme ({side key: track}), over the map's "music" (see
+## BattlePhases.phase_track).
+var themes := {}
+## @rest and @unrest this chapter: {unit name: chapters (-1: until @unrest; 0: @unrest)},
+## which the campaign applies if the chapter is won (Campaign.finish_chapter).
+var rest_changes := {}
+## Walk-ins still walking (see _spawn); `_walked` when the last one arrives.
+var _walking := 0
+signal _walked
 ## Every event of this map (see EventScript for the shape).
 var events: Array = []
 ## Ids of events that already ran (once-only events don't run again).
@@ -45,12 +61,34 @@ const FACE_WAYS := {"left": Vector2i.LEFT, "right": Vector2i.RIGHT, "up": Vector
 
 func load_for(id: String) -> void:
 	level_id = id
-	events = EventScript.load_file(EVENTS_DIR + id + ".txt")
-	events.append_array(EventScript.from_data(Levels.get_level(id).get("events", [])))
+	var level := Levels.get_level(id)
+	event_units = level.get("event_units", {})
+	groups = level.get("groups", {}).duplicate()
+	tile_changes = level.get("tile_changes", {})
+	themes = {}
+	events = _reinforcement_events(level)
+	events.append_array(EventScript.load_file(EVENTS_DIR + id + ".txt"))
+	events.append_array(EventScript.from_data(level.get("events", [])))
 	fired = []
+	rest_changes = {}
 	flags = {}
 	campaign_flags = Campaign.flags.duplicate(true) if Campaign.active else {}
 	refresh_flag_states()
+
+
+## The level's "reinforcements" ([{"turn": N, "units": [roster entries]}]) as events:
+## a group per turn ("reinforcements_<N>", every wave of that turn), spawned with the
+## banner at the start of enemy phase N, before the map's own events for it.
+func _reinforcement_events(level: Dictionary) -> Array:
+	var result := []
+	for wave: Dictionary in level.get("reinforcements", []):
+		var group := "reinforcements_%d" % wave.turn
+		if not groups.has(group):
+			groups[group] = []
+			result.append({"id": group, "head": "reinforcements", "trigger": "turn", "args": [wave.turn, wave.turn, "enemy"],
+				"repeat": false, "if": [], "unless": [], "script": [["spawn_group", group, {"announce": true}]], "line": 0})
+		groups[group] = groups[group] + wave.units
+	return result
 
 
 ## Notes each "flag" event's condition as it stands, so only a later change to true
@@ -85,7 +123,7 @@ func on_turn(turn: int, phase: String) -> void:
 	await _fire(test)
 
 
-## Units `u` can Talk to: adjacent, with a talk event naming `u` first.
+## Units `u` can Talk to: adjacent, with a talk event naming `u` first (or either way).
 func talk_targets(u: Unit) -> Array[Unit]:
 	return talk_partners(u).filter(func(other: Unit) -> bool: return BattleMap.distance(u.cell, other.cell) == 1)
 
@@ -105,17 +143,24 @@ func talk_partners(u: Unit) -> Array[Unit]:
 	var result: Array[Unit] = []
 	for i in events.size():
 		var e: Dictionary = events[i]
-		if e.trigger != "talk" or e.args[0] != u.unit_name or not _ready_to_run(i):
+		if e.trigger != "talk" or not _ready_to_run(i):
 			continue
+		var partner := ""
+		if e.args[0] == u.unit_name:
+			partner = e.args[1]
+		elif e.get("either", false) and e.args[1] == u.unit_name:
+			partner = e.args[0]
 		for other in battle.units():
-			if other.unit_name == e.args[1] and not result.has(other):
+			if partner != "" and other.unit_name == partner and not result.has(other):
 				result.append(other)
 	return result
 
 
 func run_talk(a: Unit, b: Unit) -> void:
 	var test := func(e: Dictionary) -> bool:
-		return e.trigger == "talk" and e.args[0] == a.unit_name and e.args[1] == b.unit_name
+		if e.trigger != "talk":
+			return false
+		return e.args == [a.unit_name, b.unit_name] or (e.get("either", false) and e.args == [b.unit_name, a.unit_name])
 	a.face(b.cell)
 	b.face(a.cell)
 	_faced.append_array([a, b])
@@ -336,15 +381,26 @@ func skip() -> void:
 
 
 ## Commands that are about a unit on the map: the camera goes to it first.
-const FOCUS_COMMANDS: Array[String] = ["say", "move", "remove", "recruit", "give", "status", "cure", "side", "face"]
+const FOCUS_COMMANDS: Array[String] = ["say", "move", "remove", "recruit", "give", "status", "cure", "side", "face",
+	"guest"]
 
 
 ## Before a command: brings the unit it's about (or the cell a unit spawns on) into view
 ## above the dialogue box, panning only if it isn't there already.
 func _focus_for(c: Array) -> void:
 	var cell := Vector2i(-1, -1)
-	if c[0] == "spawn":
+	if c[0] == "spawn" or c[0] == "spawn_group":
+		var entries := _spawn_entries(c)
+		if not entries.is_empty():
+			cell = _options(c).get("from", entries[0].get("from", entries[0].get("cell", cell)))
+	elif c[0] == "place" or c[0] == "warp":
 		cell = c[2]
+	elif c[0] == "terrain":
+		cell = c[1][0]
+	elif c[0] == "tiles" and not tile_changes.get(c[1], []).is_empty():
+		cell = tile_changes[c[1]][0].cell
+	elif c[0] == "move" and c.size() > 3 and not c[3]:
+		return
 	elif FOCUS_COMMANDS.has(c[0]):
 		var u := find_unit(c[1])
 		if u != null:
@@ -397,30 +453,71 @@ func _run_command(c: Array) -> void:
 			if u == null:
 				return
 			battle.ui.dialogue.hide_box()
-			var cell: Vector2i = c[2]
-			var path: Array[Vector2i] = []
-			var reach: Dictionary = battle.map.get_reachable(u, battle.units(), 999.0)
-			if reach.parents.has(cell):
-				path = battle.map.build_path(reach.parents, u.cell, cell)
-			if skipping or path.is_empty():
-				u.set_cell(cell)
-			else:
-				await u.move_along(path)
-		"spawn":
-			var data: Dictionary = Levels.get_level(level_id).get("event_units", {}).get(c[1], {}) if level_id != "" else {}
-			if data.is_empty():
-				push_error("event: no event_units entry for %s" % c[1])
+			var follow: bool = c[3] if c.size() > 3 else true
+			if not follow:
+				battle.unfollowed.append(u)
+			await _walk(u, free_cell(u, c[2]), follow)
+			battle.unfollowed.erase(u)
+		"place", "warp":
+			var u := find_unit(c[1])
+			if u == null:
 				return
-			var team: Unit.Team = maxi(Factions.from_key(data.get("team", "enemy")), 0) as Unit.Team
-			var u := Unit.create(data.get("name", c[1]), team, c[2], data)
-			# Someone on the cell already: the nearest free one (as reinforcements do).
-			var cell: Vector2i = c[2] if battle.unit_at(c[2]) == null else battle.phases.free_cell_near(u, c[2])
+			var cell := free_cell(u, c[2])
 			if cell == Vector2i(-1, -1):
-				u.free()
 				return
+			if c[0] == "warp":
+				battle.ui.dialogue.hide_box()
+				await _fade(u, 0.0)
 			u.set_cell(cell)
-			battle.units_root.add_child(u)
+			if c[0] == "warp":
+				await _fade(u, 1.0)
 			battle.refresh_threat()
+		"spawn", "spawn_group":
+			var entries := _spawn_entries(c)
+			if entries.is_empty():
+				return
+			battle.ui.dialogue.hide_box()
+			var options := _options(c)
+			if await _spawn(entries, options) > 0 and options.get("announce", false) and not skipping:
+				await battle.ui.show_banner(tr("Reinforcements!"), Color("b02828"))
+		"guest":
+			var u := find_unit(c[1])
+			if u:
+				u.team = Unit.Team.PLAYER
+				u.guest = true
+				u.has_acted = false
+				battle.marked.erase(u)
+				u.queue_redraw()
+				battle.refresh_threat()
+		"gold":
+			battle.gold = maxi(0, battle.gold + c[1])
+		"tiles":
+			if not tile_changes.has(c[1]):
+				push_error("event: no tile_changes set %s" % c[1])
+				return
+			for change: Dictionary in tile_changes[c[1]]:
+				battle.map.set_terrain(change.cell, change.terrain)
+			battle.refresh_threat()
+		"terrain":
+			for cell: Vector2i in c[1]:
+				if battle.map.in_bounds(cell):
+					battle.map.set_terrain(cell, c[2])
+			battle.refresh_threat()
+		"win":
+			battle.forced_result = "victory"
+		"lose":
+			battle.forced_result = "defeat"
+		"theme":
+			if c[2] == "":
+				themes.erase(c[1])
+			else:
+				themes[c[1]] = c[2]
+			if Factions.key(battle.phases.phase_side) == c[1]:
+				Sound.music(battle.phases.phase_track(battle.phases.phase_side))
+		"rest":
+			rest_changes[c[1]] = c[2]
+		"unrest":
+			rest_changes[c[1]] = 0
 		"remove":
 			var u := find_unit(c[1])
 			if u:
@@ -511,6 +608,134 @@ func _run_command(c: Array) -> void:
 			if not skipping:
 				battle.ui.dialogue.hide_box()
 				await battle.ui.show_banner(tr(c[1]), Color("4a3a8a"))
+
+
+# --- Units ------------------------------------------------------------------------------
+
+## A spawn command's roster entries, each with its "cell": the event unit (on the
+## command's cell, if it gives one) or the group's. [] (and an error) if there's none.
+func _spawn_entries(c: Array) -> Array:
+	if c[0] == "spawn_group":
+		if not groups.has(c[1]):
+			push_error("event: no group %s" % c[1])
+		return groups.get(c[1], [])
+	var data: Dictionary = event_units.get(c[1], {}).duplicate()
+	if data.is_empty():
+		push_error("event: no event_units entry for %s" % c[1])
+		return []
+	data.get_or_add("name", c[1])
+	if c.size() > 2 and c[2] != null:
+		data.cell = c[2]
+	if not data.has("cell"):
+		push_error("event: @spawn %s needs a cell (its entry has none)" % c[1])
+		return []
+	return [data]
+
+
+## A spawn command's options ({} for one written as data without them).
+func _options(c: Array) -> Dictionary:
+	return c[-1] if c[-1] is Dictionary else {}
+
+
+## Adds the units in `entries` (roster entries with a "cell", and optionally "from",
+## "team" (default enemy) and "guest"). One with no "from" (`options.from` overrides
+## it) appears on its cell, unless someone stands there; one with a "from" appears there
+## (or the nearest free cell) and walks to its cell (or the nearest free one), the camera
+## following. Walk-ins from different cells walk together, from the same cell one after
+## another. An AI unit that arrives during its own side's phase waits for the next one.
+## Returns how many arrived.
+func _spawn(entries: Array, options: Dictionary) -> int:
+	var arrived := 0
+	var taken: Array[Vector2i] = []
+	var walk_ins := {}  # from cell: [[unit, cell]]
+	for data: Dictionary in entries:
+		var team: Unit.Team = maxi(Factions.from_key(data.get("team", "enemy")), 0) as Unit.Team
+		var u := Unit.create(data.name, team, data.cell, data)
+		u.guest = data.get("guest", false)
+		u.has_acted = team != Unit.Team.PLAYER and team == battle.phases.phase_side
+		var from: Vector2i = options.get("from", data.get("from", data.cell))
+		if from == data.cell:
+			if battle.unit_at(data.cell) != null or taken.has(data.cell):
+				u.free()
+				continue
+			taken.append(data.cell)
+			u.set_cell(data.cell)
+			_arrive(u)
+			if options.get("warp", false):
+				u.modulate.a = 0.0
+				await _fade(u, 1.0)
+		else:
+			var cell := free_cell(u, data.cell, taken)
+			if cell == Vector2i(-1, -1):
+				u.free()
+				continue
+			taken.append(cell)
+			walk_ins.get_or_add(from, []).append([u, cell])
+		arrived += 1
+	_walking += walk_ins.size()
+	for from: Vector2i in walk_ins:
+		_walk_in(walk_ins[from], from)
+	if _walking > 0:
+		await _walked
+	battle.refresh_threat()
+	return arrived
+
+
+## One line of walk-ins from `from`: each appears there once the one before has left
+## (or on the nearest free cell, if someone else stands there) and walks to its cell.
+func _walk_in(line: Array, from: Vector2i) -> void:
+	for pair in line:
+		var u: Unit = pair[0]
+		var start := free_cell(u, from)
+		u.set_cell(start if start != Vector2i(-1, -1) else pair[1])
+		_arrive(u)
+		await _walk(u, pair[1], true)
+	_walking -= 1
+	if _walking == 0:
+		_walked.emit()
+
+
+## A spawned unit joins the map; one on the player's side (not a guest) joins the
+## army when the chapter is won, like a recruit.
+func _arrive(u: Unit) -> void:
+	battle.units_root.add_child(u)
+	if u.team == Unit.Team.PLAYER and not u.guest:
+		u.biography.append(Text.entry("Joined the army at {map}.", {"map": battle.actions.map_title()}))
+
+
+## Walks `u` to `cell` (put there at once when skipping, or with no path to it). With
+## `follow`, the camera follows it and stays on it after.
+func _walk(u: Unit, cell: Vector2i, follow: bool) -> void:
+	if cell == Vector2i(-1, -1):
+		return
+	var path: Array[Vector2i] = []
+	if not skipping:
+		var reach: Dictionary = battle.map.get_reachable(u, battle.units(), 999.0)
+		if reach.parents.has(cell):
+			path = battle.map.build_path(reach.parents, u.cell, cell)
+	if path.is_empty():
+		u.set_cell(cell)
+	else:
+		await u.move_along(path)
+	if follow:
+		battle.cursor.cell = cell
+
+
+## The cell nearest `cell` (itself if it's free) that `u` can stand on, with nobody
+## else on it and not in `taken`; (-1, -1) if there's none.
+func free_cell(u: Unit, cell: Vector2i, taken: Array[Vector2i] = []) -> Vector2i:
+	var there := battle.unit_at(cell)
+	if (there == null or there == u) and not taken.has(cell) and battle.can_stand_on(u, cell):
+		return cell
+	return battle.nearest_free_cell(u, cell, taken)
+
+
+## The warp effect, for now: the unit fades to `alpha` (instant when skipping).
+func _fade(u: Unit, alpha: float) -> void:
+	if skipping:
+		u.modulate.a = alpha
+		return
+	await create_tween().tween_property(u, "modulate:a", alpha, 0.25).finished
 
 
 ## The unit `u` switches to the player's side for good (it joins the campaign army

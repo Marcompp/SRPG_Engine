@@ -11,6 +11,7 @@ extends RefCounted
 ##   == turn 3-9 ==                    each of those turns (a range repeats unless "once")
 ##   == turn 12+ ==                    every turn from 12 on
 ##   == talk Lord, Thief ==            Lord gets a Talk command next to Thief
+##   == talk Iris & Justin ==          either of the two can start it
 ##   == battle Bandit King ==          before any fight involving the Bandit King
 ##   == battle Lord, Bandit King ==    before a fight between these two
 ##   == death Rider ==                 when Rider falls
@@ -39,8 +40,28 @@ extends RefCounted
 ##
 ##   Lord: We hold the bridge.         a line of dialogue (unit name or any label)
 ##   @narrate The river runs high.     text with no speaker
-##   @move Bandit King (10, 4)         walk a unit to a cell
+##   @move Bandit King (10, 4)         walk a unit to a cell, the camera following (an
+##                                     occupied cell: the nearest free one; no path:
+##                                     it's put there)
+##   @move Thief (3, 4) | no camera    ...with the camera staying where it is
+##   @place Thief (3, 4)               put a unit there at once (or the nearest free cell)
+##   @warp Thief (3, 4)                ...with the warp effect
 ##   @spawn Raider (12, 3)             add a unit from the level's "event_units"
+##   @spawn Raider                     ...on its entry's "cell"
+##   @spawn Raider (12, 3) | from (12, 0)   it appears there and walks to its cell
+##                                     (an entry's "from" does the same)
+##   @spawn group cafe_ambush          every unit in the level's "groups" entry
+##   Spawn options after "|": "from (x, y)", "warp" (appears with the warp effect),
+##   "announce" (the "Reinforcements!" banner, if anyone arrived). A unit that appears
+##   where it stands is blocked by a unit on that cell (standing on the stairs stops
+##   it); one walking in from elsewhere starts and ends on the nearest free cells.
+##   Units walking in from different cells walk together; from the same cell, one
+##   after another.
+##   @guest Landbert                   a unit fights on the player's side for this map
+##                                     only (it doesn't join the army)
+##   @rest Klaus                       an army unit sits out the chapters after this one
+##   @rest Klaus, 2                    until "@unrest Klaus" (or for this many); kept if
+##   @unrest Klaus                     the chapter is won
 ##   @remove Thief                     take a unit off the map
 ##   @recruit Thief                    a unit joins the player's side
 ##   @give Lord, Silver Sword          an item for a unit
@@ -68,6 +89,15 @@ extends RefCounted
 ##                                     picks the last option, so make it the safe one)
 ##   @run hire_sasori                  play a scene here, then carry on
 ##   @stop                             end the scene here
+##   @gold +3000                       add to the army's funds (or "-3000": take away,
+##                                     down to 0)
+##   @tiles gate_open                  apply the level's "tile_changes" entry
+##   @terrain (10, 13)-(11, 13), _     change these cells' terrain (a terrain key from
+##                                     data/terrain.cfg)
+##   @win                              the map is won (or lost: @lose) once the scene
+##   @lose                             ends; the victory (defeat) scene runs first
+##   @theme player, siege_theme        a phase's track for the rest of the map (any
+##                                     side; "default" for its usual one)
 ##   @banner Reinforcements!           a banner
 ##   @music tension                    switch to a track (data/sounds.cfg [music]) until
 ##                                     the next phase starts; "@music stop" for silence
@@ -75,22 +105,28 @@ extends RefCounted
 ##
 ## Each event is {"id", "trigger", "args" (a turn's: [from, to (-1: no end), phase]), "repeat", "if": [conditions], "unless": [conditions],
 ## "script": [command arrays], "line"}. Commands are arrays: ["say", speaker, text],
-## ["narrate", text], ["move", unit, cell], ["spawn", name, cell], ["remove", unit],
+## ["narrate", text], ["move", unit, cell, camera follows], ["place", unit, cell],
+## ["warp", unit, cell], ["spawn", name, cell or null, options], ["spawn_group", group,
+## options] (options: {"from": cell, "warp": true, "announce": true}), ["remove", unit],
+## ["guest", unit], ["rest", unit, chapters (-1: until @unrest)], ["unrest", unit],
 ## ["recruit", unit], ["give", unit, item], ["status", unit, status, turns (0: its
 ## default)], ["cure", unit, status ("": all)], ["hostile", side, side], ["peace", side,
 ## side], ["side", unit, side] (sides as Unit.Team), ["face", unit, unit name, cell
 ## or way], ["camera", cell], ["wait", seconds],
 ## ["flag", name], ["set", name, "=" / "+=" / "-=", value], ["unset", name],
 ## ["if", [[condition ("" for @else), [commands]], ...]], ["choice", prompt, [options]],
-## ["run", scene id], ["stop"], ["banner", text], ["music", track ("": stop)], ["sound", effect]. A level's "events" entry can hold events in
-## that same shape (with "script" written as command arrays) for anything the text
-## can't express; one with no "id" gets "events[<index>]".
+## ["run", scene id], ["stop"], ["gold", amount], ["tiles", set], ["terrain", [cells],
+## key], ["win"], ["lose"], ["theme", side key, track ("": the default)], ["banner",
+## text], ["music", track ("": stop)], ["sound", effect]. A level's "events" entry can
+## hold events in that same shape (with "script" written as command arrays) for
+## anything the text can't express; one with no "id" gets "events[<index>]".
 
 const TRIGGERS: Array[String] = ["start", "turn", "talk", "battle", "death", "wake", "area", "visit", "victory",
 	"defeat", "caught", "flag", "scene"]
 const COMMANDS: Array[String] = ["say", "narrate", "move", "spawn", "remove", "recruit", "give", "status",
 	"cure", "hostile", "peace", "side", "face", "camera", "wait", "flag", "set", "unset", "banner", "music", "sound",
-	"if", "choice", "run", "stop"]
+	"if", "choice", "run", "stop", "place", "warp", "spawn_group", "guest", "rest", "unrest", "gold", "tiles",
+	"terrain", "win", "lose", "theme"]
 
 
 ## Events in the file at `path`, or [] if there's none. Errors are pushed (and
@@ -235,6 +271,8 @@ static func _header(text: String, n: int, errors: Array) -> Dictionary:
 		args = _cells_and_who(rest)
 	elif word == "flag":
 		args = [rest]
+	elif word == "talk" and rest.contains("&"):
+		args = Array(rest.split("&")).map(func(a): return a.strip_edges())
 	else:
 		for a in rest.split(","):
 			if a.strip_edges() != "":
@@ -272,9 +310,10 @@ static func _header(text: String, n: int, errors: Array) -> Dictionary:
 				errors.append("line %d: a \"flag\" event's condition can only test flags (it's checked when a scene ends)" % n)
 				return {}
 		"talk":
-			if args.size() != 2:
-				errors.append("line %d: \"talk\" needs two unit names" % n)
+			if args.size() != 2 or args.has(""):
+				errors.append("line %d: \"talk\" needs two unit names (\"A, B\": A starts it; \"A & B\": either)" % n)
 				return {}
+			e.either = rest.contains("&")
 		"battle":
 			if args.size() < 1 or args.size() > 2:
 				errors.append("line %d: \"battle\" needs one or two unit names" % n)
@@ -348,11 +387,35 @@ static func _command(line: String, n: int, errors: Array) -> Array:
 				errors.append("line %d: @run needs a scene name" % n)
 				return []
 			return ["run", rest]
-		"stop":
+		"stop", "win", "lose":
 			if rest != "":
-				errors.append("line %d: @stop takes nothing" % n)
+				errors.append("line %d: @%s takes nothing" % [n, word])
 				return []
-			return ["stop"]
+			return [word]
+		"gold":
+			if not rest.replace(" ", "").is_valid_int():
+				errors.append("line %d: @gold needs an amount, like \"@gold +3000\" or \"@gold -500\"" % n)
+				return []
+			return ["gold", rest.replace(" ", "").to_int()]
+		"tiles":
+			if not RegEx.create_from_string("^\\w+$").search(rest):
+				errors.append("line %d: @tiles needs the name of a \"tile_changes\" set" % n)
+				return []
+			return ["tiles", rest]
+		"terrain":
+			var parsed := _cells_and_who(rest)
+			if parsed[0].is_empty() or not BattleMap.TERRAIN.has(parsed[1]):
+				errors.append("line %d: @terrain needs cells and a terrain key, like \"@terrain (3, 4)-(5, 4), _\"" % n)
+				return []
+			return ["terrain", parsed[0], parsed[1]]
+		"theme":
+			var parts := rest.split(",")
+			var track := parts[1].strip_edges() if parts.size() == 2 else ""
+			if parts.size() != 2 or Factions.from_key(parts[0].strip_edges()) < 0 \
+					or not (track == "default" or Sound.MUSIC.has(track)):
+				errors.append("line %d: @theme needs \"side, track\" (a track from data/sounds.cfg, or default)" % n)
+				return []
+			return ["theme", Factions.key(Factions.from_key(parts[0].strip_edges())), "" if track == "default" else track]
 		"flag", "unset":
 			if not EventCondition.is_flag_name(rest):
 				errors.append("line %d: @%s needs a flag name (a word, or \"campaign.\" and a word)" % [n, word])
@@ -373,13 +436,54 @@ static func _command(line: String, n: int, errors: Array) -> Array:
 				errors.append("line %d: @%s needs an argument" % [n, word])
 				return []
 			return [word, rest]
-		"move", "spawn":
-			var cell: Variant = _cell(rest)
-			var name := rest.substr(0, rest.find("(")).strip_edges() if rest.contains("(") else ""
+		"move", "place", "warp":
+			var parts := rest.split("|")
+			var cell: Variant = _cell(parts[0])
+			var name := parts[0].substr(0, parts[0].find("(")).strip_edges() if cell != null else ""
+			var options := Array(parts.slice(1)).map(func(o): return o.strip_edges())
 			if cell == null or name == "":
 				errors.append("line %d: @%s needs a name and a cell, like \"@%s Thief (3, 4)\"" % [n, word, word])
 				return []
-			return [word, name, cell]
+			if options.any(func(o): return word != "move" or o != "no camera"):
+				errors.append("line %d: @%s: unknown option \"%s\"" % [n, word, " | ".join(options)])
+				return []
+			return ["move", name, cell, not options.has("no camera")] if word == "move" else [word, name, cell]
+		"spawn":
+			var parts := rest.split("|")
+			var head := parts[0].strip_edges()
+			var options := {}
+			for o in parts.slice(1):
+				o = o.strip_edges()
+				if o == "warp" or o == "announce":
+					options[o] = true
+				elif o.begins_with("from ") and _cell(o) != null:
+					options.from = _cell(o)
+				else:
+					errors.append("line %d: @spawn: unknown option \"%s\" (from (x, y), warp, announce)" % [n, o])
+					return []
+			if options.has("from") and options.has("warp"):
+				errors.append("line %d: @spawn: a unit either walks in (from) or warps in, not both" % n)
+				return []
+			if head.begins_with("group "):
+				return ["spawn_group", head.substr(6).strip_edges(), options]
+			var cell: Variant = _cell(head)
+			var name := head.substr(0, head.find("(")).strip_edges() if cell != null else head
+			if name == "" or name == "group":
+				errors.append("line %d: @spawn needs a name, like \"@spawn Thief (3, 4)\", or \"group\" and a group" % n)
+				return []
+			return ["spawn", name, cell, options]
+		"guest", "unrest":
+			if rest == "":
+				errors.append("line %d: @%s needs a unit name" % [n, word])
+				return []
+			return [word, rest]
+		"rest":
+			var parts := rest.split(",")
+			var count := parts[1].strip_edges() if parts.size() == 2 else "-1"
+			if parts[0].strip_edges() == "" or parts.size() > 2 or not count.is_valid_int() or count.to_int() < 1 and count != "-1":
+				errors.append("line %d: @rest needs \"Unit\" or \"Unit, chapters\"" % n)
+				return []
+			return ["rest", parts[0].strip_edges(), count.to_int()]
 		"face":
 			var parts := rest.split(",", false, 1)
 			if parts.size() != 2:

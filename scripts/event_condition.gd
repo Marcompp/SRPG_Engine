@@ -14,7 +14,8 @@ extends RefCounted
 ##   dead Klaus                      it fell, on this map or an earlier chapter
 ##   in_army Sasori                  it's in the campaign army (or joined on this map)
 ##   deployed Wade                   it's on the map on the player's side, not a guest
-##   resting Klaus                   it sits out this chapter (Campaign.resting)
+##   resting Klaus                   it sits out chapters (Campaign.resting), with this
+##                                   chapter's @rest and @unrest
 ##   side Landbert == player         the side of a unit on the map (== or !=)
 ##   not, and, or, ( )               in that order of precedence
 ##
@@ -86,6 +87,8 @@ static func _eval(ast: Array, ev: BattleEvents) -> bool:
 			var u := ev.find_unit(ast[1])
 			return u != null and u.team == Unit.Team.PLAYER and not u.guest
 		"resting":
+			if ev.rest_changes.has(ast[1]):
+				return ev.rest_changes[ast[1]] != 0
 			return Campaign.active and Campaign.resting.has(ast[1])
 		"side":
 			var u := ev.find_unit(ast[1])

@@ -71,7 +71,7 @@ arena and the player-named mercenary company are dropped.
 | Ending: witch warps in, screen shakes, scripted fights, Klaus knocked out, the witch leaves with Zinnia, the lair shown | `@warp`, `@shake`, `@fight`, `@rest Klaus`, `@stage` (the lair) |
 | Four lord conversations, death quotes, boss quote, an epilogue per character for the defeat screen | talk, death, battle, defeat |
 
-## Ch2 "The Rescue": defeat the Golden Witch, turn limit 6
+## Ch2 "The Rescue": defeat the Golden Witch, turn limit 6 (game over as turn 6 starts: `turn_limit: 5`)
 
 | Beat | Needs |
 |---|---|

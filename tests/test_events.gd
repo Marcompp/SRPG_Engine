@@ -26,7 +26,7 @@ Messenger: Hurry!
 	check_eq(r.events.size(), 5, "five events")
 	var start: Dictionary = r.events[0]
 	check_eq(start.script, [["say", "Lord", "Hello there."], ["narrate", "Dawn."],
-		["move", "Bandit King", Vector2i(10, 4)], ["give", "Lord", "Silver Sword"], ["camera", Vector2i(3, 4)],
+		["move", "Bandit King", Vector2i(10, 4), true], ["give", "Lord", "Silver Sword"], ["camera", Vector2i(3, 4)],
 		["wait", 0.5]], "commands parsed")
 	var turn: Dictionary = r.events[1]
 	check_eq(turn.args, [3, 3, "enemy"], "turn (from, to) and phase")
@@ -283,6 +283,142 @@ func test_script_flow_runs() -> void:
 	SaveGame.restore(b, SaveGame.capture(b))
 	await ev.run([["flag", "noise"]])
 	check_eq(ev.flags.get("rang"), 1, "after a reload, a flag already true doesn't count as turning true")
+
+
+func test_unit_commands_parsing() -> void:
+	var r: Dictionary = EventScript.parse("""== talk Iris & Justin ==
+@move Thief (3, 4) | no camera
+@move Thief (3, 4)
+@place Thief (5, 6)
+@warp Bandit King (1, 2)
+@spawn Raider
+@spawn Raider (12, 3) | from (12, 0) | announce
+@spawn group cafe_ambush | warp
+@guest Landbert
+@rest Klaus
+@rest Klaus, 2
+@unrest Klaus
+""")
+	check_eq(r.errors, [], "unit commands parse")
+	var e: Dictionary = r.events[0]
+	check(e.either and e.args == ["Iris", "Justin"], "talk A & B: either can start it")
+	check_eq(e.script, [["move", "Thief", Vector2i(3, 4), false], ["move", "Thief", Vector2i(3, 4), true],
+		["place", "Thief", Vector2i(5, 6)], ["warp", "Bandit King", Vector2i(1, 2)], ["spawn", "Raider", null, {}],
+		["spawn", "Raider", Vector2i(12, 3), {"from": Vector2i(12, 0), "announce": true}],
+		["spawn_group", "cafe_ambush", {"warp": true}], ["guest", "Landbert"], ["rest", "Klaus", -1],
+		["rest", "Klaus", 2], ["unrest", "Klaus"]], "commands")
+	r = EventScript.parse("== start ==\n@spawn Raider (1, 1) | from (0, 0) | warp\n@spawn Raider | sideways\n@place Thief\n" +
+		"@move Thief (1, 1) | quietly\n@rest Klaus, 0\n@spawn group\n== talk Iris & ==")
+	check_eq(r.errors.size(), 7, "bad unit commands are errors: %s" % [r.errors])
+
+
+func test_unit_commands_run() -> void:
+	var ev: BattleEvents = b.events
+	var lord := unit_named("Lord")
+	var brute := {"class": "Brute", "items": ["Iron Axe"], "hp": 20, "str": 5, "dex": 4, "agi": 3, "lck": 0, "def": 2, "mov": 5}
+	ev.event_units = {"Raider": brute.merged({"cell": Vector2i(4, 2)}), "Ted": brute.merged({"team": "player"})}
+	ev.groups = {"stairs": [brute.merged({"name": "Up", "cell": Vector2i(5, 6), "from": Vector2i(3, 6)}),
+		brute.merged({"name": "Down", "cell": Vector2i(5, 6), "from": Vector2i(3, 6)}),
+		brute.merged({"name": "Side", "cell": Vector2i(4, 6), "from": Vector2i(6, 2)})]}
+	# Appearing where it stands: someone on the cell blocks it.
+	var lord_cell := lord.cell
+	lord.set_cell(Vector2i(4, 2))
+	await ev.run([["spawn", "Raider", null, {}]])
+	check(ev.find_unit("Raider") == null, "a unit on its cell keeps it from appearing")
+	lord.set_cell(lord_cell)
+	await ev.run([["spawn", "Raider", null, {}]])
+	var raider := ev.find_unit("Raider")
+	check(raider != null and raider.cell == Vector2i(4, 2), "on its entry's cell")
+	check(raider != null and not raider.has_acted, "an enemy arriving in the player phase acts in its own")
+	# Walking in: the nearest free cells, from the same cell one after another.
+	await ev.run([["spawn_group", "stairs", {}]])
+	var cells := ["Up", "Down", "Side"].map(func(n): return ev.find_unit(n).cell if ev.find_unit(n) else null)
+	check_eq(cells, [Vector2i(5, 6), Vector2i(5, 5), Vector2i(4, 6)], "the group walked to its cells (or the nearest free ones)")
+	check(b.state == Battle.State.IDLE and ev._walking == 0, "everyone arrived before the scene went on")
+	# Blocked from cell for a walk-in: it starts next to it instead.
+	var down := ev.find_unit("Down")
+	await ev.run(EventScript.parse("== start ==\n@spawn Raider (6, 6) | from (5, 6)").events[0].script)
+	check_eq(ev.battle.units().filter(func(u): return u.unit_name == "Raider").size(), 2, "a walk-in isn't blocked")
+	# Joining and guests.
+	await ev.run([["spawn", "Ted", Vector2i(3, 2), {}]])
+	var ted := ev.find_unit("Ted")
+	check(ted != null and ted.team == Unit.Team.PLAYER and not ted.guest and not ted.has_acted, "a player unit can act at once")
+	check(ted != null and Text.render(ted.biography[-1]).begins_with("Joined the army"), "and joins the army")
+	await ev.run([["guest", "Up"]])
+	var up := ev.find_unit("Up")
+	check(up.team == Unit.Team.PLAYER and up.guest, "@guest")
+	check(not EventCondition.holds("deployed Up", ev), "a guest isn't deployed")
+	# @move to an occupied cell: the nearest free one; no camera.
+	await ev.run([["move", "Up", lord.cell, false]])
+	check_eq(BattleMap.distance(up.cell, lord.cell), 1, "@move next to the unit on its cell")
+	check(b.unfollowed.is_empty(), "the camera follows units again after")
+	await ev.run([["place", "Side", Vector2i(5, 2)], ["warp", "Down", Vector2i(6, 2)]])
+	check(ev.find_unit("Side").cell == Vector2i(5, 2) and down.cell == Vector2i(6, 2), "@place and @warp")
+	check_eq(down.modulate.a, 1.0, "the warp leaves the unit visible")
+	# Resting.
+	await ev.run([["rest", "Klaus", 2], ["unrest", "Archer"]])
+	check(EventCondition.holds("resting Klaus", ev) and not EventCondition.holds("resting Archer", ev), "@rest and @unrest")
+	check_eq(SaveGame.capture(b).event_rest_changes, {"Klaus": 2, "Archer": 0}, "saved in the suspend")
+	# Talk A & B: either one starts it.
+	var thief := unit_named("Thief", Unit.Team.ENEMY)
+	check_eq(ev.load_text("== talk Lord & Thief ==\n@flag either_talk"), [], "talk loads")
+	check(ev.talk_partners(thief).has(lord) and ev.talk_partners(lord).has(thief), "both can talk")
+	await ev.run_talk(thief, lord)
+	check(ev.flags.has("either_talk") and ev.talk_partners(lord).is_empty(), "the second one starts it, once")
+
+
+func test_map_commands() -> void:
+	var r: Dictionary = EventScript.parse("""== start ==
+@gold +3000
+@gold -500
+@tiles bridge
+@terrain (3, 0)-(4, 0), M
+@win
+@lose
+@theme player, enemy_phase
+@theme green, default
+""")
+	check_eq(r.errors, [], "map commands parse")
+	check_eq(r.events[0].script, [["gold", 3000], ["gold", -500], ["tiles", "bridge"],
+		["terrain", [Vector2i(3, 0), Vector2i(4, 0)], "M"], ["win"], ["lose"], ["theme", "player", "enemy_phase"],
+		["theme", "ally", ""]], "commands")
+	r = EventScript.parse("== start ==\n@gold lots\n@tiles\n@terrain (1, 1), ?\n@win now\n@theme player, kazoo\n@theme sideways, default")
+	check_eq(r.errors.size(), 6, "bad map commands are errors: %s" % [r.errors])
+	var ev: BattleEvents = b.events
+	# Gold, down to 0.
+	b.gold = 1000
+	await ev.run([["gold", 3000]])
+	check_eq(b.gold, 4000, "@gold +")
+	await ev.run([["gold", -5000]])
+	check_eq(b.gold, 0, "@gold - stops at 0")
+	# Terrain: a set from the map's tile_changes, or cells directly; the suspend keeps it.
+	ev.tile_changes = {"bridge": [{"cell": Vector2i(7, 1), "terrain": "="}, {"cell": Vector2i(7, 3), "terrain": "="}]}
+	await ev.run([["tiles", "bridge"], ["terrain", [Vector2i(3, 0), Vector2i(4, 0)], "M"]])
+	check(b.map.terrain_key(Vector2i(7, 1)) == "=" and b.map.terrain_key(Vector2i(7, 3)) == "=", "@tiles")
+	check(b.map.terrain_key(Vector2i(3, 0)) == "M" and b.map.terrain_key(Vector2i(4, 0)) == "M", "@terrain")
+	check_eq(SaveGame.capture(b).grid[0].substr(3, 2), "MM", "terrain changes are in the suspend")
+	# Phase themes.
+	await ev.run([["theme", "player", "enemy_phase"]])
+	check_eq(b.phases.phase_track(Unit.Team.PLAYER), "enemy_phase", "@theme")
+	check_eq(SaveGame.capture(b).event_themes, {"player": "enemy_phase"}, "saved in the suspend")
+	await ev.run([["theme", "player", ""]])
+	check_eq(b.phases.phase_track(Unit.Team.PLAYER), "player_phase", "@theme default")
+	# A turn limit: losing when turn N ends.
+	Levels.patches[Levels.selected] = {"objective": {"type": "rout", "turn_limit": 5}}
+	b.turn = 5
+	check_eq(Objectives.result(b), "", "turn limit: the last turn can still be played")
+	check_eq(Objectives.result(b, true), "defeat", "and losing when it ends")
+	check_eq(b.turn_text(), "Turn 5 / 5", "the objective window counts down")
+	check(Objectives.defeat_text(Objectives.of(Levels.get_level(Levels.selected))).contains("turn 5 ends"), "defeat text")
+	Levels.patches = {}
+	# @win ends the map once the scene is over (the victory scene first).
+	check_eq(ev.load_text("== victory ==\n@flag victory_scene"), [], "victory scene loads")
+	await ev.run([["win"]])
+	check_eq(Objectives.result(b), "victory", "@win decides the map")
+	check(b.phases.check_game_over(), "the map is over")
+	while not ev.flags.has("victory_scene"):
+		await process_frame
+	check_eq(b.battle_result, "victory", "won")
 
 
 func test_events_run_on_triggers() -> void:

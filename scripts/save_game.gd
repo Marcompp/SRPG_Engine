@@ -59,6 +59,7 @@ static func capture(battle: Battle, with_history := true) -> Dictionary:
 		"objects": _encode(battle.map.objects, ids),
 		"danger_on": battle.danger_on,
 		"marked": _encode(battle.marked, ids),
+		"lent": _encode(battle.lent, ids),
 		"campaign_deaths": _encode(battle.campaign_deaths, ids),
 		"fallen_names": battle.fallen_names.duplicate(),
 		"units": units,
@@ -66,6 +67,8 @@ static func capture(battle: Battle, with_history := true) -> Dictionary:
 		"events_fired": battle.events.fired.duplicate(),
 		"event_flags": battle.events.flags.duplicate(),
 		"event_campaign_flags": battle.events.campaign_flags.duplicate(true),
+		"event_rest_changes": battle.events.rest_changes.duplicate(),
+		"event_themes": battle.events.themes.duplicate(),
 		"relations": Factions.to_save(),
 		"gold": battle.gold,
 	}
@@ -93,10 +96,13 @@ static func restore(battle: Battle, data: Dictionary) -> void:
 		_apply(all[i], data.units[i], all)
 	battle.danger_on = data.danger_on
 	battle.marked.assign(_decode(data.marked, all))
+	battle.lent.assign(_decode(data.get("lent", []), all))
 	battle.rewinds_left = data.get("rewinds_left", battle.rewinds_left)
 	battle.events.fired = data.get("events_fired", []).duplicate()
 	battle.events.flags = data.get("event_flags", {}).duplicate()
 	battle.events.campaign_flags = data.get("event_campaign_flags", battle.events.campaign_flags).duplicate(true)
+	battle.events.rest_changes = data.get("event_rest_changes", {}).duplicate()
+	battle.events.themes = data.get("event_themes", {}).duplicate()
 	battle.events.refresh_flag_states()
 	battle.gold = data.get("gold", battle.gold)
 	if data.has("relations"):

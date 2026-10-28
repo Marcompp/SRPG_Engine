@@ -128,6 +128,8 @@ func _check_map(id: String, skill: Callable, item: Callable) -> void:
 	for wave: Dictionary in level.get("reinforcements", []):
 		roster += wave.units
 	roster += level.get("event_units", {}).values()
+	for group: Array in level.get("groups", {}).values():
+		roster += group
 	for u: Dictionary in roster:
 		var where := "%s: %s" % [id, u.get("name", "?")]
 		for it: String in u.get("items", []):
@@ -148,6 +150,9 @@ func _check_map(id: String, skill: Callable, item: Callable) -> void:
 				var role: String = {"eye": "steed_eye"}.get(key, key)
 				check(Mounts.COLOR_KEYS.has(key) and MapSprites.RAMPS[role].has(u.mount.colors[key]),
 					"%s: mount color %s %s has a ramp" % [where, key, u.mount.colors[key]])
+	for set_name: String in level.get("tile_changes", {}):
+		for change: Dictionary in level.tile_changes[set_name]:
+			check(BattleMap.TERRAIN.has(change.terrain), "%s: tile_changes %s: unknown terrain %s" % [id, set_name, change.terrain])
 	for it: String in level.get("shop", []):
 		item.call(it, "%s: prep shop" % id)
 		check(Items.cost(it) > 0, "%s: prep shop sells %s, which has no price" % [id, it])

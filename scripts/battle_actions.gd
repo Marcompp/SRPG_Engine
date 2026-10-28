@@ -941,7 +941,11 @@ func remove_dead(units: Array[Unit], how := "Fell") -> void:
 ## not one that struck it down (while berserk).
 func _record_death(u: Unit, how: String) -> void:
 	battle.fallen_names.append(u.unit_name)
-	if u.team != Unit.Team.PLAYER or u.guest:
+	# An army unit lent to another side (Battle.lent) falls as one of the army.
+	var lent: Dictionary = Levels.get_level(Levels.selected).get("lent", {}).get(u.unit_name, {}) \
+		if battle.lent.has(u) else {}
+	battle.lent.erase(u)
+	if (u.team != Unit.Team.PLAYER or u.guest) and lent.is_empty():
 		return
 	var killer = _killers.get(u.get_instance_id())
 	var killer_record := {}
@@ -949,7 +953,7 @@ func _record_death(u: Unit, how: String) -> void:
 		killer_record = {"name": killer.unit_name, "class": killer.unit_class, "team": Factions.key(killer.team)}
 		_slain_by.get_or_add(killer.get_instance_id(), []).append(u.unit_name)
 	battle.campaign_deaths.append({"name": u.unit_name, "turn": battle.turn, "how": how,
-		"killer": killer_record, "cell": u.cell, "unit": SaveGame.unit_to_dict(u)})
+		"killer": killer_record, "cell": u.cell, "unit": SaveGame.unit_to_dict(u), "spared": lent.get("spared", false)})
 	for o in battle.units():
 		if o != u and o != killer and o.team == u.team and o.hp > 0 and BattleMap.distance(o.cell, u.cell) == 1:
 			_note(o, Text.entry("Saw {ally} fall at {map}.", {"ally": u.unit_name, "map": map_title()}))

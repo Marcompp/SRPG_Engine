@@ -24,7 +24,19 @@ extends RefCounted
 ##   shop:            what the prep screen's Shop sells before it (default:
 ##                    Shop.DEFAULT_STOCK).
 ##   reinforcements:  [{"turn": N, "units": [enemy roster entries]}]; they appear at
-##                    the start of enemy phase N and act from the next one.
+##                    the start of enemy phase N and act from the next one (a group
+##                    spawned by a turn event, see BattleEvents and below).
+##   lent:            {army unit name: {"team", "cell", "ai", "spared"}}: an army unit
+##                    that fights for another side this chapter, as it is (it can't be
+##                    deployed). If the chapter is won it comes back with whatever it
+##                    gained; if it fell, as the campaign's death rule says, or (with
+##                    "spared": true) it comes back anyway.
+## Maps (test maps too) can also have, for events (docs/events.md, EventScript):
+##   event_units:     {name: roster entry}: what "@spawn Name" adds; "cell" optional.
+##   groups:          {group: [roster entries with "cell"]}: what "@spawn group X" adds.
+##   Spawned entries take "team" (default enemy; "player": joins the army if the
+##   chapter is won), "guest": true (the player's for this map only), and "from": a
+##   cell it appears on and walks from (stairs, a map edge).
 ## Chapters have no "players": the army is deployed from the prep screen. Chapter ids
 ## are unique across every campaign and test map (saves and Levels.get_level use them).
 

@@ -54,8 +54,10 @@ static var convoy: Array = []
 ## Fallen units: {"unit": dict, "chapter": chapter name, "turn": n, "how": as in
 ## DEATH_TEXTS, "killer": {"name", "class", "team" (Factions.key)} or empty, "cell"}.
 static var fallen: Array = []
-## Names of units that sit out the current chapter (wounded in the one before).
-static var resting: Array = []
+## Units kept out of deployment: {name: {"chapters": how many more it sits out, this
+## one included (-1: until an event's @unrest), "wounded": true if it was hurt (the
+## "wounded" death rule) rather than sent away by an event's @rest}}.
+static var resting: Dictionary = {}
 ## Chapters whose recruits already joined (so a retry doesn't add them twice).
 static var recruited: Array = []
 ## Names of the units chosen in the prep screen for the next battle.
@@ -123,7 +125,7 @@ static func start_new() -> void:
 	army = []
 	convoy = []
 	fallen = []
-	resting = []
+	resting = {}
 	recruited = []
 	stable = []
 	flags = {}
@@ -152,7 +154,13 @@ static func load_save() -> bool:
 	army = data.army
 	convoy = data.convoy
 	fallen = data.fallen
-	resting = data.get("resting", [])
+	var saved_resting = data.get("resting", {})
+	resting = {}
+	if saved_resting is Array:  # before @rest: the wounded, for one chapter
+		for n in saved_resting:
+			resting[n] = {"chapters": 1, "wounded": true}
+	else:
+		resting = saved_resting
 	recruited = data.recruited
 	stable = data.get("stable", [])
 	flags = data.get("flags", {})
@@ -306,8 +314,18 @@ static func put_first(names: Array) -> void:
 	save()
 
 
-## Lord first, then the rest in army order (but not the resting), up to the
-## chapter's deployment slots.
+## Why an army unit can't deploy this chapter: "lent" (it fights for another side, the
+## chapter's "lent"), "wounded" or "resting" (see `resting`); "" if it can.
+static func away(unit_name: String) -> String:
+	if chapter_data().get("lent", {}).has(unit_name):
+		return "lent"
+	if resting.has(unit_name):
+		return "wounded" if resting[unit_name].wounded else "resting"
+	return ""
+
+
+## Lord first, then the rest in army order (but not those away), up to the chapter's
+## deployment slots.
 static func default_deployment() -> Array:
 	var slots: int = chapter_data().deploy.size()
 	var names := []
@@ -315,23 +333,30 @@ static func default_deployment() -> Array:
 		if d.is_lord:
 			names.append(d.unit_name)
 	for d in army:
-		if not d.is_lord and names.size() < slots and not resting.has(d.unit_name):
+		if not d.is_lord and names.size() < slots and away(d.unit_name) == "":
 			names.append(d.unit_name)
 	return names
 
 
-## Called on victory: deployed survivors bring back their levels, EXP and items
-## (healed and reset for the next map); units that fell move to `fallen`, or come back
-## (rule "death"). Then the campaign moves to the next chapter and saves.
+## Called on victory: deployed survivors (and lent ones, whatever side they ended on)
+## bring back their levels, EXP and items (healed and reset for the next map); units
+## that fell move to `fallen`, or come back (rule "death"; a lent unit that's "spared"
+## always does). Who rests counts down a chapter, then the chapter's @rest and @unrest
+## apply. Then the campaign moves to the next chapter and saves.
 static func finish_chapter(battle: Battle) -> void:
 	var name: String = chapter_data().name
-	var death_rule: String = rule("death")
 	var survivors := {}
 	for u in battle.all_units():
-		if u.team == Unit.Team.PLAYER and not u.guest:
+		if u.team == Unit.Team.PLAYER and not u.guest or battle.lent.has(u):
 			survivors[u.unit_name] = u
-	resting = []
+	var was := resting
+	resting = {}
+	for n: String in was:
+		var left: int = was[n].chapters
+		if left == -1 or left > 1:
+			resting[n] = {"chapters": left if left == -1 else left - 1, "wounded": was[n].wounded}
 	for death in battle.campaign_deaths:
+		var death_rule: String = "retreat" if death.get("spared", false) else rule("death")
 		var d := army_unit(death.name)
 		# As it fell; older suspends have no snapshot, so the army's record (as it was
 		# before the chapter). Neither for a unit recruited this chapter: it's lost.
@@ -354,7 +379,7 @@ static func finish_chapter(battle: Battle) -> void:
 			army[army.find(d)] = SaveGame.unit_to_dict(u)
 		u.free()
 		if death_rule == "wounded":
-			resting.append(death.name)
+			resting[death.name] = {"chapters": 1, "wounded": true}
 	for unit_name in survivors:
 		var u: Unit = survivors[unit_name]
 		_reset_for_next_map(u)
@@ -364,6 +389,12 @@ static func finish_chapter(battle: Battle) -> void:
 		else:
 			# Recruited during the chapter (see BattleEvents.recruit).
 			army.append(SaveGame.unit_to_dict(u))
+	for unit_name: String in battle.events.rest_changes:
+		var chapters: int = battle.events.rest_changes[unit_name]
+		if chapters == 0:
+			resting.erase(unit_name)
+		else:
+			resting[unit_name] = {"chapters": chapters, "wounded": false}
 	flags = battle.events.campaign_flags.duplicate(true)
 	# The funds as the battle left them, plus the chapter's reward.
 	gold = battle.gold + chapter_data().get("reward", 0)

@@ -142,7 +142,7 @@ A `== scene <id> ==` header (step 3) is an event with no trigger, run only by `@
 | `== intro ==` | Before the prep screen, on a background stage (no map) |
 | `== outro ==` | After the victory scene and end screen, before the next chapter, on a background stage |
 | `== scene <id> ==` | **Built.** Never on its own: `@run <id>` plays it inline, every time it's run |
-| `== talk Iris & Justin ==` | Either of the two can start it (`talk A, B`: only A can) |
+| `== talk Iris & Justin ==` | **Built.** Either of the two can start it (`talk A, B`: only A can) |
 
 Every trigger keeps `repeat`, `if` and `unless`; `if`/`unless` take a condition
 (below), not just a flag name.
@@ -204,44 +204,65 @@ Sasori: For the low, low price of 3000G I will fight for you.
 
 ### Units
 
-- **Groups:** a chapter's `groups`, `{"cafe_ambush": [roster entries]}`, each
-  entry with its `cell` and optionally `from`: it appears there and walks to
-  `cell` (FE's stairs and map edges). `@spawn group cafe_ambush`. A named unit
-  stays `@spawn Name (x, y)`, from `event_units`, which also takes `from`.
-- **Reinforcements are groups:** the chapter's `reinforcements` key becomes
-  shorthand for a `turn N, enemy` event that spawns an unnamed group, so there is
-  one mechanism. A unit spawned during its own side's phase waits for the next
-  one, as reinforcements do now.
+**Built** (format: `scripts/event_script.gd`, map keys: `scripts/chapters.gd`).
+
+- **Groups:** a map's `groups`, `{"cafe_ambush": [roster entries]}`, each entry
+  with its `cell` and optionally `from`: it appears there and walks to `cell`
+  (FE's stairs and map edges), the camera following. `@spawn group cafe_ambush`.
+  A named unit stays `@spawn Name (x, y)` (or just `@spawn Name`, on its entry's
+  `cell`), from `event_units`, which also takes `from`; `| from (x, y)` sets it in
+  the script. Units walking in from different cells walk together; from the same
+  cell, one after another.
+- **Blocked spawns** (decided 2026-10-28): a unit that appears where it stands (no
+  `from`) is blocked by a unit on its cell, so standing on the stairs stops it, as in
+  FE. One walking in from elsewhere is never blocked: it starts on the nearest free
+  cell to `from` and ends on the nearest free cell to `cell`. So a story unit that
+  must arrive (a paid mercenary) should walk in.
+- **Reinforcements are groups:** the map's `reinforcements` key is shorthand for a
+  group per turn (`reinforcements_<N>`) spawned by a `turn N, enemy` event of that
+  id, ahead of the map's own events, with `| announce` (the "Reinforcements!" banner,
+  if anyone arrived). An AI unit that arrives during its own side's phase waits for
+  the next one; a player-side unit can act at once (as `@recruit`).
 - **Joining mid-map:** a spawned entry with `"team": "player"` joins the army
-  when the chapter is won (Ted, Terry, Borivoj). `@guest Landbert`: the player
-  controls a unit for this map only, without it joining (`Unit.guest`).
-  `@side X, player` still recruits.
+  when the chapter is won (Ted, Terry, Borivoj). `@guest Landbert`, or `"guest":
+  true` on an entry: the player controls a unit for this map only, without it
+  joining (`Unit.guest`). `@side X, player` still recruits.
 - **Army units lent to another side:** a chapter's `lent`,
   `{"Zinnia": {"team": "enemy", "cell": ..., "ai": ..., "spared": true}}`: the
   army unit itself, with its own stats and items, fights for that side this
-  chapter. With `spared`, falling knocks it out and it comes back after the
-  chapter; without it, the campaign's death rule applies.
-- `@move`, `@place`, `@warp` and `@spawn` on an occupied cell use the nearest
-  free one (as spawns already do). `@move` walks there; if there's no path at all,
-  it teleports for now. `@place Name (x, y)` puts a unit there instantly;
-  `@warp Name (x, y)` and `@spawn ... | warp` do it with the warp effect.
-- **Resting:** the wounded rule's `Campaign.resting` (sits out the next chapter)
-  grows into a general state: `@rest Klaus` keeps an army unit out of deployment
-  until `@unrest Klaus`, and `@rest Klaus, 2` for that many chapters. The wounded
-  rule becomes `@rest X, 1`. Condition: `resting Klaus`.
+  chapter (`Battle.lent`; the prep screen shows it as away). If the chapter is won
+  it comes back with whatever happened to it (EXP, levels, used items), whatever
+  side it ended on. If it fell: with `spared` it comes back anyway (no rest; a
+  death event can `@rest` it), without it the campaign's death rule applies.
+- `@move`, `@place` and `@warp` to an occupied cell use the nearest free one.
+  `@move` walks there with the camera following (`| no camera`: the view stays
+  put); with no path at all it's put there. `@place Name (x, y)` puts a unit there
+  instantly; `@warp Name (x, y)` and `@spawn ... | warp` do it with the warp effect
+  (a fade for now, until step 8).
+- **Resting:** `Campaign.resting` is `{name: {"chapters", "wounded"}}`: `@rest Klaus`
+  keeps an army unit out of deployment until `@unrest Klaus`, `@rest Klaus, 2` for
+  the next two chapters. It takes effect if the chapter is won (the suspend save
+  keeps the chapter's changes); a unit on the map stays there. The wounded rule
+  gives one chapter. Condition: `resting Klaus` (with this chapter's changes).
 
 ### Gold, terrain, outcome, music
 
-- `@gold +3000` / `@gold -3000`, and the `gold` condition.
-- **Tile changes:** a chapter's `tile_changes`,
+**Built.**
+
+- `@gold +3000` / `@gold -3000` (down to 0), and the `gold` condition.
+- **Tile changes:** a map's `tile_changes`,
   `{"gate_open": [{"cell": Vector2i, "terrain": "_"}]}`. `@tiles gate_open`
-  applies the set, and `@terrain (10, 13)-(11, 13), _` changes cells directly.
-- `@win` / `@lose`: end the map (the victory or defeat scene runs first).
-- **Turn limit:** an objective's `"turn_limit": N` (any type): losing when turn N
-  starts, shown in the objective window.
+  applies the set, and `@terrain (10, 13)-(11, 13), _` changes cells directly. The
+  camera shows the first cell; the suspend save keeps the terrain.
+- `@win` / `@lose`: the map ends that way once the scene is over (the victory or
+  defeat scene runs first).
+- **Turn limit:** an objective's `"turn_limit": N` (any type): N turns to win,
+  losing when turn N ends (as `survive` counts turns), shown as "Turn 3 / N" and in
+  the defeat text. Ragefest's Ch2 game over runs at the start of turn 6, so it's
+  `turn_limit: 5`.
 - **Phase themes:** `@theme player, siege_theme` replaces that phase's track for
-  the rest of the map (saved in the suspend save). `@music` stays a temporary
-  override until the next phase starts.
+  the rest of the map (saved in the suspend save; `default` puts the usual one
+  back). `@music` stays a temporary override until the next phase starts.
 
 ### Scripted fights
 
@@ -285,10 +306,10 @@ Each step lands with parser and runtime tests, and the docs updated as it does.
 2. ~~Conditions, flag values, campaign flags~~ (built).
 3. ~~Flow: `@if`/`@elif`/`@else`/`@end`, `@choice`, `scene` and `@run`, the `flag`
    trigger, turn ranges, `@stop`~~ (built).
-4. Units: groups with `from`, reinforcements rebuilt on groups, joining spawns,
+4. ~~Units: groups with `from`, reinforcements rebuilt on groups, joining spawns,
    `@guest`, `lent`, `@place`/`@warp`, nearest-free-cell targets, resting,
-   `talk A & B`.
-5. `@gold`, tile changes, `@win`/`@lose`, `turn_limit`, `@theme`.
+   `talk A & B`~~ (built).
+5. ~~`@gold`, tile changes, `@win`/`@lose`, `turn_limit`, `@theme`~~ (built).
 6. `@fight`.
 7. The seal and immunity skills.
 8. Presentation: six slots, background stage with `intro`/`outro`, fades,
