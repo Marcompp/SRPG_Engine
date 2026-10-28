@@ -319,9 +319,24 @@ func resume_suspended() -> void:
 	_resume_player_phase()
 
 
-## Whether the map menu offers Rewind: uses left and an earlier turn start to go to.
+## Whether the map menu offers Rewind: uses left and a turn start to go back to (this
+## turn's only once something has happened in it).
 func can_rewind() -> bool:
-	return battle.rewinds_left != 0 and not battle.turn_history.is_empty()
+	return battle.rewinds_left != 0 and (battle.turn_history.size() > 1
+		or battle.turn_history.size() == 1 and not turn_untouched())
+
+
+## Whether nothing has happened since this turn's start: the battle is the same as its
+## snapshot (the danger zone and marked enemies are only views, they don't count).
+func turn_untouched() -> bool:
+	if battle.turn_history.is_empty() or battle.turn_history.back().turn != battle.turn:
+		return false
+	var now := SaveGame.capture(battle, false)
+	var start: Dictionary = battle.turn_history.back().duplicate()
+	for key in ["danger_on", "marked"]:
+		now.erase(key)
+		start.erase(key)
+	return now == start
 
 
 ## Turn rewind: back to the start of the player phase of turn_history[index]. Later

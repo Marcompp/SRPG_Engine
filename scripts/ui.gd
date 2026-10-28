@@ -6,6 +6,8 @@ extends CanvasLayer
 ## 640x360) and stacked in the order it's added.
 
 var menu_options: Array[String] = []
+## Entries greyed out: index -> why (show_menu sets it).
+var menu_disabled := {}
 var menu_index := 0
 ## Optional prompt shown above the menu options (e.g. the end-turn warning).
 var _menu_title := ""
@@ -51,9 +53,19 @@ var _forecast: PanelContainer
 var _forecast_cells: Array = []
 var _spell_forecast: PanelContainer
 var _spell_label: Label
-var _trade: PanelContainer
-## One label per side of the trade window: [selected unit, partner].
-var _trade_labels: Array[Label] = []
+## A map preview beside the menu, for the highlighted entry (the rewind menu's turns):
+## (index) -> [caption, Minimap board]. Unset: no preview.
+var menu_board := Callable()
+var _board_panel: PanelContainer
+var _board_caption: Label
+var _board_map: Minimap
+## The Items list and the Trade window (ItemWindow).
+var item_window: ItemWindow
+## Whose items the Items list shows (null: it's closed), and the row it keeps
+## highlighted while that item's commands are open (-1: it follows the menu).
+var _items_unit: Unit
+var _items_fixed := -1
+var _items_right := true
 var _level_up: PanelContainer
 var _level_title: Label
 ## [name, value, gain] labels for each stat: {key: [Label, Label, Label]}.
@@ -74,6 +86,9 @@ var unit_list: UnitListScreen
 var options_screen: OptionsScreen
 var _objective: PanelContainer
 var _objective_label: Label
+var _objective_map: Minimap
+## Holds the map's legend, rebuilt for what's on it.
+var _objective_legend: Control
 ## Objective window on the map (Options: Objective window): the goal and the turn.
 var _goal: PanelContainer
 var _goal_text: Label
@@ -111,11 +126,13 @@ func _ready() -> void:
 	_spell_forecast = _make_panel(_spell_label)
 	_level_up = _make_level_up()
 	_exp = _make_exp()
-	_trade = _make_trade()
-	_objective_label = Label.new()
-	_objective = _make_panel(_objective_label)
+	_objective = _make_objective()
 	combat_hud = CombatHud.new()
 	_hd.root.add_child(combat_hud)
+	_board_panel = _make_board_panel()
+	item_window = ItemWindow.new()
+	_hd.root.add_child(item_window)
+	_hd.root.move_child(item_window, _menu.get_index())  # the item's commands go over it
 	# Full-screen views over the HUD; the status screen over the unit list, which opens it.
 	dialogue = DialogueBox.new()
 	_hd.root.add_child(dialogue)
@@ -296,17 +313,6 @@ func _make_forecast() -> PanelContainer:
 			row.append(label)
 		_forecast_cells.append(row)
 	return _make_panel(grid)
-
-
-func _make_trade() -> PanelContainer:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 40)
-	for i in 2:
-		var label := Label.new()
-		label.custom_minimum_size.x = 360
-		row.add_child(label)
-		_trade_labels.append(label)
-	return _make_panel(row)
 
 
 func _make_level_up() -> PanelContainer:
@@ -514,12 +520,15 @@ func goal_visible() -> bool:
 	return _goal.visible
 
 
-func show_menu(options: Array[String], cursor_cell: Vector2i, title := "") -> void:
+## `disabled`: entries greyed out (index -> why; the menus refuse them).
+func show_menu(options: Array[String], cursor_cell: Vector2i, title := "", disabled := {}) -> void:
 	menu_options = options
+	menu_disabled = disabled
 	menu_index = 0
 	_menu_title = title
 	_refresh_menu()
 	_place(_menu, _away_right(cursor_cell), false)
+	_refresh_board()
 
 
 ## Puts the selection on entry `index` (show_menu starts at the first).
@@ -541,6 +550,83 @@ func menu_choice() -> String:
 
 func hide_menu() -> void:
 	_menu.visible = false
+	hide_items()
+	menu_board = Callable()
+	_board_panel.visible = false
+
+
+## The Objective window: the text, and the map as it stands beside it with the legend.
+func _make_objective() -> PanelContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 28)
+	_objective_label = Label.new()
+	_objective_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_objective_label.custom_minimum_size.x = 420
+	_objective_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(_objective_label)
+	var holder := Control.new()
+	holder.custom_minimum_size = Vector2(650, 320)
+	row.add_child(holder)
+	_objective_map = Minimap.new()
+	_objective_map.size = Vector2(480, 320)
+	holder.add_child(_objective_map)
+	_objective_legend = Control.new()
+	_objective_legend.position.x = 500
+	holder.add_child(_objective_legend)
+	return _make_panel(row)
+
+
+func _make_board_panel() -> PanelContainer:
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 10)
+	_board_caption = _label(column, &"TitleLabel")
+	_board_map = Minimap.new()
+	_board_map.custom_minimum_size = Vector2(600, 380)
+	column.add_child(_board_map)
+	return _make_panel(column)
+
+
+## The menu_board preview for the highlighted entry, on the side away from the menu.
+func _refresh_board() -> void:
+	if not menu_board.is_valid():
+		_board_panel.visible = false
+		return
+	var shown: Array = menu_board.call(menu_index)
+	_board_caption.text = shown[0]
+	_board_map.level = Levels.get_level(Levels.selected)
+	_board_map.board = shown[1]
+	var menu_right := _menu.anchor_left > 0.5
+	_place(_board_panel, not menu_right, false)
+
+
+## The Items list for `u` in place of the menu, which still holds the choices (an
+## entry per item). With `fixed` (an item's index), that row stays highlighted and the
+## menu (the item's commands) shows under the list instead.
+func show_items(u: Unit, cursor_cell: Vector2i, fixed := -1) -> void:
+	hide_info()
+	_items_unit = u
+	_items_fixed = fixed
+	_items_right = _away_right(cursor_cell)
+	_refresh_items()
+
+
+func hide_items() -> void:
+	_items_unit = null
+	item_window.close()
+
+
+func _refresh_items() -> void:
+	if not is_instance_valid(_items_unit):
+		return
+	var highlight := _items_fixed if _items_fixed >= 0 else menu_index
+	item_window.show_items(_items_unit, highlight, _items_right, _hd.root.size, _items_fixed < 0)
+	if _items_fixed < 0:
+		_menu.visible = false
+		return
+	_menu.reset_size()
+	_menu.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_menu.position = Vector2(item_window.list_rect.position.x + (item_window.list_rect.size.x - _menu.size.x if _items_right else 0.0),
+		item_window.list_rect.end.y + 12)
 
 
 ## Options the menu shows at once (it scrolls past that).
@@ -573,11 +659,18 @@ func _refresh_menu() -> void:
 		row.text = "..." if hidden else tr(menu_options[i])
 		var selected := i == menu_index and not hidden
 		row.add_theme_stylebox_override("normal", row.get_meta("selected_style") if selected else _plain_row())
-		row.add_theme_color_override("font_color", UiTheme.GOLD_BRIGHT if selected else (UiTheme.DIM if hidden else UiTheme.TEXT))
+		var color := UiTheme.GOLD_BRIGHT if selected else (UiTheme.DIM if hidden else UiTheme.TEXT)
+		if menu_disabled.has(i) and not hidden:
+			color = Color(color, 0.4)
+		row.add_theme_color_override("font_color", color)
 		if selected:
 			if _menu_cursor.get_parent() != row:
 				_menu_cursor.reparent(row, false)
 			_menu_cursor.position = Vector2(22, MENU_ROW_HEIGHT / 2.0)
+	if _items_unit and _items_fixed < 0:
+		_refresh_items()
+	if _menu.visible or menu_board.is_valid():
+		_refresh_board()
 
 
 var _plain: StyleBoxEmpty
@@ -777,31 +870,15 @@ func show_trade_preview(partner: Unit, cursor_cell: Vector2i) -> void:
 	_place(_spell_forecast, _away_right(cursor_cell), false)
 
 
-## Two inventories side by side. `cursor`/`held`: x = side (0 left, 1 right), y = slot;
-## held is (-1, -1) when nothing is picked up. ">" marks the cursor, "*" the held item.
+## Two inventories side by side (ItemWindow.show_trade). `cursor`/`held`: x = side (0
+## left, 1 right), y = slot; held is (-1, -1) when nothing is picked up.
 func show_trade(left: Unit, right: Unit, cursor: Vector2i, held: Vector2i) -> void:
 	hide_info()
-	var sides: Array[Unit] = [left, right]
-	for side in 2:
-		var u := sides[side]
-		var lines: Array[String] = [u.unit_name]
-		for slot in Unit.MAX_ITEMS:
-			var mark := "  "
-			if held == Vector2i(side, slot):
-				mark = "* "
-			if cursor == Vector2i(side, slot):
-				mark = "> "
-			lines.append(mark + (item_label(u, slot) if slot < u.items.size() else "---"))
-		_trade_labels[side].text = "\n".join(lines)
-	_trade.reset_size()
-	_trade.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, MARGIN)
-	_trade.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_trade.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_open(_trade)
+	item_window.show_trade(left, right, cursor, held, _hd.root.size)
 
 
 func hide_trade() -> void:
-	_trade.visible = false
+	item_window.close()
 
 
 ## The combat windows for a fight (CombatHud), centered at the top of the screen, or
@@ -970,9 +1047,15 @@ func hide_status() -> void:
 
 # --- Objective (map menu > Objective) ------------------------------------------------
 
-func show_objective(lines: Array[String]) -> void:
+## `board`: the map's units and chests (Minimap.board_of; {}: the level's setup).
+func show_objective(lines: Array[String], board := {}) -> void:
 	hide_info()
 	_objective_label.text = "\n".join(lines)
+	_objective_map.level = Levels.get_level(Levels.selected)
+	_objective_map.board = board
+	for c in _objective_legend.get_children():
+		c.queue_free()
+	_objective_map.add_legend(_objective_legend, Vector2(0, 4), 18, 32.0)
 	_center(_objective)
 
 

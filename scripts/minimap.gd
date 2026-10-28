@@ -5,7 +5,9 @@ extends Control
 ## deploy cells, the Lord's start, units (enemies, allies and guests, neutrals, others;
 ## bosses ringed),
 ## chests and the objective's cells. Cells are square, as large as fit, centered.
-## legend() lists the markers it drew, for a key beside it.
+## legend() lists the markers it drew, for a key beside it. With a `board` (board_of a
+## battle, or board_from_save of a turn's snapshot) it shows that instead: the terrain
+## as it is now and where every unit stands, one of them ringed.
 
 const DEPLOY_FILL := Color(0.5, 0.7, 1.0, 0.3)
 const DEPLOY_EDGE := Color8(127, 178, 255)
@@ -17,13 +19,20 @@ const MARKED := Color8(255, 120, 100)
 const TERRAIN_DIM := 0.25
 ## Marker names, translated where shown.
 const LEGEND := {  # i18n
-	"lord": "Your Leader", "deploy": "Deploy cells", "enemy": "Enemies", "boss": "Boss",
+	"lord": "Your Leader", "player": "Your units", "deploy": "Deploy cells", "enemy": "Enemies", "boss": "Boss",
 	"ally": "Allies", "neutral": "Neutral", "other": "Others", "chest": "Chests", "marked": "Objective",
 }
 
 var level: Dictionary:
 	set(value):
 		level = value
+		queue_redraw()
+
+## A board as it stands: {"grid": the terrain rows, "units": [{"cell", "key", "focus"}],
+## "chests": [cells]}. Empty: the level as it starts.
+var board: Dictionary:
+	set(value):
+		board = value
 		queue_redraw()
 
 var _shown := {}
@@ -39,10 +48,67 @@ func legend() -> Array:
 	return rows
 
 
+## The legend as rows of marker and label in `parent`, from `pos` down.
+func add_legend(parent: Control, pos: Vector2, font_size := 19, row_h := 34.0) -> void:
+	var y := pos.y
+	for row: Array in legend():
+		var marker := _Marker.new()
+		marker.key = row[0]
+		marker.position = Vector2(pos.x, y + 4)
+		marker.size = Vector2(18, 18)
+		parent.add_child(marker)
+		PrepUi.label(parent, row[1], Vector2(pos.x + 30, y - 2), &"", font_size)
+		y += row_h
+
+
+class _Marker extends Control:
+	var key := ""
+
+	func _draw() -> void:
+		Minimap.draw_marker(self, key, Rect2(Vector2.ZERO, size))
+
+
 ## Unit lists of a level, and the marker for each.
 const UNIT_KEYS := {"allies": "ally", "guests": "ally", "neutrals": "neutral", "others": "other", "enemies": "enemy"}
 const MARKER_TEAMS := {"enemy": Unit.Team.ENEMY, "ally": Unit.Team.ALLY, "neutral": Unit.Team.NEUTRAL,
-	"other": Unit.Team.OTHER}
+	"other": Unit.Team.OTHER, "player": Unit.Team.PLAYER}
+const FOCUS := UiTheme.GOLD_BRIGHT
+
+
+## The marker for a unit of `team` (a boss, the Leader: their own).
+static func unit_key(team: int, boss: bool, lord: bool) -> String:
+	if team == Unit.Team.PLAYER:
+		return "lord" if lord else "player"
+	if team == Unit.Team.ENEMY and boss:
+		return "boss"
+	for key: String in MARKER_TEAMS:
+		if MARKER_TEAMS[key] == team:
+			return key
+	return "enemy"
+
+
+## A battle's board as it stands, `focus` ringed.
+static func board_of(battle: Battle, focus: Unit = null) -> Dictionary:
+	var units := []
+	for u in battle.units():
+		units.append({"cell": u.cell, "key": unit_key(u.team, u.is_boss, u.is_lord), "focus": u == focus})
+	return {"grid": battle.map.grid.duplicate(), "units": units, "chests": _closed_chests(battle.map.objects)}
+
+
+## The board in a SaveGame.capture() snapshot (a turn the rewind menu offers).
+static func board_from_save(data: Dictionary) -> Dictionary:
+	var units := []
+	for d: Dictionary in data.get("units", []):
+		var carried: Variant = d.get("carried_by")
+		if d.get("hp", 0) <= 0 or d.get("escaped", false) or (carried is Dictionary and carried.get("__unit", -1) >= 0):
+			continue
+		units.append({"cell": d.cell, "key": unit_key(d.team, d.get("is_boss", false), d.get("is_lord", false)), "focus": false})
+	return {"grid": data.grid, "units": units, "chests": _closed_chests(data.get("objects", []))}
+
+
+static func _closed_chests(objects: Array) -> Array:
+	return objects.filter(func(o): return o.get("type", "") == "chest" and o.get("state", "") != "opened").map(
+		func(o): return o.cell)
 
 
 ## Draws one legend marker in `rect` of `canvas` (for a key beside the map).
@@ -57,7 +123,7 @@ static func draw_marker(canvas: CanvasItem, key: String, rect: Rect2) -> void:
 			var box := Rect2(rect.position + Vector2.ONE * 2, rect.size - Vector2.ONE * 4)
 			canvas.draw_rect(box, DEPLOY_FILL)
 			canvas.draw_rect(box, DEPLOY_EDGE, false, 2.0)
-		"enemy", "ally", "neutral", "other":
+		"enemy", "ally", "neutral", "other", "player":
 			canvas.draw_circle(c, r * 0.55, _team_color(key))
 		"boss":
 			canvas.draw_circle(c, r * 0.75, LORD)
@@ -74,9 +140,14 @@ static func _team_color(key: String) -> Color:
 	return Factions.COLORS[MARKER_TEAMS[key]].lightened(0.15)
 
 
+## The terrain rows drawn: the board's, else the level's.
+func _layout() -> Array:
+	return board.grid if not board.is_empty() else level.get("layout", [])
+
+
 ## The size of one cell, and where the map's top-left goes.
 func _cell_and_origin() -> Array:
-	var layout: Array = level.get("layout", [])
+	var layout := _layout()
 	if layout.is_empty():
 		return [0.0, Vector2.ZERO]
 	var cols: int = layout[0].length()
@@ -89,6 +160,14 @@ func _cell_and_origin() -> Array:
 func _collect() -> Dictionary:
 	var marks := {}
 	_shown = {}
+	if not board.is_empty():
+		for c: Vector2i in board.get("chests", []):
+			marks[c] = "chest"
+		for u: Dictionary in board.units:
+			marks[u.cell] = u.key
+		for m: String in marks.values():
+			_shown[m] = true
+		return marks
 	for c in Objectives.marked_cells(Objectives.of(level)):
 		marks[c] = "marked"
 	for o: Dictionary in level.get("objects", []):
@@ -109,7 +188,7 @@ func _collect() -> Dictionary:
 
 
 func _draw() -> void:
-	var layout: Array = level.get("layout", [])
+	var layout := _layout()
 	var fit := _cell_and_origin()
 	var cell: float = fit[0]
 	var origin: Vector2 = fit[1]
@@ -124,4 +203,9 @@ func _draw() -> void:
 	var marks := _collect()
 	for c: Vector2i in marks:
 		draw_marker(self, marks[c], Rect2(origin + Vector2(c) * cell, Vector2(cell, cell)))
+	# The unit the board is about: ringed.
+	for u: Dictionary in board.get("units", []):
+		if u.focus:
+			var r := Rect2(origin + Vector2(u.cell) * cell, Vector2(cell, cell)).grow(maxf(2.0, cell * 0.3))
+			draw_rect(r, FOCUS, false, maxf(2.0, cell * 0.15))
 	draw_rect(Rect2(origin, Vector2(layout[0].length(), layout.size()) * cell), Color(UiTheme.GOLD, 0.5), false, 1.0)

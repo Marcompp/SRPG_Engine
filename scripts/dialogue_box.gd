@@ -4,7 +4,8 @@ extends Control
 ## box at the bottom of the screen, the speaker's name on a plate over the box's top
 ## edge, and text typed out letter by letter, with a gold arrow once the line is done.
 ## Laid out in 960x640 HD units (UiLayer.FRAME), at the bottom middle of BattleUI's
-## UiLayer whatever the screen's size. Driven by BattleEvents: say()
+## UiLayer whatever the screen's size, or at the top (`at_top`: the portraits then hang
+## below the box) when the speaker is on the map's last rows. Driven by BattleEvents: say()
 ## shows a line and returns once the player advances.
 ## Z (advance): finishes the line, then moves on. Holding X types faster.
 
@@ -28,6 +29,12 @@ const NARRATOR := ""
 static var auto_advance := false
 ## Portraits: [{"name", "color", "letter"} or {}] for the left (0) and right (1) slots.
 var slots: Array = [{}, {}]
+## The box at the top of the screen instead of the bottom.
+var at_top := false:
+	set(value):
+		at_top = value
+		if _box != null:
+			_layout()
 
 var _box: PanelContainer
 var _name_plate: PanelContainer
@@ -43,21 +50,15 @@ var _shown := 0.0
 ## Letters shown when the "text" sound last played.
 var _blipped := 0
 var _time := 0.0
+var _plate_side := 0
 
 
 func _ready() -> void:
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	offset_left = -UiLayer.FRAME.x / 2.0
-	offset_right = UiLayer.FRAME.x / 2.0
-	offset_top = -UiLayer.FRAME.y
-	offset_bottom = 0.0
-	var box_top := UiLayer.FRAME.y - MARGIN - BOX_HEIGHT
 	for side in 2:
 		var frame := Panel.new()
 		frame.size = PORTRAIT
-		frame.position = Vector2(56 if side == 0 else UiLayer.FRAME.x - 56 - PORTRAIT.x, box_top - PORTRAIT.y + TUCK)
 		add_child(frame)
 		var letter := Label.new()
 		letter.add_theme_font_override("font", UiTheme.display(700))
@@ -70,7 +71,6 @@ func _ready() -> void:
 		_portraits.append(frame)
 		_letters.append(letter)
 	_box = PanelContainer.new()
-	_box.position = Vector2(MARGIN, box_top)
 	_box.size = Vector2(UiLayer.FRAME.x - 2 * MARGIN, BOX_HEIGHT)
 	add_child(_box)
 	_text = Label.new()
@@ -95,7 +95,6 @@ func _ready() -> void:
 	_hint.text = tr("Hold X: faster   S: skip scene")
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_hint.size = Vector2(400, 24)
-	_hint.position = Vector2(UiLayer.FRAME.x - MARGIN - 64 - _hint.size.x, box_top + BOX_HEIGHT - 32)
 	add_child(_hint)
 	_name_plate = PanelContainer.new()
 	_name_plate.theme_type_variation = &"PlatePanel"
@@ -104,6 +103,32 @@ func _ready() -> void:
 	_name_label.add_theme_font_size_override("font_size", 27)
 	_name_plate.add_child(_name_label)
 	add_child(_name_plate)
+	_layout()
+
+
+## Places the box at the bottom of the screen (portraits standing on it) or the top
+## (portraits hanging below it).
+func _layout() -> void:
+	set_anchors_preset(Control.PRESET_CENTER_TOP if at_top else Control.PRESET_CENTER_BOTTOM)
+	offset_left = -UiLayer.FRAME.x / 2.0
+	offset_right = UiLayer.FRAME.x / 2.0
+	offset_top = 0.0 if at_top else -UiLayer.FRAME.y
+	offset_bottom = UiLayer.FRAME.y if at_top else 0.0
+	var box_top := MARGIN if at_top else UiLayer.FRAME.y - MARGIN - BOX_HEIGHT
+	_box.position = Vector2(MARGIN, box_top)
+	var portrait_y := box_top + BOX_HEIGHT - TUCK if at_top else box_top - PORTRAIT.y + TUCK
+	for side in 2:
+		_portraits[side].position = Vector2(56 if side == 0 else UiLayer.FRAME.x - 56 - PORTRAIT.x, portrait_y)
+	_hint.position = Vector2(UiLayer.FRAME.x - MARGIN - 64 - _hint.size.x, box_top + BOX_HEIGHT - 32)
+	_place_plate()
+
+
+## The name plate over the box's edge on the portraits' side, above the speaker's slot.
+func _place_plate() -> void:
+	_name_plate.reset_size()
+	var x := MARGIN + 30 if _plate_side == 0 else UiLayer.FRAME.x - MARGIN - 30 - _name_plate.size.x
+	var y := _box.position.y + BOX_HEIGHT - TUCK if at_top else _box.position.y - _name_plate.size.y + TUCK
+	_name_plate.position = Vector2(x, y)
 
 
 ## Shows `text` said by `speaker` (a slot entry, or {} for narration) on `side`, and
@@ -118,9 +143,8 @@ func say(speaker: Dictionary, side: int, text: String) -> void:
 	_name_plate.visible = not speaker.is_empty()
 	if not speaker.is_empty():
 		_name_label.text = speaker.name
-		_name_plate.reset_size()
-		var x := MARGIN + 30 if side == 0 else UiLayer.FRAME.x - MARGIN - 30 - _name_plate.size.x
-		_name_plate.position = Vector2(x, _box.position.y - _name_plate.size.y + TUCK)
+		_plate_side = side
+		_place_plate()
 	# Narration is set in italics.
 	_text.add_theme_font_override("font", UiTheme.body(speaker.is_empty()))
 	_text.text = text
@@ -155,11 +179,13 @@ func close() -> void:
 	visible = false
 	slots = [{}, {}]
 	_typing = false
+	at_top = false
 
 
-## The top of the portraits, in viewport pixels: the map shows clear above it.
-func covered_top() -> float:
-	return _box.get_global_transform_with_canvas().origin.y - (PORTRAIT.y - TUCK) * _box.get_global_transform_with_canvas().get_scale().y
+## How far down from its edge of the screen the box and portraits reach, in viewport
+## pixels: the map shows clear past it.
+static func covered() -> float:
+	return (MARGIN + BOX_HEIGHT + PORTRAIT.y - TUCK) / UiLayer.UNITS
 
 
 ## Hides the box (e.g. while units move) but keeps who's on screen.

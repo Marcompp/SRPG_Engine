@@ -39,9 +39,6 @@ var _focus := Vector2i.ZERO
 ## Zoom actions held down. The triggers send a stream of axis events that all count
 ## as pressed past the deadzone, so a pull steps only once, until it's released.
 var _held := {}
-## Scenes: rows it may scroll past the map's bottom edge, so a speaker on the last
-## rows can show above the dialogue box (see show_above; end_scene puts it back).
-var _overscroll := 0
 
 
 func _ready() -> void:
@@ -100,26 +97,27 @@ func follow(cell: Vector2i) -> void:
 	origin = _clamped(o)
 
 
-## Scenes: keeps `cell` on screen and above `bottom` (in viewport pixels; the dialogue
-## box and portraits cover what's below), centered in that room when it has to scroll.
+## Scenes: keeps `cell` on screen between `top` and `bottom` (in viewport pixels; the
+## dialogue box and portraits cover the rest), centered in that room when it has to
+## scroll. Returns false when the map's edges keep it from getting there.
 ## follow() leaves it there while the focus stays put.
-func show_above(cell: Vector2i, bottom: float) -> void:
+func show_between(cell: Vector2i, top: float, bottom: float) -> bool:
 	_focus = cell
 	var o := origin
 	var v := view
-	var rows := maxi(3, int(bottom / zoom.y / BattleMap.TILE))
-	_overscroll = maxi(0, v.y - rows + 1)  # +1: the screen is rarely a whole number of rows
 	if cell.x < o.x + MARGIN or cell.x > o.x + v.x - 1 - MARGIN:
 		o.x = cell.x - v.x / 2
-	if cell.y < o.y + MARGIN or cell.y > o.y + rows - 2:
-		o.y = cell.y - rows / 2
+	if not is_clear(cell, top, bottom):
+		o.y = cell.y - int((top + bottom) / 2.0 / zoom.y / BattleMap.TILE)
 	origin = _clamped(o)
+	return is_clear(cell, top, bottom)
 
 
-## After a scene: back inside the map's edges (it pans there).
-func end_scene() -> void:
-	_overscroll = 0
-	origin = _clamped(origin)
+## Whether `cell` shows whole between `top` and `bottom` (viewport pixels) once the
+## camera settles.
+func is_clear(cell: Vector2i, top: float, bottom: float) -> bool:
+	var y := screen_point(cell).y
+	return y >= top - 0.5 and y + BattleMap.TILE * zoom.y <= bottom + 0.5
 
 
 ## Jumps to show `cell` without scrolling (map start, resume).
@@ -181,8 +179,7 @@ func target() -> Vector2:
 		if map_px[axis] <= screen[axis]:
 			t[axis] = -floorf((screen[axis] - map_px[axis]) / 2.0)
 		else:
-			var past := _overscroll * BattleMap.TILE if axis == 1 else 0
-			t[axis] = minf(t[axis], map_px[axis] - screen[axis] + past)
+			t[axis] = minf(t[axis], map_px[axis] - screen[axis])
 	return t
 
 
@@ -211,4 +208,4 @@ func _crisp(level: float) -> float:
 
 func _clamped(o: Vector2i) -> Vector2i:
 	var v := view
-	return Vector2i(clampi(o.x, 0, maxi(0, _map_size.x - v.x)), clampi(o.y, 0, maxi(0, _map_size.y - v.y + _overscroll)))
+	return Vector2i(clampi(o.x, 0, maxi(0, _map_size.x - v.x)), clampi(o.y, 0, maxi(0, _map_size.y - v.y)))

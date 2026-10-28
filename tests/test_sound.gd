@@ -64,6 +64,9 @@ func test_combat_sounds() -> void:
 	clear_board([lord, brig])
 	lord.set_cell(Vector2i(5, 2))
 	brig.set_cell(Vector2i(6, 2))
+	for u in [lord, brig]:
+		u.max_hp = 99  # both live through it, whatever the rolls
+		u.hp = 99
 	Sound.played.clear()
 	await b.actions.do_combat(lord, brig)
 	check(Sound.played.any(func(e): return e in ["hit", "crit", "miss"]), "strikes sound: %s" % [Sound.played])

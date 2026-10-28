@@ -64,6 +64,7 @@ func _ready() -> void:
 	add_child(camera)
 	ui.camera = camera
 	ui.status_screen.talk_partners = events.talk_links
+	ui.status_screen.map_board = func(u: Unit) -> Dictionary: return Minimap.board_of(self, u)
 	# Light and depth on the map, between it and the UI (docs/ui_theme.md).
 	add_child(Atmosphere.new(cursor, map))
 	markers = MapMarkers.new()

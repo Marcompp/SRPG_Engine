@@ -184,7 +184,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		Battle.State.MENU:
 			if dir.y != 0:
 				battle.ui.menu_move(dir.y)
-			elif accept:
+			elif accept and not battle.ui.menu_disabled.has(battle.ui.menu_index):
 				battle.ui.hide_menu()
 				menus.accept()
 			elif cancel:
@@ -264,6 +264,8 @@ func _accept_valid() -> bool:
 			return Spells.can_cast_at(selected, targeting.active_spell, cell, battle.units(), battle.map)
 		Battle.State.UNIT_LIST:
 			return battle.ui.unit_list.selected_unit() != null
+		Battle.State.MENU:
+			return not battle.ui.menu_disabled.has(battle.ui.menu_index)
 	return true
 
 
@@ -685,7 +687,8 @@ func _side_counts() -> String:
 
 
 ## Map menu > Objective: win/lose conditions (levels can override the text with
-## "objective" / "defeat"), the turn and how many units each side has left.
+## "objective" / "defeat"), the turn and how many units each side has left, beside the
+## map as it stands.
 func open_objective() -> void:
 	var level := Levels.get_level(Levels.selected)
 	var objective := Objectives.of(level)
@@ -699,4 +702,4 @@ func open_objective() -> void:
 		tr("Z/X: close"),
 	]
 	battle.state = Battle.State.OBJECTIVE
-	battle.ui.show_objective(lines)
+	battle.ui.show_objective(lines, Minimap.board_of(battle, null))

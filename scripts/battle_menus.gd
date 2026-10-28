@@ -37,9 +37,21 @@ func _init(owner: BattleInput) -> void:
 	input = owner
 
 
-func open(menu: String, options: Array[String], title := "") -> void:
+## `disabled`: entries shown greyed out, which can't be picked (index -> why).
+func open(menu: String, options: Array[String], title := "", disabled := {}) -> void:
 	context = menu
-	battle.ui.show_menu(options, selected.cell if selected else battle.cursor.cell, title)
+	var at := selected.cell if selected else battle.cursor.cell
+	if menu not in ["items", "item", "discard"]:
+		battle.ui.hide_items()
+	# The rewind menu previews each turn's board.
+	battle.ui.menu_board = _rewind_board if menu == "rewind" else Callable()
+	battle.ui.show_menu(options, at, title, disabled)
+	# The items: the Items list in place of the menu, kept up (on that item) while
+	# the item's commands are open.
+	if menu == "items":
+		battle.ui.show_items(selected, at)
+	elif menu in ["item", "discard"]:
+		battle.ui.show_items(selected, at, item_index)
 	battle.state = Battle.State.MENU
 
 
@@ -166,7 +178,7 @@ func open_item_menu(index: int) -> void:
 	if not Items.is_weapon(item) and Items.can_use(selected, item):
 		options.append("Use")  # i18n
 	options.append("Discard")  # i18n
-	open("item", options, Items.label(item))
+	open("item", options)  # the Items list keeps the item highlighted above
 
 
 func _confirm_discard() -> void:
@@ -180,7 +192,18 @@ func open_rewind_menu() -> void:
 	for i in range(battle.turn_history.size() - 1, -1, -1):
 		options.append(tr("Turn %d") % battle.turn_history[i].turn)
 	var uses := tr("unlimited") if battle.rewinds_left < 0 else tr("%d left") % battle.rewinds_left
-	open("rewind", options, tr("Rewind to the start of ({uses}):").format({"uses": uses}))
+	# This turn's start, while nothing has happened yet, would only spend a use.
+	var disabled := {0: tr("Nothing to undo this turn yet")} if battle.phases.turn_untouched() else {}
+	open("rewind", options, tr("Rewind to the start of ({uses}):").format({"uses": uses}), disabled)
+	if not disabled.is_empty() and options.size() > 1:
+		battle.ui.menu_select(1)
+
+
+## Rewind entry `index` (newest turn first): its caption and the board at its start.
+func _rewind_board(index: int) -> Array:
+	var snapshot: Dictionary = battle.turn_history[battle.turn_history.size() - 1 - index]
+	var caption: String = battle.ui.menu_disabled.get(index, tr("Turn %d, at its start") % snapshot.turn)
+	return [caption, Minimap.board_from_save(snapshot)]
 
 
 ## Which weapon the Repair Kit at `kit` should restore.

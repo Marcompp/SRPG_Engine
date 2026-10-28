@@ -282,6 +282,8 @@ func test_objective_screen() -> void:
 	check(text.contains("Turn 1"), "turn number")
 	check(text.contains("Enemy %d" % b.units_of(Unit.Team.ENEMY).size()), "enemy count")
 	check(text.contains("Player %d" % b.units_of(Unit.Team.PLAYER).size()), "and yours")
+	var board: Dictionary = b.ui._objective_map.board
+	check_eq(board.units.size(), b.units().size(), "the map beside it shows every unit")
 	await press(KEY_X)
 	check_eq(b.state, b.State.IDLE, "X closes it")
 
@@ -382,6 +384,31 @@ func test_combat_numbers_show_during_a_fight() -> void:
 	await b.actions.do_combat(lord, brig)
 	check(not hud.visible, "and go once it's over")
 	check_eq(hud._sides[0].hp.text, str(brig.hp), "after the bars caught up with the HP")
+
+
+func test_items_and_trade_windows() -> void:
+	var lord := unit_named("Lord")
+	clear_board([lord])
+	lord.items.append(Items.make("Potion"))
+	await open_menu_in_place(lord)
+	await pick("Items")
+	var window: ItemWindow = b.ui.item_window
+	check(window.visible and not b.ui._menu.visible, "Items shows the item window in place of the menu")
+	check_eq(b.ui.menu_options.size(), lord.items.size(), "the menu still holds an entry per item")
+	await press(KEY_DOWN)
+	await press(KEY_Z)
+	check_eq(b.input.menus.context, "item", "Z opens the item's commands")
+	check(window.visible and b.ui._menu.visible, "under the list")
+	await press(KEY_X)
+	await press(KEY_X)
+	check(not window.visible, "the window closes with the menu")
+	# Trade: the same rows, side by side.
+	var mate := unit_named("Archer")
+	mate.set_cell(lord.cell + Vector2i.RIGHT)
+	b.input.trade.open(mate)
+	check(window.visible, "Trade uses it too")
+	b.input.trade.cancel()
+	check(not window.visible, "and closes it")
 
 
 func test_restart_asks_first() -> void:
@@ -597,6 +624,13 @@ func test_turn_rewind() -> void:
 	await press(KEY_Z)
 	await pick("Rewind")
 	check_eq(b.ui.menu_options, ["Turn 2", "Turn 1"] as Array[String], "newest turn first")
+	# Each turn previews its board: Turn 1 has the Brigand that was removed since.
+	var preview: Minimap = b.ui._board_map
+	check(b.ui._board_panel.visible, "the menu shows the turn's board")
+	var count_now: int = preview.board.units.size()
+	await press(KEY_DOWN)
+	check_eq(preview.board.units.size(), count_now + 1, "and changes with the highlighted turn")
+	await press(KEY_UP)
 	await pick("Turn 1")
 	while b.state != b.State.IDLE:
 		await process_frame
@@ -618,6 +652,41 @@ func test_turn_rewind() -> void:
 	b.cursor.cell = Vector2i(7, 9)
 	await press(KEY_Z)
 	check(not b.ui.menu_options.has("Rewind"), "no uses left, no Rewind")
+	await press(KEY_X)
+	SaveGame.delete_suspend()
+
+
+func test_rewind_greys_an_untouched_turn() -> void:
+	# Turn 1 with nothing done yet: nothing to rewind to, so no Rewind.
+	check(b.phases.turn_untouched(), "nothing has happened yet")
+	check(not b.phases.can_rewind(), "no Rewind on an untouched first turn")
+	b.danger_on = not b.danger_on
+	check(b.phases.turn_untouched(), "the danger zone doesn't count")
+	b.danger_on = not b.danger_on
+	await b.phases.end_player_phase()
+	while b.state != b.State.IDLE:
+		await process_frame
+	# Turn 2, untouched: its entry is greyed out, and the menu starts on turn 1.
+	b.cursor.cell = Vector2i(7, 9)
+	await press(KEY_Z)
+	await pick("Rewind")
+	check(b.ui.menu_disabled.has(0), "this turn's entry is greyed out")
+	check_eq(b.ui.menu_index, 1, "the menu starts on the turn before")
+	await press(KEY_UP)
+	check_eq(b.ui._board_caption.text, tr("Nothing to undo this turn yet"), "the preview says why")
+	await press(KEY_Z)
+	check_eq(b.state, b.State.MENU, "and it can't be picked")
+	check_eq(b.turn, 2, "still turn 2")
+	await press(KEY_X)
+	await press(KEY_X)
+	# Once a unit has acted, the turn's start is worth going back to.
+	unit_named("Lord").has_acted = true
+	check(not b.phases.turn_untouched(), "a unit acted")
+	b.cursor.cell = Vector2i(7, 9)
+	await press(KEY_Z)
+	await pick("Rewind")
+	check(b.ui.menu_disabled.is_empty(), "nothing greyed out")
+	await press(KEY_X)
 	await press(KEY_X)
 	SaveGame.delete_suspend()
 

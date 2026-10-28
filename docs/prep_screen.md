@@ -46,7 +46,8 @@ before the chapter, as after a loss).
 ## Pieces
 
 - `Minimap` (`scripts/minimap.gd`): any level drawn small, with markers and a legend;
-  meant for reuse (level select, objective screen).
+  or, with a `board`, a battle as it stands (the status screen's Map page, the unit
+  ringed) or a rewind snapshot (the rewind menu's preview of each turn).
 - `UnitGrid` (`scripts/unit_grid.gd`) and `PrepUi` (`scripts/prep_ui.gd`: panels, item
   rows with icons, tokens, portrait placeholders, weapon cells, key hints).
 - Item icons: `ClassIcon.for_item`, from `data/icons.cfg` (weapon types, and potion,

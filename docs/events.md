@@ -65,9 +65,10 @@ on a plate, and text typed out letter by letter.
 **Camera:** before a line from a unit on the map, and before a command about one
 (move, spawn, remove, recruit, give, status, cure, side, face), the cursor goes to
 that unit. The view scrolls only if the unit is off screen or behind the dialogue
-box and portraits, and then it puts the unit in the room above them. During a scene
-it may scroll past the map's bottom edge to do that. The box hides while the view
-moves. After the scene, the cursor goes back where it was. `@camera` still pans
+box and portraits, and then it puts the unit in the room above them. The view never
+scrolls past the map's edges: for a unit on the last rows, the box goes to the top of
+the screen instead, with the portraits hanging below it (as in GBA). The box hides
+while the view moves. After the scene, the cursor goes back where it was. `@camera` still pans
 anywhere.
 
 There's no portrait art yet, so a placeholder is drawn the way the stats screen

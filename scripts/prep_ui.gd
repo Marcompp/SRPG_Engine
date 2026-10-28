@@ -248,3 +248,38 @@ static func key_hint(parent: Control, key: String, text: String, pos: Vector2) -
 	k.position = Vector2((kw - k.get_combined_minimum_size().x) / 2.0, 3)
 	var t := label(parent, text, Vector2(pos.x + kw + 8, pos.y), &"SubLabel", 18)
 	return kw + 8 + t.get_combined_minimum_size().x + 24
+
+
+## An item's details in `rect` of `parent`: its icon, name and kind (with `where` it
+## is, if given), a weapon's numbers, uses, what it does, and whether `u` can use it.
+## Returns where the details end.
+static func item_detail(parent: Control, it: Dictionary, rect: Rect2, where := "", u: Unit = null) -> float:
+	var x := rect.position.x + 26
+	var y := rect.position.y + 24
+	var w := rect.size.x - 52
+	box(parent, Rect2(x, y, 52, 52), Color(UiTheme.GOLD, 0.12), Color(UiTheme.GOLD, 0.4))
+	icon(parent, ClassIcon.for_item(it), Vector2(x + 8.5, y + 8.5), 35)
+	label(parent, it.name, Vector2(x + 66, y), &"TitleLabel", 24)
+	var kind := TranslationServer.translate(str(it.type).capitalize()) if Items.is_weapon(it) else TranslationServer.translate("Item")
+	label(parent, kind + (" · " + where if where != "" else ""), Vector2(x + 66, y + 30), &"SubLabel", 17)
+	y += 72
+	if Items.is_weapon(it):
+		weapon_cells(parent, it, Vector2(x, y), w)
+		y += 70
+	var uses := uses_text(it)
+	if uses != "":
+		label(parent, TranslationServer.translate("Uses"), Vector2(x, y + 4), &"CaptionLabel", 14)
+		label_right(parent, uses, x + w, y, &"", 20)
+		y += 34
+	# What it does (a weapon's numbers are in the cells above).
+	var body: String = Glossary.weapon_notes(it) if Items.is_weapon(it) else Glossary.item(it)
+	if body != "":
+		var desc := wrapped(parent, body, Vector2(x, y), w, &"", 18)
+		y += text_height(desc) + 16
+	if u and Items.is_weapon(it):
+		var can := u.can_wield(it)
+		var note := TranslationServer.translate("{unit} can use it.") if can else TranslationServer.translate("{unit} can't use {type}s.")
+		var n := wrapped(parent, note.format({"unit": u.unit_name, "type": TranslationServer.translate(str(it.type))}), Vector2(x, y), w, &"", 18)
+		n.add_theme_color_override("font_color", GOOD if can else WARN)
+		y += text_height(n)
+	return y

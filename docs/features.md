@@ -1,0 +1,396 @@
+# Features
+
+Every feature the engine has, grouped by area. Each entry says what it does in a line or
+two and points to where the details live. Built features only; partly built ones are
+marked *(partial)*, and the last section lists what's designed but not built.
+
+For numbers and tables (terrain costs, class lists, race tags, AI settings) see
+[README.md](../README.md); for designs, the other files in `docs/`.
+
+## Contents
+
+1. [Core rules](#1-core-rules)
+2. [Combat](#2-combat)
+3. [Units: stats, growth and identity](#3-units-stats-growth-and-identity)
+4. [Classes](#4-classes)
+5. [Races](#5-races)
+6. [Skills](#6-skills)
+7. [Status effects](#7-status-effects)
+8. [Weapons, items and magic](#8-weapons-items-and-magic)
+9. [Mounts](#9-mounts)
+10. [Movement and terrain](#10-movement-and-terrain)
+11. [Unit commands](#11-unit-commands)
+12. [Map objects](#12-map-objects)
+13. [Factions](#13-factions)
+14. [Enemy AI](#14-enemy-ai)
+15. [Objectives](#15-objectives)
+16. [Events: dialogue and cutscenes](#16-events-dialogue-and-cutscenes)
+17. [Campaigns](#17-campaigns)
+18. [Prep screen](#18-prep-screen)
+19. [Economy](#19-economy)
+20. [Death and the fallen](#20-death-and-the-fallen)
+21. [Biography](#21-biography)
+22. [Map readability](#22-map-readability)
+23. [Screens and menus](#23-screens-and-menus)
+24. [Saving, suspend and rewind](#24-saving-suspend-and-rewind)
+25. [Options](#25-options)
+26. [Controls and input QoL](#26-controls-and-input-qol)
+27. [Presentation: look and game feel](#27-presentation-look-and-game-feel)
+28. [Map sprites](#28-map-sprites)
+29. [Portraits](#29-portraits)
+30. [Sound](#30-sound)
+31. [Translation](#31-translation)
+32. [Data and modding](#32-data-and-modding)
+33. [Dev tools](#33-dev-tools)
+34. [Tests](#34-tests)
+35. [Content](#35-content)
+36. [Designed, not built yet](#36-designed-not-built-yet)
+
+---
+
+## 1. Core rules
+
+- **Grid battles** with player and AI phases, one per side that has units (Player, Ally, Enemy, Other, Neutral).
+- **Maps of any size**: a camera shows a 20x11 window and scrolls GBA-style to keep the cursor (or a moving unit) 2 tiles from the edge; small maps sit centered without scrolling.
+- **Map zoom**: 50%, 100%, 150%, 200%, rounded so every art pixel stays a whole number of screen pixels.
+- **Lords**: a map is lost when a Lord falls.
+- **Fort tiles** heal 20% max HP at the start of the occupant's phase; terrain gives DEF and Avoid.
+
+## 2. Combat
+
+- **FE-style hit/crit** with "two RN" true hit, doubling by attack speed, weapon weight.
+- **Weapon triangle**: sword > axe > spear > sword; bows win it at range; staves sit outside it. Triangle Adept doubles it for both sides.
+- **Ranged weapons**: bows, javelins, hatchets, knives; ranges set per weapon, extended by skills (Bow Range +1, Harpoon, Spell Range +1).
+- **Effectiveness levels**, checked against a unit's tags (move type + race + skills): Effective (x3, e.g. bows vs fliers, Pike vs horses, Hammer vs armor, Woodcutter vs ships, silver vs spirits), Weak (x2, races vs weapon types or elements), Resistant (half damage). The strongest level counts; they don't stack.
+- **Forecast** shows both sides' numbers, effectiveness (x3, x2, 1/2), a Status row for inflicting weapons and spells, and switched weapons (Master at Arms). The forecast and AI include skill modifiers and strike-order rules, not procs.
+- **Weapon choice on attack**; Z on an enemy while moving picks a cell to attack from and opens the weapon menu targeting it.
+- **Durability**: a weapon at 0 uses breaks but stays, usable at half Mt (and Mys), -30 Hit, no Crit, labeled "broken", until repaired.
+- **Kill counts** per unit and per weapon (spell kills count for the unit only).
+- **Racial attacks**: e.g. the Dragon's Fire Breath (fire, range 1-2, STR + 6 vs DEF, no MP, its own menu entry).
+- **Units face each other** for the exchange and turn back after.
+
+## 3. Units: stats, growth and identity
+
+- **Stats**: HP, MP, STR, INT, DEX, AGI, LCK, DEF, MOV; caps and growths come from class and race.
+- **EXP and level-ups** with growth rates; an FE-style EXP bar fills for player units; a level-up window pairs the stats (HP/MP, STR/INT, DEX/LCK, AGI/DEF) and reveals gains column by column, with sounds.
+- **Promotion** from Lv 15 in the prep screen, keeping the level, with a class-dependent stat bonus.
+- **Gender** (male, female, none): set in the roster or rolled from the race's ratio; shown on the Bio page; rules can check it (Pegasus riders).
+- **Random names for generics** by race and gender (`data/names.cfg`). *(partial: names only)*
+- **Colors per unit**: skin, hair and each eye (5% odd eyes), from the roster or rolled from race pools.
+- **Guest units**: a map's `guests` fight on your side for that map only; never join the army, their deaths don't count, the unit card says "Guest".
+- **Snapshots at a fall**: a falling player unit's state is recorded so a unit that comes back (retreat/wounded rules) keeps what it gained.
+
+## 4. Classes
+
+Design: [classes.md](classes.md). Data: `data/classes.cfg`.
+
+- **Class decides** weapon types, movement type, innate skills, Lv 10 skill and Lv 20 mastery.
+- **Groups**: foot (Swordsman, Footman, Axeman, Archer), rogue (Rogue, Corsair, Brute, Tracker), armor (Guard, Sentry), magic (Mage, Cleric, Occultist), special (Performer, Flagbearer), ships (Galley).
+- **Tier 2** promotions with branching trees (Swordmaster, Hoplite, Gladiator, Berserker, Huntsman, Marksman, Paviser, Assassin, Phantom, Swashbuckler, Mariner, Juggernaut, Vanguard, Sorcerer, Wizard, Chaplain).
+- **Mounted classes** a unit becomes on a mount (Gallant, Jouster, Charger, Outrider, Wayfarer, Flier, Drakerider, Packrunner and their promotions; Reaper, Stormer, Mahout for promoted riders only).
+- **Lv 20 masteries** for every promoted and special class.
+- **Class renames** recorded in `data/renames.cfg` so old saves still load.
+- **Placeholder class icons** (7x7) on tokens of classes without a sprite.
+
+## 5. Races
+
+Design and lore: [races.md](races.md). Data: `data/races.cfg`.
+
+- **Fifteen races**, independent of class: Human, Orc, Troll, Elf, Fairy, Naga, Lizal, Centaur, Minotaur, Harpy, Dragon, Ent, Stoneborn, Skeleton, Ghost.
+- **Body skills** propose a movement type (Winged, Aquatic, Equine, Spirit, Wooden Body, Stone Body); the highest in the movement priority wins.
+- **Tags** (aquatic, reptile, wooden, undead, spirit, fae, greenskin...) with weaknesses and resistances to weapon types and elements.
+- **Racial traits as skills**: Human EXP bonus, Troll regeneration, Fairy Wellspring (MP regen), poison immunities, Trail Crosser (Lizal).
+- **Stat caps, growths and gender ratios** by race.
+- **Class limits** (Naga can't ride, Harpies can't be heavy, Ents and Stoneborn only foot/heavy...).
+- **Rescue/Shove rules** by body (Centaurs can rescue and shove; Centaurs, Ents and Stoneborn can't be moved).
+
+## 6. Skills
+
+Design: [skills.md](skills.md). Data: `data/skills.cfg` (~120 skills); effect keys in `scripts/skills.gd`.
+
+- **Sources**: personal, class, race, mount, learned (level tables and scrolls, max 5, choose one to forget), equipped weapon, held items (rings).
+- **Effect kinds**: stat bonuses, battle modifiers with conditions, strike-order rules, procs (pop their name), after-combat effects, turn-start healing/MP, auras, movement, menu commands, immunities, EXP/growth, crit and spell modifiers, bonus actions.
+- **Examples by kind**:
+  - Modifiers: Wrath, Death Blow, Darting Blow, Steady Stance, the Breakers, Boarder, Bulwark, Solo Fighter
+  - Strike order: Vantage, Desperation, Quick Riposte, Wary Fighter, Dazzle, Close Counter
+  - Procs: Luna, Sol, Lethality, Pavise, Aegis, Mantlet, Miracle
+  - Crit: Killing Machine, Precision, Spellburn, Fury
+  - After combat: Lifetaker, Galeforce, Poison Strike, Envenom, Savage Blow, Flow, Crowd Pleaser
+  - Movement: Canto, Pass, Pathfinder, Forester, Climbing, Swimming
+  - Auras: Charisma, Anathema, Fortify, Prayer
+  - Spells: Mana Thrift, Blood Magic, Hex, Double Cast, Spell Range +1
+  - Commands: Dance, Inspire, Steal, Loot, Lockpick
+  - Others: Master at Arms, Encore, Hold the Line, Muster, Exorcism, Unstoppable, Loyal, Aptitude, Paragon
+- **Status screen** lists each skill with its source; skill-boosted stats show in gold; hidden skills never show.
+
+## 7. Status effects
+
+Design: [status_effects.md](status_effects.md). Data: `data/statuses.cfg`.
+
+- **Ailments**: Poison (damage each phase, never below 1 HP unless at 1), Silence (no spells or racial attacks), Sleep (no move/act/counter, wakes on damage), Paralyse (no move), Berserk (AI-controlled, attacks anyone nearest), Petrify (until cured, lingers between chapters, DEF +10, Avoid 0).
+- **Buffs** from skills: Flowing (+20 Avo), Crowd's Favor (stacks: +2 STR/AGI), Unbroken (immune to new statuses). Buffs end at the unit's next phase, stack, and survive cure-alls.
+- **Sources**: inflicting weapons (Venom Edge), status spells (Silence, Sleep, Bind, Berserk, Stone), skills (Envenom), events (`@status`, `@cure`).
+- **Cures**: Antitoxin, Panacea, Restore, Hold the Line; cleared between chapters unless lingering.
+- **Shown** as a colored dot on the unit, a line in the info panel, and a square on the Stats page with turns left.
+
+## 8. Weapons, items and magic
+
+- **Weapons** (`data/weapons.cfg`): iron, steel, silver tiers; Killing Edge, Venom Edge, Pike, Hammer, Woodcutter, Javelin, Hatchet, Knife, Quarterstaff.
+- **Mys**: a weapon stat added to the wielder's INT while equipped (halved when broken). *(no weapon has it yet)*
+- **Weapon traits**: each weapon records how it kills (foe tags, crits, counters, range, bosses, the wielder's state); at 50 kills it earns a trait skill rolled from that history (-bane family, Far Shot, Wrath, Vantage...). Noted in the wielder's biography.
+- **Inventory**: 5 slots; GBA-style item submenus (Equip, Use, Discard); units can carry weapons they can't wield (marked `(x)`).
+- **Consumables**: Potion, Ether, Antitoxin, Panacea, Repair Kit, Chest Key.
+- **Scrolls** teach skills (Celerity Scroll, Vigor Scroll); **rings** grant skills while held (Power Ring, Speed Ring).
+- **MP-based magic** (`data/spells.cfg`): Heal, Restore, Fire, Firestorm (area), Earth Spike (raises a mountain), Silence, Sleep, Bind, Berserk, Stone. Damage spells have elements; any unit with `spells` in its roster can cast.
+- **Area spell cursor** skips invalid centers sensibly.
+
+## 9. Mounts
+
+Design: [mounts.md](mounts.md), roadmap: [mounts_roadmap.md](mounts_roadmap.md).
+
+- **Families and species**: Horse, Pegasus, Drake, Thestral, Gryphon/Hippogryph, Elephant, Bear, Warg; species are variants of a family.
+- **Rider rules** per family: refused/required tags, tier, gender.
+- **Combined stats**: rider / 2 + mount for most stats; HP and MP stay the rider's; MOV is the species'.
+- **Mounts are characters**: their own levels (cap 10), growths, EXP formula, level-up popup, gender, colors and skills.
+- **Loyal**: the mount takes a fatal blow once; the rider survives on foot at 1 HP.
+- **Promotion paths** follow the configuration the unit is in; a promoted unit picks the other configuration's class the first time.
+- **Stable** in the prep screen: assign, unassign, rename; refusals say why.
+- **Chapters can give mounts**, optionally already ridden as a given class.
+
+## 10. Movement and terrain
+
+Costs: `data/terrain.cfg` (table in the README).
+
+- **Movement types**: foot, heavy, horse, drake, mermaid, ship, flying, spirit; fractional costs.
+- **Terrain specialties** multiply their terrain's cost (Forester, Climbing, Swimming, Trail Crosser); Pathfinder makes everything cost 1.
+- **Terrain**: plain, path, house, fort, sand, dune, forest, thicket, hill, mountain, river, lake, sea, waterfall, snow, ice, floor, carpet, wall, pillar, abyss, fence, bridge.
+- **Fliers and spirits** get no terrain bonuses; spirits pass through walls.
+- **Canto**: move again with MOV left after acting (X takes the Canto move back).
+- **Movement arrow** follows the cursor's trail.
+- **Footstep sounds** per tile, by move type.
+
+## 11. Unit commands
+
+- **Attack**, **Magic**, **Items**, **Trade** (any number of times before acting; can reorder a unit's own items), **Wait**.
+- **Shove** (FE9-style): push an adjacent ally one tile.
+- **Rescue / Drop** (Thracia-style): mounted units and Centaurs carry an ally (carrier's DEX/AGI halved).
+- **Board / Unload**: ships carry passengers (a Galley holds 2); a sunk ship's passengers are set ashore.
+- **Dance** (Duet when dancing a dancer), **Inspire** (+STR/DEF to adjacent allies, scaling with level).
+- **Steal**, **Loot** (ruin a village for gold, open chests), **Visit**, **Open** chests and doors, **Break** tiles.
+- **Talk** (events; can recruit), **Seize**, **Escape**, **Shop** (map shops).
+- **Racial attacks** (Fire Breath).
+- **Bonus actions**: Encore and Double Cast bring back the menu once per turn.
+
+## 12. Map objects
+
+- **Villages** (visit for items/gold; thieves burn them; Loot ruins them).
+- **Chests** (Lockpick, Loot or a Chest Key).
+- **Doors** (20 HP): open like a chest, or break.
+- **Breakable tiles**: Cracked Wall, Cracked Fence, Trunk (falls into water as a bridge of up to 3 tiles). Break always hits for Attack, no counter, crit or EXP, uses durability; tile HP shows on hover.
+- **Shops** on the map.
+- **Throne** tiles for Seize; **escape** cells.
+
+## 13. Factions
+
+Design: [factions.md](factions.md).
+
+- **Five sides**: player (blue), ally (green), enemy (red), other (purple), neutral (yellow).
+- **Default hostilities** (green fights red and purple; purple fights everyone; neutrals fight no one), overridable per level with `relations`.
+- **Allies**: pass through, heal, restore and rescue them; they earn EXP.
+- **Neutrals** turn hostile if attacked.
+- **Events** change sides and hostilities (`@hostile`, `@peace`, `@side`, `@recruit`).
+
+## 14. Enemy AI
+
+Settings: `scripts/ai_profiles.gd`, presets in `data/ai_presets.cfg`.
+
+- **Movement modes**: charge, in_range, hold, guard, goto, follow.
+- **Wake conditions**: radius, in threat, turn, attacked, group (fires `wake` events).
+- **Targeting**: damage, kill, weakest, or preferred names; **caution** weights counter damage.
+- **Retreat** at low HP to healers or healing tiles.
+- **Breaks** doors and walls blocking a shorter way.
+- **Spare**: names units it never starts a fight with.
+- **Picks weapons, heals, casts damage spells, and casts status spells** (each status has an `ai_value`; skips immune or already-affected targets).
+- **Presets**: charger, ambusher, boss, turret, sentry, sleeper, reinforcement, coward, thief, pursuer.
+- **Reinforcements** arrive on set turns.
+
+## 15. Objectives
+
+`scripts/objectives.gd`.
+
+- **Types**: rout, boss, seize, survive, defend (a tile), escape.
+- **Add-ons**: `protect` (lose if one falls), `caught_by` (lose if a side ends next to the Lord; danger zone shows the catch zone), `getaway` (lose if a unit reaches cells, outlined red).
+- **Objective window** shows the goal and turn while browsing.
+
+## 16. Events: dialogue and cutscenes
+
+Design: [events.md](events.md); format in `scripts/event_script.gd`.
+
+- **Screenplay-style scripts**, one file per map (`events/<map>.txt`).
+- **Triggers**: start, turn (any phase or color), talk, battle (boss quotes), death, wake, area, visit, victory, defeat.
+- **Conditions**: flags (`if` / `unless`), once or `repeat`.
+- **Commands**: say, `@narrate`, `@move`, `@spawn`, `@remove`, `@recruit`, `@give`, `@status`, `@cure`, `@hostile`, `@peace`, `@side`, `@camera`, `@wait`, `@flag`, `@banner`, `@music`, `@sound`.
+- **Dialogue box**: GBA-style, two portrait slots (placeholders), Z advances, hold X types faster, S skips the scene.
+- **Saved** with suspends and rewinds; parse errors name the line.
+
+## 17. Campaigns
+
+- **Several campaigns** in `data/campaigns/<id>/`, each with its own save; New and Continue on the level select.
+- **Carried over**: levels, EXP, items, promotions, mounts, gold.
+- **Defeat** retries the chapter from before it.
+- **Campaign rules**: `death` = permadeath, retreat or wounded.
+- **Chapter data**: objective, rewards, shop stock, deploy cells, guests, given mounts, events.
+
+## 18. Prep screen
+
+- **Pick Units** (Lord always deploys; resting units can't), **Items** (unit ↔ convoy), **Trade**, **Shop**, **Repair**, **Stable**, **Promote**, **Status**, **Info** key, **Fight!**
+- **Check Map**: browse the map with all battle tools, and swap units between deploy cells; the layout holds for the battle, restarts and retries.
+
+## 19. Economy
+
+Design: [economy.md](economy.md). Prices: `data/economy.cfg`.
+
+- **One purse** for the army; a battle works on a copy kept only on victory.
+- **Income**: chapter rewards, villages, chests, enemy gold (defeat or Steal), Loot, selling at half value.
+- **Shops**: prep screen and map shops; worn items are worth their uses left.
+- **Repair** costs the price of the uses restored.
+
+## 20. Death and the fallen
+
+Design: [permadeath.md](permadeath.md).
+
+- **Rules**: permadeath (leaves the army), retreat (back next chapter), wounded (sits out the next chapter).
+- **Fallen record** (`Campaign.fallen`): the unit's full record, chapter, turn, how it died, killer, cell.
+- **Death causes**: fell, succumbed to poison, drowned (sunk ship).
+- **Death quotes** through `death` events.
+
+## 21. Biography
+
+- **Logged moments**: joining, promotion, seizing, falling/retreating, first kill, defeating a boss (with a crit finish noted), barely surviving, saved by Miracle, weapon traits, Avenged {ally}, Saw {ally} fall.
+- **Priorities**: when the Bio page is full, the least notable (then oldest) moments are hidden, with a "+N less notable moments" line.
+
+## 22. Map readability
+
+- **Danger zone** (C), updated after moving but before acting; asleep or petrified enemies drop out; sleepers show their wake radius.
+- **Per-enemy marks**: Z on an enemy overlays its threat.
+- **Hover ranges**: move (blue), attack (red), status spells (yellow), healing (green); cells with friendly units show blue.
+- **Map markers**: red ! (foe effective against you), gold ! (foe can crit you 20%+), green ! (you're effective against it), speech bubble (can Talk), crown (boss), coin (carries gold or stealables).
+- **Status dots** on units; tile HP on hover.
+
+## 23. Screens and menus
+
+- **Level select** with Options, Resume, campaign New/Continue.
+- **Map menu**: Units, Objective, Options, Rewind, Suspend, Restart, Level Select, End Turn.
+- **Units list**: sortable table, jump to a unit, open its status.
+- **Status screen** (GBA-style): Stats (bars that show combat changes, combat numbers, a dynamic second column), Items (with weapon types and triangle), Skills (with sources), Mount, Bio. **Detail mode** (D) navigates spatially and explains anything highlighted (`scripts/glossary.gd`).
+- **Info panels**: unit card, terrain window, forecast.
+- **Victory/Defeat** screens.
+
+## 24. Saving, suspend and rewind
+
+- **Suspend** saves the battle and returns to the level select.
+- **Auto save** at the start of every player phase.
+- **Turn rewind** to the start of any earlier player phase (uses per map from Options).
+- **Campaign saves** per campaign; old saves migrate (single-campaign save, class/species renames).
+
+## 25. Options
+
+Tabs (Game, Map, Display, Sound), flipped with Q/E; saved to `user://settings.cfg`.
+
+- Game speed, fast-forward speed, text speed, danger zone at start, objective window, autocursor, auto-end turn, end turn warning, level-up window, auto save, turn rewinds, zoom, atmosphere, music volume, effects volume.
+
+## 26. Controls and input QoL
+
+- Keyboard, mouse (click to select, hover for ranges, wheel to zoom) and gamepad triggers for zoom.
+- **A** jumps to the next unit that hasn't acted (or the next of that faction).
+- **Hold X** fast-forwards AI phases.
+- Closing info screens leaves the cursor on the unit shown.
+- Clicking a grayed-out unit acts like clicking the terrain; Z on a unit that acted opens the map menu.
+- End Turn is always last in the map menu, reachable with Up.
+
+## 27. Presentation: look and game feel
+
+Design: [ui_theme.md](ui_theme.md).
+
+- **"Gilded Night" theme**: navy panels with gold double lines and filigree, Cinzel and EB Garamond, gold selection band with a pulsing diamond, windows that ease in.
+- **640x360 pixel map** under an HD UI layer (1280x720 units), exact scaling at common resolutions.
+- **Atmosphere**: color grading, light shafts, vignette, subtle tilt-shift, cursor glow, motes kept over the map.
+- **Game feel**: HP bars drain, hits flash and knock back, misses sidestep, crit wind-ups and screen shake, death blinks, settling damage pop-ups, idle bobbing, gliding cursor, range light wave, pop-ups sharp at any zoom.
+
+## 28. Map sprites
+
+Design: [map_sprites.md](map_sprites.md).
+
+- **32x32 animated sprites** in layers (Shadow, Cape, Legs, Torso, Arms, Weapon, Head, Other): idle, selected, walking in four directions. *(partial: idle drawn for tier 1, special, tier 2; mounted and other animations to come)*
+- **Recolored per unit**: faction colors, skin, hair, eyes, mount colors, the equipped weapon's colors.
+- **Variants** by weapon type, unarmed and gender.
+- **Data-driven fallback animations** for frames not yet drawn.
+
+## 29. Portraits
+
+Design: [portraits.md](portraits.md). *(prototype; not shown in game yet)*
+
+- 96x80 portraits assembled from layered parts and painted from color ramps, with hair shadows and part offsets; presets for named characters.
+
+## 30. Sound
+
+- **Music and effects** by name in `data/sounds.cfg`; a missing file plays nothing.
+- **Phase music**, per-map overrides, victory/defeat/title/prep tracks.
+- **Effects** for cursor, menus, strikes, crits, misses, deaths, spells, heals, statuses, breaking, items, gold, EXP and level-ups, phases, typing, footsteps.
+- **Random variants** per effect; per-entry volume and looping.
+- Mostly recorded sounds (`audio/CREDITS.md`) plus placeholder synth effects. *(partial: no music yet)*
+
+## 31. Translation
+
+Rules: [translation.md](translation.md).
+
+- Player-facing text goes through `tr()` with the English text as the key; dialogue is translated when shown.
+- `tools/extract_strings.gd` writes `locale/messages.pot`. *(no translations yet)*
+
+## 32. Data and modding
+
+Format: [data.md](data.md).
+
+- **Everything in `data/*.cfg`**: classes, class stats, promotion bonuses, races, skills, statuses, weapons, weapon traits, items, spells, terrain, AI presets, mounts, prices, names, icons, sounds, sprites, portraits, combat constants.
+- **Levels and chapters** as data files with ASCII layouts, rosters, objectives, objects and reinforcements.
+- **Renames** (`data/renames.cfg`) keep old saves loading.
+
+## 33. Dev tools
+
+All run from Godot (`godot --path . res://tools/<tool>.tscn`, or `--headless --script` for scripts).
+
+- **Database editor**: classes and mounts, validated as you type, comment-preserving saves, rename everywhere.
+- **rename_class.gd**: rename a class across the data from the command line.
+- **Map sprite viewer**: every sprite animated, live re-export, rolled colors, bake data animations into the sheet.
+- **Ramp painter**: turn a draft into key colors. **Ramp tool**: merge shades with a live preview.
+- **Portrait editor**: pick parts, ramps and offsets; save presets; bake PNGs.
+- **Exporters** for map sprites and portraits; **generate_sounds.gd** synth; **extract_strings.gd**.
+- **Level select** lists every test map; Check Map previews chapters.
+
+## 34. Tests
+
+- Headless suite (`tests/run_tests.sh`), split by topic: core, ai, units, ui, campaign, maps, skills, events, mounts, statuses, factions, text, economy, weapons, data, database, sound, map sprites, portraits.
+- Battles run 60x faster in tests; the wrapper fails on any runtime script error.
+
+## 35. Content
+
+- **Campaigns**:
+  - *The Princess Is Out* (demo, 10 chapters, wounded rule): Over the Wall, Honest Work, Market Day, The Ferry, The Haunted Manor, The Tourney, Wings, The Wandering Lights, The Kidnapping, The Sea. Outline: [demo_outline.md](demo_outline.md).
+  - *The Border March* (5 chapters, the tests' campaign): Border Village, Hill Fort, The Bandit King, The Siege, Flight from the Keep.
+- **Test maps**: River Crossing, Coastal Raid, Desert Outpost, Frozen Pass, Castle Keep, Ruined Fort, Great Valley, Loyal Steeds, Status Trials, Three Armies, Royal Pursuit, Mastery Grounds, Unarmed Parade.
+
+## 36. Designed, not built yet
+
+From the docs and `features_to_add.txt`:
+
+- **Necromancy**: graves, Raise, `@raise`, raised allies, lingering ghosts, a Memorial page ([permadeath.md](permadeath.md)).
+- **Biography effects** on gameplay (e.g. a unit that keeps narrowly surviving learns Miracle).
+- **Weapon forging and enchanting.**
+- **Transforming** skills and commands; **monster classes** without weapons.
+- **More classes**: Merchant, Levy, lord tier 1s, third promotions.
+- **Map-changing spells** (freezing water, burning tiles, earth walls).
+- **Minimap** for the status screen and rewind menu.
+- **Skip dialogue/cutscene** QoL; Talk not ending the turn; a no-damage sound.
+- **Random portraits for generics**; portraits in game.
+- **FE4/5-style map and battle animations**; 2D-HD art per campaign.
+- **Campaign database editor** for all data; per-campaign feature toggles beyond `death`.

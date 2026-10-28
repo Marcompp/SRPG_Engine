@@ -56,7 +56,7 @@ makes playtesting easier to read)
 (X) Info buttom functionality in the prep screen
 (X) UI - prep screen and shop screen and other menus spill beyond the screen
 (/) UI - Reorganise Info Screen for new Resolution
-( ) UI - Full map minimap preview view, like in GBA FE. It'll be used in the status screen, and the rewind menu
+(X) UI - Full map minimap preview view, like in GBA FE. It'll be used in the status screen, and the rewind menu (status screen Map page in battle, the unit ringed; the rewind menu previews each turn's board)
 
 
 (X) Sauce - EXP Bar + FE-style Level up screen
@@ -220,6 +220,10 @@ Presentation wishlist (long term goals)
 Playtest feedback:
 
 
+(X) Camera movement needs to be clamped to the boundaries of the map (scenes no longer scroll past the edge; for a speaker on the last rows the dialogue box goes to the top, GBA-style)
+(X) THe minimap should be used in the Objective screen
+(X) Gray out the current turn in the rewind menu if nothing has happened yet (aka, the player hasn't moved at all) (and on an untouched turn 1 there is no Rewind at all)
+
 (/) QoL - Skip dialogue and skip cutscene (S already skipped a scene and held X types faster; the dialogue box now says so)
 
 (X) Talking should not end the turn
@@ -246,7 +250,7 @@ Playtest feedback:
 
 (X) Map popup text can sometimes escape the screen to the side
 
-(/) Inventory management is super clunky - prep side redone (Items on the unit grid, List with find, visual Trade; docs/prep_screen.md). The in-battle item menus are still the old ones
+(X) Inventory management is super clunky - prep side redone (Items on the unit grid, List with find, visual Trade; docs/prep_screen.md); in battle, Items and Trade use the same look (scripts/item_window.gd)
 (X) The prep screen in general is super duper clunky - redone GBA-style at 16:9 (docs/prep_screen.md)
 
 (X) Every chapter ending only shows one line that gets skipped

@@ -49,7 +49,7 @@ func test_status_screen_mount_page() -> void:
 	b.ui.hide_status()
 	lord.mount_up(Mounts.generate("Horse", 3, {"name": "Bayard", "skills": ["Loyal"]}))
 	b.ui.show_status(lord)
-	check_eq(screen.pages(), ["Stats", "Items", "Skills", "Mount", "Bio"] as Array[String], "riders get a Mount page")
+	check_eq(screen.pages(), ["Stats", "Items", "Skills", "Mount", "Bio", "Map"] as Array[String], "riders get a Mount page")
 	screen.page = screen.pages().find("Mount")
 	screen.change_page(0)
 	var texts := _texts(screen)
@@ -68,7 +68,7 @@ func test_status_screen_mount_page() -> void:
 	var brig := unit_named("Brigand", Unit.Team.ENEMY)
 	ride(brig, "Horse", "Axeman")
 	b.ui.show_status(brig)
-	check_eq(screen.pages(), ["Stats", "Items", "Skills", "Mount"] as Array[String], "mounted enemy pages")
+	check_eq(screen.pages(), ["Stats", "Items", "Skills", "Mount", "Map"] as Array[String], "mounted enemy pages")
 	b.ui.hide_status()
 
 

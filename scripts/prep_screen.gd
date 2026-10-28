@@ -1035,15 +1035,7 @@ func _render_menu(chapter: Dictionary) -> void:
 	preview.size = Vector2(560, info.end.y - 24 - preview.position.y)
 	preview.level = chapter
 	_view.add_child(preview)
-	var ly := preview.position.y + 4
-	for row: Array in preview.legend():
-		var marker := _MarkerView.new()
-		marker.key = row[0]
-		marker.position = Vector2(x + 590, ly + 4)
-		marker.size = Vector2(18, 18)
-		_view.add_child(marker)
-		PrepUi.label(_view, row[1], Vector2(x + 620, ly - 2), &"", 19)
-		ly += 34
+	preview.add_legend(_view, Vector2(x + 590, preview.position.y + 4))
 
 	var enemies: int = chapter.get("enemies", []).size()
 	var later := 0
@@ -1072,14 +1064,6 @@ static func _thousands(n: int) -> String:
 		out = "," + s.substr(s.length() - 3) + out
 		s = s.substr(0, s.length() - 3)
 	return ("-" if n < 0 else "") + s + out
-
-
-## A Minimap legend marker.
-class _MarkerView extends Control:
-	var key := ""
-
-	func _draw() -> void:
-		Minimap.draw_marker(self, key, Rect2(Vector2.ZERO, size))
 
 
 # --- The unit grid (Pick Units and every menu that picks a unit) -------------------------
@@ -1335,33 +1319,7 @@ func _list_row(i: int, r: Rect2, rows: Array, u: Unit) -> void:
 ## An item's panel: icon, name, where it is, its numbers and help, and whether `u`
 ## (if any) can use it.
 func _render_item_detail(it: Dictionary, rect: Rect2, where: String, u: Unit = null) -> void:
-	var x := rect.position.x + 26
-	var y := rect.position.y + 24
-	var w := rect.size.x - 52
-	PrepUi.box(_view, Rect2(x, y, 52, 52), Color(UiTheme.GOLD, 0.12), Color(UiTheme.GOLD, 0.4))
-	PrepUi.icon(_view, ClassIcon.for_item(it), Vector2(x + 8.5, y + 8.5), 35)
-	PrepUi.label(_view, it.name, Vector2(x + 66, y), &"TitleLabel", 24)
-	var kind := tr(str(it.type).capitalize()) if Items.is_weapon(it) else tr("Item")
-	PrepUi.label(_view, kind + (" · " + where if where != "" else ""), Vector2(x + 66, y + 30), &"SubLabel", 17)
-	y += 72
-	if Items.is_weapon(it):
-		PrepUi.weapon_cells(_view, it, Vector2(x, y), w)
-		y += 70
-	var uses := PrepUi.uses_text(it)
-	if uses != "":
-		PrepUi.label(_view, tr("Uses"), Vector2(x, y + 4), &"CaptionLabel", 14)
-		PrepUi.label_right(_view, uses, x + w, y, &"", 20)
-		y += 34
-	# What it does (a weapon's numbers are in the cells above).
-	var body: String = Glossary.weapon_notes(it) if Items.is_weapon(it) else Glossary.item(it)
-	if body != "":
-		var desc := PrepUi.wrapped(_view, body, Vector2(x, y), w, &"", 18)
-		y += desc.get_combined_minimum_size().y + 16
-	if u and Items.is_weapon(it):
-		var can := u.can_wield(it)
-		var note := tr("{unit} can use it.") if can else tr("{unit} can't use {type}s.")
-		var n := PrepUi.wrapped(_view, note.format({"unit": u.unit_name, "type": tr(str(it.type))}), Vector2(x, y), w, &"", 18)
-		n.add_theme_color_override("font_color", PrepUi.GOOD if can else PrepUi.WARN)
+	PrepUi.item_detail(_view, it, rect, where, u)
 
 
 func _render_trade() -> void:

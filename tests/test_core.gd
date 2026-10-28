@@ -631,6 +631,12 @@ func test_status_screen() -> void:
 	check(bio_texts.any(func(t): return t.contains("less notable moments")), "and says how many it left out")
 	lord.biography = bio_before
 	screen._render()
+	# In battle, the last page is the map as it stands, the unit ringed.
+	await press(KEY_RIGHT)
+	check_eq(screen.pages()[screen.page], "Map", "a Map page in battle")
+	var shown: Array = screen._page.get_children().filter(func(c): return c is Minimap)
+	check(shown.size() == 1 and shown[0].board.units.any(func(u): return u.focus and u.cell == lord.cell),
+		"the whole map, the unit ringed")
 	await press(KEY_RIGHT)
 	check_eq(screen.page, 0, "pages wrap around")
 	# Up/Down changes unit and keeps the page.
@@ -699,7 +705,7 @@ func test_status_screen_detail_mode() -> void:
 	var brig := unit_named("Brigand", Unit.Team.ENEMY)
 	b.cursor.cell = brig.cell
 	await press(KEY_D)
-	check_eq(screen.page_count(), 3, "enemies: Stats, Items, Skills only")
+	check_eq(screen.page_count(), 4, "enemies: Stats, Items, Skills and Map only")
 	await press(KEY_X)
 
 

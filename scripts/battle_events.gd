@@ -189,7 +189,6 @@ func run(script: Array) -> void:
 	_unface()
 	# Back to where the player was looking (the camera pans back with it).
 	battle.cursor.cell = cursor_was
-	battle.camera.end_scene()
 	skipping = false
 	battle.state = previous
 
@@ -226,7 +225,7 @@ func _focus_for(c: Array) -> void:
 	if cell == Vector2i(-1, -1) or not battle.map.in_bounds(cell):
 		return
 	battle.cursor.cell = cell
-	battle.camera.show_above(cell, battle.ui.dialogue.covered_top())
+	_place_box(cell)
 	if skipping:
 		battle.camera.snap(cell)
 		battle.cursor.snap()
@@ -234,6 +233,26 @@ func _focus_for(c: Array) -> void:
 		# The last line doesn't stay up while the view moves to the next speaker.
 		battle.ui.dialogue.hide_box()
 		await battle.camera.settle()
+
+
+## Puts the dialogue box where it doesn't cover `cell`, and the view where `cell`
+## shows: it stays if the cell is already clear of the box, otherwise the box goes to
+## the bottom and the view scrolls, or (a cell on the map's last rows, which the view
+## can't scroll past) the box goes to the top.
+func _place_box(cell: Vector2i) -> void:
+	var box := battle.ui.dialogue
+	var cover := DialogueBox.covered()
+	var h := battle.get_viewport().get_visible_rect().size.y
+	var cam := battle.camera
+	if box.at_top and cam.is_clear(cell, cover, h) and cam.show_between(cell, cover, h):
+		return
+	if cam.show_between(cell, 0.0, h - cover):
+		box.at_top = false
+	elif cam.show_between(cell, cover, h):
+		box.at_top = true
+	else:
+		# Too little room either way (a short map at a big zoom): whichever shows it more.
+		box.at_top = cam.screen_point(cell).y > (h - BattleMap.TILE * cam.zoom.y) / 2.0
 
 
 func _run_command(c: Array) -> void:

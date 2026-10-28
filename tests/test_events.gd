@@ -148,23 +148,27 @@ func test_scene_camera_goes_to_the_speaker() -> void:
 	var ember := unit_named("Ember")
 	var wyrm := unit_named("Wyrm", Unit.Team.ENEMY)
 	b.cursor.cell = ember.cell
-	var bottom: float = b.ui.dialogue.covered_top()
+	var h := b.get_viewport().get_visible_rect().size.y
+	var cover := DialogueBox.covered()
 	# Before a line, the camera brings the speaker into view above the dialogue box.
 	await b.events._focus_for(["say", "Wyrm", "Rrr."])
 	check_eq(b.cursor.cell, wyrm.cell, "the cursor goes to the speaker")
-	var at: Vector2 = b.camera.screen_point(wyrm.cell) * b.camera.zoom.y
-	check(at.y >= 0.0 and at.y + BattleMap.TILE * b.camera.zoom.y <= bottom, "above the box (%s, box at %s)" % [at, bottom])
-	# A speaker on the bottom row still shows above the box: scenes may scroll past the edge.
+	check(b.camera.is_clear(wyrm.cell, 0.0, h - cover), "above the box")
+	check(not b.ui.dialogue.at_top, "the box at the bottom")
+	# A speaker on the bottom row: the view stays inside the map, and the box goes to the top.
 	var low: Vector2i = Vector2i(wyrm.cell.x, b.map.rows - 1)
-	b.camera.show_above(low, bottom)
-	check(b.camera.screen_point(low).y * b.camera.zoom.y + BattleMap.TILE * b.camera.zoom.y <= bottom + 1.0,
-		"the bottom row clears the box")
-	b.camera.end_scene()
-	check(b.camera.origin.y <= maxi(0, b.map.rows - b.camera.view.y), "back inside the map after the scene")
+	b.events._place_box(low)
+	check(b.camera.origin.y <= maxi(0, b.map.rows - b.camera.view.y), "the view stays inside the map")
+	check(b.ui.dialogue.at_top, "the box goes to the top")
+	check(b.camera.is_clear(low, cover, h), "and the bottom row shows below it")
+	# Back up: the box stays at the top while the speaker is clear of it.
+	b.events._place_box(low - Vector2i(0, 1))
+	check(b.ui.dialogue.at_top, "a speaker clear of the box keeps it where it is")
 	# After a scene, the cursor goes back where it was.
 	b.cursor.cell = ember.cell
 	await b.events.run([["face", "Wyrm", "left"]])
 	check_eq(b.cursor.cell, ember.cell, "the cursor returns after the scene")
+	check(not b.ui.dialogue.at_top, "the box back at the bottom after the scene")
 
 
 func test_great_valley_events() -> void:

@@ -11,7 +11,8 @@ extends Control
 ## the bars; MOV, mount, carrying, statuses and Talk, as they apply; the equipped weapon
 ## and the combat numbers), Items (the weapon types it can use, the inventory, spells),
 ## Skills (innate, learned, equipment), Mount (mounted units only) and Biography (player
-## units only: personal info beside the events).
+## units only: personal info beside the events) and Map (in battle: the whole map as it
+## stands, the unit ringed).
 ## Detail mode (D): a highlight moves over the entries of the left column and the
 ## current page by where they are on screen, and a box explains the highlighted one
 ## (text from Glossary).
@@ -29,7 +30,7 @@ const LOWERED := Color8(235, 120, 105)
 ## Type squares for tags without a move type's badge color.
 const TAG_COLOR := Color8(120, 96, 60)
 ## Page ids, translated where shown; pages() picks the ones a unit has.
-const PAGES: Array[String] = ["Stats", "Items", "Skills", "Mount", "Bio"]  # i18n
+const PAGES: Array[String] = ["Stats", "Items", "Skills", "Mount", "Bio", "Map"]  # i18n
 const STAT_ROWS := [["str", "STR"], ["int", "INT"], ["dex", "DEX"], ["agi", "AGI"],  # i18n
 	["lck", "LCK"], ["def", "DEF"]]
 const SIZE := Vector2(1280, 720)
@@ -59,6 +60,9 @@ var unit: Unit
 ## Who a unit has a Talk with, either way: (Unit) -> Array[Unit]. The battle sets it; the
 ## prep screen has no map, so its status screen shows no Talk line.
 var talk_partners := Callable()
+## The board for the Map page: (Unit) -> Dictionary (Minimap.board_of). The battle sets
+## it; without it (the prep screen) there's no Map page.
+var map_board := Callable()
 var page := 0
 var detail := false
 
@@ -155,10 +159,11 @@ func close() -> void:
 	page = 0
 
 
-## The unit's pages: Mount only while mounted, Biography only for player units.
+## The unit's pages: Mount only while mounted, Biography only for player units, Map
+## only in battle.
 func pages() -> Array[String]:
 	return PAGES.filter(func(id: String) -> bool:
-		return (id != "Mount" or not unit.mount.is_empty()) and (id != "Bio" or unit.team == Unit.Team.PLAYER))
+		return (id != "Mount" or not unit.mount.is_empty()) and (id != "Bio" or unit.team == Unit.Team.PLAYER) 			and (id != "Map" or map_board.is_valid()))
 
 
 func page_count() -> int:
@@ -274,6 +279,8 @@ func _render() -> void:
 			_render_mount()
 		"Bio":
 			_render_bio()
+		"Map":
+			_render_map()
 	# The unit's tabs in a row, evenly spaced by their widths (tighter when there are more).
 	var row: Array[Label] = []
 	var widths := 0.0
@@ -777,6 +784,16 @@ func _render_mount_picture() -> Control:
 	frame.size = frame.get_combined_minimum_size()
 	frame.position = Vector2(PAGE_WIDTH - frame.size.x, 0)
 	return frame
+
+
+## The whole map as it stands (Minimap), the unit ringed, with its legend.
+func _render_map() -> void:
+	var preview := Minimap.new()
+	preview.size = Vector2(PAGE_WIDTH - 200, PANEL_RECT.size.y - PAGE_ORIGIN.y - 40)
+	preview.level = Levels.get_level(Levels.selected)
+	preview.board = map_board.call(unit)
+	_page.add_child(preview)
+	preview.add_legend(_page, Vector2(PAGE_WIDTH - 170, 8), 18, 32.0)
 
 
 ## Two columns: personal info (the roster's description, kills, gold, mount, first
