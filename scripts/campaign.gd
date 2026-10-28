@@ -67,12 +67,17 @@ static var placement: Dictionary = {}
 static var checking_map := false
 ## Mounts nobody is riding (see Mounts); ridden ones live on their rider's record.
 static var stable: Array = []
+## Campaign flags ({name: value}): events' "campaign.<name>" (see BattleEvents), as of
+## the last chapter won.
+static var flags: Dictionary = {}
 
 
 ## The army's funds (docs/economy.md); a new campaign starts with its "start_gold",
 ## or START_GOLD.
 static var gold := 0
 const START_GOLD := 1000
+## The campaign save's format (separate from the suspend save's SaveGame.VERSION).
+const SAVE_VERSION := 1
 
 
 ## Makes `campaign_id` the campaign being played (its chapters become Chapters.ORDER).
@@ -121,6 +126,7 @@ static func start_new() -> void:
 	resting = []
 	recruited = []
 	stable = []
+	flags = {}
 	clear_deployment()
 	add_recruits()
 	save()
@@ -128,8 +134,9 @@ static func start_new() -> void:
 
 static func save() -> void:
 	var file := FileAccess.open(save_path(), FileAccess.WRITE)
-	file.store_var({"version": SaveGame.VERSION, "campaign": id, "chapter": chapter, "gold": gold, "army": army, "convoy": convoy,
-		"fallen": fallen, "resting": resting, "recruited": recruited, "stable": stable})
+	file.store_var({"version": SAVE_VERSION, "campaign": id, "chapter": chapter, "gold": gold, "army": army, "convoy": convoy,
+		"fallen": fallen, "resting": resting, "recruited": recruited, "stable": stable,
+		"flags": flags})
 
 
 ## Loads the saved campaign (the state before the current chapter). False if none.
@@ -138,7 +145,7 @@ static func load_save() -> bool:
 	if file == null:
 		return false
 	var data = file.get_var()
-	if not data is Dictionary or data.get("version", 0) != SaveGame.VERSION:
+	if not data is Dictionary or data.get("version", 0) != SAVE_VERSION:
 		return false
 	chapter = data.chapter
 	gold = data.get("gold", info().get("start_gold", START_GOLD))
@@ -148,6 +155,7 @@ static func load_save() -> bool:
 	resting = data.get("resting", [])
 	recruited = data.recruited
 	stable = data.get("stable", [])
+	flags = data.get("flags", {})
 	# Older mount records (renamed species, missing colors) are brought up to date, and
 	# units without colors roll their own, once, here.
 	for m: Dictionary in stable:
@@ -356,6 +364,7 @@ static func finish_chapter(battle: Battle) -> void:
 		else:
 			# Recruited during the chapter (see BattleEvents.recruit).
 			army.append(SaveGame.unit_to_dict(u))
+	flags = battle.events.campaign_flags.duplicate(true)
 	# The funds as the battle left them, plus the chapter's reward.
 	gold = battle.gold + chapter_data().get("reward", 0)
 	chapter += 1

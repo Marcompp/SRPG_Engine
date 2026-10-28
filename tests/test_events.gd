@@ -29,7 +29,7 @@ Messenger: Hurry!
 		["move", "Bandit King", Vector2i(10, 4)], ["give", "Lord", "Silver Sword"], ["camera", Vector2i(3, 4)],
 		["wait", 0.5]], "commands parsed")
 	var turn: Dictionary = r.events[1]
-	check_eq(turn.args, [3, "enemy"], "turn and phase")
+	check_eq(turn.args, [3, 3, "enemy"], "turn (from, to) and phase")
 	check(turn.repeat and turn["if"] == ["seen"] and turn.unless == ["gone"], "options")
 	check_eq(r.events[3].args, ["Lord", "Bandit King"], "names with spaces")
 	var face := EventScript.parse("== caught Pell ==
@@ -58,6 +58,231 @@ Messenger: Hurry!
 		if file.ends_with(".txt"):
 			var result: Dictionary = EventScript.parse(FileAccess.get_file_as_string(BattleEvents.EVENTS_DIR + file))
 			check_eq(result.errors, [], "events/%s parses" % file)
+
+
+func test_event_ids() -> void:
+	var r: Dictionary = EventScript.parse("""
+== start ==
+== turn 2 ==
+== turn   2 | repeat ==
+== turn 2 | id taunt ==
+== death Rider ==
+""")
+	check_eq(r.errors, [], "no errors")
+	check_eq(r.events.map(func(e): return e.id), ["start#1", "turn 2#1", "turn 2#2", "taunt", "death Rider#1"],
+		"header text and count, spaces collapsed, options left out; or the id given")
+	check(not r.events[0].has("head"), "no parsing leftovers")
+	check_eq(EventScript.parse("== start | id a ==\n== turn 1 | id a ==").errors.size(), 1, "ids are unique")
+	check_eq(EventScript.parse("== start | id two words ==").errors.size(), 1, "ids are one word")
+	# Events added to a map's (load_text) count past the ids it already has.
+	var added: Dictionary = EventScript.parse("== start ==\n== turn 1 | id taunt ==", ["start#1", "taunt"])
+	check_eq(added.events[0].id, "start#2", "a default id counts past one in use")
+	check_eq(added.errors.size(), 1, "an explicit id in use is an error")
+	# Editing a file keeps the ids of the events whose header didn't change.
+	var edited: Dictionary = EventScript.parse("== turn 5 ==\n== start ==\n== turn 2 ==")
+	check_eq(edited.events[1].id, "start#1", "an event added before another keeps its id")
+	# Fired events are remembered by id, so they stay fired after a reload.
+	await start_level("great_valley")
+	check(b.events.fired.has("start#1"), "fired by id")
+	var saved: Dictionary = SaveGame.capture(b)
+	b.events.load_for("great_valley")
+	b.events.fired = saved.events_fired.duplicate()
+	check(not b.events._ready_to_run(0), "a once-only event that ran doesn't run again")
+	# Events in the level data get one by position, unless they name one.
+	var data := EventScript.from_data([{"trigger": "start"}, {"id": "named", "trigger": "start"}])
+	check_eq(data.map(func(e): return e.id), ["events[0]", "named"], "level data events")
+
+
+func test_event_conditions() -> void:
+	for bad in ["", "gold >", "gold > lots", "alive", "alarm < \"a\"", "and", "(alarm", "side Ember == banana",
+			"choice", "alarm == maybe", "a b", "turn"]:
+		check(EventCondition.parse(bad).error != "", "\"%s\" doesn't parse" % bad)
+	check_eq(EventScript.parse("== start | if gold ==").errors.size(), 1, "a header condition is checked")
+	check_eq(EventScript.parse("== start | if bridge_held ==").errors, [], "a plain flag still works")
+	await start_level("great_valley")
+	var ev: BattleEvents = b.events
+	var holds := func(text: String) -> bool: return EventCondition.holds(text, ev)
+	# Flags and values; a flag never set is false, 0 or "".
+	check(not holds.call("alarm") and holds.call("alarm < 2") and holds.call("alarm == false")
+		and holds.call("alarm != \"x\""), "unset flags")
+	ev.set_flag("alarm", 3)
+	ev.set_flag("ending", "spared")
+	ev.set_flag("campaign.hired", true)
+	check(holds.call("alarm") and holds.call("alarm >= 3") and not holds.call("alarm > 3"), "numbers")
+	check(holds.call("ending == \"spared\"") and not holds.call("ending == 3"), "text, and types never mix")
+	check(holds.call("campaign.hired") and not holds.call("hired"), "campaign flags are their own")
+	ev.set_flag("zero", 0)
+	check(not holds.call("zero"), "0 is false")
+	# not, and, or, parentheses.
+	check(holds.call("alarm or nothing and nothing"), "and before or")
+	check(not holds.call("(alarm or nothing) and nothing"), "parentheses")
+	check(holds.call("not nothing and not (alarm < 1)"), "not")
+	# The game's own facts.
+	b.gold = 3000
+	b.turn = 4
+	check(holds.call("gold >= 3000 and not gold > 3000") and holds.call("turn == 4"), "gold and turn")
+	check(holds.call("alive Ember") and holds.call("alive \"Wyrm\"") and not holds.call("alive Nobody"), "alive")
+	check(holds.call("deployed Ember") and not holds.call("deployed Wyrm"), "deployed: on the player's side")
+	check(holds.call("in_army Ember"), "in_army: a player unit on the map counts")
+	check(holds.call("side Wyrm == enemy") and holds.call("side Ember != enemy"), "side")
+	check(not holds.call("dead Wyrm"), "not dead yet")
+	b.fallen_names.append("Wyrm")
+	check(holds.call("dead Wyrm"), "dead: fell on this map")
+	check(not holds.call("resting Ember"), "nobody rests outside a campaign")
+	ev.choice = "Yes"
+	check(holds.call("choice == \"Yes\""), "choice")
+	# Header conditions decide whether an event runs.
+	ev.load_text("== turn 6 | if alarm >= 3 and alive Ember ==\n@flag ran\n== turn 6 | unless alarm ==\n@flag not_ran\n")
+	await ev.on_turn(6, "player")
+	check(ev.flags.has("ran") and not ev.flags.has("not_ran"), "if and unless with conditions")
+
+
+func test_set_and_campaign_flags() -> void:
+	var r: Dictionary = EventScript.parse("""== start ==
+@set alarm = 3
+@set alarm += 2
+@set campaign.ending = "spared"
+@set campaign.met = true
+@flag campaign.seen
+@unset alarm
+""")
+	check_eq(r.errors, [], "@set, @unset and campaign flags parse")
+	check_eq(r.events[0].script[2], ["set", "campaign.ending", "=", "spared"], "a text value")
+	for bad in ["@set alarm += \"a\"", "@set gold = 1", "@set alarm", "@flag two words", "@unset", "@set a = b"]:
+		check_eq(EventScript.parse("== start ==\n" + bad).errors.size(), 1, "\"%s\" is an error" % bad)
+	# Campaign flags: the chapter starts from the campaign's, keeps them if won.
+	Campaign.select("princess")
+	await start_chapter(0)
+	Campaign.flags = {"old": 1}
+	b.events.load_for(Levels.selected)
+	check_eq(b.events.campaign_flags, {"old": 1}, "the chapter starts from the campaign's flags")
+	await b.events.run([["set", "count", "+=", 2], ["set", "count", "-=", 1], ["set", "campaign.ending", "=", "spared"],
+		["set", "campaign.old", "+=", 1]])
+	check_eq(b.events.flags.get("count"), 1, "+= and -= count from 0")
+	check_eq(Campaign.flags, {"old": 1}, "nothing reaches the campaign before the chapter is won")
+	var saved: Dictionary = SaveGame.capture(b)
+	check_eq(saved.event_campaign_flags, {"old": 2, "ending": "spared"}, "in the suspend save")
+	await b.events.run([["unset", "count"]])
+	check(not b.events.flags.has("count"), "@unset")
+	b.battle_result = "victory"
+	Campaign.finish_chapter(b)
+	check_eq(Campaign.flags, {"old": 2, "ending": "spared"}, "kept when the chapter is won")
+	Campaign.flags = {}
+	check(Campaign.load_save(), "campaign saved")
+	check_eq(Campaign.flags, {"old": 2, "ending": "spared"}, "and saved with the army")
+	Campaign.active = false
+
+
+func test_script_flow_parsing() -> void:
+	var r: Dictionary = EventScript.parse("""== start ==
+@if gold >= 3000
+  @if alive Klaus
+    @flag a
+  @end
+@elif alarm
+  @flag b
+@else
+  @flag c
+@end
+@choice Hire him? | Yes | No
+@run hire
+@stop
+== scene hire ==
+@flag hired
+== turn 3-9 ==
+== turn 12+, enemy ==
+== turn 2-4 | once ==
+== flag alarm >= 3 and not calm ==
+""")
+	check_eq(r.errors, [], "flow parses")
+	var script: Array = r.events[0].script
+	check_eq(script[0], ["if", [["gold >= 3000", [["if", [["alive Klaus", [["flag", "a"]]]]]]],
+		["alarm", [["flag", "b"]]], ["", [["flag", "c"]]]]], "blocks nest: branches with their commands")
+	check_eq(script.slice(1), [["choice", "Hire him?", ["Yes", "No"]], ["run", "hire"], ["stop"]], "choice, run, stop")
+	check_eq(r.events[1].id, "hire", "a scene's name is its id")
+	check(r.events[2].args == [3, 9, "player"] and r.events[2].repeat, "a range repeats")
+	check_eq(r.events[3].args, [12, -1, "enemy"], "an open range")
+	check(not r.events[4].repeat, "unless once")
+	check_eq(r.events[5].args, ["alarm >= 3 and not calm"], "a flag event's condition")
+	for bad in ["== start ==\n@if alarm", "== start ==\n@end", "== start ==\n@else", "== start ==\n@if a\n@else\n@else\n@end",
+			"== start ==\n@if a\n@else b\n@end", "== start ==\n@if gold >\n@end", "== start ==\n@choice Pick? | Only",
+			"== start ==\n@run nowhere", "== scene two words ==", "== scene a | id b ==", "== turn 9-3 ==",
+			"== turn soon ==", "== flag alive Klaus ==", "== flag gold > ==", "== start ==\n@stop now"]:
+		check_eq(EventScript.parse(bad).errors.size(), 1, "\"%s\" is one error" % bad.replace("\n", " / "))
+	check_eq(EventScript.parse("== start ==\n@if a\n== turn 2 ==\n@flag x").events[1].script, [["flag", "x"]],
+		"an unclosed @if doesn't swallow the next event")
+	check_eq(EventScript.parse("== start ==\n@run hire", ["hire"]).errors, [], "@run of a scene already loaded")
+
+
+func test_script_flow_runs() -> void:
+	await start_level("great_valley")
+	var ev: BattleEvents = b.events
+	check_eq(ev.load_text("""== scene greet ==
+@set greeted += 1
+== scene halt ==
+@flag halted
+@stop
+@flag after_stop
+== flag alarm >= 2 ==
+@set rang += 1
+@flag chained
+== flag chained ==
+@flag chain_end
+== flag again | repeat ==
+@set again_count += 1
+== turn 3-4 ==
+@set ranged += 1
+== turn 6+, enemy | once ==
+@set late += 1
+"""), [], "events load")
+	# Branches.
+	b.gold = 5000
+	await ev.run(EventScript.parse("== start ==\n@if gold >= 9000\n@flag rich\n@elif gold >= 3000\n@flag comfy\n" +
+		"@else\n@flag poor\n@end").events[0].script)
+	check(ev.flags.has("comfy") and not ev.flags.has("rich") and not ev.flags.has("poor"), "the first branch that holds")
+	# @run plays a scene inline, every time; @stop ends the whole scene, scenes it ran too.
+	await ev.run([["run", "greet"], ["run", "greet"]])
+	check_eq(ev.flags.get("greeted"), 2, "@run, twice")
+	await ev.run([["run", "halt"], ["flag", "after_run"]])
+	check(ev.flags.has("halted") and not ev.flags.has("after_stop") and not ev.flags.has("after_run"), "@stop")
+	await ev.run([["flag", "next_scene"]])
+	check(ev.flags.has("next_scene"), "the next scene runs as usual")
+	# Flag events: right after the scene that made them true, chains included, once.
+	await ev.run([["set", "alarm", "=", 1]])
+	check(not ev.flags.has("rang"), "not while false")
+	await ev.run([["set", "alarm", "+=", 1]])
+	check(ev.flags.get("rang") == 1 and ev.flags.has("chain_end"), "when it turns true, and the flag events it sets off")
+	await ev.run([["set", "alarm", "+=", 1]])
+	check_eq(ev.flags.get("rang"), 1, "once: still true isn't turning true")
+	# A repeating flag event runs each time it turns true again.
+	await ev.run([["flag", "again"]])
+	await ev.run([["flag", "other"]])
+	await ev.run([["unset", "again"]])
+	await ev.run([["flag", "again"]])
+	check_eq(ev.flags.get("again_count"), 2, "repeat: each time it turns true")
+	# Turn ranges.
+	for turn in range(1, 9):
+		await ev.on_turn(turn, "player")
+		await ev.on_turn(turn, "enemy")
+	check_eq(ev.flags.get("ranged"), 2, "each turn of the range")
+	check_eq(ev.flags.get("late"), 1, "an open range with once: the first turn only")
+	# @choice: a menu; its answer goes into the choice condition.
+	var asking: Array = EventScript.parse("== start ==\n@choice Hire him? | Yes | No\n@if choice == \"Yes\"\n@flag hired\n" +
+		"@else\n@flag declined\n@end").events[0].script
+	var scene := func() -> void: await ev.run(asking)
+	scene.call()  # not awaited: it waits for the pick below
+	await process_frame
+	check_eq(b.state, b.State.CHOICE, "the choice is asked")
+	check_eq(b.ui.menu_options, ["Yes", "No"] as Array[String], "with its options")
+	await press(KEY_DOWN)
+	await press(KEY_Z)
+	while b.state != b.State.IDLE:
+		await process_frame
+	check(ev.flags.has("declined") and not ev.flags.has("hired"), "the answer picked")
+	# A suspend keeps flag events from running again for what already happened.
+	SaveGame.restore(b, SaveGame.capture(b))
+	await ev.run([["flag", "noise"]])
+	check_eq(ev.flags.get("rang"), 1, "after a reload, a flag already true doesn't count as turning true")
 
 
 func test_events_run_on_triggers() -> void:
@@ -114,7 +339,7 @@ Thief: Ugh...
 	# Fired events and flags are saved.
 	var saved: Dictionary = SaveGame.capture(b)
 	check_eq(saved.event_flags, b.events.flags, "flags saved")
-	check_eq(saved.events_fired.size(), b.events.fired.size(), "fired events saved")
+	check_eq(saved.events_fired, b.events.fired, "fired events saved")
 	# Speakers: a unit keeps its side, the next one takes the other.
 	check_eq(b.ui.dialogue.slots[0].get("name", ""), "", "the box is cleared after a scene")
 
@@ -174,7 +399,7 @@ func test_scene_camera_goes_to_the_speaker() -> void:
 func test_great_valley_events() -> void:
 	await start_level("great_valley")
 	check(b.events.events.size() >= 5, "events/great_valley.txt loaded")
-	check(b.events.fired.has(0), "the opening scene ran")
+	check(b.events.fired.has("start#1"), "the opening scene ran")
 	check_eq(b.state, b.State.IDLE, "and the player phase started after it")
 	var ember := unit_named("Ember")
 	var wyrm := unit_named("Wyrm", Unit.Team.ENEMY)

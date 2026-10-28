@@ -8,6 +8,8 @@ extends RefCounted
 ##   == start ==                       before the first player phase
 ##   == turn 3 ==                      start of turn 3's player phase
 ##   == turn 3, enemy ==               start of turn 3's enemy phase (also ally, other, neutral)
+##   == turn 3-9 ==                    each of those turns (a range repeats unless "once")
+##   == turn 12+ ==                    every turn from 12 on
 ##   == talk Lord, Thief ==            Lord gets a Talk command next to Thief
 ##   == battle Bandit King ==          before any fight involving the Bandit King
 ##   == battle Lord, Bandit King ==    before a fight between these two
@@ -20,8 +22,20 @@ extends RefCounted
 ##   == visit (3, 3) ==                the village there is visited (before its reward)
 ##   == victory ==                     the map is won, before the end screen
 ##   == defeat ==                      the map is lost, before the end screen
-##   Options after "|": "repeat" (run every time), "if <flag>", "unless <flag>":
+##   == flag landbert_dead ==          right after a scene that made this flag condition
+##   == flag alarm >= 3 and not calm == true (it was false before); only flags
+##   == scene hire_sasori ==           no trigger: plays where a script says "@run hire_sasori"
+##   Options after "|": "repeat" (run every time), "if <condition>", "unless
+##   <condition>" (see EventCondition: a flag, "gold >= 3000", "alive Klaus"...),
+##   "id <name>" (see below):
 ##   == turn 2 | if bridge_held ==
+##   == turn 2 | if alarm >= 3 and not dead Klaus ==
+##   == turn 2 | id bridge_taunt ==
+##
+##   Each event has an id, which saves use to remember what already ran: "id <name>"
+##   (letters, digits and "_"), or by default its header text, spaces collapsed, plus
+##   "#" and its count among events with that header ("turn 2#1", "turn 2#2"). So
+##   editing a file only forgets what ran in events whose header changed.
 ##
 ##   Lord: We hold the bridge.         a line of dialogue (unit name or any label)
 ##   @narrate The river runs high.     text with no speaker
@@ -40,27 +54,43 @@ extends RefCounted
 ##                                     or a way: left, right, up, down) for the scene
 ##   @camera (10, 4)                   pan the view
 ##   @wait 0.5                         pause, in seconds
-##   @flag bridge_held                 set a flag (see "if"/"unless")
+##   @flag bridge_held                 set a flag (true; see "if"/"unless")
+##   @set alarm = 3                    give a flag a value (a number, "text", true or
+##   @set alarm += 1                   false), or add to / take from a number (from 0)
+##   @set campaign.ending = "spared"   "campaign." flags last the campaign (if the
+##                                     chapter is won)
+##   @unset alarm                      clear a flag
+##   @if gold >= 3000                  run the lines up to the next @elif, @else or @end
+##   @elif alive Klaus                 if the condition holds (see EventCondition);
+##   @else                             blocks nest, and indenting them is optional
+##   @end
+##   @choice Hire him? | Yes | No      a menu; the answer goes into "choice" (cancel
+##                                     picks the last option, so make it the safe one)
+##   @run hire_sasori                  play a scene here, then carry on
+##   @stop                             end the scene here
 ##   @banner Reinforcements!           a banner
 ##   @music tension                    switch to a track (data/sounds.cfg [music]) until
 ##                                     the next phase starts; "@music stop" for silence
 ##   @sound item                       a sound effect (data/sounds.cfg [effects])
 ##
-## Each event is {"trigger", "args", "repeat", "if": [flags], "unless": [flags],
+## Each event is {"id", "trigger", "args" (a turn's: [from, to (-1: no end), phase]), "repeat", "if": [conditions], "unless": [conditions],
 ## "script": [command arrays], "line"}. Commands are arrays: ["say", speaker, text],
 ## ["narrate", text], ["move", unit, cell], ["spawn", name, cell], ["remove", unit],
 ## ["recruit", unit], ["give", unit, item], ["status", unit, status, turns (0: its
 ## default)], ["cure", unit, status ("": all)], ["hostile", side, side], ["peace", side,
 ## side], ["side", unit, side] (sides as Unit.Team), ["face", unit, unit name, cell
 ## or way], ["camera", cell], ["wait", seconds],
-## ["flag", name], ["banner", text], ["music", track ("": stop)], ["sound", effect]. A level's "events" entry can hold events in
+## ["flag", name], ["set", name, "=" / "+=" / "-=", value], ["unset", name],
+## ["if", [[condition ("" for @else), [commands]], ...]], ["choice", prompt, [options]],
+## ["run", scene id], ["stop"], ["banner", text], ["music", track ("": stop)], ["sound", effect]. A level's "events" entry can hold events in
 ## that same shape (with "script" written as command arrays) for anything the text
-## can't express.
+## can't express; one with no "id" gets "events[<index>]".
 
 const TRIGGERS: Array[String] = ["start", "turn", "talk", "battle", "death", "wake", "area", "visit", "victory",
-	"defeat", "caught"]
+	"defeat", "caught", "flag", "scene"]
 const COMMANDS: Array[String] = ["say", "narrate", "move", "spawn", "remove", "recruit", "give", "status",
-	"cure", "hostile", "peace", "side", "face", "camera", "wait", "flag", "banner", "music", "sound"]
+	"cure", "hostile", "peace", "side", "face", "camera", "wait", "flag", "set", "unset", "banner", "music", "sound",
+	"if", "choice", "run", "stop"]
 
 
 ## Events in the file at `path`, or [] if there's none. Errors are pushed (and
@@ -74,11 +104,32 @@ static func load_file(path: String) -> Array:
 	return result.events
 
 
-## {"events": [...], "errors": ["line N: ..."]}.
-static func parse(text: String) -> Dictionary:
+## A level's "events" entry, each with an id ("events[<index>]" if it names none).
+static func from_data(data_events: Array) -> Array:
+	var result := []
+	for i in data_events.size():
+		var e: Dictionary = data_events[i].duplicate()
+		if e.get("id", "") == "":
+			e.id = "events[%d]" % i
+		for condition in e.get("if", []) + e.get("unless", []):
+			var parsed := EventCondition.parse(condition)
+			if parsed.error != "":
+				push_error("event %s: condition \"%s\": %s" % [e.id, condition, parsed.error])
+		result.append(e)
+	return result
+
+
+## {"events": [...], "errors": ["line N: ..."]}. `taken`: ids already in use (events
+## added to a map's), which default ids count past and explicit ones can't reuse.
+static func parse(text: String, taken: Array = []) -> Dictionary:
 	var events := []
 	var errors := []
 	var current: Dictionary = {}
+	var header_counts := {}
+	## Line of each id, to report duplicates.
+	var ids := {}
+	## Open @if blocks: [if command, line]; commands go to the last branch of the top one.
+	var blocks := []
 	var lines := text.split("\n")
 	for i in lines.size():
 		var line := lines[i].strip_edges()
@@ -86,17 +137,89 @@ static func parse(text: String) -> Dictionary:
 		if line == "" or line.begins_with("#"):
 			continue
 		if line.begins_with("==") and line.ends_with("=="):
+			if not blocks.is_empty():
+				errors.append("line %d: @if without @end" % blocks[-1][1])
+				blocks = []
 			current = _header(line.substr(2, line.length() - 4).strip_edges(), n, errors)
-			if not current.is_empty():
-				events.append(current)
+			if current.is_empty():
+				continue
+			var head: String = current.head
+			current.erase("head")
+			if current.id == "":
+				header_counts[head] = header_counts.get(head, 0) + 1
+				current.id = "%s#%d" % [head, header_counts[head]]
+				while taken.has(current.id):
+					header_counts[head] += 1
+					current.id = "%s#%d" % [head, header_counts[head]]
+			if ids.has(current.id):
+				errors.append("line %d: id \"%s\" already used on line %d" % [n, current.id, ids[current.id]])
+			elif taken.has(current.id):
+				errors.append("line %d: id \"%s\" already used" % [n, current.id])
+			ids[current.id] = n
+			events.append(current)
 			continue
 		if current.is_empty():
 			errors.append("line %d: script before any \"== trigger ==\" header" % n)
 			continue
+		var word := line.get_slice(" ", 0)
+		if word in ["@if", "@elif", "@else", "@end"]:
+			_block(word, line.substr(word.length()).strip_edges(), blocks, current.script, n, errors)
+			continue
 		var command := _command(line, n, errors)
 		if not command.is_empty():
-			current.script.append(command)
+			var target: Array = blocks[-1][0][1][-1][1] if not blocks.is_empty() else current.script
+			target.append(command)
+	if not blocks.is_empty():
+		errors.append("line %d: @if without @end" % blocks[-1][1])
+	# @run names a scene of this file (or one already loaded, see `taken`).
+	var scenes := events.filter(func(e): return e.trigger == "scene").map(func(e): return e.id)
+	for e in events:
+		for scene_id in _runs(e.script):
+			if not scenes.has(scene_id) and not taken.has(scene_id):
+				errors.append("line %d: @run %s: no \"== scene %s ==\"" % [e.line, scene_id, scene_id])
 	return {"events": events, "errors": errors}
+
+
+## @if / @elif / @else / @end: opens, extends or closes a block (see parse). An @if
+## command is ["if", [[condition, commands], ...]]; the condition "" is the @else.
+static func _block(word: String, rest: String, blocks: Array, script: Array, n: int, errors: Array) -> void:
+	if word in ["@if", "@elif"]:
+		var parsed := EventCondition.parse(rest)
+		if parsed.error != "":
+			errors.append("line %d: %s \"%s\": %s" % [n, word, rest, parsed.error])
+			rest = "false"  # keeps the block's shape, so the lines after it parse as usual
+	match word:
+		"@if":
+			var command := ["if", [[rest, []]]]
+			var target: Array = blocks[-1][0][1][-1][1] if not blocks.is_empty() else script
+			target.append(command)
+			blocks.append([command, n])
+		"@elif", "@else":
+			if blocks.is_empty():
+				errors.append("line %d: %s without @if" % [n, word])
+			elif blocks[-1][0][1][-1][0] == "":
+				errors.append("line %d: %s after @else" % [n, word])
+			elif word == "@else" and rest != "":
+				errors.append("line %d: @else takes no condition (@elif does)" % n)
+			else:
+				blocks[-1][0][1].append([rest if word == "@elif" else "", []])
+		"@end":
+			if blocks.is_empty():
+				errors.append("line %d: @end without @if" % n)
+			else:
+				blocks.pop_back()
+
+
+## Scene ids a script @runs, in its blocks too.
+static func _runs(script: Array) -> Array:
+	var result := []
+	for c in script:
+		if c[0] == "run":
+			result.append(c[1])
+		elif c[0] == "if":
+			for branch in c[1]:
+				result.append_array(_runs(branch[1]))
+	return result
 
 
 static func _header(text: String, n: int, errors: Array) -> Dictionary:
@@ -110,22 +233,44 @@ static func _header(text: String, n: int, errors: Array) -> Dictionary:
 	var args: Array = []
 	if word in ["area", "visit"]:
 		args = _cells_and_who(rest)
+	elif word == "flag":
+		args = [rest]
 	else:
 		for a in rest.split(","):
 			if a.strip_edges() != "":
 				args.append(a.strip_edges())
-	var e := {"trigger": word, "args": args, "repeat": false, "if": [], "unless": [], "script": [], "line": n}
+	var e := {"id": "", "head": " ".join(head.split(" ", false)), "trigger": word, "args": args, "repeat": false,
+		"if": [], "unless": [], "script": [], "line": n}
 	match word:
 		"turn":
-			if args.is_empty() or not args[0].is_valid_int():
-				errors.append("line %d: \"turn\" needs a turn number" % n)
+			# "3", "3-9" or "12+" -> [from, to (-1: no end), phase].
+			var m := RegEx.create_from_string("^(\\d+)\\s*(?:(-)\\s*(\\d+)|(\\+))?$").search(
+				args[0] if not args.is_empty() else "")
+			if m == null or args.size() > 2 or (m.get_string(2) != "" and m.get_string(3).to_int() < m.get_string(1).to_int()):
+				errors.append("line %d: \"turn\" needs a turn (3), a range (3-9) or a start (12+), then optionally a phase" % n)
 				return {}
-			args[0] = args[0].to_int()
 			if args.size() > 1 and Factions.from_key(args[1]) < 0:
 				errors.append("line %d: turn phase must be one of %s" % [n, ", ".join(Factions.KEYS.values())])
 				return {}
-			if args.size() > 1:
-				args[1] = Factions.key(Factions.from_key(args[1]))  # "green" -> "ally"
+			var from := m.get_string(1).to_int()
+			var to := -1 if m.get_string(4) != "" else (m.get_string(3).to_int() if m.get_string(2) != "" else from)
+			var phase: String = Factions.key(Factions.from_key(args[1])) if args.size() > 1 else "player"  # "green" -> "ally"
+			e.args = [from, to, phase]
+			# A range runs on each of its turns (unless "once").
+			e.repeat = to != from
+		"scene":
+			if args.size() != 1 or not RegEx.create_from_string("^\\w+$").search(args[0]):
+				errors.append("line %d: \"scene\" needs a name (letters, digits and \"_\"), its id for @run" % n)
+				return {}
+			e.id = args[0]
+		"flag":
+			var parsed := EventCondition.parse(rest)
+			if parsed.error != "":
+				errors.append("line %d: \"flag\" condition \"%s\": %s" % [n, rest, parsed.error])
+				return {}
+			if not EventCondition.only_flags(parsed.ast):
+				errors.append("line %d: a \"flag\" event's condition can only test flags (it's checked when a scene ends)" % n)
+				return {}
 		"talk":
 			if args.size() != 2:
 				errors.append("line %d: \"talk\" needs two unit names" % n)
@@ -158,10 +303,25 @@ static func _header(text: String, n: int, errors: Array) -> Dictionary:
 		var o := option.strip_edges()
 		if o == "repeat":
 			e.repeat = true
-		elif o.begins_with("if "):
-			e["if"].append(o.substr(3).strip_edges())
-		elif o.begins_with("unless "):
-			e.unless.append(o.substr(7).strip_edges())
+		elif o.begins_with("if ") or o.begins_with("unless "):
+			var key := "if" if o.begins_with("if ") else "unless"
+			var condition := o.substr(key.length() + 1).strip_edges()
+			var parsed := EventCondition.parse(condition)
+			if parsed.error != "":
+				errors.append("line %d: condition \"%s\": %s" % [n, condition, parsed.error])
+				return {}
+			e[key].append(condition)
+		elif o.begins_with("id "):
+			var id := o.substr(3).strip_edges()
+			if not RegEx.create_from_string("^\\w+$").search(id):
+				errors.append("line %d: an id is letters, digits and \"_\" (got \"%s\")" % [n, id])
+				return {}
+			if word == "scene":
+				errors.append("line %d: a scene's name is its id" % n)
+				return {}
+			e.id = id
+		elif o == "once":
+			e.repeat = false
 		else:
 			errors.append("line %d: unknown option \"%s\"" % [n, o])
 	return e
@@ -177,7 +337,38 @@ static func _command(line: String, n: int, errors: Array) -> Array:
 	var word := line.substr(1).get_slice(" ", 0)
 	var rest := line.substr(1 + word.length()).strip_edges()
 	match word:
-		"narrate", "banner", "flag", "remove", "recruit":
+		"choice":
+			var parts := Array(rest.split("|")).map(func(p): return p.strip_edges())
+			if parts.size() < 3 or parts.has(""):
+				errors.append("line %d: @choice needs a prompt and two or more options, like \"@choice Hire him? | Yes | No\"" % n)
+				return []
+			return ["choice", parts[0], parts.slice(1)]
+		"run":
+			if not RegEx.create_from_string("^\\w+$").search(rest):
+				errors.append("line %d: @run needs a scene name" % n)
+				return []
+			return ["run", rest]
+		"stop":
+			if rest != "":
+				errors.append("line %d: @stop takes nothing" % n)
+				return []
+			return ["stop"]
+		"flag", "unset":
+			if not EventCondition.is_flag_name(rest):
+				errors.append("line %d: @%s needs a flag name (a word, or \"campaign.\" and a word)" % [n, word])
+				return []
+			return [word, rest]
+		"set":
+			var m := RegEx.create_from_string("^(\\S+)\\s*(\\+=|-=|=)\\s*(.+)$").search(rest)
+			var value = EventCondition.value_of(m.get_string(3).strip_edges()) if m else null
+			if m == null or not EventCondition.is_flag_name(m.get_string(1)) or value == null:
+				errors.append("line %d: @set needs \"flag = value\" (a number, \"text\", true or false), or += / -= a number" % n)
+				return []
+			if m.get_string(2) != "=" and not value is int:
+				errors.append("line %d: @set %s only adds or takes away numbers" % [n, m.get_string(2)])
+				return []
+			return ["set", m.get_string(1), m.get_string(2), value]
+		"narrate", "banner", "remove", "recruit":
 			if rest == "":
 				errors.append("line %d: @%s needs an argument" % [n, word])
 				return []

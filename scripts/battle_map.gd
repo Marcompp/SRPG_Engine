@@ -587,6 +587,16 @@ func _draw_tile(cell: Vector2i) -> void:
 		"c":
 			draw_rect(Rect2(o + Vector2(1, 0), Vector2(1, 16)), Color("d0b050"))
 			draw_rect(Rect2(o + Vector2(14, 0), Vector2(1, 16)), Color("d0b050"))
+		"K":
+			# A high-backed seat on the carpet.
+			draw_rect(Rect2(o + Vector2(5, 2), Vector2(6, 8)), Color("d0b050"))
+			draw_rect(Rect2(o + Vector2(4, 9), Vector2(8, 3)), Color("d0b050"))
+			draw_rect(Rect2(o + Vector2(4, 12), Vector2(2, 3)), Color("8a6a20"))
+			draw_rect(Rect2(o + Vector2(10, 12), Vector2(2, 3)), Color("8a6a20"))
+		"s":
+			for sy in [3, 7, 11]:
+				draw_rect(Rect2(o + Vector2(1, sy), Vector2(14, 2)), Color("aaa396"))
+				draw_line(o + Vector2(1, sy + 2.5), o + Vector2(15, sy + 2.5), Color("5e5850"))
 		"X":
 			for by in [0, 5, 10]:
 				draw_line(o + Vector2(0, by + 4.5), o + Vector2(16, by + 4.5), Color("2e2a27"))

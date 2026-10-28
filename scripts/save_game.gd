@@ -6,7 +6,8 @@ extends RefCounted
 ##   - computed properties (getters over other fields) are listed in Unit.SAVE_SKIP;
 ##   - references to other units (carrying, passengers...) are saved as unit ids.
 
-const VERSION := 1
+## 2: fired events are saved by id (see EventScript), not by index.
+const VERSION := 2
 ## Tests point this elsewhere so they never touch a real suspend.
 static var path := "user://suspend.save"
 
@@ -64,6 +65,7 @@ static func capture(battle: Battle, with_history := true) -> Dictionary:
 		"rewinds_left": battle.rewinds_left,
 		"events_fired": battle.events.fired.duplicate(),
 		"event_flags": battle.events.flags.duplicate(),
+		"event_campaign_flags": battle.events.campaign_flags.duplicate(true),
 		"relations": Factions.to_save(),
 		"gold": battle.gold,
 	}
@@ -94,6 +96,8 @@ static func restore(battle: Battle, data: Dictionary) -> void:
 	battle.rewinds_left = data.get("rewinds_left", battle.rewinds_left)
 	battle.events.fired = data.get("events_fired", []).duplicate()
 	battle.events.flags = data.get("event_flags", {}).duplicate()
+	battle.events.campaign_flags = data.get("event_campaign_flags", battle.events.campaign_flags).duplicate(true)
+	battle.events.refresh_flag_states()
 	battle.gold = data.get("gold", battle.gold)
 	if data.has("relations"):
 		Factions.from_save(data.relations)
@@ -118,14 +122,14 @@ static func unit_from_dict(data: Dictionary) -> Unit:
 	u.name = data.unit_name
 	_apply(u, data, [])
 	_migrate_mount(u)
-	if u.colors.is_empty():
-		u.colors = Races.roll_colors(u.race)
+	if not Races.COLOR_KEYS.all(func(k): return u.colors.has(k)):
+		u.colors = Races.roll_colors(u.race, u.colors)
 	return u
 
 
 ## Older mount records: a renamed species takes its new name (Mounts.current_species);
 ## one from before colors (or before a color key, like hooves) rolls the ones it's
-## missing (the unit's are rolled in unit_from_dict).
+## missing (the unit's, like wings, are rolled in unit_from_dict).
 static func migrate_mount(record: Dictionary) -> void:
 	if record.is_empty():
 		return

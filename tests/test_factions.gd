@@ -87,7 +87,7 @@ func test_relations_saved() -> void:
 	Factions.reset()
 	check(Factions.hostile(Unit.Team.OTHER, Unit.Team.PLAYER), "(reset)")
 	var r: Dictionary = EventScript.parse("== turn 2, green ==\nAlly: Hi.\n== turn 2, sideways ==\n")
-	check_eq(r.events[0].args, [2, "ally"], "turn events can name any side's phase, by color too")
+	check_eq(r.events[0].args, [2, 2, "ally"], "turn events can name any side's phase, by color too")
 	check_eq(r.errors.size(), 1, "unknown phases are reported")
 
 
