@@ -7,7 +7,7 @@ extends RefCounted
 ## skills:     racial traits (see Skills): EXP bonus, regeneration, immunities, the
 ##             body skills for movement and build (Winged, Equine, Stone Body...) and
 ##             the ones that add elemental tags (Reptilian, Undead).
-## banned:     classes it can't take: "mounted" or a move type.
+## banned:     classes it can't take: "mounted", a move type, or a class id ("Rogue").
 ## only:       move types of the only classes it can take.
 ## caps:       changes to the class's stat caps: {"hp": 5, "agi": -3}.
 ## growths:    changes to the unit's growth rates (%): {"str": 5}.
@@ -49,11 +49,8 @@ static func allows(race: String, class_id: String) -> bool:
 	var c := Classes.get_data(class_id)
 	if r.has("only") and not r.only.has(c.move):
 		return false
-	# "Foot classes only" means plain foot: no scouts, climbers or swimmers.
-	if r.has("only") and not Skills.innate_terrain_skills(c).is_empty():
-		return false
 	for ban: String in r.get("banned", []):
-		if (ban == "mounted" and Classes.is_mounted(class_id)) or ban == c.move:
+		if (ban == "mounted" and Classes.is_mounted(class_id)) or ban == c.move or ban == class_id:
 			return false
 	return true
 

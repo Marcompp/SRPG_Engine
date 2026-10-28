@@ -280,15 +280,6 @@ static func terrain_ratio(u: Unit, key: String) -> float:
 	return ratio
 
 
-## Terrain skills a class gives (its scout/climber/swimmer identity).
-static func innate_terrain_skills(class_data: Dictionary) -> Array[String]:
-	var result: Array[String] = []
-	for skill: String in class_data.get("skills", []):
-		if TERRAIN_SKILLS.has(skill):
-			result.append(skill)
-	return result
-
-
 ## Max range bonus for weapon type `kind` ("bow"...) or "spell".
 static func range_bonus(u: Unit, kind: String) -> int:
 	var total := 0

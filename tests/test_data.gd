@@ -50,7 +50,7 @@ func test_data_references_exist() -> void:
 		for s: String in r.get("skills", []):
 			skill.call(s, "race " + id)
 		for ban: String in r.get("banned", []):
-			check(ban == "mounted" or BattleMap.MOVE_TYPES.has(ban), "race %s: unknown ban %s" % [id, ban])
+			check(ban == "mounted" or BattleMap.MOVE_TYPES.has(ban) or Classes.DATA.has(ban), "race %s: unknown ban %s" % [id, ban])
 		for m: String in r.get("only", []):
 			check(BattleMap.MOVE_TYPES.has(m), "race %s: unknown move type %s" % [id, m])
 		for key: String in r.get("caps", {}).keys() + r.get("growths", {}).keys():

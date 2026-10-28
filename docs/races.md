@@ -10,7 +10,7 @@ another is fine. When a racial trait affects tactical play, it should be a skill
 levels, spell elements (Fire, Earth), racial skills (Adaptable, Regeneration,
 Poison Immunity, Wellspring, Fire Breath, Reptilian, Undead, Trail Crosser), racial
 movement as body skills with the movement priority (see Movement), stat cap and
-growth changes, gender ratios, and Ents limited to plain foot and heavy classes.
+growth changes, gender ratios, and Ents limited to foot and heavy classes outside the Rogue line.
 Poison is a status effect (`docs/status_effects.md`).
 
 **Planned (decided):**
@@ -26,7 +26,9 @@ skills).
 Defaults picked during implementation (change freely): Equine bonus is +1 MOV;
 Troll regen is 10% max HP per turn; the Fae regen is called **Wellspring**, 15% of
 max MP per turn (rounded up); "foot and scout classes" are the foot, rogue, climb,
-swim and swim_climb move types; Stoneborn and Ents can't take scout classes. Stat
+swim and swim_climb move types. Stoneborn and Ents can't take Rogue-line classes (Rogue,
+Assassin, Phantom); scouts, climbers and swimmers are fine (2026-10-28; until then they
+were banned from every class with a terrain skill). Stat
 steps for the tendencies table: caps ++ +3, + +2, - -2, -- -3, except HP (++ +10,
 + +5, - -5, -- -10) and MP (++ +6, + +3, - -3, -- -6); growths ++ +10, + +5, - -5,
 -- -10. Blank tendencies (Naga, Dragon, Centaur, Ent MP, Elf STR) change nothing.
@@ -52,8 +54,8 @@ Body skills (move, tags, MOV, Rescue/Shove) count from a unit's own skills
 ### What a race can change
 
 - **Stats:** small changes to caps (about -3 to +3) and growths; maybe base stats.
-- **Classes:** a race can ban classes it can't take ("mounted", a move type), or
-  allow only some ("only" foot and heavy).
+- **Classes:** a race can ban classes it can't take ("mounted", a move type, a class),
+  or allow only some ("only" foot and heavy).
 - **Innate traits:** expressed as **skills** whenever they affect tactical play.
 - **Tags:** for effectiveness (see below). A tag that only makes the unit a target
   for uncommon, specialised counter-weapons, where the link is obvious (an
@@ -212,8 +214,8 @@ Summary of the rules. Each race's lore and details follow.
 | Minotaur | Half-Equine (tag) | Mounted classes |
 | Harpy | Winged | Heavy classes |
 | Dragon | Winged, Reptilian, Fire Breath | – |
-| Ent | Wooden Body | Anything but plain foot or heavy |
-| Stoneborn | Stone Body, Poison Immunity | Anything but plain foot or heavy |
+| Ent | Wooden Body | Anything but foot or heavy; the Rogue line |
+| Stoneborn | Stone Body, Poison Immunity | Anything but foot or heavy; the Rogue line |
 | Skeleton | Undead, Poison Immunity | – |
 | Ghost | Undead, Spirit, Poison Immunity | – |
 
@@ -408,7 +410,7 @@ and carry it all their lives.
 Living wood, or walking trees. They have minds but act mostly on instinct, form no
 civilizations, and can't speak. They can be magically powerful.
 
-- **In game:** Wooden Body. Plain foot and heavy classes only (like Stoneborn).
+- **In game:** Wooden Body. Foot and heavy classes only, not the Rogue line (like Stoneborn).
   Very high HP and DEF, very low AGI. No gender.
 
 ### Stoneborn
@@ -419,7 +421,7 @@ whatever role they were sculpted for. They can speak but don't grasp human
 timescales and priorities, and barely count as living beings. Very, very rare,
 though somewhere in the world is a terracotta-army-like civilization of them.
 
-- **In game:** Stone Body, Poison Immunity. Plain foot and heavy classes only. Very
+- **In game:** Stone Body, Poison Immunity. Foot and heavy classes only, not the Rogue line. Very
   high HP and DEF, very low AGI. No gender.
 
 ### Undead: Skeleton and Ghost

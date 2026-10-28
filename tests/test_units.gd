@@ -541,8 +541,10 @@ func test_race_class_bans() -> void:
 		["Naga", "Jouster", false], ["Naga", "Charger", false], ["Naga", "Footman", true],
 		["Centaur", "Guard", true], ["Minotaur", "Outrider", false],
 		["Harpy", "Guard", false], ["Harpy", "Jouster", true], ["Ent", "Gallant", false],
-		["Ent", "Tracker", false], ["Ent", "Archer", true], ["Ent", "Sentry", true],
-		["Stoneborn", "Tracker", false], ["Stoneborn", "Jouster", false], ["Stoneborn", "Guard", true],
+		["Ent", "Tracker", true], ["Ent", "Archer", true], ["Ent", "Sentry", true], ["Ent", "Phantom", false],
+		["Stoneborn", "Tracker", true], ["Stoneborn", "Gladiator", true], ["Stoneborn", "Mariner", true],
+		["Stoneborn", "Rogue", false], ["Stoneborn", "Assassin", false],
+		["Stoneborn", "Jouster", false], ["Stoneborn", "Guard", true],
 		["Stoneborn", "Axeman", true], ["Human", "Wayfarer", true],
 	]:
 		check_eq(Races.allows(c[0], c[1]), c[2], "%s %s allowed" % [c[0], c[1]])

@@ -86,6 +86,12 @@ func test_rename_is_exact() -> void:
 	check_eq(ClassDatabase._renamed_refs(roster, "Brigand", "Bandit"), {"players": [{"name": "Raider", "class": "Bandit",
 		"mount": {"species": "Horse", "class": "Bandit"}}, {"base_class": "Bandit", "mounts": {"Horse": "Bandit"}}]},
 		"every roster key that names a class")
+	# Races that can't take it.
+	result = db.rename("Phantom", "Shade", true)
+	check(result.texts.has(ClassDatabase.RACES_FILE), "races.cfg's bans")
+	var races := ClassDatabase.parsed(result.texts[ClassDatabase.RACES_FILE])
+	check(races.Stoneborn.banned.has("Shade") and not races.Stoneborn.banned.has("Phantom"), "the ban follows the class")
+	check(db.references("Phantom").has("races.cfg: Stoneborn can't take it"), "and counts as a use of it")
 	check(db.rename("Wayfarer", "Guard", true).errors.size() == 1 and db.rename("Nobody", "X", true).errors.size() == 1,
 		"no rename onto a class or from a missing one")
 

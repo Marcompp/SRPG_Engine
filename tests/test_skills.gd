@@ -484,9 +484,9 @@ func test_class_skill_effects() -> void:
 	await open_menu_in_place(lord)
 	await pick("Wait")
 	check(not b.input.canto_move and lord.has_acted, "but not after other actions")
-	# Races that only take plain foot classes can't be scouts.
-	check(not Races.allows("Stoneborn", "Tracker"), "Stoneborn can't be Trackers (scouts)")
-	check(Races.allows("Stoneborn", "Footman"), "but can be Footmen")
+	# Stoneborn can be scouts, but not in the Rogue line.
+	check(Races.allows("Stoneborn", "Tracker"), "Stoneborn can be Trackers (scouts)")
+	check(not Races.allows("Stoneborn", "Rogue"), "but not Rogues")
 
 
 func test_crit_skills() -> void:

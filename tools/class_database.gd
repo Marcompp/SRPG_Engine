@@ -7,8 +7,8 @@ extends RefCounted
 ##
 ## Renaming changes, besides classes.cfg: promotion_bonuses.cfg, map_sprites.cfg's
 ## sheets (then exports the sprites again), the mount lines (mount_families.cfg,
-## mount_species.cfg), every roster in data/levels/ and the campaigns' chapters
-## ("class", "base_class", a mount's "class", "mounts"),
+## mount_species.cfg), races.cfg's class bans, every roster in data/levels/ and the
+## campaigns' chapters ("class", "base_class", a mount's "class", "mounts"),
 ## renames.cfg (so saves follow) and locale/messages.pot. Each file is checked after
 ## its edit: read back, it must hold exactly the old data with the name changed, or
 ## nothing is written. Code, tests, docs and events aren't changed; mentions() lists
@@ -20,6 +20,8 @@ const BONUSES_FILE := "res://data/promotion_bonuses.cfg"
 const SPRITES_FILE := "res://data/map_sprites.cfg"
 ## Mount data whose "line" names classes.
 const LINE_FILES: Array[String] = ["res://data/mount_families.cfg", "res://data/mount_species.cfg"]
+## Races, whose "banned" can name classes.
+const RACES_FILE := "res://data/races.cfg"
 const ROSTER_DIRS: Array[String] = ["res://data/levels/", "res://data/campaigns/"]
 const MENTION_DIRS: Array[String] = ["res://scripts/", "res://tests/", "res://tools/", "res://docs/", "res://events/"]
 const MENTION_FILES: Array[String] = ["res://README.md"]
@@ -214,6 +216,10 @@ func references(id: String) -> Array[String]:
 				result.append("mount lines: %s riders of %s become it" % [w, owner])
 	if CfgDocument.open(BONUSES_FILE).has_section(id):
 		result.append("promotion_bonuses.cfg: its promotion bonus")
+	var races := parsed(FileAccess.get_file_as_string(RACES_FILE))
+	for race: String in races:
+		if races[race].get("banned", []).has(id):
+			result.append("races.cfg: %s can't take it" % race)
 	for sprite in _sprite_names(parsed(FileAccess.get_file_as_string(SPRITES_FILE))):
 		if sprite == id or sprite.begins_with(id + "/"):
 			result.append("map_sprites.cfg: sprite %s" % sprite)
@@ -282,6 +288,13 @@ func rename(old: String, new: String, dry_run := false) -> Dictionary:
 		while line.search(text):
 			text = line.sub(text, "$1" + wanted)
 		stage(texts, out, path, source, text, _rename_lines(parsed(source), old, new))
+	# races.cfg: classes a race can't take.
+	source = FileAccess.get_file_as_string(RACES_FILE)
+	var bans := source
+	var ban := RegEx.create_from_string("(?m)(^banned=\\[[^\\n]*?)%s" % q)
+	while ban.search(bans):
+		bans = ban.sub(bans, "$1" + wanted)
+	stage(texts, out, RACES_FILE, source, bans, _rename_bans(parsed(source), old, new))
 	# Rosters.
 	for path in roster_files():
 		source = FileAccess.get_file_as_string(path)
@@ -396,6 +409,16 @@ static func _rename_lines(data: Dictionary, old: String, new: String) -> Diction
 		for w in line:
 			if line[w] == old:
 				line[w] = new
+	return result
+
+
+static func _rename_bans(data: Dictionary, old: String, new: String) -> Dictionary:
+	var result := data.duplicate(true)
+	for section: String in result:
+		var banned: Array = result[section].get("banned", [])
+		for i in banned.size():
+			if banned[i] == old:
+				banned[i] = new
 	return result
 
 

@@ -200,8 +200,8 @@ Set with `"race"` in a unit's roster entry (default Human); defined in `data/rac
 | Minotaur | horse | | | Mounted classes |
 | Harpy | flying | Winged: flying | | Heavy classes |
 | Dragon | flying, reptile (Reptilian) | Winged: flying | Fire Breath (racial attack: fire, range 1-2, STR + 6 vs DEF, no MP; its own unit menu entry) | |
-| Ent | wooden | Wooden Body: heavy | Can't be Rescued or Shoved | All but foot and heavy classes |
-| Stoneborn | heavy | Stone Body: heavy | Can't be Rescued or Shoved; poison immune | All but foot and heavy classes |
+| Ent | wooden | Wooden Body: heavy | Can't be Rescued or Shoved | All but foot and heavy classes; the Rogue line |
+| Stoneborn | heavy | Stone Body: heavy | Can't be Rescued or Shoved; poison immune | All but foot and heavy classes; the Rogue line |
 | Skeleton | undead (Undead) | | Poison immune | |
 | Ghost | undead (Undead), spirit | Spirit: spirit | Poison immune | |
 
