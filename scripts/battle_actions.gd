@@ -267,12 +267,14 @@ func steal_targets(u: Unit) -> Array[Unit]:
 func do_steal(u: Unit, foe: Unit, index: int) -> void:
 	provoke(u, foe)
 	u.face(foe.cell)
+	foe.face(u.cell)
 	if index < 0:
 		await u.lunge(foe.cell)
 		battle.add_gold(foe.gold, u)
 		foe.gold = 0
 		await get_tree().create_timer(0.5).timeout
 		u.face_clear()
+		foe.face_clear()
 		if gains_exp(u):
 			await gain_exp(u, Experience.STEAL_EXP)
 		return
@@ -287,6 +289,7 @@ func do_steal(u: Unit, foe: Unit, index: int) -> void:
 		u.popup(tr("{item} to convoy").format({"item": item.name}), Color.GOLD)
 	await get_tree().create_timer(0.5).timeout
 	u.face_clear()
+	foe.face_clear()
 	if gains_exp(u):
 		await gain_exp(u, Experience.STEAL_EXP)
 
@@ -561,6 +564,7 @@ func do_dance(dancer: Unit, target: Unit) -> void:
 	var d := duet(dancer, target)
 	dancer.popup(tr("Duet") if d else tr("Dance"), Color.PINK)
 	dancer.face(target.cell)
+	target.face(dancer.cell)
 	await dancer.lunge(target.cell)
 	if d:
 		for t: Unit in d.troupe:
@@ -574,6 +578,7 @@ func do_dance(dancer: Unit, target: Unit) -> void:
 		target.popup(tr("Refreshed"), Color.PINK)
 	await get_tree().create_timer(0.5).timeout
 	dancer.face_clear()
+	target.face_clear()
 	if earns_exp(dancer):
 		await gain_exp(dancer, Experience.DANCE_EXP)
 
@@ -585,6 +590,8 @@ func cast_heal(caster: Unit, target: Unit, spell_name: String) -> void:
 	caster.popup(spell_name, Color.LIGHT_SKY_BLUE)
 	Sound.play("spell")
 	caster.face(target.cell)
+	if target != caster:
+		target.face(caster.cell)
 	await caster.lunge(target.cell)
 	if spell.get("cures", false):
 		Statuses.cure(target)
@@ -595,6 +602,7 @@ func cast_heal(caster: Unit, target: Unit, spell_name: String) -> void:
 	Sound.play("heal")
 	await get_tree().create_timer(0.5).timeout
 	caster.face_clear()
+	target.face_clear()
 	if gains_exp(caster):
 		await gain_exp(caster, spell.exp)
 

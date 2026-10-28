@@ -25,7 +25,6 @@ keeps the rest.
 - [ ] With such a small cast, Sir Plinth as a second swordsman is a bit lame (a prepromote?)
 
 **Engine**
-- [ ] Units could turn to face things more often
 - [~] Camera can be jarring. Long jumps now pan and ease in; review it in the next playtest
 - [~] Weapon breaking needs an indication. There's a big "<weapon> broke!", a sound and a beat to read it; more to come
 - [~] Skip dialogue. S skips a scene and holding X types faster; skipping single lines is still to do (low priority)

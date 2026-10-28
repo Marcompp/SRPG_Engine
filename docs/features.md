@@ -68,7 +68,7 @@ For numbers and tables (terrain costs, class lists, race tags, AI settings) see
 - **Kill counts** per unit and per weapon (spell kills count for the unit only).
 - **Racial attacks**: e.g. the Dragon's Fire Breath (fire, range 1-2, STR + 6 vs DEF, no MP, its own menu entry).
 - **Combat window** during a fight (GBA's numbers without the animation): a window per fighter with name, weapon, an HP bar that drains as hits land, and HIT, DMG and CRT; the player's side on the right, the striker's window lit.
-- **Units face each other** for the exchange, and keep facing the way they last turned.
+- **Units face each other** for the exchange, and keep facing the way they last turned. Picking a target turns the unit toward it, and whoever is stolen from, danced for, healed or traded with turns back.
 - **Hit feedback**: a "No damage" popup and sound, a big "<weapon> broke!", wall damage popping up over the wall.
 
 ## 3. Units: stats, growth and identity

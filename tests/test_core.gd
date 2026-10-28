@@ -343,6 +343,27 @@ func test_equipped_weapon_skips_items() -> void:
 	check_eq(lord.weapon_ranges().size(), 2, "ranges come from weapons only")
 
 
+func test_targeting_turns_units() -> void:
+	var lord := unit_named("Lord")
+	var dancer := unit_named("Dancer")
+	clear_board([lord, dancer])
+	lord.set_cell(Vector2i(4, 2))
+	dancer.set_cell(Vector2i(5, 2))
+	lord.faces = -1
+	dancer.faces = 1
+	b.cursor.cell = lord.cell
+	await press(KEY_Z)
+	await press(KEY_Z)
+	await pick("Trade")
+	check_eq(lord.facing, "walk_right", "picking a target, the unit turns toward it")
+	await press(KEY_X)
+	check(lord.facing == "" and lord.faces == 1, "backing out, it stands turned that way")
+	await pick("Trade")
+	await press(KEY_Z)
+	check_eq(dancer.faces, -1, "the trade partner turns back toward it")
+	check_eq(lord.facing, "", "no pose held while trading")
+
+
 func test_trade_swap_and_give() -> void:
 	var lord := unit_named("Lord")
 	var dancer := unit_named("Dancer")

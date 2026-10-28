@@ -93,7 +93,11 @@ func step(dir: Vector2i) -> void:
 
 func accept() -> void:
 	battle.ui.hide_forecast()
+	# The action turns it again if it holds a pose; else it keeps the way it turned.
+	selected.face_clear()
 	if mode == "trade":
+		targets[index].face(selected.cell)
+		targets[index].face_clear()
 		input.trade.open(targets[index])
 		return
 	if mode == "steal":
@@ -148,6 +152,7 @@ func accept() -> void:
 func cancel() -> void:
 	battle.ui.hide_forecast()
 	battle.map.clear_ranges()
+	selected.face_clear()
 	battle.cursor.cell = selected.cell
 	match mode:
 		"attack":
@@ -158,7 +163,12 @@ func cancel() -> void:
 			input.menus.open_unit_menu()
 
 
+## Shows the highlighted target's forecast, with the unit turned toward it.
 func show_target() -> void:
+	if mode in CELL_MODES:
+		selected.face(cells[index])
+	elif mode != "inspire":
+		selected.face(targets[index].cell)
 	if mode in ["break", "door"]:
 		var cell := cells[index]
 		battle.cursor.cell = cell
@@ -300,6 +310,7 @@ func area_accept() -> void:
 func area_cancel() -> void:
 	battle.ui.hide_forecast()
 	battle.map.clear_ranges()
+	selected.face_clear()
 	battle.cursor.cell = selected.cell
 	input.menus.open_magic_menu()
 
@@ -309,6 +320,7 @@ func area_victims() -> Array[Unit]:
 
 
 func show_area_preview() -> void:
+	selected.face(battle.cursor.cell)
 	battle.map.show_area(area_centers, Spells.area_cells(active_spell, battle.cursor.cell, battle.map))
 	var spell := Spells.get_spell(active_spell)
 	var rows: Array = []
