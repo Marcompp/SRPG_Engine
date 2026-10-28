@@ -149,6 +149,9 @@ static func item(it: Dictionary) -> String:
 		"scroll":
 			return TranslationServer.translate("{item}: teaches {skill} ({description}) for good. Ends the user's turn.").format({"item": it.name,
 				"skill": it.skill, "description": Skills.get_data(it.skill).description})
+		"spellbook":
+			return TranslationServer.translate("{item}: teaches a caster the spell {spell} for good. Ends the user's turn.").format({
+				"item": it.name, "spell": spell(it.spell)})
 	var text: String = it.name + "."
 	for skill: String in it.get("skills", []):
 		text += " " + TranslationServer.translate("Held: {skill} ({description})").format({"skill": skill,

@@ -12,7 +12,7 @@ const SHADOW := Color(0, 0, 0, 0.45)
 ## Weapon types drawn with another name's icon; the rest use their own.
 const WEAPON_ICONS := {"staff": "heal"}
 ## Item kinds (Items) drawn with another name's icon; the rest use their own.
-const KIND_ICONS := {"heal": "potion", "mp": "potion", "cure": "potion", "repair": "kit"}
+const KIND_ICONS := {"heal": "potion", "mp": "potion", "cure": "potion", "repair": "kit", "spellbook": "book"}
 
 ## The icon's rows ("#" drawn, "." empty).
 var pixels: Array = []

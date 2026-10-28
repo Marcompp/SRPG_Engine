@@ -49,6 +49,10 @@ its yellow crowd would count as catchers).
 
 Rosalind gets a pegasus in chapter 7.
 
+The casters each learn a spell by level: Rosalind Firestorm (Lv 5), Mags Restore (Lv 5),
+Moth Bind (Lv 6: she joins at 5). Two spellbooks: Earth Spike (a chest in the manor's
+north-east room, ch 5) and Stone (the north-west village, ch 6).
+
 ## Chapters
 
 | # | Chapter | Gameplay concept | Story beat | Joins |

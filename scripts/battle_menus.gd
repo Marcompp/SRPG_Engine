@@ -398,7 +398,7 @@ func accept() -> void:
 					selected.equip(item_index)
 					open_items_menu(selected.items.find(item))
 				"Use":
-					if item.get("kind", "") == "scroll":
+					if item.get("kind", "") in ["scroll", "spellbook"]:
 						_read_scroll(item_index)
 					elif item.get("kind", "") == "repair":
 						open_repair_menu(item_index)
@@ -514,11 +514,17 @@ func _sell(index: int) -> void:
 	open_shop_sell()
 
 
-## A scroll is used up (and ends the turn) only if the skill was learned.
+## A scroll or spellbook is used up (and ends the turn) only if its skill or spell
+## was learned.
 func _read_scroll(index: int) -> void:
 	battle.state = Battle.State.BUSY
 	var scroll := selected.items[index]
-	if await battle.actions.learn_skill(selected, scroll.skill):
+	var learned := false
+	if scroll.kind == "spellbook":
+		learned = await battle.actions.learn_spell(selected, scroll.spell)
+	else:
+		learned = await battle.actions.learn_skill(selected, scroll.skill)
+	if learned:
 		selected.items.erase(scroll)
 		await input.get_tree().create_timer(0.3).timeout
 		input.finish_action()

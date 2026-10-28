@@ -1030,6 +1030,8 @@ func gain_exp(u: Unit, amount: int, mount_amount := -1) -> void:
 			await get_tree().create_timer(0.5).timeout
 		for skill in u.skills_learned_at(u.level):
 			await learn_skill(u, skill)
+		for spell in u.spells_learned_at(u.level):
+			await learn_spell(u, spell)
 		# The rest of the EXP fills the new level's bar from empty.
 		if bar and u.exp_points > 0 and u.level < Experience.LEVEL_CAP:
 			battle.ui.show_exp(u, 0)
@@ -1078,4 +1080,15 @@ func learn_skill(u: Unit, skill: String) -> bool:
 	if not Skills.is_hidden(skill):
 		u.popup(tr("Learned {skill}").format({"skill": skill}), Color.GOLD)
 		await get_tree().create_timer(0.6).timeout
+	return true
+
+
+## Teaches `u` a spell for good (level-up tables, spellbooks). Spells have no cap.
+## Returns whether it was new.
+func learn_spell(u: Unit, spell: String) -> bool:
+	if u.spells.has(spell):
+		return false
+	u.spells.append(spell)
+	u.popup(tr("Learned {skill}").format({"skill": spell}), Color.LIGHT_SKY_BLUE)
+	await get_tree().create_timer(0.6).timeout
 	return true

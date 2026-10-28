@@ -34,6 +34,35 @@ func test_skill_sources_and_stats() -> void:
 	check(Skills.is_immune(lord, "Poison"), "and are immune to poison")
 
 
+func test_spells_from_levels_and_books() -> void:
+	var lord := unit_named("Lord")
+	lord.spells.assign(["Fire"])
+	lord.spell_table = {2: "Firestorm"}
+	lord.exp_points = 0
+	await b.actions.gain_exp(lord, 100)
+	check(lord.level == 2 and lord.spells.has("Firestorm"), "learns its level-2 spell")
+	# Units created above that level already know it.
+	var data := {"class": "Mage", "items": [], "spells": ["Fire"], "lv": 6, "hp": 20, "str": 1, "dex": 5,
+		"agi": 5, "lck": 5, "def": 2, "mov": 5, "learn_spells": {5: "Sleep", 7: "Stone"}}
+	var u := Unit.create("Sage", Unit.Team.PLAYER, Vector2i.ZERO, data)
+	check_eq(u.spells, ["Fire", "Sleep"] as Array[String], "spells up to its level, not beyond")
+	u.free()
+	# A spellbook teaches a caster its spell and is used up; a non-caster can't use one.
+	var book := Items.make("Earth Spike Book")
+	check(Items.can_use(lord, book), "a caster can read it")
+	var fighter := unit_named("Fighter")
+	check(not Items.can_use(fighter, book), "a non-caster can't")
+	lord.items.assign([Items.make("Iron Sword"), book])
+	lord.equip(0)
+	await open_menu_in_place(lord)
+	await pick("Items")
+	await pick(Items.label(book))
+	await pick("Use")
+	check(lord.spells.has("Earth Spike") and not lord.items.has(book), "learned, and the book is used up")
+	check(lord.has_acted, "reading ends the turn")
+	check(not Items.can_use(lord, Items.make("Earth Spike Book")), "a spell it knows can't be read again")
+
+
 func test_scroll_learning_and_cap() -> void:
 	var lord := unit_named("Lord")
 	lord.learned.assign(["Luck +4", "Skill +2", "Speed +2", "Defense +2", "Magic +2"])

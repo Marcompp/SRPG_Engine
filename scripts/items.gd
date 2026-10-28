@@ -6,6 +6,7 @@ extends RefCounted
 ## kind "heal": restores `heal` HP to the user. kind "mp": restores `mp` MP.
 ## kind "cure": cures the user's `cures` status (every status when it has none).
 ## kind "scroll": teaches `skill` for good (see Skills; a full unit picks one to forget).
+## kind "spellbook": teaches `spell` for good, to a unit that already casts.
 ## kind "repair": restores one of the user's weapons to full uses (broken ones too).
 ## Using an item ends the unit's turn.
 ## Any item (or weapon) can list "skills": held items grant them while in the
@@ -69,6 +70,8 @@ static func can_use(user: Unit, item: Dictionary) -> bool:
 			return user.statuses.has(item.cures) if item.has("cures") else not user.statuses.is_empty()
 		"scroll":
 			return not Skills.has(user, item.skill)
+		"spellbook":
+			return user.is_caster() and not user.spells.has(item.spell)
 		"repair":
 			return user.items.any(func(it): return Items.is_weapon(it) and it.uses < Weapons.max_uses(it))
 	return false

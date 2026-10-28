@@ -450,9 +450,9 @@ static func _renamed_refs(value: Variant, old: String, new: String) -> Variant:
 		var out := {}
 		for k in value:
 			var v: Variant = value[k]
-			if k in ["class", "base_class"] and v is String:
+			if k is String and k in ["class", "base_class"] and v is String:
 				out[k] = new if v == old else v
-			elif k == "mounts" and v is Dictionary:
+			elif k is String and k == "mounts" and v is Dictionary:
 				var pairs := {}
 				for f in v:
 					pairs[f] = new if v[f] is String and v[f] == old else v[f]
@@ -469,9 +469,9 @@ static func _count_refs(value: Variant, id: String) -> int:
 	var count := 0
 	if value is Dictionary:
 		for k in value:
-			if k in ["class", "base_class"] and value[k] is String and value[k] == id:
+			if k is String and k in ["class", "base_class"] and value[k] is String and value[k] == id:
 				count += 1
-			elif k == "mounts" and value[k] is Dictionary:
+			elif k is String and k == "mounts" and value[k] is Dictionary:
 				count += value[k].values().count(id)
 			else:
 				count += _count_refs(value[k], id)

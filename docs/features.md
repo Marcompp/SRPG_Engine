@@ -142,8 +142,8 @@ Design: [status_effects.md](status_effects.md). Data: `data/statuses.cfg`.
 - **Weapon traits**: each weapon records how it kills (foe tags, crits, counters, range, bosses, the wielder's state); at 50 kills it earns a trait skill rolled from that history (-bane family, Far Shot, Wrath, Vantage...). Noted in the wielder's biography.
 - **Inventory**: 5 slots; units can carry weapons they can't wield (shown faded). In battle, Items shows the prep screen's item list (icons, uses, the equipped mark, the highlighted item's numbers below) with Equip, Use and Discard under it; Trade shows both units' items side by side and warns when the receiver can't use a weapon (`scripts/item_window.gd`).
 - **Consumables**: Potion, Ether, Antitoxin, Panacea, Repair Kit, Chest Key.
-- **Scrolls** teach skills (Celerity Scroll, Vigor Scroll); **rings** grant skills while held (Power Ring, Speed Ring).
-- **MP-based magic** (`data/spells.cfg`): Heal, Restore, Fire, Firestorm (area), Earth Spike (raises a mountain), Silence, Sleep, Bind, Berserk, Stone. Damage spells have elements; any unit with `spells` in its roster can cast.
+- **Scrolls** teach skills (Celerity Scroll, Vigor Scroll); **spellbooks** teach a caster a spell for good (Earth Spike Book, Stone Book); **rings** grant skills while held (Power Ring, Speed Ring).
+- **MP-based magic** (`data/spells.cfg`): Heal, Restore, Fire, Firestorm (area), Earth Spike (raises a mountain), Silence, Sleep, Bind, Berserk, Stone. Damage spells have elements; any unit with `spells` in its roster can cast. Spells are also learned by level (class or roster `"learn_spells": {5: "Firestorm"}`, no cap) and from spellbooks.
 - **Area spell cursor** skips invalid centers sensibly.
 
 ## 9. Mounts

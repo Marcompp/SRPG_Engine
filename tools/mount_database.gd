@@ -257,9 +257,9 @@ static func _count(value: Variant, id: String, is_family: bool) -> int:
 	var count := 0
 	if value is Dictionary:
 		for k in value:
-			if not is_family and k == "species" and value[k] is String and value[k] == id:
+			if not is_family and k is String and k == "species" and value[k] is String and value[k] == id:
 				count += 1
-			elif is_family and k == "mounts" and value[k] is Dictionary and value[k].has(id):
+			elif is_family and k is String and k == "mounts" and value[k] is Dictionary and value[k].has(id):
 				count += 1
 			else:
 				count += _count(value[k], id, is_family)
@@ -386,9 +386,9 @@ static func _renamed(value: Variant, old: String, new: String, is_family: bool) 
 		var out := {}
 		for k in value:
 			var v: Variant = value[k]
-			if not is_family and k == "species" and v is String:
+			if not is_family and k is String and k == "species" and v is String:
 				out[k] = new if v == old else v
-			elif is_family and k == "mounts" and v is Dictionary:
+			elif is_family and k is String and k == "mounts" and v is Dictionary:
 				var pairs := {}
 				for f in v:
 					pairs[new if f == old else f] = v[f]

@@ -72,6 +72,8 @@ func test_data_references_exist() -> void:
 			skill.call(s, "item " + id)
 		if it.has("cures"):
 			status.call(it.cures, "item " + id)
+		if it.has("spell"):
+			check(Spells.DATA.has(it.spell), "item %s: unknown spell %s" % [id, it.spell])
 	for id: String in Spells.DATA:
 		var sp: Dictionary = Spells.DATA[id]
 		if sp.has("inflict"):
@@ -97,7 +99,7 @@ func test_data_references_exist() -> void:
 	for id: String in Classes.DATA:
 		var c: Dictionary = Classes.DATA[id]
 		for key: String in c:
-			check(key in ["icon", "weapons", "move", "tags", "abilities", "skills", "learn",
+			check(key in ["icon", "weapons", "move", "tags", "abilities", "skills", "learn", "learn_spells",
 				"capacity", "promoted", "promotes_to", "caps"], "class %s: unknown key %s" % [id, key])
 		for p: String in Classes.promotions(id):
 			check(Classes.DATA.has(p), "class %s: promotes to unknown class %s" % [id, p])
@@ -130,7 +132,7 @@ func _check_map(id: String, skill: Callable, item: Callable) -> void:
 		var where := "%s: %s" % [id, u.get("name", "?")]
 		for it: String in u.get("items", []):
 			item.call(it, where)
-		for sp: String in u.get("spells", []):
+		for sp: String in u.get("spells", []) + u.get("learn_spells", {}).values():
 			check(Spells.DATA.has(sp), "%s: unknown spell %s" % [where, sp])
 		for s: String in u.get("skills", []):
 			skill.call(s, where)

@@ -129,6 +129,9 @@ var abilities: Array[String] = []
 var personal_skills: Array[String] = []
 ## Personal level-up skills (roster "learn": {level: skill}), on top of the class's.
 var learn_table := {}
+## Personal level-up spells (roster "learn_spells": {level: spell}), on top of the
+## class's; added to `spells`.
+var spell_table := {}
 ## Skills learned from level-ups and scrolls, kept for good (at most Skills.LEARNED_CAP).
 var learned: Array[String] = []
 ## Rescue (Thracia 776 style): the ally this unit is carrying, or null. A carried
@@ -309,6 +312,7 @@ static func create(p_name: String, p_team: Team, p_cell: Vector2i, stats: Dictio
 	u.biography.assign(stats.get("bio", []))
 	u.personal_skills.assign(stats.get("skills", []))
 	u.learn_table = stats.get("learn", {})
+	u.spell_table = stats.get("learn_spells", {})
 	u.base_class = stats.get("base_class", "")
 	u.mount_classes = stats.get("mounts", {})
 	u.set_class(stats["class"])
@@ -342,6 +346,10 @@ static func create(p_name: String, p_team: Team, p_cell: Vector2i, stats: Dictio
 			if not u.learned.has(skill) and not Skills.has(u, skill):
 				u.learned.append(skill)
 	u.learned.assign(u.learned.slice(-Skills.LEARNED_CAP))
+	for lv in range(1, u.level + 1):
+		for spell in u.spells_learned_at(lv):
+			if not u.spells.has(spell):
+				u.spells.append(spell)
 	u.set_cell(p_cell)
 	return u
 
@@ -538,6 +546,15 @@ func has_ability(ability: String) -> bool:
 func skills_learned_at(lv: int) -> Array[String]:
 	var result: Array[String] = []
 	for table: Dictionary in [Classes.get_data(unit_class).get("learn", {}), learn_table]:
+		if table.has(lv) and not result.has(table[lv]):
+			result.append(table[lv])
+	return result
+
+
+## Spells its class's and its own spell tables ("learn_spells") teach at `lv`.
+func spells_learned_at(lv: int) -> Array[String]:
+	var result: Array[String] = []
+	for table: Dictionary in [Classes.get_data(unit_class).get("learn_spells", {}), spell_table]:
 		if table.has(lv) and not result.has(table[lv]):
 			result.append(table[lv])
 	return result
