@@ -209,7 +209,7 @@ Design: [factions.md](factions.md).
 Settings: `scripts/ai_profiles.gd`, presets in `data/ai_presets.cfg`.
 
 - **Movement modes**: charge, in_range, hold, guard, goto, follow.
-- **Wake conditions**: radius, in threat, turn, attacked, group (fires `wake` events).
+- **Wake conditions**: radius, in threat, turn, attacked, group (fires `wake` events). `wake_delay`: phases a woken unit spends waking up, not moving or catching anyone (pursuers: 1).
 - **Targeting**: damage, kill, weakest, or preferred names; **caution** weights counter damage.
 - **Retreat** at low HP to healers or healing tiles.
 - **Breaks** doors and walls blocking a shorter way.

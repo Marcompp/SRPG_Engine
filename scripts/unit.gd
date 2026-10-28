@@ -166,6 +166,9 @@ var refresh_pending := false
 var refreshed := false
 ## Whether a sleeping unit's wake condition has fired.
 var ai_awake := false
+## Own phases it still spends waking up after that (AI "wake_delay"): it doesn't act
+## or catch anyone until they're over (counted down at the start of its side's phase).
+var ai_waking := 0
 ## Set when a player targets this unit; read by the "attacked" wake condition.
 var was_attacked := false
 ## Whether it's currently retreating to heal.

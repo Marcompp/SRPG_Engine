@@ -226,7 +226,7 @@ Presentation wishlist (long term goals)
 
 Playtest feedback:
 
-( ) Prologue Royal Guard behavior is unpredictable
+(/) Prologue Royal Guard behavior is unpredictable (a woken watchman spends that phase waking up)
 ( ) Would be nice if the princess learned at least one or two new spells throught the game (maybe leveling up?)
 ( ) With such a limited cast, Sir Plinth being a second swordsman is a little lame (maybe he could be a prepromote?)
 ( ) Could be more liberal with turning 

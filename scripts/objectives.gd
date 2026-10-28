@@ -136,7 +136,8 @@ static func result(battle: Battle, turn_over := false) -> String:
 
 
 ## Whether a unit of the "caught_by" side stands next to a player Lord on the map. A
-## sleeping one (AI "wake", or a status that stops it acting) catches nobody.
+## sleeping one (AI "wake", or a status that stops it acting) catches nobody, nor
+## does one still waking up (AI "wake_delay").
 static func is_caught(battle: Battle, obj: Dictionary) -> bool:
 	return not catch(battle, obj).is_empty()
 
@@ -144,7 +145,7 @@ static func is_caught(battle: Battle, obj: Dictionary) -> bool:
 ## [catcher, Lord] for the first catch on the map (see is_caught), or [].
 static func catch(battle: Battle, obj: Dictionary) -> Array[Unit]:
 	for u in catchers(battle, obj):
-		if EnemyAI.is_asleep(u) or Statuses.restricts(u, "act"):
+		if EnemyAI.is_asleep(u) or EnemyAI.is_waking(u) or Statuses.restricts(u, "act"):
 			continue
 		for lord in battle.units_of(Unit.Team.PLAYER):
 			if lord.is_lord and BattleMap.distance(u.cell, lord.cell) == 1:

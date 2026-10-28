@@ -312,11 +312,24 @@ func test_sleeping_watchmen() -> void:
 	var woke: Array = b.events.load_text("== wake Watchman Hobb ==\n@flag hobb_woke\n")
 	check_eq(woke, [], "a wake event parses")
 	rosalind.set_cell(Vector2i(7, 3))
+	var post := hobb.cell
 	await b.phases.ai_phase(Unit.Team.NEUTRAL)
 	check(not EnemyAI.is_asleep(hobb), "Hobb wakes")
 	check(not EnemyAI.is_asleep(unit_named("Watchman Tull", Unit.Team.NEUTRAL)), "and wakes Tull too (same group)")
 	check(EnemyAI.is_asleep(unit_named("Watchman Ede", Unit.Team.NEUTRAL)), "but not the gate watch")
 	check(b.events.flags.has("hobb_woke"), "the wake event ran")
+	# The phase he wakes in, he's still waking up: he stays put and catches nobody.
+	check(EnemyAI.is_waking(hobb), "still waking up")
+	check_eq(hobb.cell, post, "so he doesn't move yet")
+	check_eq(b.battle_result, "", "nor catch her")
+	rosalind.set_cell(hobb.cell + Vector2i.LEFT)
+	check_eq(Objectives.result(b), "", "even standing next to him")
+	# His next phase, he's up: he walks up to her and catches her.
+	rosalind.set_cell(Vector2i(7, 3))
+	for u in b.units_of(Unit.Team.NEUTRAL):
+		u.has_acted = false  # (the other sides' phases would do it)
+	await b.phases.ai_phase(Unit.Team.NEUTRAL)
+	check(not EnemyAI.is_waking(hobb), "awake now")
 	check_eq(b.battle_result, "defeat", "then he walks up to her: caught")
 	Levels.selected = "river_crossing"
 

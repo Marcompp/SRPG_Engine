@@ -184,6 +184,8 @@ func ai_phase(side: Unit.Team) -> bool:
 	if side == Unit.Team.ENEMY:
 		await spawn_reinforcements()
 	await battle.events.on_turn(battle.turn, Factions.key(side))
+	for u in battle.units_of(side):
+		u.ai_waking = maxi(0, u.ai_waking - 1)
 	var sleepers := battle.units_of(side).filter(EnemyAI.is_asleep)
 	EnemyAI.update_all_wake(battle, side)
 	for u: Unit in sleepers:

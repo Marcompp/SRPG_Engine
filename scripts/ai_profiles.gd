@@ -19,6 +19,8 @@ extends RefCounted
 ##                  radius (player within N tiles), in_threat (player inside its attack reach),
 ##                  turn (enemy phase >= N), attacked (a player targeted it),
 ##                  group (anyone sharing this group name woke up)
+## wake_delay:      own phases a woken unit spends waking up before it acts (it doesn't
+##                  move or catch anyone meanwhile); 0 = it acts the phase it wakes
 ## targeting:       "damage" (expected damage), "kill" (strongly prefer likely kills),
 ##                  "weakest" (lowest current HP)
 ## priority:        unit names that get a targeting bonus
@@ -44,6 +46,7 @@ const DEFAULTS := {
 	"attack": true,
 	"wake": {},
 	"awake_move": "charge",
+	"wake_delay": 0,
 	"targeting": "damage",
 	"priority": [],
 	"spare": [],

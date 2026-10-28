@@ -63,9 +63,15 @@ static func update_wake(u: Unit, battle: Battle) -> void:
 			if ally.ai_awake:
 				woke = true
 	if woke:
-		u.ai_awake = true
-		for ally in _group(u, battle):
-			ally.ai_awake = true
+		for sleeper in [u] + _group(u, battle):
+			if not sleeper.ai_awake:
+				sleeper.ai_awake = true
+				sleeper.ai_waking = sleeper.ai.wake_delay
+
+
+## Woken but still waking up (AI "wake_delay"): it neither acts nor catches anyone.
+static func is_waking(u: Unit) -> bool:
+	return u.ai_awake and u.ai_waking > 0
 
 
 static func update_all_wake(battle: Battle, team := Unit.Team.ENEMY) -> void:
@@ -188,6 +194,9 @@ static func take_turn(enemy: Unit, battle: Battle) -> void:
 	await battle.get_tree().create_timer(0.2).timeout
 
 	update_wake(enemy, battle)
+	if is_waking(enemy):
+		_finish(enemy)
+		return
 	if update_retreat(enemy):
 		enemy.popup(TranslationServer.translate("Retreat!"), Color.LIGHT_GRAY)
 

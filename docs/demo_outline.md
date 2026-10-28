@@ -76,7 +76,8 @@ the reckoning.
   `@spawn` with `event_units` (team "neutral"). Test map: Royal Pursuit.
 - **Ch 1: built.** A `wake` event trigger; sleepers' wake radius counts any unit not
   friendly to their side (so neutral watchmen notice the player); a sleeping catcher
-  catches nobody, and the danger zone shows its wake radius instead.
+  catches nobody, and the danger zone shows its wake radius instead. A woken watchman
+  spends that phase waking up (AI `wake_delay`, 1 on pursuers): no move, no catch.
 - **Ch 4: built.** Guest units (a chapter's `guests`: player-controlled for that map
   only, never join the army, their deaths aren't the army's), crewing the ferries.
 - **Ch 7: built.** A chapter's `mounts` join the stable, optionally under a rider and as
