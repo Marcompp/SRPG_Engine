@@ -21,7 +21,6 @@ keeps the rest.
 
 **Demo content**
 - [~] The prologue's Royal Guard behaves unpredictably. A watchman now spends the phase he wakes in waking up (no move, no catch); review it in the next playtest
-- [ ] Doran's position in chapter 9 should be fixed with the outside group
 - [ ] The princess could learn one or two new spells over the game (on level up?)
 - [ ] With such a small cast, Sir Plinth as a second swordsman is a bit lame (a prepromote?)
 

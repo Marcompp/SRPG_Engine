@@ -230,7 +230,7 @@ Playtest feedback:
 ( ) Would be nice if the princess learned at least one or two new spells throught the game (maybe leveling up?)
 ( ) With such a limited cast, Sir Plinth being a second swordsman is a little lame (maybe he could be a prepromote?)
 ( ) Could be more liberal with turning 
-( ) Doran's position should be fixed with the outside group in chapter 9
+(X) Doran's position should be fixed with the outside group in chapter 9
 
 (X) Need to clear up the way actions that don't end the turn interact with canto - imo if the player presses back instead of another action, then they should get the canto movement right away
 

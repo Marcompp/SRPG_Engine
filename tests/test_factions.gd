@@ -612,6 +612,10 @@ func test_kidnapping_split_start() -> void:
 		var d := template.duplicate(true)
 		d.unit_name = "Kettle %d" % i
 		Campaign.army.append(d)
+	# Doran second in the army, where the default deployment would put him in the cell.
+	var doran_data := template.duplicate(true)
+	doran_data.unit_name = "Doran"
+	Campaign.army.insert(1, doran_data)
 	Campaign.active = true
 	Campaign.deployed = Campaign.default_deployment()
 	Levels.selected = Chapters.ORDER[8]
@@ -624,6 +628,7 @@ func test_kidnapping_split_start() -> void:
 	var outside: Array = b.units_of(Unit.Team.PLAYER).filter(func(u): return u.cell.x > 18)
 	check_eq(inside.size(), 3, "with two of the company")
 	check(not outside.is_empty(), "the rest are outside the walls")
+	check_eq(unit_named("Doran").cell, Vector2i(21, 10), "Doran always leads the group outside")
 	var reach: Dictionary = b.map.get_reachable(rosalind, b.units())
 	check(not reach.cells.has(Vector2i(7, 3)), "locked in until the door or the cracked wall breaks")
 	await b.events.on_turn(8, "player")
