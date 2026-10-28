@@ -22,7 +22,7 @@ keeps the rest.
 **Demo content**
 - [~] The prologue's Royal Guard behaves unpredictably. A watchman now spends the phase he wakes in waking up (no move, no catch); review it in the next playtest
 - [ ] The princess could learn one or two new spells over the game (on level up?)
-- [ ] With such a small cast, Sir Plinth as a second swordsman is a bit lame (a prepromote?)
+- [~] With such a small cast, Sir Plinth as a second swordsman is a bit lame. Now a promoted Gladiator (spears and axes, Solo Fighter); review it in the next playtest
 
 **Engine**
 - [~] Camera can be jarring. Long jumps now pan and ease in; review it in the next playtest

@@ -44,7 +44,7 @@ its yellow crowd would count as catchers).
 | Juniper | Archer | Quiet; the company's best shot |
 | Sir Hollow | Guard (Ghost) | Ch 5. A manor ghost, lonely for 200 years |
 | Wren | Footman | Ch 6. Defects from the rival company, the Iron Gulls |
-| Sir Plinth | Swordsman (Stoneborn) | Ch 7. A palace garden statue that came alive and followed her on foot |
+| Sir Plinth | Gladiator (Stoneborn), joins promoted | Ch 7. A gladiator statue from the palace gardens that came alive and followed her on foot |
 | Moth | Occultist (Fairy) | Ch 8. A bored swamp fairy: Sleep, Silence and Berserk |
 
 Rosalind gets a pegasus in chapter 7.
