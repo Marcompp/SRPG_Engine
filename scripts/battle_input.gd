@@ -526,7 +526,7 @@ func finish_action(no_canto := false) -> void:
 		if selected.refresh_pending:
 			selected.refresh_pending = false
 			battle.cursor.cell = selected.cell
-		elif not no_canto and _start_canto():
+		elif not no_canto and start_canto():
 			return
 		else:
 			selected.has_acted = true
@@ -570,8 +570,9 @@ func _offer_bonus_action() -> bool:
 
 ## Canto: if the selected unit can still move somewhere with the MOV left, lets
 ## the player pick where (SELECTED, with only movement shown), then Wait. Returns
-## whether it did.
-func _start_canto() -> bool:
+## whether it did. Also X at the unit menu after an action that keeps the turn
+## (Talk, Trade...): backing out gives up the rest of the turn for the move.
+func start_canto() -> bool:
 	var rules := Skills.map_rules(selected)
 	var allowed := rules.has("canto") or (rules.has("footwork") and last_action == "dance")
 	last_action = ""
@@ -582,6 +583,7 @@ func _start_canto() -> bool:
 	if battle.map.get_reachable(selected, battle.units(), left).cells.size() <= 1:
 		return false
 	canto_move = true
+	selected.bonus_only = ""
 	move_committed = false
 	move_budget = left
 	origin_cell = selected.cell

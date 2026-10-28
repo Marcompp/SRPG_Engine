@@ -427,8 +427,10 @@ func cancel() -> void:
 			input.browse()
 		"unit":
 			if input.move_committed:
-				# Trading commits the move, as in GBA FE (and so does unloading a ship).
-				open_unit_menu()
+				# Trading commits the move, as in GBA FE (and so do Talk and unloading a
+				# ship). With Canto, backing out goes straight to the Canto move.
+				if not input.start_canto():
+					open_unit_menu()
 				return
 			input.undo_move()
 		"canto":

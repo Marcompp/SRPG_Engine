@@ -232,7 +232,7 @@ Playtest feedback:
 ( ) Could be more liberal with turning 
 ( ) Doran's position should be fixed with the outside group in chapter 9
 
-( ) Need to clear up the way actions that don't end the turn interact with canto - imo if the player presses back instead of another action, then they should get the canto movement right away
+(X) Need to clear up the way actions that don't end the turn interact with canto - imo if the player presses back instead of another action, then they should get the canto movement right away
 
 ( ) After closing the pick units screen in prep, reorder the units so that the picked units are on top (and this order persists across chapters, so the player doesn't have to pick every one of their prefered units manually every time)
 

@@ -168,7 +168,7 @@ Costs: `data/terrain.cfg` (table in the README).
 - **Terrain specialties** multiply their terrain's cost (Forester, Climbing, Swimming, Trail Crosser); Pathfinder makes everything cost 1.
 - **Terrain**: plain, path, house, fort, sand, dune, forest, thicket, hill, mountain, river, lake, sea, waterfall, snow, ice, floor, carpet, wall, pillar, abyss, fence, bridge.
 - **Fliers and spirits** get no terrain bonuses; spirits pass through walls.
-- **Canto**: move again with MOV left after acting (X takes the Canto move back).
+- **Canto**: move again with MOV left after acting (X takes the Canto move back). After an action that keeps the turn (Talk, Trade, Unload), X at the menu goes straight to the Canto move.
 - **Movement arrow** follows the cursor's trail.
 - **Footstep sounds** per tile, by move type.
 

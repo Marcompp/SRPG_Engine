@@ -335,6 +335,35 @@ func test_canto() -> void:
 	check_eq(b.state, b.State.IDLE, "no Canto after waiting")
 
 
+func test_canto_after_keeping_the_turn() -> void:
+	# Trade (like Talk) keeps the turn; X at the menu after it goes to the Canto move.
+	var lord := unit_named("Lord")
+	var dancer := unit_named("Dancer")
+	clear_board([lord, dancer])
+	lord.personal_skills.assign(["Canto"])
+	lord.set_cell(Vector2i(4, 2))
+	dancer.set_cell(Vector2i(5, 3))
+	b.cursor.cell = lord.cell
+	await press(KEY_Z)
+	await press(KEY_RIGHT)
+	await press(KEY_Z)  # move 1 tile, next to the Dancer
+	await pick("Trade")
+	await press(KEY_Z)
+	await press(KEY_Z)
+	await press(KEY_Z)  # give the Iron Sword
+	await press(KEY_X)
+	check(b.input.move_committed and b.state == b.State.MENU, "after trading, the unit menu")
+	await press(KEY_X)
+	check(b.input.canto_move and b.state == b.State.SELECTED, "X there: the Canto move")
+	var left: float = lord.mov - 1
+	check(b.input.reach.cells.values().all(func(c): return c <= left + 0.001), "with the MOV it has left")
+	await press(KEY_RIGHT)
+	await press(KEY_Z)
+	check_eq(b.ui.menu_options, ["Wait"], "then only Wait")
+	await pick("Wait")
+	check(lord.has_acted, "and Wait ends its turn")
+
+
 func test_aura_adjacency_and_growth_skills() -> void:
 	var pair := await _duel()
 	var lord: Unit = pair[0]
