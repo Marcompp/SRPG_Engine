@@ -51,7 +51,7 @@ For numbers and tables (terrain costs, class lists, race tags, AI settings) see
 ## 1. Core rules
 
 - **Grid battles** with player and AI phases, one per side that has units (Player, Ally, Enemy, Other, Neutral).
-- **Maps of any size**: a camera shows a 20x11 window and scrolls GBA-style to keep the cursor (or a moving unit) 2 tiles from the edge; small maps sit centered without scrolling.
+- **Maps of any size**: a camera shows a 20x11 window and scrolls GBA-style to keep the cursor (or a moving unit) 2 tiles from the edge, easing into long pans; it never shows past the map's edges, and small maps sit centered without scrolling.
 - **Map zoom**: 50%, 100%, 150%, 200%, rounded so every art pixel stays a whole number of screen pixels.
 - **Lords**: a map is lost when a Lord falls.
 - **Fort tiles** heal 20% max HP at the start of the occupant's phase; terrain gives DEF and Avoid.
@@ -67,7 +67,9 @@ For numbers and tables (terrain costs, class lists, race tags, AI settings) see
 - **Durability**: a weapon at 0 uses breaks but stays, usable at half Mt (and Mys), -30 Hit, no Crit, labeled "broken", until repaired.
 - **Kill counts** per unit and per weapon (spell kills count for the unit only).
 - **Racial attacks**: e.g. the Dragon's Fire Breath (fire, range 1-2, STR + 6 vs DEF, no MP, its own menu entry).
-- **Units face each other** for the exchange and turn back after.
+- **Combat window** during a fight (GBA's numbers without the animation): a window per fighter with name, weapon, an HP bar that drains as hits land, and HIT, DMG and CRT; the player's side on the right, the striker's window lit.
+- **Units face each other** for the exchange, and keep facing the way they last turned.
+- **Hit feedback**: a "No damage" popup and sound, a big "<weapon> broke!", wall damage popping up over the wall.
 
 ## 3. Units: stats, growth and identity
 
@@ -138,7 +140,7 @@ Design: [status_effects.md](status_effects.md). Data: `data/statuses.cfg`.
 - **Weapons** (`data/weapons.cfg`): iron, steel, silver tiers; Killing Edge, Venom Edge, Pike, Hammer, Woodcutter, Javelin, Hatchet, Knife, Quarterstaff.
 - **Mys**: a weapon stat added to the wielder's INT while equipped (halved when broken). *(no weapon has it yet)*
 - **Weapon traits**: each weapon records how it kills (foe tags, crits, counters, range, bosses, the wielder's state); at 50 kills it earns a trait skill rolled from that history (-bane family, Far Shot, Wrath, Vantage...). Noted in the wielder's biography.
-- **Inventory**: 5 slots; GBA-style item submenus (Equip, Use, Discard); units can carry weapons they can't wield (marked `(x)`).
+- **Inventory**: 5 slots; units can carry weapons they can't wield (shown faded). In battle, Items shows the prep screen's item list (icons, uses, the equipped mark, the highlighted item's numbers below) with Equip, Use and Discard under it; Trade shows both units' items side by side and warns when the receiver can't use a weapon (`scripts/item_window.gd`).
 - **Consumables**: Potion, Ether, Antitoxin, Panacea, Repair Kit, Chest Key.
 - **Scrolls** teach skills (Celerity Scroll, Vigor Scroll); **rings** grant skills while held (Power Ring, Speed Ring).
 - **MP-based magic** (`data/spells.cfg`): Heal, Restore, Fire, Firestorm (area), Earth Spike (raises a mountain), Silence, Sleep, Bind, Berserk, Stone. Damage spells have elements; any unit with `spells` in its roster can cast.
@@ -155,7 +157,8 @@ Design: [mounts.md](mounts.md), roadmap: [mounts_roadmap.md](mounts_roadmap.md).
 - **Loyal**: the mount takes a fatal blow once; the rider survives on foot at 1 HP.
 - **Promotion paths** follow the configuration the unit is in; a promoted unit picks the other configuration's class the first time.
 - **Stable** in the prep screen: assign, unassign, rename; refusals say why.
-- **Chapters can give mounts**, optionally already ridden as a given class.
+- **Chapters can give mounts**, optionally already ridden as a given class, and a given mount can teach its rider a skill.
+- **Riding skills** (skill key `rides`) let a unit ride a family whatever its class, e.g. Pegasus Lover rides a pegasus as a Flier.
 
 ## 10. Movement and terrain
 
@@ -176,8 +179,9 @@ Costs: `data/terrain.cfg` (table in the README).
 - **Rescue / Drop** (Thracia-style): mounted units and Centaurs carry an ally (carrier's DEX/AGI halved).
 - **Board / Unload**: ships carry passengers (a Galley holds 2); a sunk ship's passengers are set ashore.
 - **Dance** (Duet when dancing a dancer), **Inspire** (+STR/DEF to adjacent allies, scaling with level).
-- **Steal**, **Loot** (ruin a village for gold, open chests), **Visit**, **Open** chests and doors, **Break** tiles.
-- **Talk** (events; can recruit), **Seize**, **Escape**, **Shop** (map shops).
+- **Steal**, **Loot** (ruin a village for gold, open chests; the popup says what was taken, or an item lost to a full bag), **Visit**, **Open** chests and doors, **Break** tiles.
+- **Talk** (events; can recruit): commits the move but keeps the turn, a recruit can act the turn it joins, and the two units face each other.
+- **Seize**, **Escape**, **Shop** (map shops).
 - **Racial attacks** (Fire Breath).
 - **Bonus actions**: Encore and Double Cast bring back the menu once per turn.
 
@@ -210,6 +214,7 @@ Settings: `scripts/ai_profiles.gd`, presets in `data/ai_presets.cfg`.
 - **Retreat** at low HP to healers or healing tiles.
 - **Breaks** doors and walls blocking a shorter way.
 - **Spare**: names units it never starts a fight with.
+- **Talk**: a unit with `talk` walks up to its Talk partner and starts the conversation (Sir Hollow).
 - **Picks weapons, heals, casts damage spells, and casts status spells** (each status has an `ai_value`; skips immune or already-affected targets).
 - **Presets**: charger, ambusher, boss, turret, sentry, sleeper, reinforcement, coward, thief, pursuer.
 - **Reinforcements** arrive on set turns.
@@ -219,18 +224,20 @@ Settings: `scripts/ai_profiles.gd`, presets in `data/ai_presets.cfg`.
 `scripts/objectives.gd`.
 
 - **Types**: rout, boss, seize, survive, defend (a tile), escape.
-- **Add-ons**: `protect` (lose if one falls), `caught_by` (lose if a side ends next to the Lord; danger zone shows the catch zone), `getaway` (lose if a unit reaches cells, outlined red).
+- **Add-ons**: `protect` (lose if one falls), `caught_by` (lose if a side ends next to the Leader, after a `caught` scene; danger zone shows the catch zone), `getaway` (lose if a unit reaches cells, outlined red).
 - **Objective window** shows the goal and turn while browsing.
+- **Objective screen** (map menu): victory and defeat conditions, turn, units left and gold, beside a minimap of the battle as it stands.
 
 ## 16. Events: dialogue and cutscenes
 
 Design: [events.md](events.md); format in `scripts/event_script.gd`.
 
 - **Screenplay-style scripts**, one file per map (`events/<map>.txt`).
-- **Triggers**: start, turn (any phase or color), talk, battle (boss quotes), death, wake, area, visit, victory, defeat.
+- **Triggers**: start, turn (any phase or color), talk, battle (boss quotes), death, wake, area, visit, caught (a pursuer reached the Leader), victory, defeat.
 - **Conditions**: flags (`if` / `unless`), once or `repeat`.
-- **Commands**: say, `@narrate`, `@move`, `@spawn`, `@remove`, `@recruit`, `@give`, `@status`, `@cure`, `@hostile`, `@peace`, `@side`, `@camera`, `@wait`, `@flag`, `@banner`, `@music`, `@sound`.
-- **Dialogue box**: GBA-style, two portrait slots (placeholders), Z advances, hold X types faster, S skips the scene.
+- **Commands**: say, `@narrate`, `@move`, `@spawn`, `@remove`, `@recruit`, `@give`, `@status`, `@cure`, `@hostile`, `@peace`, `@side`, `@face`, `@camera`, `@wait`, `@flag`, `@banner`, `@music`, `@sound`.
+- **Dialogue box**: GBA-style, two portrait slots (placeholders), Z advances, hold X types faster, S skips the scene (the box shows the keys).
+- **Scene camera**: before a line or a command about a unit, the cursor goes to it and the view scrolls, only if needed, to show it clear of the box; for a unit on the map's last rows the box moves to the top of the screen. The cursor goes back after the scene.
 - **Saved** with suspends and rewinds; parse errors name the line.
 
 ## 17. Campaigns
@@ -239,11 +246,17 @@ Design: [events.md](events.md); format in `scripts/event_script.gd`.
 - **Carried over**: levels, EXP, items, promotions, mounts, gold.
 - **Defeat** retries the chapter from before it.
 - **Campaign rules**: `death` = permadeath, retreat or wounded.
-- **Chapter data**: objective, rewards, shop stock, deploy cells, guests, given mounts, events.
+- **Chapter data**: objective, rewards, shop stock, deploy cells (some locked to a unit), guests, given mounts, events.
+- **Restart** mid-battle from turn 1, or back to the prep screen.
 
 ## 18. Prep screen
 
-- **Pick Units** (Lord always deploys; resting units can't), **Items** (unit ↔ convoy), **Trade**, **Shop**, **Repair**, **Stable**, **Promote**, **Status**, **Info** key, **Fight!**
+Design: [prep_screen.md](prep_screen.md).
+
+- **GBA-style menu** at 16:9: the objective with a minimap of the chapter (start, deploy cells, enemies, boss, chests) and counts for deployed, gold, enemies and convoy. Entries and commands that can't be used are greyed out and say why.
+- **Unit grid** with map sprites under Pick Units (the Leader always deploys; resting units can't), Items, Trade, Status, Stable and Promote.
+- **Items**: Trade (visual, warns when the receiver can't use a weapon), Convoy, List (every item in the army and convoy by type, with its holder and a name search) and Give All.
+- **Shop** with Buy, Sell and Repair tabs, owned counts, who can use an item and the gold after; **Stable**, **Promote**, **Status**, **Info** key, **Fight!** Every action reports what happened.
 - **Check Map**: browse the map with all battle tools, and swap units between deploy cells; the layout holds for the battle, restarts and retries.
 
 ## 19. Economy
@@ -280,17 +293,18 @@ Design: [permadeath.md](permadeath.md).
 ## 23. Screens and menus
 
 - **Level select** with Options, Resume, campaign New/Continue.
-- **Map menu**: Units, Objective, Options, Rewind, Suspend, Restart, Level Select, End Turn.
+- **Map menu**: Units, Objective, Options, Rewind, Suspend, Restart, Level Select, End Turn. Menus grey out entries that can't be picked.
 - **Units list**: sortable table, jump to a unit, open its status.
-- **Status screen** (GBA-style): Stats (bars that show combat changes, combat numbers, a dynamic second column), Items (with weapon types and triangle), Skills (with sources), Mount, Bio. **Detail mode** (D) navigates spatially and explains anything highlighted (`scripts/glossary.gd`).
+- **Status screen** (GBA-style): Stats (bars that show combat changes, combat numbers, a dynamic second column), Items (with weapon types and triangle), Skills (with sources), Mount, Bio, and in battle Map (the whole map as it stands, the unit ringed). **Detail mode** (D) navigates spatially and explains anything highlighted (`scripts/glossary.gd`).
 - **Info panels**: unit card, terrain window, forecast.
+- **Minimap** (`scripts/minimap.gd`) of a level's setup, a battle in progress or a rewind snapshot, with a legend: in the prep screen, the Objective screen, the status screen and Rewind.
 - **Victory/Defeat** screens.
 
 ## 24. Saving, suspend and rewind
 
 - **Suspend** saves the battle and returns to the level select.
 - **Auto save** at the start of every player phase.
-- **Turn rewind** to the start of any earlier player phase (uses per map from Options).
+- **Turn rewind** to the start of any earlier player phase (uses per map from Options). The menu previews each turn's board; the current turn is greyed out until something has happened in it.
 - **Campaign saves** per campaign; old saves migrate (single-campaign save, class/species renames).
 
 ## 25. Options
@@ -315,7 +329,7 @@ Design: [ui_theme.md](ui_theme.md).
 - **"Gilded Night" theme**: navy panels with gold double lines and filigree, Cinzel and EB Garamond, gold selection band with a pulsing diamond, windows that ease in.
 - **640x360 pixel map** under an HD UI layer (1280x720 units), exact scaling at common resolutions.
 - **Atmosphere**: color grading, light shafts, vignette, subtle tilt-shift, cursor glow, motes kept over the map.
-- **Game feel**: HP bars drain, hits flash and knock back, misses sidestep, crit wind-ups and screen shake, death blinks, settling damage pop-ups, idle bobbing, gliding cursor, range light wave, pop-ups sharp at any zoom.
+- **Game feel**: popups that stay on screen, HP bars drain, hits flash and knock back, misses sidestep, crit wind-ups and screen shake, death blinks, settling damage pop-ups, idle bobbing, gliding cursor, range light wave, pop-ups sharp at any zoom.
 
 ## 28. Map sprites
 
@@ -325,6 +339,7 @@ Design: [map_sprites.md](map_sprites.md).
 - **Recolored per unit**: faction colors, skin, hair, eyes, mount colors, the equipped weapon's colors.
 - **Variants** by weapon type, unarmed and gender.
 - **Data-driven fallback animations** for frames not yet drawn.
+- **Riderless steeds** (`steeds` sheet), one per mount family (a species can get its own), shown in the Stable in the mount's colors.
 
 ## 29. Portraits
 
@@ -336,7 +351,7 @@ Design: [portraits.md](portraits.md). *(prototype; not shown in game yet)*
 
 - **Music and effects** by name in `data/sounds.cfg`; a missing file plays nothing.
 - **Phase music**, per-map overrides, victory/defeat/title/prep tracks.
-- **Effects** for cursor, menus, strikes, crits, misses, deaths, spells, heals, statuses, breaking, items, gold, EXP and level-ups, phases, typing, footsteps.
+- **Effects** for cursor, menus, strikes, crits, misses, no damage, deaths, spells, heals, statuses, breaking, items, gold, EXP and level-ups, phases, typing, footsteps.
 - **Random variants** per effect; per-entry volume and looping.
 - Mostly recorded sounds (`audio/CREDITS.md`) plus placeholder synth effects. *(partial: no music yet)*
 
@@ -381,7 +396,7 @@ All run from Godot (`godot --path . res://tools/<tool>.tscn`, or `--headless --s
 
 ## 36. Designed, not built yet
 
-From the docs and `features_to_add.txt`:
+From the docs and [todo.md](../todo.md):
 
 - **Necromancy**: graves, Raise, `@raise`, raised allies, lingering ghosts, a Memorial page ([permadeath.md](permadeath.md)).
 - **Biography effects** on gameplay (e.g. a unit that keeps narrowly surviving learns Miracle).
@@ -389,8 +404,7 @@ From the docs and `features_to_add.txt`:
 - **Transforming** skills and commands; **monster classes** without weapons.
 - **More classes**: Merchant, Levy, lord tier 1s, third promotions.
 - **Map-changing spells** (freezing water, burning tiles, earth walls).
-- **Minimap** for the status screen and rewind menu.
-- **Skip dialogue/cutscene** QoL; Talk not ending the turn; a no-damage sound.
+- **Skipping single lines** of dialogue (S skips a whole scene; holding X types faster).
 - **Random portraits for generics**; portraits in game.
 - **FE4/5-style map and battle animations**; 2D-HD art per campaign.
 - **Campaign database editor** for all data; per-campaign feature toggles beyond `death`.

@@ -1,0 +1,124 @@
+# To do
+
+**Goal:** a feature-rich engine for Fire Emblem-style strategy RPGs, focused on emergent
+ludonarrative.
+
+**Inspirations**
+- FE4 and FE5: ludonarrative resonance, gameplay flow, pacing
+- FE5: balance and jankiness
+- GBA FE: presentation, UI, game feel, approachability
+- FE9 and FE10: base mechanics
+- 3DS FE (Awakening, Fates): UI, QoL, UX, unit customization
+- FE2/Echoes: experimental mechanics
+
+`[ ]` open, `[~]` partly done (what's left is written after it). Finished things come off
+this list. They're described in [docs/features.md](docs/features.md), and git history
+keeps the rest.
+
+---
+
+## Playtest feedback (the demo)
+
+**Demo content**
+- [ ] The prologue's Royal Guard behaves unpredictably
+- [ ] Doran's position in chapter 9 should be fixed with the outside group
+- [ ] The princess could learn one or two new spells over the game (on level up?)
+- [ ] With such a small cast, Sir Plinth as a second swordsman is a bit lame (a prepromote?)
+
+**Engine**
+- [ ] Units could turn to face things more often
+- [ ] Canto and actions that don't end the turn (ex:talk): backing out instead of picking another action should give the Canto move right away
+- [ ] Pick Units: after closing it, the picked units move to the top, and that order carries across chapters so favourites don't need picking every time
+- [~] Camera can be jarring. Long jumps now pan and ease in; review it in the next playtest
+- [~] Weapon breaking needs an indication. There's a big "<weapon> broke!", a sound and a beat to read it; more to come
+- [~] Skip dialogue. S skips a scene and holding X types faster; skipping single lines is still to do (low priority)
+
+## Events
+
+Final goal: nothing about a map or chapter is hardcoded. A robust event system defines it
+all, covering everything GBA FE eventing can do.
+
+- [ ] An event before the prep screen
+- [ ] Fade out / fade in
+- [ ] Clear units from the map
+
+## Mechanics
+
+- [~] Permadeath mechanics. Death rules and the fallen record are built; necromancy is
+  designed and not built yet ([docs/permadeath.md](docs/permadeath.md))
+- [ ] Weapon forging
+- [ ] Weapon enchanting
+- [ ] Transforming skills and commands
+- [ ] More janky spell effects:
+  - utility spells
+  - map-changing spells (freeze water, burning tiles, a breakable earth wall...)
+- [ ] (low priority) Biography moments with gameplay effects, e.g. a unit that keeps
+  narrowly surviving learns Miracle
+- [~] Settle which racial traits count as skills (almost all of them)
+- More status effect ideas ([docs/status_effects.md](docs/status_effects.md))
+- More faction ideas ([docs/factions.md](docs/factions.md))
+
+## Classes and data
+
+- [ ] Classes for pure monster units with no weapons
+- [ ] Rogue counts as a special class in some ways and can't mount
+- [ ] Rename Cleric to Monk (the class has also been called Priest; its tier 2 is Chaplain)
+- [ ] The Levy (name TBD): a second tier 1 spear class, promoting to Mariner or Gladiator
+- [ ] Merchant, a special class: uses axes, with the innate skills Bargain (lower shop prices)
+  and Inventory (the unit and adjacent units can use the convoy)
+- [ ] (low priority) A third set of tier 1 classes for lords:
+  - Sword: Fencer, promoting to Swashbuckler or Vanguard/Duelist
+  - Spear: Lancer, promoting to Hoplite or Vanguard
+  - Axe: a heavy axe class, promoting to Juggernaut or Vanguard
+- [ ] (low priority) Third promotions, ideas:
+  - Occultist → Warlock: staff only, status spells and a self-sacrificial game plan, the
+    highest-HP caster
+  - Mage → Battlemage: axe and staff, maybe shared with the Axeman
+  - Tracker → Ranger: bows and spears? Maybe shared with the Levy and the Archer
+  - Cleric: a promotion shared with one of the heavy classes
+  - Corsair and Brute → a Viking-like class (FE's Hero) with a shield parry skill;
+    needs to stand apart from the Swashbuckler
+  - Swordsman → Spellsword (sword and staff)
+  - Footman → Paviser?
+- [~] Random names for generics. Names are done; random looks are the
+  [random portraits](#presentation) item
+- [~] Database editor. Classes and mounts are done; the rest of the data is still to come
+- [~] Per-campaign feature toggles. Only `death` exists so far
+
+## UI
+
+- [~] Reorganise the info screen for the new resolution
+- [ ] Fix the map icons attached to units
+- [ ] Outside the map, when the map is smaller than the screen: a thick, smooth, blurry fog
+  of war in a 2D-HD style
+
+## Art
+
+**Map sprites** ([docs/map_sprites.md](docs/map_sprites.md))
+
+| | Idle | Active | Walking |
+|---|---|---|---|
+| Tier 1 | done | | |
+| Special | done | | |
+| Tier 2 | done | | |
+| Tier 2 mounted | | | |
+| Steeds without riders | partly | | |
+| Fliers | solution needed | | |
+
+- [ ] Layers for variants: weapons, unarmed, gender, race...
+- [~] Map sprites clearly told apart by class, using the faction palette
+- [ ] Portraits in game ([docs/portraits.md](docs/portraits.md))
+- [ ] Tiles
+- [ ] Battle graphics
+
+## Presentation
+
+Long-term goals:
+
+- [ ] Random portraits for generics: combinations of eyes, face shape, nose, mouth, colouring,
+  facial hair..., with a hat and clothes from the starting class for the generic look
+- [ ] FE4/5-style map animations (only magic and other special commands get them)
+- [ ] FE4/5-style flow for battle animations, with GBA FE-inspired graphics
+- [ ] 2D-HD art style, if possible, ideally chosen per campaign
+- [~] Sound: step sounds per move type are in and most effects are recorded; there's no
+  music yet, and some effects are still placeholder synth

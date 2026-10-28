@@ -109,6 +109,13 @@ makes playtesting easier to read)
 
 (X) Implement mount types
 
+Eventing stuff:
+
+( ) Pre-prep screen event
+( ) Fade out / Fade in
+( ) Clear units from the map
+( ) Final goal - nothing about any map or chapter should be hardcoded - instead being defined by a robust event system
+
 Database stuff
 (X) Better define mounted equivalent classes for the foot units
 ( ) Classes for pure monster units with no weapons
@@ -219,6 +226,15 @@ Presentation wishlist (long term goals)
 
 Playtest feedback:
 
+( ) Prologue Royal Guard behavior is unpredictable
+( ) Would be nice if the princess learned at least one or two new spells throught the game (maybe leveling up?)
+( ) With such a limited cast, Sir Plinth being a second swordsman is a little lame (maybe he could be a prepromote?)
+( ) Could be more liberal with turning 
+( ) Doran's position should be fixed with the outside group in chapter 9
+
+( ) Need to clear up the way actions that don't end the turn interact with canto - imo if the player presses back instead of another action, then they should get the canto movement right away
+
+( ) After closing the pick units screen in prep, reorder the units so that the picked units are on top (and this order persists across chapters, so the player doesn't have to pick every one of their prefered units manually every time)
 
 (X) Camera movement needs to be clamped to the boundaries of the map (scenes no longer scroll past the edge; for a speaker on the last rows the dialogue box goes to the top, GBA-style)
 (X) THe minimap should be used in the Objective screen

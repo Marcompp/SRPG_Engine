@@ -111,13 +111,41 @@ static func look_for(unit: Unit) -> Dictionary:
 	for alias: String in Factions.ALIASES:
 		if Factions.ALIASES[alias] == unit.team:
 			look["faction"] = alias
-	var steed: Dictionary = unit.mount.get("colors", {})
-	var colors: Dictionary = unit.colors.merged({"fur": steed.get("fur", ""), "mane": steed.get("mane", ""),
-		"steed_eye": steed.get("eye", ""), "hoof": steed.get("hoof", "")}).merged(Weapons.colors(unit.weapon))
+	var colors: Dictionary = unit.colors.merged(_steed_colors(unit.mount)).merged(Weapons.colors(unit.weapon))
 	for key: String in colors:
 		if colors[key] != "":
 			look[key] = colors[key]
 	return look
+
+
+## A mount's own sprite (no rider: the Stable), for `species`: its species' cell on the
+## steeds sheet, else its family's; "" if neither is drawn.
+static func steed_name(species: String) -> String:
+	if SPRITES.has(species):
+		return species
+	var family := Mounts.family(species)
+	return family if SPRITES.has(family) else ""
+
+
+## A mount record's look on its own (see look_for): `team`'s faction for the tack and
+## the mount's colors.
+static func steed_look(mount: Dictionary, team: Unit.Team) -> Dictionary:
+	var look := {}
+	for alias: String in Factions.ALIASES:
+		if Factions.ALIASES[alias] == team:
+			look["faction"] = alias
+	var colors := _steed_colors(mount)
+	for key: String in colors:
+		if colors[key] != "":
+			look[key] = colors[key]
+	return look
+
+
+## A mount record's colors by look key ("" where it has none).
+static func _steed_colors(mount: Dictionary) -> Dictionary:
+	var steed: Dictionary = mount.get("colors", {})
+	return {"fur": steed.get("fur", ""), "mane": steed.get("mane", ""), "steed_eye": steed.get("eye", ""),
+		"hoof": steed.get("hoof", "")}
 
 
 ## The layer a "Layer@variant" layer stands in for ("Arms@unarmed": "Arms").

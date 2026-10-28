@@ -1500,6 +1500,10 @@ func _render_stable() -> void:
 	var y := SIDE_PANEL.position.y + 24
 	PrepUi.label(_view, m.name, Vector2(x, y), &"NameLabel", 28)
 	PrepUi.label(_view, "%s, %s · %s" % [tr(m.species), tr(m.gender), tr("Lv %d") % m.level], Vector2(x, y + 40), &"SubLabel", 18)
+	var steed := MapSprites.steed_name(m.species)
+	if steed != "":
+		PrepUi.sprite(_view, MapSprites.frames(steed, MapSprites.steed_look(m, Unit.Team.PLAYER), "idle"),
+			Unit.Team.PLAYER, Rect2(SIDE_PANEL.position.x, SIDE_PANEL.end.y - 170, SIDE_PANEL.size.x, 140), 2.0)
 	y += 84
 	for s: String in Mounts.STATS:
 		PrepUi.label(_view, tr(Experience.STAT_LABELS.get(s, s.capitalize())), Vector2(x, y + 6), &"CaptionLabel", 14)

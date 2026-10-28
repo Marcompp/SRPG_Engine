@@ -52,7 +52,7 @@ Biography moments that come with it (built 2026-10-26, with piece 1):
   on the avenger. Not built: "Was slain by {avenger}, avenging {ally}." on the
   killer, which needs enemy deaths recorded.
 - A player unit next to an ally at the moment it falls: "Saw {ally} fall at
-  {map}." This seeds the biography-effects idea in `features_to_add.txt`.
+  {map}." This seeds the biography-effects idea in [todo.md](../todo.md).
 - Avenged is missed if the map is suspended and resumed between the death and the
   revenge (who killed whom isn't saved mid-map).
 

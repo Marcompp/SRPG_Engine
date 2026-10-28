@@ -158,20 +158,9 @@ static func token(parent: Control, u: Unit, rect: Rect2, dim := false) -> void:
 	back.clip_contents = true
 	var sprite_name := MapSprites.sprite_name(u.unit_class, u.mount.get("species", ""))
 	if sprite_name != "":
-		var view := StatusScreen.MapSpriteView.new()
-		view.sprite = MapSprites.frames(sprite_name, MapSprites.look_for(u), "idle")
-		view.mirrored = MapSprites.mirror(view.sprite, "idle", u.team)
-		view.size = Vector2.ONE * view.sprite.cell * StatusScreen.MapSpriteView.SCALE
-		# Frames leave room above the figure: center what's drawn of the first frame.
-		var cell: int = view.sprite.cell
-		var drawn := Rect2(view.sprite.body.get_image().get_region(Rect2i(0, 0, cell, cell)).get_used_rect())
-		var center := drawn.get_center()
-		if view.mirrored:
-			center.x = cell - center.x
-		view.position = (rect.size / 2.0 - center * StatusScreen.MapSpriteView.SCALE).floor()
+		var view := sprite(back, MapSprites.frames(sprite_name, MapSprites.look_for(u), "idle"), u.team, Rect2(Vector2.ZERO, rect.size))
 		if dim:
 			view.modulate = Color(0.6, 0.6, 0.7)
-		back.add_child(view)
 		return
 	var pixels := ClassIcon.for_class(u.unit_class)
 	if not pixels.is_empty():
@@ -181,6 +170,24 @@ static func token(parent: Control, u: Unit, rect: Rect2, dim := false) -> void:
 		l.size = rect.size
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+
+
+## An idle map sprite (a frames() result) of `team`, what's drawn of it centered in
+## `rect` (frames leave room above the figure), `zoom` times the usual size.
+static func sprite(parent: Control, frames: Dictionary, team: Unit.Team, rect: Rect2, zoom := 1.0) -> StatusScreen.MapSpriteView:
+	var view := StatusScreen.MapSpriteView.new()
+	view.sprite = frames
+	view.mirrored = MapSprites.mirror(frames, "idle", team)
+	view.size = Vector2.ONE * frames.cell * StatusScreen.MapSpriteView.SCALE
+	view.scale = Vector2.ONE * zoom
+	var cell: int = frames.cell
+	var drawn := Rect2(frames.body.get_image().get_region(Rect2i(0, 0, cell, cell)).get_used_rect())
+	var center := drawn.get_center()
+	if view.mirrored:
+		center.x = cell - center.x
+	view.position = (rect.get_center() - center * StatusScreen.MapSpriteView.SCALE * zoom).floor()
+	parent.add_child(view)
+	return view
 
 
 ## A portrait placeholder in a gilded frame, until units have portraits: team color with

@@ -285,7 +285,7 @@ func _variant_sets() -> Array:
 
 
 ## A look for every sprite, as a unit of `race` (any, if "") would roll it: its colors,
-## its mount's (the species in a "Class/Species" name, else its family's) and a random
+## its mount's (the species in a "Class/Species" name, a steed's own, else its family's) and a random
 ## weapon's.
 func _roll_looks() -> void:
 	_looks.clear()
@@ -294,7 +294,14 @@ func _roll_looks() -> void:
 		var r: String = race if race != "" else Races.DATA.keys().pick_random()
 		var look := Races.roll_colors(r)
 		var family: String = Mounts.class_family(name) if Mounts.class_family(name) != "" else "Horse"
-		var steed := Mounts.roll_colors(name.get_slice("/", 1) if name.contains("/") else Mounts.family_species(family))
+		var species := Mounts.family_species(family)
+		if name.contains("/"):
+			species = name.get_slice("/", 1)
+		elif Mounts.SPECIES.has(name):
+			species = name
+		elif Mounts.FAMILIES.has(name):
+			species = Mounts.family_species(name)
+		var steed := Mounts.roll_colors(species)
 		look.merge({"fur": steed.fur, "mane": steed.mane, "steed_eye": steed.eye, "hoof": steed.hoof})
 		if not weapons.is_empty():
 			var w: String = weapons.pick_random()

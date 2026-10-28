@@ -26,6 +26,10 @@ func test_map_sprite_data() -> void:
 				check(MapSprites.RAMPS.get(role, {}).has(alias), "%s has a %s ramp" % [role, alias])
 	for sheet: String in MapSprites.SHEETS:
 		for sprite: String in MapSprites.SHEETS[sheet].sprites:
+			if sheet == "steeds":
+				check(Mounts.SPECIES.has(sprite) or Mounts.FAMILIES.has(sprite), "steeds: %s is a mount species or family" % sprite)
+				check(not Classes.DATA.has(sprite), "steeds: %s isn't also a class" % sprite)
+				continue
 			var parts := sprite.split("/")
 			check(Classes.DATA.has(parts[0]), "%s: %s is a class" % [sheet, parts[0]])
 			if parts.size() > 1:
@@ -669,6 +673,17 @@ func test_mounts_roll_their_colors() -> void:
 		"rolled from the species' pools")
 	var set := Mounts.generate("Horse", 1, {"colors": {"fur": "red"}})
 	check(set.colors.fur == "red" and Mounts.SPECIES.Horse.colors.mane.has(set.colors.mane), "hand-set and rolled")
+
+
+func test_steeds_on_their_own() -> void:
+	check_eq(MapSprites.steed_name("Horse"), "Horse", "a species drawn as itself")
+	check_eq(MapSprites.steed_name("Warg"), "Beast", "else its family's")
+	check_eq(MapSprites.steed_name("Hippogryph"), "Gryphon", "a variant named apart from its family")
+	var m := Mounts.generate("Horse", 1, {"colors": {"fur": "grey", "mane": "white", "eye": "black", "hoof": "tan"}})
+	check_eq(MapSprites.steed_look(m, Unit.Team.PLAYER), {"faction": "blue", "fur": "grey", "mane": "white",
+		"steed_eye": "black", "hoof": "tan"}, "its side's tack and its own colors")
+	var colors := _colors(MapSprites.compose("Horse", MapSprites.steed_look(m, Unit.Team.PLAYER)))
+	check(colors.has(Color(MapSprites.RAMPS.fur.grey[2])), "painted with them")
 
 
 func test_units_wear_their_colors() -> void:
