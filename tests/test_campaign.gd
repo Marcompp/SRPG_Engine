@@ -295,6 +295,15 @@ func test_prep_screen() -> void:
 	prep._toggle_pick("Archer")
 	check(not prep.picked.has("Archer") and prep.message.contains("recovering"), "a wounded unit can't deploy")
 	Campaign.resting = []
+	# Closing Pick Units puts the picked units first, for good.
+	check(prep._army_names().find("Archer") < prep._army_names().size() - 1, "the Archer isn't last yet")
+	prep._back()
+	check_eq(prep._army_names()[-1], "Archer", "the benched Archer goes to the bottom")
+	check_eq(prep.mode, "menu", "back at the menu")
+	var order: Array = prep._army_names()
+	Campaign.army = []
+	Campaign.load_save()
+	check_eq(Campaign.army.map(func(d): return d.unit_name), order, "the order is saved")
 	# Items: Lord's Potion to the convoy and back.
 	prep.current_unit = "Lord"
 	prep.mode = "items"

@@ -27,7 +27,6 @@ keeps the rest.
 
 **Engine**
 - [ ] Units could turn to face things more often
-- [ ] Pick Units: after closing it, the picked units move to the top, and that order carries across chapters so favourites don't need picking every time
 - [~] Camera can be jarring. Long jumps now pan and ease in; review it in the next playtest
 - [~] Weapon breaking needs an indication. There's a big "<weapon> broke!", a sound and a beat to read it; more to come
 - [~] Skip dialogue. S skips a scene and holding X types faster; skipping single lines is still to do (low priority)

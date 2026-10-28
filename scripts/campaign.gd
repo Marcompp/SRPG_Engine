@@ -288,6 +288,16 @@ static func army_unit(unit_name: String) -> Dictionary:
 	return {}
 
 
+## Moves the units named in `names` to the top of the army, both groups keeping their
+## order, and saves. The prep screen does it when Pick Units closes, so the units
+## picked come first in its grids and in later chapters' default_deployment.
+static func put_first(names: Array) -> void:
+	var first := army.filter(func(d): return names.has(d.unit_name))
+	var rest := army.filter(func(d): return not names.has(d.unit_name))
+	army = first + rest
+	save()
+
+
 ## Lord first, then the rest in army order (but not the resting), up to the
 ## chapter's deployment slots.
 static func default_deployment() -> Array:

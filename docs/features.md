@@ -254,7 +254,7 @@ Design: [events.md](events.md); format in `scripts/event_script.gd`.
 Design: [prep_screen.md](prep_screen.md).
 
 - **GBA-style menu** at 16:9: the objective with a minimap of the chapter (start, deploy cells, enemies, boss, chests) and counts for deployed, gold, enemies and convoy. Entries and commands that can't be used are greyed out and say why.
-- **Unit grid** with map sprites under Pick Units (the Leader always deploys; resting units can't), Items, Trade, Status, Stable and Promote.
+- **Unit grid** with map sprites under Pick Units (the Leader always deploys; resting units can't; closing it puts the picked units first, for later chapters too), Items, Trade, Status, Stable and Promote.
 - **Items**: Trade (visual, warns when the receiver can't use a weapon), Convoy, List (every item in the army and convoy by type, with its holder and a name search) and Give All.
 - **Shop** with Buy, Sell and Repair tabs, owned counts, who can use an item and the gold after; **Stable**, **Promote**, **Status**, **Info** key, **Fight!** Every action reports what happened.
 - **Check Map**: browse the map with all battle tools, and swap units between deploy cells; the layout holds for the battle, restarts and retries.

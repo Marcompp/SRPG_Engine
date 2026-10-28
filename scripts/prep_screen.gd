@@ -462,6 +462,8 @@ func _back() -> void:
 			_enter("stable" if _mount.is_empty() else "stable_rider")
 		_:
 			var from := mode
+			if from == "pick":
+				Campaign.put_first(picked)
 			_enter("menu")
 			index = maxi(0, MENU.find({"pick": "Pick Units", "items_unit": "Items", "shop": "Shop", "repair": "Shop",
 				"stable": "Stable", "promote_unit": "Promote", "status_unit": "Status"}.get(from, "")))

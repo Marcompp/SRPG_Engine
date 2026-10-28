@@ -20,7 +20,8 @@ built one uses the Pick Units grid).
   cards are the ones the menu is about (deploying, can ride, can promote); the rest are
   dim but still listed, and picking one says why it can't.
 - **Pick Units:** the grid and the highlighted unit's portrait, stats and items;
-  "Deploying N of M" at the top.
+  "Deploying N of M" at the top. Closing it moves the picked units to the top of the
+  army (saved), so every grid lists them first and later chapters deploy them by default.
 - **Items:** the grid with each unit's bag as five small diamonds; the side panel shows
   the highlighted unit's items and equipped weapon. Z opens its commands in the side
   panel: Trade, Convoy, List, Give All.
