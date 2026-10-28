@@ -398,7 +398,7 @@ static func spell_hit_margin(caster: Unit, target: Unit, spell: Dictionary, map:
 	var hit: int = spell.hit + caster.combat_dex() * 2 + int(caster.combat_lck() * 0.5) \
 		+ mods(caster, target, map, caster).hit
 	if spell.has("inflict"):
-		hit += Skills.total(caster, "status_spell_hit")
+		hit += Skills.status_spell_hit(caster, target, map)
 	return hit - avoid(target, caster, map, caster)
 
 

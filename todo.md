@@ -58,6 +58,7 @@ all, covering everything GBA FE eventing can do.
 
 ## Classes and data
 
+- [ ] The Warlock's own innate skill (it borrows the Occultist's Hex for now)
 - [ ] Classes for pure monster units with no weapons
 - [ ] Rogue counts as a special class in some ways and can't mount
 - [ ] Rename Cleric to Monk (the class has also been called Priest; its tier 2 is Chaplain)
@@ -69,8 +70,6 @@ all, covering everything GBA FE eventing can do.
   - Spear: Lancer, promoting to Hoplite or Vanguard
   - Axe: a heavy axe class, promoting to Juggernaut or Vanguard
 - [ ] (low priority) Third promotions, ideas:
-  - Occultist → Warlock: staff only, status spells and a self-sacrificial game plan, the
-    highest-HP caster
   - Mage → Battlemage: axe and staff, maybe shared with the Axeman
   - Tracker → Ranger: bows and spears? Maybe shared with the Levy and the Archer
   - Cleric: a promotion shared with one of the heavy classes

@@ -163,7 +163,7 @@ Innate skills come with the class (a promoted class lists its own full set); Lv 
 | | Sentry | Bow | heavy | | Max HP +5 | Juggernaut, Paviser |
 | Mage | Mage | Staff | foot | | Magic +2 | Sorcerer (Staff, Sword; Spell Range +1; Lv 20 Spellburn), Wizard (Staff; Mana Thrift; Lv 20 Double Cast) |
 | | Cleric | Staff | foot | | Max MP +5 | Chaplain (Staff, Spear; Exorcism; Lv 20 Prayer), Wizard |
-| | Occultist | Staff | foot | Hex | Blood Magic | Sorcerer, Chaplain |
+| | Occultist | Staff | foot | Hex | Blood Magic | Sorcerer, Warlock (Staff; Hex; Lv 20 Martyrdom) |
 | Horse | Gallant | Sword | horse | Canto | | Chevalier (Sword, Spear; Canto), Spellknight, Sagittary (Sword, Bow; Canto) |
 | | Jouster | Spear | horse | Canto | | Chevalier, Paladin (Spear, Staff; Canto), Hussar |
 | | Charger | Axe | horse | Canto | | Cataphract (Axe, Spear; Canto; also counts as heavy), Ravager (Bow, Axe; Canto), Harbinger (Axe, Staff; Canto; also counts as heavy) |

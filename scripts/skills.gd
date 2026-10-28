@@ -20,7 +20,8 @@ extends RefCounted
 ## crit_per_missing_mp: +Crit per MP it's missing (Spellburn), on every attack.
 ## precision:  +Crit per point its hit chance goes over 100, before the cap.
 ## effective:  tags its weapons and spells are effective against: ["undead"].
-## status_spell_hit: +Hit with spells that inflict a status.
+## status_spell_hit: +Hit with spells that inflict a status (its "if" conditions apply:
+##             Martyrdom).
 ## spell_cost: multiplies its spells' MP costs, rounded up (the lowest counts; see
 ##             Spells.cost).
 ## inspire_range: how far its Inspire reaches (1: adjacent; the highest counts).
@@ -327,6 +328,15 @@ static func triangle_factor(u: Unit) -> int:
 ## HP `u` pays per missing MP when casting (0: it can't; the highest skill counts).
 static func hp_per_mp(u: Unit) -> int:
 	return highest(u, "hp_per_mp", 0)
+
+
+## +Hit `u` gets casting a status spell on `target`, from skills whose conditions hold.
+static func status_spell_hit(u: Unit, target: Unit, map: BattleMap) -> int:
+	var sum := 0
+	for skill in of(u):
+		if conditions_met(skill, u, target, map, true):
+			sum += get_data(skill).get("status_spell_hit", 0)
+	return sum
 
 
 ## Tags `u`'s weapons and spells are effective against, from its skills.

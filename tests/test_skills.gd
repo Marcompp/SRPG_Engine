@@ -535,6 +535,15 @@ func test_spell_and_command_skills() -> void:
 	lord.personal_skills.assign(["Hex"])
 	check_eq(Combat.spell_hit_margin(lord, brig, sleep, b.map), plain + 15, "Hex: +15 Hit with Sleep")
 	lord.personal_skills.clear()
+	# Martyrdom: +50 Hit with status spells at half HP or less.
+	lord.personal_skills.assign(["Martyrdom"])
+	check_eq(Combat.spell_hit_margin(lord, brig, sleep, b.map), plain, "Martyrdom: nothing at full HP")
+	var full_hp := lord.hp
+	lord.hp = lord.max_hp / 2
+	check_eq(Combat.spell_hit_margin(lord, brig, sleep, b.map), plain + 50, "Martyrdom: +50 at half HP")
+	lord.hp = full_hp
+	lord.personal_skills.clear()
+	check_eq(Classes.get_data("Warlock").learn[20], "Martyrdom", "Warlocks master Martyrdom at Lv 20")
 	# Exorcism: effective against the undead.
 	brig.personal_skills.assign(["Undead"])
 	brig.set_class(brig.unit_class)

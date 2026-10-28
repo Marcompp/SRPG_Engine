@@ -148,6 +148,7 @@ loot villages only with the skill; chests, with it or a way to open them.
 | Sorcerer | Spell Range +1 | **Spellburn**: +1 Crit per missing MP (its magic defence is its current MP, so it trades defence for offence as it casts; +1 per 2 if too strong) | built |
 | Chaplain | **Exorcism**: effective (x3) against the undead | **Prayer** | built |
 | Wizard | **Mana Thrift**: spells cost half their MP (rounded up) | **Double Cast**: once per turn, casts a second spell | built |
+| Warlock | **Hex** (for now) | **Martyrdom**: at half HP or less, +50 Hit with status spells (casting through Blood Magic gets it there) | built |
 
 Decided along the way: Spellburn raises the unit's Crit on every attack, not only
 spells. Big Game counts mounted foes and beasts until monsters get a tag. Enemy
@@ -312,10 +313,13 @@ distribution, not in what they can cast.
 - **Cleric:** the defensive, utility one, max-MP-focused. Lv 10 Max MP +5.
 - **Occultist** (added 2026-10-23 as Shaman): the dark mage, for cultists and the
   like. Blood Magic: short on MP, it pays the rest of a spell's cost in HP (never its
-  last HP), which also leaves it at low MP, so open to magic. Its own promotions are
-  still to decide; for now it promotes into Sorcerer or Chaplain.
+  last HP), which also leaves it at low MP, so open to magic. Promotes into Sorcerer
+  or Warlock.
 - **Sorcerer** (adds swords; Spell Range +1) and **Chaplain** (adds spears; Prayer):
   more of the same.
+- **Warlock** (added 2026-10-28; the Occultist's own promotion, beside the Sorcerer):
+  staves only, status spells and a self-sacrificial game plan; the highest-HP caster
+  (+6 HP on promotion). Hex (for now); Lv 20 Martyrdom.
 - **Wizard** (added 2026-10-25; Mage's and Cleric's second promotion): the pure
   caster. Staves only; Mana Flow (+1 MP a turn), so it casts more often.
 
@@ -417,7 +421,8 @@ Status: **current** = in the game; **idea** = proposed, not decided.
 | | Wizard (Staff; Mana Thrift), shared with Cleric | current |
 | Cleric | Chaplain | current |
 | | Wizard | current |
-| Occultist | Sorcerer, Chaplain (placeholder: shares Mage's and Cleric's) | built |
+| Occultist | Sorcerer, shared with Mage | built |
+| | Warlock (Staff): status spells, self-sacrifice, the highest-HP caster | built |
 | Performer, Flagbearer | – | no promotion |
 
 
@@ -471,4 +476,4 @@ classes):
 - The Lv 20 mastery skill and the "class you're in teaches" rule (proposed).
 - Mounted classes' learned skills: on the class (now that each family has its own),
   or species skills learned by the mount itself.
-- The Occultist's own promotions.
+- The Warlock's own innate skill (it borrows Hex for now).
