@@ -461,13 +461,13 @@ func _cell_center(cell: Vector2i) -> Vector2:
 
 ## The unit card (when there's a unit) and the terrain window, on the side of the screen
 ## away from the cursor: the card at the top unless the cursor is near it, the terrain at
-## the other end. `tile_hp` is the remaining HP of a breakable tile (-1 otherwise); it's
-## shown instead of the terrain bonuses.
-func update_info(unit: Unit, terrain: Dictionary, cursor_cell: Vector2i, tile_hp := -1) -> void:
+## the other end. `tile_hp` is the remaining HP of a breakable tile (-1 otherwise), out
+## of `tile_max_hp` (BattleMap.max_tile_hp); it's shown instead of the terrain bonuses.
+func update_info(unit: Unit, terrain: Dictionary, cursor_cell: Vector2i, tile_hp := -1, tile_max_hp := -1) -> void:
 	_terrain_name.text = terrain.name
 	# Show the bonus the unit on the tile actually gets (fliers and spirits get none).
 	if tile_hp >= 0:
-		_terrain_bonus.text = tr("HP %d/%d") % [tile_hp, terrain.breakable.hp]
+		_terrain_bonus.text = tr("HP %d/%d") % [tile_hp, tile_max_hp if tile_max_hp >= 0 else terrain.breakable.hp]
 	elif unit and BattleMap.NO_TERRAIN_BONUS.has(unit.move_type):
 		_terrain_bonus.text = tr("No bonus (%s)") % unit.move_type.capitalize()
 	else:

@@ -354,6 +354,9 @@ func _scene(script: Array) -> void:
 	if not _stage.is_empty():
 		_stage_off()
 	var backdrop := battle.ui.backdrop
+	# A background still up on the map fades out, as GBA FE's do, rather than cutting.
+	if not _interlude and backdrop.background != "" and backdrop.fade_amount() == 0.0:
+		await backdrop.fade(true, 0.0 if skipping else 0.3)
 	backdrop.show_background("black" if _interlude else "")
 	if backdrop.fade_amount() > 0.0:
 		await backdrop.fade(false, 0.0 if skipping else 0.3)
@@ -764,15 +767,17 @@ func _options(c: Array) -> Dictionary:
 
 ## Adds the units in `entries` (roster entries with a "cell", and optionally "from",
 ## "team" (default enemy) and "guest"). One with no "from" (`options.from` overrides
-## it) appears on its cell, unless someone stands there; one with a "from" appears there
-## (or the nearest free cell) and walks to its cell (or the nearest free one), the camera
-## following. Walk-ins from different cells walk together, from the same cell one after
+## it) appears on its cell, unless someone stands there, fading in (the camera going to
+## any off screen first); one with a "from" appears there (or the nearest free cell) and
+## walks to its cell (or the nearest free one). Walk-ins from different cells walk
+## together, the camera following the first line; from the same cell, one after
 ## another. An AI unit that arrives during its own side's phase waits for the next one.
 ## Returns how many arrived.
 func _spawn(entries: Array, options: Dictionary) -> int:
 	var arrived := 0
 	var taken: Array[Vector2i] = []
 	var walk_ins := {}  # from cell: [[unit, cell]]
+	var appearing: Array[Unit] = []
 	for data: Dictionary in entries:
 		# An army unit taken off the map comes back as it is (see _take_off).
 		var u := off_map_unit(data.name)
@@ -794,6 +799,9 @@ func _spawn(entries: Array, options: Dictionary) -> int:
 			_arrive(u)
 			if options.get("warp", false):
 				await _warp(u, true)
+			elif not skipping:
+				u.modulate.a = 0.0
+				appearing.append(u)
 		else:
 			var cell := free_cell(u, data.cell, taken)
 			if cell == Vector2i(-1, -1):
@@ -803,24 +811,54 @@ func _spawn(entries: Array, options: Dictionary) -> int:
 			taken.append(cell)
 			walk_ins.get_or_add(from, []).append([u, cell])
 		arrived += 1
+	await _fade_in(appearing)
 	_walking += walk_ins.size()
 	for from: Vector2i in walk_ins:
-		_walk_in(walk_ins[from], from)
+		_walk_in(walk_ins[from], from, from == walk_ins.keys()[0])
 	if _walking > 0:
 		await _walked
 	battle.refresh_threat()
 	return arrived
 
 
+## Units appearing on their cells fade in: those on screen together, then the camera
+## goes to the next one off screen, and so on.
+func _fade_in(appearing: Array[Unit]) -> void:
+	var left := appearing.duplicate()
+	while not left.is_empty():
+		if not _on_screen(left[0].cell):
+			battle.cursor.cell = left[0].cell
+			await battle.camera.settle()
+		var now := left.filter(func(u: Unit) -> bool: return _on_screen(u.cell))
+		if now.is_empty():
+			now = [left[0]]
+		var tw := create_tween().set_parallel()
+		for u: Unit in now:
+			tw.tween_property(u, "modulate:a", 1.0, 0.3)
+			left.erase(u)
+		await tw.finished
+
+
+## Whether `cell` is in the camera's view, once it settles.
+func _on_screen(cell: Vector2i) -> bool:
+	var o := battle.camera.origin
+	var v := battle.camera.view
+	return cell.x >= o.x and cell.y >= o.y and cell.x < o.x + v.x and cell.y < o.y + v.y
+
+
 ## One line of walk-ins from `from`: each appears there once the one before has left
-## (or on the nearest free cell, if someone else stands there) and walks to its cell.
-func _walk_in(line: Array, from: Vector2i) -> void:
+## (or on the nearest free cell, if someone else stands there) and walks to its cell,
+## the camera following it if `follow` (only one line at a time leads the camera).
+func _walk_in(line: Array, from: Vector2i, follow: bool) -> void:
 	for pair in line:
 		var u: Unit = pair[0]
 		var start := free_cell(u, from)
 		u.set_cell(start if start != Vector2i(-1, -1) else pair[1])
 		_arrive(u)
-		await _walk(u, pair[1], true)
+		if not follow:
+			battle.unfollowed.append(u)
+		await _walk(u, pair[1], follow)
+		battle.unfollowed.erase(u)
 	_walking -= 1
 	if _walking == 0:
 		_walked.emit()

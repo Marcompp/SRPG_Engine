@@ -710,7 +710,9 @@ Klaus: Well, that's certainly some really great motivation!!!
 
 # Houses.
 == visit (5, 16) ==
+@fade out
 @background house
+@fade in
 @enter Moneyman, mid_right
 Moneyman: YOU! Guess what?
 Moneyman: Money is important!
@@ -721,7 +723,9 @@ Moneyman: Don't worry, I'm always happy to help a fellow out.
 @gold +3000
 
 == visit (6, 20) ==
+@fade out
 @background house
+@fade in
 @enter Villager, mid_left
 Villager: Have you heard!?
 Villager: They say a super skinny mage has been seen skulking around!
@@ -731,7 +735,9 @@ Villager: He must be such a wimp!
 Villager: If you see him, please kill him!
 Villager: The world is better off without such a creature!
 @exit Villager
+@fade out
 @background off
+@fade in
 @spawn Hale
 @music rf_mystic
 @enter Hale, far_left
@@ -749,7 +755,9 @@ Hale: ... Without leaving this room of course.
 
 == visit (15, 17) ==
 @music rf_playful
+@fade out
 @background tavern
+@fade in
 @enter Waitress, left
 Waitress: Welcome to the PlayBunny Cafe~!
 Waitress: For just a few~ hundred gold, our girls will leave you...
@@ -765,7 +773,9 @@ Justin: Don't worry, I'll pay for them.
 Waitress: Oh, thank you, Justin.
 @exit Waitress
 @exit Justin
+@fade out
 @background off
+@fade in
 @spawn Justin
 @enter Iris, mid_left
 @enter Justin, far_right
@@ -826,7 +836,9 @@ Justin: Someday now...
 @exit Justin
 
 == visit (17, 4) ==
+@fade out
 @background tavern
+@fade in
 @enter Sasori, far_right
 Sasori: I'm a mercenary, Tanken Sasori, of the Tanken Clan and this is my falcon, Takamaru.
 Sasori: Careful, he could kill you by himself.
@@ -837,7 +849,9 @@ Sasori: What say you?
 @if choice == "Yes" and gold >= 4000
   Sasori: It'll be a pleasure to do business with you.
   @gold -4000
+  @fade out
   @background off
+  @fade in
   @spawn Sasori
 @elif choice == "Yes"
   Sasori: ... Come back when you have enough money.
@@ -956,6 +970,7 @@ Dahlia: Zinnia...
 @exit Dahlia
 @exit Zinnia
 @fade out
+@wait 0.7
 @stage ragefest_1
 @cast Elma (8, 5)
 @cast Klaus (9, 6)
@@ -1110,7 +1125,9 @@ Iris: Let's escape this castle and I'll lead the way!
 Elma: Of course. We leave at once!
 @exit Iris
 @exit Elma
+@fade out
 @background off
+@fade in
 @move Elma (17, 3)
 @move Iris (17, 2)
 @move Dahlia (17, 5)
@@ -1134,6 +1151,7 @@ Jabrolt Soldier: We are so screwed...
 @exit Jabrolt Soldier
 @exit Jabrolt Guard
 @fade out
+@wait 0.7
 @background off
 @stage ragefest_2
 @spawn group forsha

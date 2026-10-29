@@ -4,7 +4,7 @@ extends RefCounted
 ## DEFAULTS <- PRESETS[ai.preset] <- the entry's own keys, so a unit can name a
 ## preset, tweak one, or spell out raw settings.
 ##
-## move:            "charge"   - head for the nearest player, attack whatever scores best
+## move:            "charge"   - head for the nearest player it can get to (by path), attack whatever scores best
 ##                  "in_range" - move only to attack something reachable this turn, else stay
 ##                  "hold"     - never move; attack only from its own tile
 ##                  "guard"    - stay within guard_radius of its starting tile; drift back when idle

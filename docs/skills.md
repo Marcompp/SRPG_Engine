@@ -193,4 +193,5 @@ Ideas kept for later, not in the data yet:
 - **Skills are visible on both sides' status screens**, except skills marked
   `"hidden": true`, which never show anywhere (player or enemy), proc popups included.
 - Units that start above level 1 already know what their learn tables teach up to
-  that level (keeping the last 5).
+  that level (keeping the last 5). A roster's `"learned"` lists skills it starts
+  with already learned, on top of those.

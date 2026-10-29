@@ -47,6 +47,23 @@ func test_spells_from_levels_and_books() -> void:
 	var u := Unit.create("Sage", Unit.Team.PLAYER, Vector2i.ZERO, data)
 	check_eq(u.spells, ["Fire", "Sleep"] as Array[String], "spells up to its level, not beyond")
 	u.free()
+	# Item drops: the marked item goes to the player unit that defeats its holder.
+	var foe := Unit.create("Holder", Unit.Team.ENEMY, Vector2i.ZERO,
+		data.merged({"class": "Mage", "items": ["Potion", "Elixir"], "drops": ["Elixir"]}, true))
+	check(foe.items[1].get("drops", false) and not foe.items[0].get("drops", false), "only the marked item drops")
+	lord.items.assign([Items.make("Iron Sword")])
+	b.actions._killers[foe.get_instance_id()] = lord
+	b.add_child(foe)
+	foe.hp = 0
+	var dead: Array[Unit] = [foe]
+	await b.actions.remove_dead(dead)
+	check(lord.items.size() == 2 and lord.items[1].name == "Elixir" and not lord.items[1].has("drops"),
+		"the killer gets it, unmarked")
+	# Roster "learned": skills it starts with already learned.
+	data.merge({"class": "Warlock", "lv": 2, "spells": [], "learn_spells": {}, "learned": ["Blood Magic"]}, true)
+	u = Unit.create("Hale", Unit.Team.PLAYER, Vector2i.ZERO, data)
+	check_eq(u.learned, ["Blood Magic"] as Array[String], "starts with its roster's learned skill")
+	u.free()
 	# A spellbook teaches a caster its spell and is used up; a non-caster can't use one.
 	var book := Items.make("Earth Spike Book")
 	check(Items.can_use(lord, book), "a caster can read it")

@@ -135,7 +135,7 @@ static func movement_cells(u: Unit, battle: Battle) -> Dictionary:
 ## affordable damage spells (the movement cells themselves included).
 static func threat_from(u: Unit, battle: Battle, move_cells: Dictionary) -> Dictionary:
 	var cells := {}
-	var ranges: Array[Vector2i] = battle.offense_ranges(u, true)
+	var ranges: Array[Vector2i] = battle.offense_ranges(u)
 	if ranges.is_empty() or not u.ai.attack:
 		return cells
 	for c in move_cells:
@@ -395,9 +395,15 @@ static func _advance(enemy: Unit, battle: Battle, reach: Dictionary, players: Ar
 		goals.assign(battle.units_of(enemy.team).filter(func(u: Unit) -> bool: return u != enemy))
 	if goals.is_empty():
 		return
+	# The nearest it can get to (by terrain cost, doors and breakable tiles counted),
+	# not one behind walls that only looks near; with none it can get to, the nearest.
+	var field := battle.map.cost_field(enemy.cell, enemy, _obstacle_costs(enemy, battle))
 	var nearest: Unit = goals[0]
 	for p in goals:
-		if BattleMap.distance(enemy.cell, p.cell) < BattleMap.distance(enemy.cell, nearest.cell):
+		var closer: bool = field.get(p.cell, INF) < field.get(nearest.cell, INF)
+		if field.get(p.cell, INF) == field.get(nearest.cell, INF):
+			closer = BattleMap.distance(enemy.cell, p.cell) < BattleMap.distance(enemy.cell, nearest.cell)
+		if closer:
 			nearest = p
 	await _move_toward(enemy, battle, reach, nearest.cell)
 

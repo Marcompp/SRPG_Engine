@@ -508,7 +508,7 @@ func test_danger_zone_toggle_and_coverage() -> void:
 	check(not b.map.danger_cells.has(Vector2i(0, 0)), "far corner is safe")
 	# Enemy spells only count while the caster can afford them.
 	e_mage.mp = 0
-	var ranges: Array[Vector2i] = b.offense_ranges(e_mage, true)
+	var ranges: Array[Vector2i] = b.offense_ranges(e_mage)
 	check(ranges.size() == 1 and ranges[0] == Vector2i(1, 1), "Mage with 0 MP only threatens with its staff")
 	await press(KEY_C)
 	check(b.map.danger_cells.is_empty(), "C again hides it")
@@ -591,13 +591,16 @@ func test_arrow_follows_cursor_trail() -> void:
 	lord.set_cell(Vector2i(4, 2))
 	b.cursor.cell = lord.cell
 	await press(KEY_Z)
-	for k in [KEY_RIGHT, KEY_DOWN, KEY_RIGHT, KEY_UP]:
+	for k in [KEY_RIGHT, KEY_DOWN, KEY_RIGHT]:
 		await press(k)
-	var trail: Array[Vector2i] = [Vector2i(4, 2), Vector2i(5, 2), Vector2i(5, 3), Vector2i(6, 3), Vector2i(6, 2)]
-	check_eq(b.map.arrow_path, trail, "arrow follows the cursor's detour")
-	await press(KEY_DOWN)
-	check_eq(b.map.arrow_path, trail.slice(0, 4), "backtracking shortens the arrow")
+	var trail: Array[Vector2i] = [Vector2i(4, 2), Vector2i(5, 2), Vector2i(5, 3), Vector2i(6, 3)]
+	check_eq(b.map.arrow_path, trail, "arrow follows the cursor's trail while it's a cheapest way")
 	await press(KEY_UP)
+	var cheapest: Array[Vector2i] = [Vector2i(4, 2), Vector2i(5, 2), Vector2i(6, 2)]
+	check_eq(b.map.arrow_path, cheapest, "a detour snaps to the cheapest path (canto MOV isn't wasted)")
+	await press(KEY_DOWN)
+	await press(KEY_UP)
+	check_eq(b.map.arrow_path, cheapest, "backtracking shortens the arrow")
 	# (9, 2) is exactly MOV 5 away; (10, 2) is out of range.
 	for i in 4:
 		await press(KEY_RIGHT)

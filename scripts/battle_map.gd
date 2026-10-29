@@ -65,6 +65,8 @@ var cols := 0
 var rows := 0
 ## Remaining HP of breakable tiles (cracked walls, doors...), by cell.
 var tile_hp := {}
+## The map's "tile_hp": {terrain key: HP} over the terrain's own (see max_tile_hp).
+var tile_hp_overrides := {}
 ## Live terrain: starts as the level's layout and can be changed by spells (see set_terrain).
 var grid: Array[String] = []
 var move_cells: Array = []
@@ -142,12 +144,19 @@ func load_layout(layout: Array, hp := {}) -> void:
 	rows = grid.size()
 	cols = grid[0].length()
 	tile_hp.clear()
+	tile_hp_overrides = hp
 	for y in rows:
 		for x in cols:
-			var info := breakable_info(Vector2i(x, y))
-			if not info.is_empty():
-				tile_hp[Vector2i(x, y)] = hp.get(grid[y][x], info.hp)
+			if not breakable_info(Vector2i(x, y)).is_empty():
+				tile_hp[Vector2i(x, y)] = max_tile_hp(Vector2i(x, y))
 	queue_redraw()
+
+
+## A breakable tile's full HP: the map's override for its terrain, or the terrain's own.
+func max_tile_hp(cell: Vector2i) -> int:
+	if breakable_info(cell).is_empty():
+		return 0
+	return tile_hp_overrides.get(terrain_key(cell), breakable_info(cell).hp)
 
 
 ## {"hp", "becomes", ...} for a breakable tile, or {}.
@@ -240,7 +249,7 @@ func set_terrain(cell: Vector2i, key: String) -> void:
 	grid[cell.y] = row.substr(0, cell.x) + key + row.substr(cell.x + 1)
 	tile_hp.erase(cell)
 	if TERRAIN[key].has("breakable"):
-		tile_hp[cell] = TERRAIN[key].breakable.hp
+		tile_hp[cell] = max_tile_hp(cell)
 	queue_redraw()
 
 

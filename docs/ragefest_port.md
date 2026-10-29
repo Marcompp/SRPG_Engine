@@ -37,8 +37,13 @@ those lines to Dahlia.
   stats, and that's the gap between the demo's casters and FE7's. Mov is the FE7
   class's. FE7 character bases add to the class's; generics' autolevels use the
   class growths. Mounted, the rider keeps the FE7 values and its mount, at the unit's
-  level, gets the rest (V - V/2), since mounted stats are the rider's half plus the
-  mount's (docs/mounts.md). A few values the conversion gets wrong are set by hand
+  level up to a steed's cap of 10 (Sheeva's and Tate's are 10), gets the rest (V - V/2),
+  since mounted stats are the rider's half plus the mount's (docs/mounts.md). The
+  named riders' steeds have fixed names, genders and colors (`STEEDS` in port.py:
+  Sheeva's Tempest, Tate's Gossamer, Tabitha's Clover, Hellman's Dreadnought, Elma's
+  Regalia, Elaine's Vigil). Named units keep their engine class's skills; Hale, a
+  former Occultist, starts with its Blood Magic learned (`"learned"`). A few values the
+  conversion gets wrong are set by hand
   (`OVERRIDES` in tools/ragefest/port.py: Hale's MP).
 - **Items:** what the engine lacks (steel weapons, reavers, Killer Bow, Longbow,
   Light Brand, Wo Dao, the tomes and staves) is added to the shared catalog
@@ -65,7 +70,7 @@ Decided 2026-10-28, apart from details found while porting. Mounted FE7 classes 
 | FE7 | Engine | Who |
 |---|---|---|
 | Lord (Lyn's), Mercenary, Myrmidon | Swordsman | Dahlia, Justin, generics |
-| Hero | Swashbuckler (sword, axe) | Klaus |
+| Hero | Vanguard (sword, spear, axe) | Klaus, the queen's knight |
 | Swordmaster | Swordmaster | |
 | Soldier | Footman | |
 | Knight | Guard | Iris |
@@ -163,7 +168,7 @@ captured Zinnia); Iris is 0x21 (0x2B is a copy).
 | Zinnia | 0x19 | Archer | 1 | 24 | 15 | 0 | 16 | 16 | 6 | 6 | 5 | 5 | 80/50/40/50/10/25/30 |
 | Wade | 0x12 | Axeman | 6 | 41 | 14 | 0 | 10 | 7 | 13 | 10 | 5 | 5 | 85/50/35/40/30/25/30 |
 | Tabitha | 0x32 | Footman + Pegasus | 4 | 21 | 9 | 0 | 13 | 14 | 7 | 8 | 15 | 7 | 60/40/50/55/15/35/50 |
-| Klaus | 0x0C | Swashbuckler | 8 | 38 | 16 | 0 | 12 | 10 | 9 | 13 | 5 | 6 | 80/35/30/40/30/25/20 |
+| Klaus | 0x0C | Vanguard | 8 | 38 | 16 | 0 | 12 | 10 | 9 | 13 | 5 | 6 | 80/35/30/40/30/25/20 |
 | Elma | 0x30 | Sagittary | 5 | 33 | 14 | 0 | 12 | 12 | 14 | 10 | 6 | 8 | 75/30/35/50/20/25/45 |
 | Landbert | 0x16 | Juggernaut | 4 | 54 | 14 | 0 | 9 | 8 | 2 | 15 | 12 | 5 | 85/50/10/10/10/15/30 |
 | Elaine | 0x31 | Paladin | 7 | 31 | 1 | 14 | 16 | 13 | 16 | 12 | 21 | 8 | 60/25/45/55/10/20/40 |

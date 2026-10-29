@@ -280,6 +280,7 @@ func do_steal(u: Unit, foe: Unit, index: int) -> void:
 		return
 	var item: Dictionary = foe.items[index]
 	foe.items.remove_at(index)
+	item.erase("drops")
 	await u.lunge(foe.cell)
 	if u.items.size() < Unit.MAX_ITEMS:
 		u.items.append(item)
@@ -968,9 +969,15 @@ func _record_death(u: Unit, how: String) -> void:
 
 
 func _remove_dead_and_award(involved: Array[Unit], awards: Array, how := "Fell") -> void:
+	var drops := []  # [killer, item]
 	for u in involved:
 		if u.hp <= 0:
 			_record_death(u, how)
+			var killer = _killers.get(u.get_instance_id())
+			if is_instance_valid(killer) and killer.team == Unit.Team.PLAYER and killer.hp > 0:
+				for item: Dictionary in u.items:
+					if item.get("drops", false):
+						drops.append([killer, item])
 			await battle.events.on_death(u)
 			var cell := u.cell
 			var carried := u.carrying
@@ -994,6 +1001,24 @@ func _remove_dead_and_award(involved: Array[Unit], awards: Array, how := "Fell")
 				p.visible = true
 	for award in awards:
 		await gain_exp(award[0], award[1], award[2])
+	for drop in drops:
+		await _take_drop(drop[0], drop[1])
+
+
+## Item drops: a foe's marked item (Unit "drops") goes to the player unit that
+## defeated it, or the convoy when it's full (outside a campaign, it's lost).
+func _take_drop(u: Unit, item: Dictionary) -> void:
+	item.erase("drops")
+	Sound.play("item")
+	if u.items.size() < Unit.MAX_ITEMS:
+		u.items.append(item)
+		u.popup(tr("Got {item}").format({"item": item.name}), Color.GOLD)
+	elif Campaign.active:
+		Campaign.convoy.append(item)
+		u.popup(tr("{item} to convoy").format({"item": item.name}), Color.GOLD)
+	else:
+		u.popup(tr("No room: {item}").format({"item": item.name}), Color.LIGHT_GRAY)
+	await get_tree().create_timer(0.5).timeout
 
 
 ## Whether `u` still gets anything from EXP: its own levels, or its mount's (a

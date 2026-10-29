@@ -41,10 +41,20 @@ TYPES = {'Iron Sword': 'sword', 'Steel Sword': 'sword', 'Silver Sword': 'sword',
     'Double Axe': 'axe', 'Tomahawk': 'axe', 'Iron Bow': 'bow', 'Steel Bow': 'bow', 'Silver Bow': 'bow', 'Killer Bow': 'bow',
     'Short Bow': 'bow', 'Gaiden Bow': 'bow'}
 MOUNT_STATS = ['str', 'int', 'dex', 'agi', 'lck', 'def']
+MOUNT_LEVEL_CAP = 10  # Mounts.LEVEL_CAP
+# The named riders' steeds, the same every game (generics' are rolled).
+STEEDS = {
+    'Sheeva': {'name': 'Tempest', 'gender': 'female', 'colors': {'fur': 'white', 'mane': 'grey', 'eye': 'black', 'hoof': 'grey'}},
+    'Tate': {'name': 'Gossamer', 'gender': 'female', 'colors': {'fur': 'white', 'mane': 'flaxen', 'eye': 'blue', 'hoof': 'tan'}},
+    'Tabitha': {'name': 'Clover', 'gender': 'male', 'colors': {'fur': 'grey', 'mane': 'white', 'eye': 'brown', 'hoof': 'tan'}},
+    'Hellman': {'name': 'Dreadnought', 'gender': 'male', 'colors': {'fur': 'black', 'mane': 'black', 'eye': 'black', 'hoof': 'black'}},
+    'Elma': {'name': 'Regalia', 'gender': 'female', 'colors': {'fur': 'white', 'mane': 'flaxen', 'eye': 'blue', 'hoof': 'grey'}},
+    'Elaine': {'name': 'Vigil', 'gender': 'male', 'colors': {'fur': 'grey', 'mane': 'white', 'eye': 'brown', 'hoof': 'grey'}},
+}
 # Changes to a character's converted entry, by engine name: what the conversion gets
 # wrong (Hale, a sorcerer, has FE7 Res 0, a -6 personal base, so 8 MP), and the skills
 # standing in for the hack's own mechanics (docs/events.md, Skills).
-OVERRIDES = {'Hale': {'mp': 30},
+OVERRIDES = {'Hale': {'mp': 30, 'learned': ['Blood Magic']},
              'Chrysanta': {'skills': ['Seal Ward', 'Physical Immunity']},
              'Denning': {'skills': ['Magic Seal']}, 'Kishuna': {'skills': ['Magic Seal']}}
 
@@ -53,7 +63,7 @@ def engine_class(fe, weapons, has_spells):
     base = fe & ~1 if fe not in (0x1C, 0x1D, 0x30, 0x31) else fe
     first = weapons[0] if weapons else ''
     if base in (0x0A, 0x0E): return 'Swordsman', None, None
-    if base == 0x0C: return 'Swashbuckler', None, None
+    if base == 0x0C: return 'Vanguard', None, None
     if base == 0x10: return 'Swordmaster', None, None
     if fe == 0x13: return 'Huntsman', None, None
     if fe == 0x12: return 'Axeman', None, None
@@ -130,13 +140,13 @@ def unit(char_id, fe_class, level, autolevel, fe_items, name=None, gender=None):
     e['class'] = foot
     if species:
         # Mounted, a stat is the rider's half plus the mount's (docs/mounts.md): the
-        # rider keeps the FE7 value, its mount (at its level) the rest, so the two add
-        # up to the FE7 value.
+        # rider keeps the FE7 value, its mount (at its level, up to a steed's cap) the
+        # rest, so the two add up to the FE7 value.
         mount_stats = {}
         for k in MOUNT_STATS:
             v = max(0, st[k])
             mount_stats[k] = v - v // 2
-        e['mount'] = {'species': species, 'level': level, 'stats': mount_stats}
+        e['mount'] = {'species': species, 'level': min(level, MOUNT_LEVEL_CAP), 'stats': mount_stats, **STEEDS.get(name, {})}
         if override:
             e['mounts'] = {species: override}
     e['lv'] = level
@@ -152,7 +162,9 @@ def unit(char_id, fe_class, level, autolevel, fe_items, name=None, gender=None):
         e['gender'] = gender or 'female'
     return e
 
-AI = {'NoAI': {}, 'AttackInRange': {'preset': 'ambusher'}, 'BossAI': {'preset': 'boss'}, 'Pursue': {'preset': 'pursuer'},
+# The hack's AI macros (Events/RageDefinitions.txt). Its Pursue, [0x00,0x02,0x02,0x00],
+# goes after foes and attacks them: the engine's charge (its "pursuer" never attacks).
+AI = {'NoAI': {}, 'AttackInRange': {'preset': 'ambusher'}, 'BossAI': {'preset': 'boss'}, 'Pursue': {},
       'BreakWall': {}, 'StealChests': {'preset': 'thief'}}
 
 UNIT_RE = re.compile(r'^UNIT (\S+) (\S+) (\S+) Level\((\d+),(\w+),(\w+)\) \[(\d+),(\d+)\] \[(\d+),(\d+)\] \[([^\]]*)\]\s*(.*)$')

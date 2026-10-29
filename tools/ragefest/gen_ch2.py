@@ -35,9 +35,10 @@ recruits = [strip(elaine, 'team', 'cell', 'from')]
 # The witch (where she ends up after the opening) and her two Magic Seals.
 witch = strip(E('Intro3')[0], 'team', 'from')
 enemies = [witch] + [strip(e, 'team', 'from') for e in E('Bad')]
-# Her "pet", the hack's own unit: here the army's Zinnia herself, lent to her.
+# Her "pet", the hack's own unit: here the army's Zinnia herself, lent to her, with the
+# pet's AI (Pursue: she charges).
 pet = E('Intro2')[0]
-lent = {'Zinnia': {'team': 'enemy', 'cell': pet['cell'], 'ai': {'preset': 'pursuer'}, 'spared': True}}
+lent = {'Zinnia': {'team': 'enemy', 'cell': pet['cell'], 'ai': pet.get('ai', {}), 'spared': True}}
 # For Ch1's ending, which shows the lair as a stage (its "forsha" group).
 groups = {'forsha': E('Forsha', 'RagefestNeo')}
 

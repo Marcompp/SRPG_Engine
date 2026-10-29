@@ -347,7 +347,7 @@ func choose(options: Array[String], title: String) -> int:
 
 func refresh_info() -> void:
 	battle.ui.update_info(battle.unit_at(battle.cursor.cell), battle.map.terrain_at(battle.cursor.cell), battle.cursor.cell,
-		battle.map.tile_hp.get(battle.cursor.cell, -1))
+		battle.map.tile_hp.get(battle.cursor.cell, -1), battle.map.max_tile_hp(battle.cursor.cell))
 	# The objective window shows while browsing the map, not while a unit is moving.
 	if Settings.value("objective_window") and battle.state in [Battle.State.IDLE, Battle.State.FORMATION]:
 		battle.ui.show_goal(battle.goal_lines(), battle.cursor.cell)
@@ -394,8 +394,9 @@ func _start_path() -> void:
 	refresh_info()
 
 
-## Extends the arrow along the cursor's trail if that stays a legal path within
-## MOV; otherwise falls back to the shortest path. Hidden while out of range.
+## Extends the arrow along the cursor's trail while that stays one of the cheapest
+## paths there (so tracing a detour never costs canto MOV); otherwise the cheapest
+## path. Hidden while out of range.
 func update_arrow(target: Vector2i) -> void:
 	if target != selected.cell and not reach.parents.has(target):
 		arrow = []
@@ -405,6 +406,8 @@ func update_arrow(target: Vector2i) -> void:
 			and path_cost(arrow) + battle.map.unit_cost(selected, target) <= move_budget:
 		arrow.append(target)
 	else:
+		arrow = battle.map.build_path(reach.parents, selected.cell, target)
+	if reach.cells.has(target) and path_cost(arrow) > reach.cells[target] + 0.001:
 		arrow = battle.map.build_path(reach.parents, selected.cell, target)
 	battle.map.arrow_path = arrow.duplicate()
 

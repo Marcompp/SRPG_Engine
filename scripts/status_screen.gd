@@ -581,7 +581,13 @@ func _render_items() -> void:
 		if i == equipped:
 			var mark := _label(_page, tr("E"), Vector2(0, y + 6), &"CaptionLabel")
 			mark.add_theme_color_override("font_color", UiTheme.GOLD_BRIGHT)
-		_entry(_label(_page, it.name, Vector2(30, y)), Glossary.item(it))
+		var item_label := _label(_page, it.name, Vector2(30, y))
+		_entry(item_label, Glossary.item(it))
+		# An item it drops when defeated (Unit "drops"), as GBA FE's green item.
+		if it.get("drops", false):
+			item_label.add_theme_color_override("font_color", UiTheme.HP_FROM)
+			var tag := _label(_page, tr("Drops"), Vector2(ITEM_COLUMNS[1][1] + 90, y + 6), &"CaptionLabel")
+			tag.add_theme_color_override("font_color", UiTheme.HP_FROM)
 		if Items.is_weapon(it):
 			_cell(tr(str(it.type).capitalize()), ITEM_COLUMNS[0][1], y, true)
 			_cell(tr("broken") if Weapons.is_broken(it) else "%d/%d" % [it.uses, Weapons.max_uses(it)],

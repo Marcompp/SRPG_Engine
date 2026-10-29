@@ -189,23 +189,33 @@
 
 # Houses.
 == visit (5, 16) ==
+@fade out
 @background house
+@fade in
 {{830}}
 @gold +3000
 
 == visit (6, 20) ==
+@fade out
 @background house
+@fade in
 {{833}}
+@fade out
 @background off
+@fade in
 @spawn Hale
 @music rf_mystic
 {{834}}
 
 == visit (15, 17) ==
 @music rf_playful
+@fade out
 @background tavern
+@fade in
 {{835}}
+@fade out
 @background off
+@fade in
 @spawn Justin
 {{836}}
 @move Justin (17, 16)
@@ -219,13 +229,17 @@
 {{83E}}
 
 == visit (17, 4) ==
+@fade out
 @background tavern
+@fade in
 {{CC4}}
 @choice Hire Sasori for 4000G? | Yes | No
 @if choice == "Yes" and gold >= 4000
   {{CCC:Sasori}}
   @gold -4000
+  @fade out
   @background off
+  @fade in
   @spawn Sasori
 @elif choice == "Yes"
   {{CC8:Sasori}}
@@ -281,6 +295,7 @@
 @music rf_triumph
 {{840}}
 @fade out
+@wait 0.7
 @stage ragefest_1
 @cast Elma (8, 5)
 @cast Klaus (9, 6)
@@ -310,7 +325,9 @@
 @background castle_hall
 @fade in
 {{847}}
+@fade out
 @background off
+@fade in
 @move Elma (17, 3)
 @move Iris (17, 2)
 @move Dahlia (17, 5)
@@ -322,6 +339,7 @@
 @fade in
 {{848}}
 @fade out
+@wait 0.7
 @background off
 @stage ragefest_2
 @spawn group forsha

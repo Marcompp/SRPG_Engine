@@ -308,13 +308,12 @@ func nearest_free_cell(u: Unit, from: Vector2i, taken: Array[Vector2i] = []) -> 
 	return Vector2i(-1, -1)
 
 
-## Weapon ranges plus damaging spell reach (status-only spells: see status_ranges).
-## Spells the unit can't afford are skipped when `affordable_only` (used for enemy
-## threat, which must be accurate).
-func offense_ranges(u: Unit, affordable_only := false) -> Array[Vector2i]:
+## Weapon ranges plus damaging spell reach (status-only spells: see status_ranges),
+## for the spells it has the MP for.
+func offense_ranges(u: Unit) -> Array[Vector2i]:
 	var offense := u.weapon_ranges()
 	for s in u.attack_spells():
-		if Spells.is_support(s) or Spells.get_spell(s).get("status_only", false) 				or (affordable_only and not Spells.can_afford(u, s)):
+		if Spells.is_support(s) or Spells.get_spell(s).get("status_only", false) or not Spells.can_afford(u, s):
 			continue
 		var r := Spells.reach_ranges(s, u)
 		if not offense.has(r):
@@ -323,10 +322,11 @@ func offense_ranges(u: Unit, affordable_only := false) -> Array[Vector2i]:
 
 
 ## Reach of the unit's status-only spells (Sleep, Silence...): offensive, but no damage.
+## Only the ones it has the MP for.
 func status_ranges(u: Unit) -> Array[Vector2i]:
 	var result: Array[Vector2i] = []
 	for s in u.attack_spells():
-		if not Spells.get_spell(s).get("status_only", false):
+		if not Spells.get_spell(s).get("status_only", false) or not Spells.can_afford(u, s):
 			continue
 		var r := Spells.reach_ranges(s, u)
 		if not result.has(r):

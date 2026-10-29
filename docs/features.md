@@ -265,6 +265,7 @@ Design: [economy.md](economy.md). Prices: `data/economy.cfg`.
 
 - **One purse** for the army; a battle works on a copy kept only on victory.
 - **Income**: chapter rewards, villages, chests, enemy gold (defeat or Steal), Loot, selling at half value.
+- **Item drops**: roster `"drops": [item names]` marks items a unit carries (green, "Drops" on its status screen); a player unit that defeats it gets them (the convoy when its bag is full). Other deaths lose them; a stolen one is no longer marked.
 - **Shops**: prep screen and map shops; worn items are worth their uses left.
 - **Repair** costs the price of the uses restored.
 

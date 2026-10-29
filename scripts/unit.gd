@@ -344,13 +344,24 @@ static func create(p_name: String, p_team: Team, p_cell: Vector2i, stats: Dictio
 	u.spells.assign(stats.get("spells", []))
 	for item_name in stats.get("items", []).slice(0, MAX_ITEMS):
 		u.items.append(Items.make(item_name))
+	# Roster "drops": items (by name, one each) it drops when a player unit defeats it;
+	# the item's "drops" flag marks them.
+	for item_name in stats.get("drops", []):
+		var marked := u.items.filter(func(it: Dictionary) -> bool: return it.name == item_name and not it.get("drops", false))
+		assert(not marked.is_empty(), "%s drops %s, which it doesn't carry" % [p_name, item_name])
+		if not marked.is_empty():
+			marked[0].drops = true
 	# Roster "mount": {"species", optional "level" (default: half the rider's), "name",
 	# "gender", "skills", "stats", "colors", and "class": which of its promoted
 	# classes a promoted unit rides as (default: the first)}: it starts riding it.
 	if stats.has("mount"):
 		var m: Dictionary = stats.mount
 		u.mount_up(Mounts.generate(m.species, m.get("level", maxi(1, u.level / 2)), m), m.get("class", ""))
-	# Starting above level 1: it already knows what its learn tables teach by now.
+	# Roster "learned": skills it starts with already learned (as if from a level-up or
+	# a scroll). Starting above level 1, it also knows what its learn tables teach by now.
+	for skill: String in stats.get("learned", []):
+		if not u.learned.has(skill):
+			u.learned.append(skill)
 	for lv in range(1, u.level + 1):
 		for skill in u.skills_learned_at(lv):
 			if not u.learned.has(skill) and not Skills.has(u, skill):
@@ -699,11 +710,12 @@ func can_use_magic() -> bool:
 	return not Statuses.restricts(self, "magic")
 
 
-## Distinct (min, max) reach across the unit's support (true) or offensive (false) spells.
+## Distinct (min, max) reach across the unit's support (true) or offensive (false)
+## spells, the ones it has the MP for.
 func spell_ranges(support: bool) -> Array[Vector2i]:
 	var result: Array[Vector2i] = []
 	for s in attack_spells():
-		if Spells.is_support(s) != support:
+		if Spells.is_support(s) != support or not Spells.can_afford(self, s):
 			continue
 		var r := Spells.reach_ranges(s, self)
 		if not result.has(r):
