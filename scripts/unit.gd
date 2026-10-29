@@ -178,6 +178,9 @@ var ai_awake := false
 var ai_waking := 0
 ## Set when a player targets this unit; read by the "attacked" wake condition.
 var was_attacked := false
+## Whether a foe has attacked it since its phase began (any side's phase), for the
+## "first_defense" skill condition (Precognition). Set once a fight with it is over.
+var defended_this_phase := false
 ## Whether it's currently retreating to heal.
 var retreating := false
 ## Starting cell; the center of a "guard" unit's area.

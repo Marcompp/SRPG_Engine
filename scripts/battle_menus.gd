@@ -322,6 +322,7 @@ func accept() -> void:
 				"Loot":
 					_act(battle.actions.do_loot.bind(selected))
 				"Open":
+					input.last_action = "open"
 					_act(battle.actions.do_open.bind(selected))
 				"Shop":
 					shop_used = false
@@ -383,6 +384,7 @@ func accept() -> void:
 		"unload":
 			targeting.start_unload(passenger_choices[battle.ui.menu_index])
 		"steal":
+			input.last_action = "steal"
 			_act(battle.actions.do_steal.bind(selected, steal_target, steal_choices[battle.ui.menu_index]))
 		"repair":
 			_act(battle.actions.repair_weapon.bind(selected, repair_kit, repair_choices[battle.ui.menu_index]))

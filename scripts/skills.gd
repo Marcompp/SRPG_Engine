@@ -10,7 +10,8 @@ extends RefCounted
 ##
 ## Every skill has a "description" and any of these effects:
 ## stats:      flat bonuses: {"str": 2, "mov": 1} (keys of Experience.STATS, plus "mov";
-##             "hp"/"mp" raise max HP/MP).
+##             "hp"/"mp" raise max HP/MP). Of its "if" conditions, those on the unit
+##             alone apply (UNIT_CONDITIONS: Flee's "hp_below").
 ## weight_relief: its weapons count as this much lighter (see Combat.attack_speed).
 ## hp_per_mp:  when short on MP for a spell, pays the rest in HP at this rate, never its
 ##             last HP (see Spells.cost_split).
@@ -44,6 +45,8 @@ extends RefCounted
 ##             the same skill from two sources (class and mount) counts once. Of its
 ##             "if" conditions only "mounted" applies (Trail Crosser).
 ## range:      max range bonus by weapon type, or "spell" for every spell: {"bow": 1}.
+## range_factor: multiplies spells' max range, after every bonus: {"spell": 2} (Remote
+##             Casting; the highest counts). Only "spell" for now.
 ## abilities:  racial attacks it can use (Spells entries with "ability"): each gets
 ##             its own unit menu entry.
 ## exp:        multiplier on EXP earned.
@@ -73,7 +76,11 @@ extends RefCounted
 ##             "gain_status" (it gets the status named by `value` itself: Flow).
 ## map:        movement rules: "pass" (move through enemies), "pathfinder" (every
 ##             passable tile costs 1 MOV), "canto" (move again with the MOV left after
-##             acting; player units), "footwork" (Canto, but only after Dancing).
+##             acting; player units).
+## canto_after: Canto, but only after these actions: "dance" (Footwork), "steal",
+##             "open" (a chest; Getaway).
+## overlooked: true: the AI attacks it, and heads for it, only when it has nobody else
+##             to go for (Forgettable).
 ## aura:       {"radius", "affects": "allies"/"enemies"/"all", "battle": {...},
 ##             "restrict": [...]}: for other units within `radius` tiles (not the
 ##             owner): battle modifiers, and restrictions as statuses have them
@@ -89,8 +96,11 @@ extends RefCounted
 ##             (inclusive), "range": [min, max], "weapon_type"/"foe_weapon_type"/
 ##             "foe_tag"/"terrain": a value or a list of them, "foe_terrain_bonus": true
 ##             (the foe gets DEF or Avo from its tile), "adjacent_ally"/
-##             "no_adjacent_ally": true, "killed": true (after_combat: the foe died),
-##             "mounted": true/false.
+##             "no_adjacent_ally": true, "adjacent_gender": a gender (an ally of it
+##             next to the unit: Lady's Man), "killed": true (after_combat: the foe
+##             died), "mounted": true/false, "foe_casting": true (the foe attacks it
+##             with a spell, counter included: Spellbreaker), "first_defense": true (it's
+##             defending, and nobody has attacked it yet this phase: Precognition).
 ## rides:      {mount family: class}: it can ride that family whatever its class, as
 ##             that class (Pegasus Lover). The mount's other rules (gender, race)
 ##             still apply; a roster's "mounts" override wins (Unit.mount_options).
@@ -112,14 +122,21 @@ const RULES: Array[String] = ["vantage", "desperation", "quick_riposte", "wary_f
 	"counter_any"]
 const PROC_EFFECTS: Array[String] = ["pierce", "drain", "damage_bonus", "lethal", "reduce", "survive"]
 const CONDITIONS: Array[String] = ["initiating", "defending", "phase", "hp_below", "hp_above", "range",
-	"weapon_type", "foe_weapon_type", "foe_tag", "terrain", "foe_terrain_bonus", "adjacent_ally", "no_adjacent_ally", "killed", "mounted"]
+	"weapon_type", "foe_weapon_type", "foe_tag", "terrain", "foe_terrain_bonus", "adjacent_ally", "no_adjacent_ally",
+	"adjacent_gender", "killed", "mounted", "foe_casting", "first_defense"]
+## Conditions on the unit alone, with no fight: the ones "stats" heed.
+const UNIT_CONDITIONS: Array[String] = ["hp_below", "hp_above", "mounted"]
 const EFFECT_KEYS: Array[String] = ["description", "stats", "command", "turn_start", "exp", "immune", "battle",
-	"rules", "proc", "after_combat", "map", "aura", "growths", "terrain_ratios", "range", "weight_relief", "triangle", "hp_per_mp", "crit_factor", "crit_per_missing_mp", "precision", "effective",
+	"rules", "proc", "after_combat", "map", "aura", "growths", "terrain_ratios", "range", "range_factor", "weight_relief", "triangle", "hp_per_mp", "crit_factor", "crit_per_missing_mp", "precision", "effective",
 	"status_spell_hit", "spell_cost", "inspire_range", "rally_status", "miss_crit", "auto_weapon", "bonus_action",
 	"abilities", "if", "rides", "aura_immune", "weapon_immunity", "crit_immune", "no_effective",
-	"hidden", "move", "tags", "foot_mov", "handling"]
+	"hidden", "move", "tags", "foot_mov", "handling", "canto_after", "overlooked"]
 const AFTER_EFFECTS: Array[String] = ["heal", "refresh", "damage_foe", "damage_near_foe", "inflict", "gain_status"]
-const MAP_RULES: Array[String] = ["pass", "pathfinder", "canto", "footwork"]
+const MAP_RULES: Array[String] = ["pass", "pathfinder", "canto"]
+## Actions "canto_after" can name.
+const CANTO_ACTIONS: Array[String] = ["dance", "steal", "open"]
+## Weapon types and "spell", for "range".
+const RANGE_KINDS: Array[String] = ["sword", "spear", "axe", "bow", "staff", "spell"]
 ## Skills that make terrain cheaper (see terrain_ratios): innate to scouts, climbers and
 ## swimmers.
 const TERRAIN_SKILLS: Array[String] = ["Forester", "Climbing", "Swimming"]
@@ -253,12 +270,25 @@ static func visible_sources(u: Unit) -> Array:
 		return not is_hidden(pair[0]) and not Statuses.DATA.has(pair[0]))
 
 
-## Sum of `stats` bonuses for `key` ("str", "mov"...).
+## Sum of `stats` bonuses for `key` ("str", "mov"...), from skills whose conditions on
+## the unit hold (see UNIT_CONDITIONS).
 static func stat_bonus(u: Unit, key: String) -> int:
 	var total := 0
 	for skill in of(u):
-		total += data_for(u, skill).get("stats", {}).get(key, 0)
+		var bonus: int = data_for(u, skill).get("stats", {}).get(key, 0)
+		if bonus != 0 and unit_conditions_met(skill, u):
+			total += bonus
 	return total
+
+
+## Whether `skill`'s "if" conditions on the unit alone (UNIT_CONDITIONS) hold for `u`.
+static func unit_conditions_met(skill: String, u: Unit) -> bool:
+	var cond: Dictionary = get_data(skill).get("if", {})
+	if cond.has("hp_below") and u.hp > u.max_hp * float(cond.hp_below):
+		return false
+	if cond.has("hp_above") and u.hp < u.max_hp * float(cond.hp_above):
+		return false
+	return not cond.has("mounted") or u.is_mounted() == bool(cond.mounted)
 
 
 ## Unit menu commands its skills grant ("dance", "inspire").
@@ -312,6 +342,20 @@ static func range_bonus(u: Unit, kind: String) -> int:
 	return total
 
 
+## What `u`'s max range for `kind` ("spell") is multiplied by, after its bonuses
+## (Remote Casting; 1 without).
+static func range_factor(u: Unit, kind: String) -> int:
+	var factor := 1
+	for skill in of(u):
+		factor = maxi(factor, get_data(skill).get("range_factor", {}).get(kind, 1))
+	return factor
+
+
+## Whether `u` gets Canto after `action` ("dance", "steal", "open"; see canto_after).
+static func canto_after(u: Unit, action: String) -> bool:
+	return of(u).any(func(skill: String) -> bool: return get_data(skill).get("canto_after", []).has(action))
+
+
 static func weight_relief(u: Unit) -> int:
 	var total := 0
 	for skill in of(u):
@@ -349,7 +393,7 @@ static func hp_per_mp(u: Unit) -> int:
 static func status_spell_hit(u: Unit, target: Unit, map: BattleMap) -> int:
 	var sum := 0
 	for skill in of(u):
-		if conditions_met(skill, u, target, map, true):
+		if conditions_met(skill, u, target, map, true, false, true):
 			sum += get_data(skill).get("status_spell_hit", 0)
 	return sum
 
@@ -434,9 +478,10 @@ static func is_immune(u: Unit, status: String) -> bool:
 # --- Combat (see Combat) -------------------------------------------------------------
 
 ## Whether `skill`'s "if" conditions hold for `u` fighting `foe`. `initiating`: `u`
-## started the fight. Terrain conditions fail without a map.
+## started the fight; `spell_fight`: the initiator attacks with a spell. Terrain
+## conditions fail without a map.
 static func conditions_met(skill: String, u: Unit, foe: Unit, map: BattleMap, initiating: bool,
-		killed := false) -> bool:
+		killed := false, spell_fight := false) -> bool:
 	var cond: Dictionary = get_data(skill).get("if", {})
 	for key: String in cond:
 		var v: Variant = cond[key]
@@ -484,6 +529,16 @@ static func conditions_met(skill: String, u: Unit, foe: Unit, map: BattleMap, in
 			"no_adjacent_ally":
 				if has_adjacent_ally(u) == bool(v):
 					return false
+			"adjacent_gender":
+				if not field_units().any(func(o: Unit) -> bool:
+						return o != u and o.team == u.team and o.gender == v and BattleMap.distance(o.cell, u.cell) == 1):
+					return false
+			"foe_casting":
+				if (spell_fight and not initiating) != bool(v):
+					return false
+			"first_defense":
+				if (not initiating and not u.defended_this_phase) != bool(v):
+					return false
 			"killed":
 				if killed != bool(v):
 					return false
@@ -515,14 +570,14 @@ static func _battle_aura_radius() -> int:
 
 
 ## Sum of the `battle` modifiers of `u`'s skills that apply against `foe` (every key
-## of BATTLE_KEYS, 0 when none).
-static func battle_mods(u: Unit, foe: Unit, map: BattleMap, initiating: bool) -> Dictionary:
+## of BATTLE_KEYS, 0 when none). `spell_fight`: the initiator attacks with a spell.
+static func battle_mods(u: Unit, foe: Unit, map: BattleMap, initiating: bool, spell_fight := false) -> Dictionary:
 	var mods := {}
 	for key in BATTLE_KEYS:
 		mods[key] = 0
 	for skill in of(u):
 		var battle: Dictionary = data_for(u, skill).get("battle", {})
-		if battle.is_empty() or not conditions_met(skill, u, foe, map, initiating):
+		if battle.is_empty() or not conditions_met(skill, u, foe, map, initiating, false, spell_fight):
 			continue
 		for key in battle:
 			mods[key] += battle[key]
@@ -721,8 +776,23 @@ static func problems_in(skill: String, d: Dictionary) -> Array[String]:
 		elif not d.terrain_ratios[key] > 0:
 			problems.append("%s: terrain ratio for %s must be above 0" % [skill, key])
 	for key: String in d.get("range", {}):
-		if not ["sword", "spear", "axe", "bow", "staff", "spell"].has(key):
+		if not RANGE_KINDS.has(key):
 			problems.append("%s: unknown range kind %s" % [skill, key])
+	for key: String in d.get("range_factor", {}):
+		if key != "spell":
+			problems.append("%s: unknown range_factor kind %s" % [skill, key])
+		elif not (d.range_factor[key] is int and d.range_factor[key] >= 1):
+			problems.append("%s: range_factor for %s must be a whole number, 1 or more" % [skill, key])
+	for action: String in d.get("canto_after", []):
+		if not CANTO_ACTIONS.has(action):
+			problems.append("%s: unknown canto_after action %s" % [skill, action])
+	if d.has("stats"):
+		for key: String in d.get("if", {}):
+			if not UNIT_CONDITIONS.has(key):
+				problems.append("%s: stats only heed conditions on the unit (%s), not %s"
+					% [skill, ", ".join(UNIT_CONDITIONS), key])
+	if d.get("if", {}).has("adjacent_gender") and not Unit.GENDERS.has(d["if"].adjacent_gender):
+		problems.append("%s: unknown gender %s" % [skill, d["if"].adjacent_gender])
 	for family: String in d.get("rides", {}):
 		if not Mounts.FAMILIES.has(family) or not Classes.DATA.has(d.rides[family]):
 			problems.append("%s: rides needs a mount family and a class (%s)" % [skill, family])

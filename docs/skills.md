@@ -44,7 +44,7 @@ effect has a **kind**, saying when it applies, and optional **conditions**.
 
 | Kind | When | Examples |
 |---|---|---|
-| `stats` | Always: flat changes to stats, MOV, max HP/MP | Celerity (+1 MOV), Strength +2 |
+| `stats` | Always (or while its conditions on the unit hold: `hp_below`, `hp_above`, `mounted`): flat changes to stats, MOV, max HP/MP | Celerity (+1 MOV), Strength +2, Flee (+2 MOV at half HP) |
 | `battle` | When combat numbers are computed (forecast, AI, the real fight): changes to Atk, Def, Hit, Avo, Crit, Crit avoid, AS | Wrath, Darting Blow, Fortress, Charm-like auras |
 | `rules` | Combat structure: strike order and counters | Vantage, Desperation, Quick Riposte, Wary Fighter, Close/Distant Counter, Dazzle (no counter) |
 | `proc` | Each strike, with an activation rate | Luna, Sol, Pavise, Aegis, Lethality, Miracle, Astra |
@@ -54,6 +54,9 @@ effect has a **kind**, saying when it applies, and optional **conditions**.
 | `turn_start` | Start of the unit's phase | Renewal (heal %), MP regen, Imbue |
 | `command` | Adds an entry to the unit menu | Dance, Inspire, Steal, Rally |
 | `map` | Movement and positioning | Pass (move through enemies), Pathfinder (all terrain costs 1), Canto (move again after acting) |
+| `canto_after` | Canto, but only after some actions (dance, steal, open) | Footwork (after Dancing), Getaway (after Stealing or opening a chest) |
+| `range_factor` | Multiplies spells' max range, after every bonus | Remote Casting (x2) |
+| `overlooked` | Enemy AI: it attacks and heads for the unit only with nobody else to go for | Forgettable |
 | `crit_factor`, `crit_per_missing_mp`, `precision` | When Crit is computed: multiply the final chance, add Crit per missing MP, add the hit chance over 100 | Killing Machine (x2), Spellburn, Precision |
 | `effective` | Tags its weapons and spells are effective against | Exorcism (undead) |
 | `status_spell_hit`, `spell_cost`, `inspire_range` | Spells and commands: Hit with status spells, spell cost, Inspire's reach | Hex, Martyrdom (+50 at half HP), Mana Thrift (half), Muster (2 tiles) |
@@ -74,6 +77,9 @@ Shared by every kind, so new skills rarely need code. All listed conditions must
 - `weapon_type`: "sword", "bow"... (own equipped weapon)
 - `foe_tag`: the opponent has a tag ("flying", "horse", "spirit"...)
 - `adjacent_ally` / `no_adjacent_ally`
+- `adjacent_gender`: an ally of that gender next to it (Lady's Man)
+- `foe_casting`: the foe attacks it with a spell, its counter included (Spellbreaker)
+- `first_defense`: it's defending, and no foe has attacked it yet this phase (Precognition)
 - `terrain`: standing on certain terrain keys
 - `foe_terrain_bonus`: the foe gets DEF or Avo from its tile (Boarder)
 - `mounted`: true / false; the only condition `terrain_ratios` checks (Trail Crosser)

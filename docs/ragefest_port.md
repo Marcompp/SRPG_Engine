@@ -62,6 +62,24 @@ those lines to Dahlia.
 - **Death rule:** permadeath, as FE7.
 - **New item names:** proposed with their stats in this plan, for review.
 
+## Personal skills (2026-10-29)
+
+One for some of the cast, picked with the user from three suggestions each, set in
+`OVERRIDES` (tools/ragefest/port.py). Justin has none: his Swordmaster line already
+gives what fits him (Flow, crit).
+
+| Unit | Skill | Why |
+|---|---|---|
+| Dahlia | Pristine: +10 Hit, +15 Avo at full HP | Vain; fights best before she's touched |
+| Wade | Lady's Man: +10 Hit and Avo next to a female ally | The flirt |
+| Tabitha | Forgettable: foes only go after her with nobody else to attack | The running gag: nobody remembers her |
+| Agitha | Precognition: +20 Avo against the first attack each phase | The fortune teller sees it coming |
+| Nastasha | Getaway: Canto after Stealing or opening a chest | A heist needs an exit |
+| Hale | Remote Casting: doubles spells' max range (the user's idea) | Defends the castle without leaving his room |
+| Elaine | Spellbreaker: +50 Hit and Avo against a foe casting at her | The Templar who hunts the witch |
+
+Also built for later, but not given to anyone here: Flee (+2 MOV at half HP or less).
+
 ## Classes (draft, for review)
 
 Decided 2026-10-28, apart from details found while porting. Mounted FE7 classes are an engine foot class on a mount (`"mount": {"species":

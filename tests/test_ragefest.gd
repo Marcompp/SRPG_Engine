@@ -48,7 +48,7 @@ func test_siege_plays() -> void:
 	await ev.on_visit(Vector2i(6, 20))
 	check(unit_named("Hale") != null, "Hale joins from his house")
 	var hale := unit_named("Hale")
-	check_eq(Spells.max_range(Spells.get_spell("Far Heal"), hale), 16, "Far Heal reaches half his INT")
+	check_eq(Spells.max_range(Spells.get_spell("Far Heal"), hale), 32, "Far Heal reaches half his INT, doubled by Remote Casting")
 	await ev.on_visit(Vector2i(15, 17))
 	check(ev.find_unit("Justin") != null and ev.find_unit("Justin").team == Unit.Team.ENEMY, "Justin comes back as an enemy")
 	# The ending: on a stage, the witch takes Zinnia; the map is as it was after.

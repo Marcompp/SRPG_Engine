@@ -680,7 +680,7 @@ func do_spell_attack(caster: Unit, target: Unit, spell_name: String) -> void:
 	_apply_strike(caster, target, result, dealt)
 	await get_tree().create_timer(0.45).timeout
 	if target.hp > 0 and not spell.get("status_only", false) and Combat.can_counter(caster, target, battle.map):
-		var counter := Combat.strike(target, caster, battle.map, caster)
+		var counter := Combat.strike(target, caster, battle.map, caster, 0, "", -1, true)
 		counter["counter"] = true
 		battle.ui.combat_hud.striking(target)
 		await target.lunge(caster.cell, counter.crit)
@@ -713,6 +713,8 @@ func cast_area(caster: Unit, center: Vector2i, spell_name: String) -> void:
 		_apply_strike(caster, v, result, dealt)
 		if not dealt.is_empty():
 			damaged.append(v)
+	for v in victims:
+		v.defended_this_phase = true
 	if spell.has("terraform"):
 		battle.map.set_terrain(center, spell.terraform)
 	await get_tree().create_timer(0.6).timeout
@@ -856,6 +858,7 @@ func _finish_exchange(attacker: Unit, defender: Unit, dealt: Array[Unit]) -> voi
 	battle.ui.hide_combat()
 	attacker.face_clear()
 	defender.face_clear()
+	defender.defended_this_phase = true
 	# Work out EXP before dead units are freed.
 	var awards: Array = []
 	for pair in [[attacker, defender], [defender, attacker]]:

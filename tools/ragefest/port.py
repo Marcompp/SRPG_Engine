@@ -78,9 +78,13 @@ STEEDS = {
     'Elaine': {'name': 'Vigil', 'gender': 'male', 'colors': {'fur': 'grey', 'mane': 'white', 'eye': 'brown', 'hoof': 'grey'}},
 }
 # Changes to a character's converted entry, by engine name: what the conversion gets
-# wrong (Hale, a sorcerer, has FE7 Res 0, a -6 personal base, so 8 MP), and the skills
-# standing in for the hack's own mechanics (docs/events.md, Skills).
-OVERRIDES = {'Hale': {'mp': 30, 'learned': ['Blood Magic']},
+# wrong (Hale, a sorcerer, has FE7 Res 0, a -6 personal base, so 8 MP), the skills
+# standing in for the hack's own mechanics (docs/events.md, Skills), and the cast's
+# personal skills (docs/ragefest_port.md).
+OVERRIDES = {'Hale': {'mp': 30, 'learned': ['Blood Magic'], 'skills': ['Remote Casting']},
+             'Dahlia': {'skills': ['Pristine']}, 'Wade': {'skills': ["Lady's Man"]},
+             'Tabitha': {'skills': ['Forgettable']}, 'Agitha': {'skills': ['Precognition']},
+             'Nastasha': {'skills': ['Getaway']}, 'Elaine': {'skills': ['Spellbreaker']},
              'Chrysanta': {'skills': ['Seal Ward', 'Physical Immunity']},
              'Denning': {'skills': ['Magic Seal']}, 'Kishuna': {'skills': ['Magic Seal']}}
 

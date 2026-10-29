@@ -38,7 +38,8 @@ var moved_cost := 0.0
 ## True while the selected unit is on its Canto move (picking where to go, or at
 ## the Wait menu after it): it can only wait afterwards.
 var canto_move := false
-## The last targeted action confirmed ("dance", "attack"...), for Footwork.
+## The last action confirmed ("dance", "attack", "steal", "open"...), for Canto that
+## only follows some (Skills "canto_after").
 var last_action := ""
 ## Planned path for the selected unit; follows the cursor's trail when it can.
 var arrow: Array[Vector2i] = []
@@ -539,6 +540,8 @@ func finish_action(no_canto := false) -> void:
 		else:
 			selected.has_acted = true
 			battle.cursor.cell = selected.cell
+	# The next unit's actions start afresh (an action like Visit doesn't set one).
+	last_action = ""
 	selected = null
 	quick_target = null
 	targeting.preferred = null
@@ -582,7 +585,7 @@ func _offer_bonus_action() -> bool:
 ## (Talk, Trade...): backing out gives up the rest of the turn for the move.
 func start_canto() -> bool:
 	var rules := Skills.map_rules(selected)
-	var allowed := rules.has("canto") or (rules.has("footwork") and last_action == "dance")
+	var allowed := rules.has("canto") or (last_action != "" and Skills.canto_after(selected, last_action))
 	last_action = ""
 	# Not once it has left the map (Escape) or been picked up.
 	if not allowed or selected.escaped or selected.carried_by or battle.phases.check_game_over():

@@ -573,6 +573,133 @@ func test_range_skills() -> void:
 	check(Spells.reaches("Fire", fire_max + 1, mage), "Spell Range +1")
 
 
+## Personal skills from the Ragefest cast (docs/ragefest_port.md), plus Flee.
+func test_conditional_and_spell_skills() -> void:
+	var pair := await _duel()
+	var lord: Unit = pair[0]
+	var brig: Unit = pair[1]
+	var base := Combat.forecast(lord, brig, b.map)
+	var base_counter := Combat.forecast(brig, lord, b.map)
+	# Pristine: +10 Hit and +15 Avo, only at full HP.
+	lord.personal_skills.assign(["Pristine"])
+	var f := Combat.forecast(lord, brig, b.map)
+	check_eq(f.atk.hit, mini(base.atk.hit + 10, 100), "Pristine: +10 Hit at full HP")
+	check_eq(f.def.hit, maxi(base.def.hit - 15, 0), "and +15 Avo")
+	lord.hp -= 1
+	check_eq(Combat.forecast(lord, brig, b.map).atk.hit, base.atk.hit, "nothing once hurt")
+	lord.hp = lord.max_hp
+	# Lady's Man: +10 Hit and Avo with a female ally next to it.
+	var ally := Unit.create("Squire", Unit.Team.PLAYER, Vector2i(5, 5), {"class": "Axeman", "items": [],
+		"gender": "male", "hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5, "mov": 5})
+	b.units_root.add_child(ally)
+	lord.personal_skills.assign(["Lady's Man"])
+	check_eq(Combat.forecast(lord, brig, b.map).atk.hit, base.atk.hit, "Lady's Man: nothing next to a man")
+	ally.gender = "female"
+	f = Combat.forecast(lord, brig, b.map)
+	check_eq(f.atk.hit, mini(base.atk.hit + 10, 100), "+10 Hit next to a woman")
+	check_eq(f.def.hit, maxi(base.def.hit - 10, 0), "and +10 Avo")
+	ally.set_cell(Vector2i(3, 5))
+	check_eq(Combat.forecast(lord, brig, b.map).atk.hit, base.atk.hit, "only next to it")
+	# Flee: +2 MOV at half HP or less.
+	lord.personal_skills.assign(["Flee"])
+	var mov := lord.mov
+	check_eq(Skills.stat_bonus(lord, "mov"), 0, "Flee: nothing at full HP")
+	lord.hp = lord.max_hp / 2
+	check_eq(lord.mov, mov + 2, "+2 MOV at half HP")
+	lord.hp = lord.max_hp
+	# Precognition: +20 Avo against the first foe to attack it each phase.
+	lord.personal_skills.assign(["Precognition"])
+	check_eq(Combat.forecast(brig, lord, b.map).atk.hit, maxi(base_counter.atk.hit - 20, 0),
+		"Precognition: +20 Avo against the first attack")
+	check_eq(Combat.forecast(lord, brig, b.map).def.hit, base.def.hit, "not when it attacks")
+	lord.defense = 99  # both survive the fight
+	brig.defense = 99
+	brig.strength = 0
+	await b.actions.do_combat(brig, lord)
+	check(lord.defended_this_phase, "a fight marks it attacked")
+	check_eq(Combat.forecast(brig, lord, b.map).atk.hit, base_counter.atk.hit, "so the next attack gets nothing")
+	b.phases.clear_inspire(Unit.Team.PLAYER)
+	lord.defended_this_phase = false  # as at the start of the next phase
+	# Spellbreaker: +50 Hit and Avo against a foe attacking it with a spell, not weapons.
+	var mage := Unit.create("Witch", Unit.Team.ENEMY, Vector2i(5, 7), {"class": "Mage", "items": [], "spells": ["Fire"],
+		"hp": 16, "str": 1, "int": 8, "dex": 9, "agi": 5, "lck": 5, "def": 1, "mov": 5, "mp": 10})
+	b.units_root.add_child(mage)
+	var fire := Spells.get_spell("Fire")
+	lord.personal_skills.clear()
+	var plain := Combat.spell_forecast(mage, lord, fire, b.map)
+	lord.personal_skills.assign(["Spellbreaker"])
+	f = Combat.spell_forecast(mage, lord, fire, b.map)
+	check_eq(f.atk.hit, maxi(plain.atk.hit - 50, 0), "Spellbreaker: +50 Avo against a spell")
+	check(f.can_counter, "the Lord counters the adjacent caster")
+	check_eq(f.def.hit, mini(plain.def.hit + 50, 100), "with +50 Hit")
+	check_eq(Combat.forecast(brig, lord, b.map).atk.hit, base_counter.atk.hit, "nothing against weapons")
+	var vs_mage: int = Combat.forecast(lord, mage, b.map).atk.hit
+	lord.personal_skills.clear()
+	check_eq(Combat.forecast(lord, mage, b.map).atk.hit, vs_mage, "nor when it attacks a caster")
+
+
+## Forgettable, Getaway and Remote Casting.
+func test_ai_canto_and_range_personal_skills() -> void:
+	var pair := await _duel()
+	var lord: Unit = pair[0]
+	var brig: Unit = pair[1]
+	# Forgettable: the AI goes for anyone else first.
+	var other := Unit.create("Squire", Unit.Team.PLAYER, Vector2i(7, 6), {"class": "Axeman", "items": ["Iron Axe"],
+		"hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5, "mov": 5})
+	b.units_root.add_child(other)
+	var here := {brig.cell: 0}
+	var usual: Unit = EnemyAI._best_attack(brig, b, here).get("target")
+	var spared: Unit = other if usual == lord else lord
+	check(usual != null, "the Brigand has a target")
+	usual.personal_skills.assign(["Forgettable"])
+	check(EnemyAI._best_attack(brig, b, here).get("target") == spared, "Forgettable: it attacks the other one")
+	spared.set_cell(Vector2i(14, 9))
+	check(EnemyAI._best_attack(brig, b, here).get("target") == usual, "but goes for it with nobody else in reach")
+	usual.personal_skills.clear()
+	other.set_cell(Vector2i(13, 9))
+	lord.set_cell(Vector2i(5, 6))
+	# Getaway: Canto after Steal (and opening a chest), not after other actions.
+	b.units_root.add_child(Unit.create("Idle", Unit.Team.PLAYER, Vector2i(0, 0), {"class": "Axeman", "items": [],
+		"hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5, "mov": 5}))
+	lord.set_class("Rogue")
+	lord.personal_skills.assign(["Getaway"])
+	brig.items.append(Items.make("Potion"))
+	lord.agility = brig.combat_agi() + 1
+	await open_menu_in_place(lord)
+	await pick("Steal")
+	await press(KEY_Z)
+	await press(KEY_Z)
+	check(b.input.canto_move, "Getaway: it can move after Stealing")
+	await press(KEY_X)
+	b.map.objects.append({"type": "chest", "cell": Vector2i(4, 6), "item": "Potion", "state": "intact"})
+	lord.set_cell(Vector2i(4, 6))
+	lord.has_acted = false
+	await open_menu_in_place(lord)
+	await pick("Open")
+	check(b.input.canto_move, "and after opening a chest")
+	await press(KEY_X)
+	lord.has_acted = false
+	await open_menu_in_place(lord)
+	await pick("Wait")
+	check(not b.input.canto_move and lord.has_acted, "but not after waiting")
+	check(not Skills.canto_after(lord, "dance"), "nor after Dancing")
+	# Remote Casting: doubles spells' max range, bonuses included.
+	var mage := Unit.create("Witch", Unit.Team.PLAYER, Vector2i(0, 9), {"class": "Mage", "items": [], "spells": ["Fire"],
+		"hp": 16, "str": 1, "int": 8, "dex": 5, "agi": 5, "lck": 5, "def": 1, "mov": 5, "mp": 10})
+	b.units_root.add_child(mage)
+	var fire := Spells.get_spell("Fire")
+	mage.personal_skills.assign(["Remote Casting"])
+	check_eq(Spells.max_range(fire, mage), fire.max_rng * 2, "Remote Casting: double range")
+	mage.personal_skills.assign(["Remote Casting", "Spell Range +1"])
+	check_eq(Spells.max_range(fire, mage), (fire.max_rng + 1) * 2, "after the other bonuses")
+	check_eq(Spells.reach_ranges("Fire", mage).y, (fire.max_rng + 1) * 2, "its threat range follows")
+	var archer := Unit.create("Bowman", Unit.Team.PLAYER, Vector2i(1, 9), {"class": "Archer", "items": ["Iron Bow"],
+		"hp": 16, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 1, "mov": 5})
+	b.units_root.add_child(archer)
+	archer.personal_skills.assign(["Remote Casting"])
+	check_eq(archer.max_range, 2, "weapons are left alone")
+
+
 func test_class_skill_effects() -> void:
 	var pair := await _duel()
 	var lord: Unit = pair[0]

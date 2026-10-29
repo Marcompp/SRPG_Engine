@@ -26,6 +26,7 @@ func start_player_phase() -> void:
 			u.has_acted = false
 			u.refreshed = false
 			u.refresh_pending = false
+			u.defended_this_phase = false
 	clear_inspire(Unit.Team.PLAYER)
 	for u in battle.units_of(Unit.Team.PLAYER):
 		u.regen_mp(u.mp_regen())
@@ -176,6 +177,8 @@ func ai_phase(side: Unit.Team) -> bool:
 	phase_side = side
 	# Greyed out means "done this phase", so the other sides' units turn back to color.
 	for u in battle.units_root.get_children():
+		if u is Unit:
+			u.defended_this_phase = false
 		if u is Unit and u.team != side:
 			u.has_acted = false
 	start_phase_music(side)

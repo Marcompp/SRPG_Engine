@@ -293,12 +293,29 @@ static func _finish(enemy) -> void:
 ## cell, target or blast center). Range affects the triangle and whether the target
 ## can counter, so each candidate is scored with the enemy standing on that cell.
 ## Returns {} if nothing can be attacked. `foes`: who it may attack (default: the
-## player's units).
+## player's units). Overlooked foes (Forgettable) only when nobody else can be.
 static func _best_attack(enemy: Unit, battle: Battle, cells: Dictionary, foes: Array[Unit] = []) -> Dictionary:
-	var map: BattleMap = battle.map
 	var players: Array[Unit] = foes if not foes.is_empty() else battle.foes_of(enemy)
 	if foes.is_empty() and not enemy.ai.spare.is_empty():
 		players.assign(players.filter(func(p: Unit) -> bool: return not enemy.ai.spare.has(p.unit_name)))
+	var noticed := _noticed(players)
+	var best := _best_attack_on(enemy, battle, cells, noticed)
+	if best.is_empty() and noticed.size() < players.size():
+		best = _best_attack_on(enemy, battle, cells, players)
+	return best
+
+
+## The foes in `foes` that aren't overlooked (Skills "overlooked"), or all of them if
+## every one is.
+static func _noticed(foes: Array[Unit]) -> Array[Unit]:
+	var result: Array[Unit] = []
+	result.assign(foes.filter(func(p: Unit) -> bool: return not Skills.flag(p, "overlooked")))
+	return result if not result.is_empty() else foes
+
+
+## _best_attack against exactly `players`.
+static func _best_attack_on(enemy: Unit, battle: Battle, cells: Dictionary, players: Array[Unit]) -> Dictionary:
+	var map: BattleMap = battle.map
 	var all_units: Array[Unit] = battle.units()
 	var best := {}
 	var best_score := -INF
@@ -395,6 +412,7 @@ static func _advance(enemy: Unit, battle: Battle, reach: Dictionary, players: Ar
 		goals.assign(battle.units_of(enemy.team).filter(func(u: Unit) -> bool: return u != enemy))
 	if goals.is_empty():
 		return
+	goals = _noticed(goals)
 	# The nearest it can get to (by terrain cost, doors and breakable tiles counted),
 	# not one behind walls that only looks near; with none it can get to, the nearest.
 	var field := battle.map.cost_field(enemy.cell, enemy, _obstacle_costs(enemy, battle))
