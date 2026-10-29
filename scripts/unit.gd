@@ -748,6 +748,9 @@ func use_item(index: int) -> void:
 		"cure":
 			Statuses.cure(self, item.get("cures", ""))
 			popup(tr("Cured"), Color.PALE_GREEN)
+		"status":
+			Statuses.inflict(self, item.status)
+			popup(tr(item.status), Statuses.get_data(item.status).color)
 	item.uses -= 1
 	if item.uses <= 0:
 		items.remove_at(index)

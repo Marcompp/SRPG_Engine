@@ -23,6 +23,9 @@ const MP_REGEN := 1
 ## inflict:  {"status", "chance"}: each hit gives the target that status (see Statuses)
 ##           with `chance`% odds. Also on weapons (Weapons).
 ## status_only: deals no damage and can't be countered: it's only for its `inflict`.
+## drain:    true: heals the caster by the damage it deals (Leech).
+## halve_hp: true: takes half the target's HP (rounded down, so never its last)
+##           instead of its power, and never crits (Equinox).
 static var DATA := GameData.entries("spells")
 
 ## Terrain that terraforming spells can transform.

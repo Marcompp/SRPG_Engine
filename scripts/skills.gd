@@ -80,6 +80,8 @@ extends RefCounted
 ##             (Statuses.RESTRICTIONS: the Magic Seal's "magic" silences everyone near).
 ## aura_immune: auras (skill names) that don't affect it: ["Magic Seal"].
 ## weapon_immunity: true: weapon strikes deal it no damage (spells do).
+## crit_immune: true: nothing crits it (the Iron Rune's Crit Ward).
+## no_effective: true: effective weapons and spells aren't effective on it (Warding).
 ## growths:    growth rate bonuses on level-up: {"all": 10, "str": 5}.
 ## if:         conditions for battle, rules, proc and after_combat effects (all must
 ##             hold; see CONDITIONS): "initiating"/"defending": true, "phase":
@@ -114,7 +116,7 @@ const CONDITIONS: Array[String] = ["initiating", "defending", "phase", "hp_below
 const EFFECT_KEYS: Array[String] = ["description", "stats", "command", "turn_start", "exp", "immune", "battle",
 	"rules", "proc", "after_combat", "map", "aura", "growths", "terrain_ratios", "range", "weight_relief", "triangle", "hp_per_mp", "crit_factor", "crit_per_missing_mp", "precision", "effective",
 	"status_spell_hit", "spell_cost", "inspire_range", "rally_status", "miss_crit", "auto_weapon", "bonus_action",
-	"abilities", "if", "rides", "aura_immune", "weapon_immunity",
+	"abilities", "if", "rides", "aura_immune", "weapon_immunity", "crit_immune", "no_effective",
 	"hidden", "move", "tags", "foot_mov", "handling"]
 const AFTER_EFFECTS: Array[String] = ["heal", "refresh", "damage_foe", "damage_near_foe", "inflict", "gain_status"]
 const MAP_RULES: Array[String] = ["pass", "pathfinder", "canto", "footwork"]
@@ -560,8 +562,13 @@ static func _restricting() -> Dictionary:
 
 ## Whether weapon strikes deal `u` no damage (weapon_immunity).
 static func weapon_immune(u: Unit) -> bool:
+	return flag(u, "weapon_immunity")
+
+
+## Whether one of `u`'s skills sets the true/false effect `key`.
+static func flag(u: Unit, key: String) -> bool:
 	for skill in of(u):
-		if data_for(u, skill).get("weapon_immunity", false):
+		if data_for(u, skill).get(key, false):
 			return true
 	return false
 

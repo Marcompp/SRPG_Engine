@@ -6,6 +6,11 @@ extends RefCounted
 ## mys:       added to the wielder's INT while equipped, so to every spell it casts
 ##            (damage and healing); optional, most weapons have none.
 ## silver:    spirits don't resist it (they halve damage from other weapons).
+## brave:     true: strikes twice in a row each time it strikes (the Double Axe).
+## reaver:    true: turns the weapon triangle around, doubled, against a weapon without
+##            one (Breaker Sword, Breaker Spear; see Combat._triangle_of).
+## magic_at_range: true: from 2 or more tiles it strikes with magic: half STR plus Mt
+##            against magic defense (the Prism Blade; Combat.damage).
 ## inflict:   {"status", "chance"}: each hit that lands gives the target that status
 ##            (see Statuses) with `chance`% odds.
 ## colors:    {"shaft", "edge"}: color names its sprites are painted with

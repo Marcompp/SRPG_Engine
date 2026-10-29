@@ -112,7 +112,7 @@ func _fill_side(side: Dictionary, u: Unit, stats: Dictionary, can_strike: bool, 
 	if stats.get("resisted", false):
 		weapon.text += " 1/2"
 	side.values.HIT.text = str(stats.hit) if can_strike else "--"
-	side.values.DMG.text = ("%d%s" % [stats.dmg, " x2" if stats.double else ""]) if can_strike else "--"
+	side.values.DMG.text = ("%d%s" % [stats.dmg, " x%d" % stats.strikes if stats.get("strikes", 1) > 1 else ""]) if can_strike else "--"
 	side.values.CRT.text = str(stats.crit) if can_strike else "--"
 
 

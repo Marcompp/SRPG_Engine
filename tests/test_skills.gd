@@ -162,6 +162,66 @@ func test_magic_seal_and_physical_immunity() -> void:
 	brig.personal_skills.clear()
 
 
+func test_weapon_and_item_mechanics() -> void:
+	var pair := await _duel()
+	var lord: Unit = pair[0]
+	var brig: Unit = pair[1]
+	# Brave: each strike comes twice, and the forecast says so.
+	var plain := Combat.strike_order(brig, lord, b.map).filter(func(p): return p[0] == brig).size()
+	give_weapon(brig, "Double Axe")
+	check_eq(Combat.strike_order(brig, lord, b.map).filter(func(p): return p[0] == brig).size(), plain * 2, "brave: twice the strikes")
+	check_eq(Combat.forecast(brig, lord, b.map).atk.strikes, plain * 2, "shown in the forecast")
+	brig.items.pop_front()
+	# Reaver: the triangle turns around, doubled.
+	var axe := Items.make("Iron Axe")
+	check_eq(Combat._triangle_of(Items.make("Iron Sword"), axe, 1), 1, "a sword beats an axe")
+	check_eq(Combat._triangle_of(Items.make("Breaker Sword"), axe, 1), -2, "a reaver sword loses to it, doubled")
+	check_eq(Combat._triangle_of(Items.make("Breaker Sword"), Items.make("Iron Spear"), 1), 2, "and beats spears")
+	# Prism Blade: a magic strike from 2 tiles, even through Physical Immunity.
+	give_weapon(lord, "Prism Blade")
+	brig.personal_skills.assign(["Physical Immunity"])
+	check_eq(Combat.damage(lord, brig, b.map), 0, "next to it, a weapon strike")
+	lord.set_cell(Vector2i(4, 6))
+	var expected := maxi(0, floori(lord.combat_str() / 2.0) + 9 + Combat.triangle(lord, brig) * Combat.TRIANGLE_DMG
+		- Combat.magic_defense(brig) - b.map.unit_terrain_def(brig))
+	check_eq(Combat.damage(lord, brig, b.map), expected, "from 2 tiles, half STR + Mt against magic defense")
+	brig.personal_skills.clear()
+	lord.items.pop_front()
+	lord.set_cell(Vector2i(5, 6))
+	# Leech and Equinox.
+	var leech := Spells.get_spell("Leech")
+	for i in 50:
+		var result := Combat.spell_strike(lord, brig, leech, b.map)
+		if result.hit:
+			check_eq(result.heal, mini(result.dmg, brig.hp), "Leech heals the caster by the damage")
+			break
+	var equinox := Spells.get_spell("Equinox")
+	brig.hp = 15
+	check_eq(Combat.spell_damage(lord, brig, equinox, b.map), 7, "Equinox: half its HP")
+	check_eq(Combat.spell_crit_chance(lord, brig, equinox, b.map), 0, "and never crits")
+	brig.hp = 1
+	check_eq(Combat.spell_damage(lord, brig, equinox, b.map), 0, "never its last HP")
+	# Holy Water: a magic defense buff.
+	lord.items.append(Items.make("Holy Water"))
+	var water := lord.items.size() - 1
+	check(Items.can_use(lord, lord.items[water]), "Holy Water can be used")
+	var res: int = Combat.mods(lord, brig, b.map, brig).res
+	lord.use_item(water)
+	check(lord.statuses.has("Warded") and Combat.mods(lord, brig, b.map, brig).res == res + 7, "+7 magic defense")
+	# Iron Rune: no crits; Warding Charm: no effectiveness.
+	give_weapon(brig, "Killer Axe")
+	check(Combat.crit_chance(brig, lord, b.map) > 0, "a killer axe can crit")
+	lord.items.append(Items.make("Iron Rune"))
+	check_eq(Combat.crit_chance(brig, lord, b.map), 0, "not someone holding an Iron Rune")
+	var knight := Unit.create("Knight", Unit.Team.PLAYER, Vector2i(3, 2), {"class": "Guard", "items": ["Iron Spear"],
+		"hp": 20, "str": 5, "dex": 4, "agi": 2, "lck": 0, "def": 8, "mov": 4})
+	b.units_root.add_child(knight)
+	var armorpiercer := Items.make("Armorpiercer")
+	check(Combat.is_effective(armorpiercer, knight), "an armorpiercer is effective on the heavy")
+	knight.items.append(Items.make("Warding Charm"))
+	check(not Combat.is_effective(armorpiercer, knight), "not with a Warding Charm")
+
+
 func test_battle_modifier_skills() -> void:
 	var pair := await _duel()
 	var lord: Unit = pair[0]

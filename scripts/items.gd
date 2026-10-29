@@ -8,6 +8,7 @@ extends RefCounted
 ## kind "scroll": teaches `skill` for good (see Skills; a full unit picks one to forget).
 ## kind "spellbook": teaches `spell` for good, to a unit that already casts.
 ## kind "repair": restores one of the user's weapons to full uses (broken ones too).
+## kind "status": gives the user the status `status` (a buff: Holy Water's Warded).
 ## Using an item ends the unit's turn.
 ## Any item (or weapon) can list "skills": held items grant them while in the
 ## inventory, weapons only while equipped. Items without "uses" never run out.
@@ -74,6 +75,8 @@ static func can_use(user: Unit, item: Dictionary) -> bool:
 			return user.is_caster() and not user.spells.has(item.spell)
 		"repair":
 			return user.items.any(func(it): return Items.is_weapon(it) and it.uses < Weapons.max_uses(it))
+		"status":
+			return not user.statuses.has(item.status)
 	return false
 
 

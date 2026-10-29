@@ -732,7 +732,7 @@ func _fill_forecast_column(col: int, unit: Unit, stats: Dictionary, can_attack: 
 		weapon_label.text += " 1/2"
 	cells[2].text = str(unit.hp)
 	cells[3].text = str(unit.mp)
-	cells[4].text = ("%d%s" % [stats.dmg, " x2" if stats.double else ""]) if can_attack else "--"
+	cells[4].text = ("%d%s" % [stats.dmg, " x%d" % stats.strikes if stats.get("strikes", 1) > 1 else ""]) if can_attack else "--"
 	cells[5].text = str(stats.hit) if can_attack else "--"
 	cells[6].text = str(stats.crit) if can_attack else "--"
 

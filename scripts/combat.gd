@@ -34,7 +34,8 @@ static func triangle(a: Unit, b: Unit) -> int:
 		* maxi(Skills.triangle_factor(a), Skills.triangle_factor(b))
 
 
-## The weapon triangle between weapons `a` and `b` at distance `dist`: 1, -1 or 0.
+## The weapon triangle between weapons `a` and `b` at distance `dist`: 1, -1 or 0. A
+## "reaver" on one side (not both) turns it around and doubles it: 2 or -2.
 static func _triangle_of(a: Dictionary, b: Dictionary, dist: int) -> int:
 	if a.is_empty() or b.is_empty():
 		return 0
@@ -42,11 +43,14 @@ static func _triangle_of(a: Dictionary, b: Dictionary, dist: int) -> int:
 	var b_bow: bool = b.type == "bow"
 	if a_bow != b_bow and dist >= 2:
 		return 1 if a_bow else -1
+	var result := 0
 	if TRIANGLE.get(a.type) == b.type:
-		return 1
-	if TRIANGLE.get(b.type) == a.type:
-		return -1
-	return 0
+		result = 1
+	elif TRIANGLE.get(b.type) == a.type:
+		result = -1
+	if a.get("reaver", false) != b.get("reaver", false):
+		result *= -2
+	return result
 
 
 ## Master at Arms: the item index of the weapon `u` switches to when `foe` attacks it
@@ -132,14 +136,22 @@ static func avoid(u: Unit, foe: Unit, map: BattleMap, initiator: Unit) -> int:
 
 
 ## `pierce`: fraction of the defender's DEF ignored (Luna-style procs).
+## A "magic_at_range" weapon (the Prism Blade) striking from 2 or more tiles away is a
+## magic strike: half STR plus Mt, against magic defense (and it isn't a weapon hit
+## for Physical Immunity).
 static func damage(attacker: Unit, defender: Unit, map: BattleMap, initiator: Unit = null, pierce := 0.0) -> int:
-	if attacker.weapon.is_empty() or Skills.weapon_immune(defender):
+	if attacker.weapon.is_empty():
+		return 0
+	var magic := magic_strike(attacker, defender)
+	if Skills.weapon_immune(defender) and not magic:
 		return 0
 	var init := initiator if initiator else attacker
-	var atk: int = base_attack(attacker) + triangle(attacker, defender) * TRIANGLE_DMG
+	var atk: int = (floori(attacker.combat_str() / 2.0) + Weapons.mt(attacker.weapon) if magic else base_attack(attacker)) \
+		+ triangle(attacker, defender) * TRIANGLE_DMG
 	atk += Weapons.mt(attacker.weapon) * (multiplier(attacker.weapon, defender, attacker) - 1)
 	atk += mods(attacker, defender, map, init).atk
-	var def: int = defender.combat_def() + map.unit_terrain_def(defender) + mods(defender, attacker, map, init).def
+	var def: int = (magic_defense(defender) + mods(defender, attacker, map, init).res if magic
+		else defender.combat_def() + mods(defender, attacker, map, init).def) + map.unit_terrain_def(defender)
 	def -= floori(maxi(def, 0) * pierce)
 	var dmg := maxi(0, atk - def)
 	if resists(defender, attacker.weapon, attacker):
@@ -159,9 +171,17 @@ static func sources(attack: Dictionary) -> Array[String]:
 	return result
 
 
+## Whether `attacker`'s strike on `defender` is a magic one ("magic_at_range" from 2+).
+static func magic_strike(attacker: Unit, defender: Unit) -> bool:
+	return attacker.weapon.get("magic_at_range", false) and BattleMap.distance(attacker.cell, defender.cell) >= 2
+
+
 ## Whether `weapon` (or a spell) is effective against `target` (its might is
-## tripled): by its own "effective" tags, or by `user`'s skills (Exorcism).
+## tripled): by its own "effective" tags, or by `user`'s skills (Exorcism). Never
+## against a target with "no_effective" (a Warding Charm).
 static func is_effective(weapon: Dictionary, target: Unit, user: Unit = null) -> bool:
+	if Skills.flag(target, "no_effective"):
+		return false
 	var tags: Array = weapon.get("effective", [])
 	if user:
 		tags = tags + Skills.effective_tags(user)
@@ -223,7 +243,7 @@ static func crit_chance(attacker: Unit, defender: Unit, map: BattleMap = null, i
 	if map:
 		crit += precision_crit(attacker, hit_margin(attacker, defender, map, init))
 	var dodge: int = defender.combat_lck() + mods(defender, attacker, map, init).crit_avo
-	return final_crit(attacker, crit - dodge)
+	return 0 if Skills.flag(defender, "crit_immune") else final_crit(attacker, crit - dodge)
 
 
 static func doubles(a: Unit, b: Unit, map: BattleMap = null, initiator: Unit = null) -> bool:
@@ -283,7 +303,13 @@ static func strike_order(attacker: Unit, defender: Unit, map: BattleMap = null) 
 		order.append(a)
 	if left_d > 0:
 		order.append(d)
-	return order
+	# A brave weapon strikes twice each time.
+	var result := []
+	for pair in order:
+		result.append(pair)
+		if pair[0].weapon.get("brave", false):
+			result.append(pair)
+	return result
 
 
 ## GBA "true hit": average of two rolls, so high rates hit more often than shown
@@ -353,6 +379,7 @@ static func side_stats(attacker: Unit, defender: Unit, map: BattleMap, initiator
 		"hit": hit_chance(attacker, defender, map, init),
 		"crit": crit_chance(attacker, defender, map, init),
 		"double": doubles(attacker, defender, map, init),
+		"brave": attacker.weapon.get("brave", false),
 		"triangle": triangle(attacker, defender),
 		"multiplier": 1 if attacker.weapon.is_empty() else multiplier(attacker.weapon, defender, attacker),
 		"resisted": not attacker.weapon.is_empty() and resists(defender, attacker.weapon, attacker),
@@ -378,9 +405,12 @@ static func magic_defense(u: Unit) -> int:
 
 
 ## Physical abilities (Fire Breath) use STR against DEF instead.
+## A "halve_hp" spell (Equinox) takes half the target's HP instead, never its last.
 static func spell_damage(caster: Unit, target: Unit, spell: Dictionary, map: BattleMap) -> int:
 	if spell.get("status_only", false):
 		return 0
+	if spell.get("halve_hp", false):
+		return floori(target.hp / 2.0)
 	var power: int = spell.power * multiplier(spell, target, caster)
 	var physical: bool = spell.get("physical", false)
 	var atk: int = (caster.combat_str() if physical else caster.combat_int()) + power \
@@ -412,6 +442,8 @@ static func spell_crit_chance(caster: Unit, target: Unit, spell: Dictionary, map
 		+ mods(caster, target, map, caster).crit
 	if map:
 		crit += precision_crit(caster, spell_hit_margin(caster, target, spell, map))
+	if Skills.flag(target, "crit_immune") or spell.get("halve_hp", false):
+		return 0
 	return final_crit(caster, crit - target.combat_lck() - mods(target, caster, map, caster).crit_avo)
 
 
@@ -427,6 +459,9 @@ static func spell_strike(caster: Unit, target: Unit, spell: Dictionary, map: Bat
 		return result
 	result.crit = randi_range(0, 99) < spell_crit_chance(caster, target, spell, map)
 	result.dmg = spell_damage(caster, target, spell, map) * (CRIT_MULTIPLIER if result.crit else 1)
+	# A "drain" spell (Leech) heals the caster by the damage dealt.
+	if spell.get("drain", false):
+		result.heal = mini(result.dmg, target.hp)
 	return result
 
 
@@ -463,6 +498,9 @@ static func forecast(attacker: Unit, defender: Unit, map: BattleMap) -> Dictiona
 	var def := side_stats(defender, attacker, map, attacker)
 	atk.double = counts.x > 1
 	def.double = counts.y > 1
+	# Strikes each side makes (x2 for doubling, x2 again for a brave weapon).
+	atk.strikes = counts.x * (2 if atk.brave else 1)
+	def.strikes = counts.y * (2 if def.brave else 1)
 	if switch >= 0:
 		def["weapon"] = defender.weapon.name
 		defender.items = kept
