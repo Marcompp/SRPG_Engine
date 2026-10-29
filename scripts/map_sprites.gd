@@ -46,6 +46,11 @@ static var _key_of := {}
 static var _images := {}
 ## "name|look|animation|data" -> frames() result.
 static var _frames := {}
+## Exported file -> the key colors (as ints) it has, so _painted's cache only tells
+## apart looks that paint it differently.
+static var _keys_in := {}
+## "file|frames|offsets|its colors" -> a layer's frames, painted (see _painted).
+static var _painted_strips := {}
 
 
 static func _static_init() -> void:
@@ -75,6 +80,8 @@ static func reload() -> void:
 			_key_of[Color(keys[shade]).to_rgba32()] = [role, shade]
 	_images.clear()
 	_frames.clear()
+	_keys_in.clear()
+	_painted_strips.clear()
 	SPRITES = {}
 	var index := ConfigFile.new()
 	if index.load(DIR + "index.cfg") == OK and index.has_section("sprites"):
@@ -245,15 +252,19 @@ static func frames(name: String, look: Dictionary, anim := "idle", data := false
 	var plan := _plan(name, anim, data)
 	var body := compose(name, look, anim, data)
 	var acted := body.duplicate() as Image
-	var flash := body.duplicate() as Image
-	for y in body.get_height():
-		for x in body.get_width():
+	var used := body.get_used_rect()
+	for y in range(used.position.y, used.end.y):
+		for x in range(used.position.x, used.end.x):
 			var c := body.get_pixel(x, y)
 			if c.a8 == 0:
 				continue
 			var v := c.get_luminance()
 			acted.set_pixel(x, y, Color(v * 0.85, v * 0.85, v * 0.95))
-			flash.set_pixel(x, y, Color.WHITE)
+	# White wherever the body is (the body is the mask).
+	var flash := Image.create_empty(body.get_width(), body.get_height(), false, Image.FORMAT_RGBA8)
+	var white := Image.create_empty(body.get_width(), body.get_height(), false, Image.FORMAT_RGBA8)
+	white.fill(Color.WHITE)
+	flash.blit_rect_mask(white, body, Rect2i(Vector2i.ZERO, body.get_size()), Vector2i.ZERO)
 	var shadow_file := layer_file(name, SHADOW_LAYER, look.get("variants", []))
 	var result := {
 		"body": ImageTexture.create_from_image(body),
@@ -281,13 +292,45 @@ static func compose(name: String, look: Dictionary, anim := "idle", data := fals
 		var file := layer_file(name, layer, look.get("variants", []))
 		if file == "":
 			continue
-		var src := _layer_frames(file, info.cell, plan.frames, plan.offsets.get(layer, []))
-		for y in src.get_height():
-			for x in src.get_width():
-				var c := src.get_pixel(x, y)
-				if c.a8 != 0:
-					image.set_pixel(x, y, paint.get(c.to_rgba32(), c))
+		var src := _painted(file, info.cell, plan.frames, plan.offsets.get(layer, []), paint)
+		# Its pixels over the layers below, where it has any (the mask is itself).
+		image.blit_rect_mask(src, src, Rect2i(Vector2i.ZERO, src.get_size()), Vector2i.ZERO)
 	return image
+
+
+## A layer's `frames` (_layer_frames) painted from `paint`, cached by the colors this
+## layer has: looks that only differ in colors it doesn't use (a generic's skin, for its
+## legs) share it, so new units seldom paint pixel by pixel.
+static func _painted(file: String, cell: int, frames: Array, offsets: Array, paint: Dictionary) -> Image:
+	if not _keys_in.has(file):
+		_keys_in[file] = _keys_of(_image(file))
+	var colors := []
+	for k: int in _keys_in[file]:
+		colors.append(paint.get(k))
+	var cache_key := "%s|%s|%s|%s" % [file, frames, offsets, colors]
+	if _painted_strips.has(cache_key):
+		return _painted_strips[cache_key]
+	var strip := _layer_frames(file, cell, frames, offsets)
+	var used := strip.get_used_rect()
+	for y in range(used.position.y, used.end.y):
+		for x in range(used.position.x, used.end.x):
+			var c := strip.get_pixel(x, y)
+			if c.a8 != 0 and paint.has(c.to_rgba32()):
+				strip.set_pixel(x, y, paint[c.to_rgba32()])
+	_painted_strips[cache_key] = strip
+	return strip
+
+
+## The key colors (as ints) in `image`, each once, in the order first met.
+static func _keys_of(image: Image) -> Array:
+	var found := {}
+	var used := image.get_used_rect()
+	for y in range(used.position.y, used.end.y):
+		for x in range(used.position.x, used.end.x):
+			var c := image.get_pixel(x, y)
+			if c.a8 != 0 and _key_of.has(c.to_rgba32()):
+				found[c.to_rgba32()] = true
+	return found.keys()
 
 
 ## How `look` repaints key colors: {key color (as an int): Color}; keys not in it keep

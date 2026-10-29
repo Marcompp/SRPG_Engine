@@ -322,9 +322,10 @@ static func roll_hit(chance: int) -> bool:
 ## drain procs), "procs": [[unit, skill]] that fired}. One attack proc (striker)
 ## and one defense proc (target) at most.
 ## `crit_bonus`: extra Crit for this strike only (Fury). `forced`: "hit", "miss" or
-## "crit" decides the strike (an event's @fight): no rolls, no procs, no status.
+## "crit" decides the strike (an event's @fight): no rolls, no procs, no status; with
+## `damage` (0 or more), a landed one deals exactly that.
 static func strike(attacker: Unit, defender: Unit, map: BattleMap, initiator: Unit = null, crit_bonus := 0,
-		forced := "") -> Dictionary:
+		forced := "", damage := -1) -> Dictionary:
 	var init := initiator if initiator else attacker
 	var result := {"hit": false, "crit": false, "dmg": 0, "heal": 0, "procs": []}
 	if forced == "miss" or forced == "" and not roll_hit(hit_chance(attacker, defender, map, init)):
@@ -333,6 +334,9 @@ static func strike(attacker: Unit, defender: Unit, map: BattleMap, initiator: Un
 	result.inflict = roll_inflict(attacker.weapon) if forced == "" else ""
 	result.crit = forced == "crit" if forced != "" \
 		else randi_range(0, 99) < mini(crit_chance(attacker, defender, map, init) + crit_bonus, 100)
+	if forced != "" and damage >= 0:
+		result.dmg = damage
+		return result
 	var effect := {}
 	var attack_procs: Array = []
 	if forced == "":

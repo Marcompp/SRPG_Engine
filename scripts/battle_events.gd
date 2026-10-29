@@ -582,11 +582,11 @@ func _run_command(c: Array) -> void:
 					push_error("event: @fight: %s has no %s to fight with" % [c[1], c[4]])
 					return
 				a.equip(index)
-			var forced := {a: [], d: []}
+			var strikes := []
 			for s in c[3]:
-				forced[a if s[0] == c[1] else d].append(s[1])
+				strikes.append([a if s[0] == c[1] else d, s[1], s[2] if s.size() > 2 else -1])
 			battle.ui.dialogue.hide_box()
-			await battle.actions.do_combat(a, d, forced)
+			await battle.actions.do_combat(a, d, strikes)
 		"gold":
 			battle.gold = maxi(0, battle.gold + c[1])
 		"tiles":

@@ -422,27 +422,33 @@ func test_map_commands() -> void:
 
 
 func test_scripted_fight() -> void:
-	var r: Dictionary = EventScript.parse("== start ==\n@fight Lord, Brigand | Lord crit, Brigand miss, Lord hit | with Knife\n" +
+	var r: Dictionary = EventScript.parse("== start ==\n@fight Lord, Brigand | Lord crit, Brigand miss, Lord hit 10 | with Knife\n" +
 		"@fight Bandit King, Lord")
 	check_eq(r.errors, [], "@fight parses")
-	check_eq(r.events[0].script, [["fight", "Lord", "Brigand", [["Lord", "crit"], ["Brigand", "miss"], ["Lord", "hit"]], "Knife"],
-		["fight", "Bandit King", "Lord", [], ""]], "commands")
-	r = EventScript.parse("== start ==\n@fight Lord\n@fight Lord, Brigand | Thief crit\n@fight Lord, Brigand | Lord kills")
-	check_eq(r.errors.size(), 3, "bad fights are errors: %s" % [r.errors])
+	check_eq(r.events[0].script, [["fight", "Lord", "Brigand", [["Lord", "crit", -1], ["Brigand", "miss", -1], ["Lord", "hit", 10]],
+		"Knife"], ["fight", "Bandit King", "Lord", [], ""]], "commands")
+	r = EventScript.parse("== start ==\n@fight Lord\n@fight Lord, Brigand | Thief crit\n@fight Lord, Brigand | Lord kills\n" +
+		"@fight Lord, Brigand | Lord miss 5")
+	check_eq(r.errors.size(), 4, "bad fights are errors: %s" % [r.errors])
 	var duel := await _duel()
 	var lord: Unit = duel[0]
 	var brig: Unit = duel[1]
 	var hp := [lord.hp, brig.hp]
-	await b.events.run([["fight", "Lord", "Brigand", [["Lord", "miss"], ["Lord", "miss"], ["Brigand", "miss"], ["Brigand", "miss"]],
-		"Knife"]])
+	await b.events.run([["fight", "Lord", "Brigand", [["Lord", "miss", -1], ["Brigand", "miss", -1]], "Knife"]])
 	check_eq([lord.hp, brig.hp], hp, "forced misses")
 	check_eq(lord.weapon.name, "Knife", "with the weapon named")
 	check_eq(b.state, Battle.State.IDLE, "back to the map after")
+	# Exact damage, and the listed strikes only, even one the rules wouldn't allow: the
+	# Brigand strikes back with no weapon.
+	var axe: Dictionary = brig.items.pop_front()
+	await b.events.run([["fight", "Lord", "Brigand", [["Lord", "hit", 3], ["Brigand", "crit", 2]], ""]])
+	check_eq([lord.hp, brig.hp], [hp[0] - 2, hp[1] - 3], "exactly the damage given, both ways")
+	brig.items.push_front(axe)
 	# A forced hit, a fall, and the death quote plays inside the scene.
 	check_eq(b.events.load_text("== death Brigand ==\nBrigand: Ugh...\n@flag brig_quote"), [], "death quote loads")
 	brig.hp = 1
 	var exp_before := lord.exp_points
-	await b.events.run([["fight", "Lord", "Brigand", [["Lord", "hit"]], ""], ["flag", "after_fight"]])
+	await b.events.run([["fight", "Lord", "Brigand", [["Lord", "hit", -1]], ""], ["flag", "after_fight"]])
 	check(not is_instance_valid(brig) or brig.hp <= 0, "the forced hit lands")
 	check(b.events.flags.has("brig_quote") and b.events.flags.has("after_fight"), "the death quote, then the rest of the scene")
 	check(lord.exp_points != exp_before or lord.level > 1, "EXP for the kill")

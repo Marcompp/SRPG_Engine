@@ -13,13 +13,13 @@ arena and the player-named mercenary company are dropped.
 
 ## Status (2026-10-29)
 
-Ch1 is in: `data/campaigns/ragefest/chapters/ragefest_1.cfg` (generated from the ROM
-and the hack's event file: map, rosters, waves as groups) and `events/ragefest_1.txt`
-(the hack's events, with its dialogue converted from the ROM and lightly edited;
-`tests/test_ragefest.gd` plays it). Open: the ending's two scripted fights (the hack
-sets their damage exactly, and the witch, a caster, can't counter in the engine), and
-the ending's lair stage, which needs Ch2. Found by the port and added: the Gate
-terrain, `@remove ... | warp`, and objectives' `"rout": false`.
+Ch1 is in: `data/campaigns/ragefest/chapters/ragefest_1.cfg` (map, rosters, waves) and
+`events/ragefest_1.txt` (the hack's events and dialogue, lightly edited); both are
+written by `python tools/ragefest/gen_ch1.py` (from the repository's root; it reads
+`gitignore/Ragefest.zip`), the script from `tools/ragefest/ch1_events.txt`, whose
+commands are written by hand. `tests/test_ragefest.gd` plays it. Open: the ending's
+lair stage needs Ch2. Found by the port and added: the Gate terrain, `@remove ... |
+warp`, objectives' `"rout": false`, and `@fight` strikes with exact damage.
 
 ## Port decisions (2026-10-28)
 

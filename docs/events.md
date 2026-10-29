@@ -266,15 +266,15 @@ Sasori: For the low, low price of 3000G I will fight for you.
 
 ### Scripted fights
 
-**Built.** `@fight Klaus, Chrysanta | Klaus crit` runs the real combat
-(`BattleActions.do_combat`): forecast, animation, damage, deaths, EXP, weapon
-uses, wherever the two stand. Each unit's listed outcomes (`hit`, `miss`, `crit`)
-go to its own strikes in order (`Klaus hit, Klaus crit`: his first hits, his
-second crits); unlisted strikes roll normally. A forced strike has no skill procs
-and no weapon status, so it does exactly what it says (`hit` never crits).
-`| with Killer Bow` equips the attacker's weapon. Events the fight sets off (a
-battle or death quote) play inside the scene, as does any event fired while a
-scene runs.
+**Built.** `@fight Klaus, Chrysanta` runs the real combat (`BattleActions.do_combat`):
+forecast, animation, damage, deaths, EXP, weapon uses, wherever the two stand. Listing
+strikes scripts it, as FE7's battle data: `@fight Zinnia, Chrysanta | Zinnia hit 10,
+Chrysanta crit 20` is exactly those strikes, in that order, each a `hit`, `miss` or
+`crit`, with its exact damage or (no number) the real one; even strikes the rules
+wouldn't allow happen (Chrysanta, a caster, striking back). A scripted strike has no
+skill procs and no weapon status. `| with Killer Bow` equips the attacker's weapon.
+Events the fight sets off (a battle or death quote) play inside the scene, as does any
+event fired while a scene runs. (Ragefest's ending needed the exact damage.)
 
 ### Skills (not event features)
 

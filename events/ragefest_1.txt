@@ -966,7 +966,7 @@ Zinnia: Take this!
 @exit Elma
 @exit Zinnia
 @move Zinnia (9, 8)
-# (open: the scripted fight, Zinnia on Chrysanta)
+@fight Zinnia, Chrysanta | Zinnia hit 10, Chrysanta crit 20 | with Killer Bow
 @enter Chrysanta, right
 @enter Zinnia, mid_left
 Zinnia: Ugh...
@@ -993,7 +993,7 @@ Klaus: Gaaaaaaaaaahhhhhh!
 @exit Dahlia
 @exit Klaus
 @move Klaus (8, 6)
-# (open: the scripted fight, Klaus on Chrysanta)
+@fight Klaus, Chrysanta | Klaus crit 31
 @enter Elma, far_left
 @enter Chrysanta, right
 Chrysanta: Gaah! No... What have... you done...?

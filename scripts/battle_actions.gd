@@ -611,7 +611,10 @@ func cast_heal(caster: Unit, target: Unit, spell_name: String) -> void:
 
 ## `forced`: {unit: ["hit" / "miss" / "crit", ...]} for an event's @fight: each unit's
 ## strikes take its outcomes in order (see Combat.strike); the rest roll.
-func do_combat(attacker: Unit, defender: Unit, forced := {}) -> void:
+## `script`: an event's @fight strikes, [[striker, "hit" / "miss" / "crit", damage (-1:
+## the real damage)], ...]: then the fight is exactly those strikes, in that order, even
+## ones the rules wouldn't allow (a caster striking back); see Combat.strike.
+func do_combat(attacker: Unit, defender: Unit, script := []) -> void:
 	provoke(attacker, defender)
 	await battle.events.before_battle(attacker, defender)
 	battle.ui.show_combat(attacker, defender, Combat.forecast(attacker, defender, battle.map))
@@ -626,22 +629,24 @@ func do_combat(attacker: Unit, defender: Unit, forced := {}) -> void:
 	defender.notify_attacked()
 	attacker.face(defender.cell)
 	defender.face(attacker.cell)
-	for pair in Combat.strike_order(attacker, defender, battle.map):
+	var order: Array = Combat.strike_order(attacker, defender, battle.map) if script.is_empty() \
+		else script.map(func(s): return [s[0], defender if s[0] == attacker else attacker, s[1], s[2]])
+	for pair in order:
 		var a: Unit = pair[0]
 		var d: Unit = pair[1]
 		if a.hp <= 0 or d.hp <= 0:
 			break
-		if a.weapon.is_empty():
+		if a.weapon.is_empty() and script.is_empty():
 			continue
 		var fury: int = misses.get(a, 0) * Skills.highest(a, "miss_crit", 0)
-		var force: String = forced[a].pop_front() if not forced.get(a, []).is_empty() else ""
-		var result := Combat.strike(a, d, battle.map, attacker, fury, force)
+		var result := Combat.strike(a, d, battle.map, attacker, fury, pair[2] if pair.size() > 2 else "",
+			pair[3] if pair.size() > 2 else -1)
 		misses[a] = 0 if result.hit else misses.get(a, 0) + 1
 		result["counter"] = a != attacker
 		battle.ui.combat_hud.striking(a)
 		await a.lunge(d.cell, result.crit)
 		_apply_strike(a, d, result, dealt)
-		if result.hit and a.use_weapon():
+		if result.hit and not a.weapon.is_empty() and a.use_weapon():
 			await _weapon_broke(a)
 		await get_tree().create_timer(0.45).timeout
 	await _finish_exchange(attacker, defender, dealt)

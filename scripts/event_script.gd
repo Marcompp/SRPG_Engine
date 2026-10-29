@@ -105,9 +105,11 @@ extends RefCounted
 ##                                     side; "default" for its usual one)
 ##   @fight Klaus, Chrysanta           a real fight, Klaus attacking (forecast, damage,
 ##                                     EXP, deaths, weapon uses), wherever they stand
-##   @fight Klaus, Chrysanta | Chrysanta crit, Klaus miss   forced strikes: each unit's
-##                                     listed outcomes (hit, miss, crit) go to its
-##                                     strikes in order; unlisted ones roll as usual
+##   @fight Klaus, Chrysanta | Klaus hit, Chrysanta crit 20   a scripted fight: these
+##                                     strikes and no others, in order, each a hit, miss
+##                                     or crit, and a hit or crit can give its exact
+##                                     damage (else the real one); even strikes the rules
+##                                     wouldn't allow (a caster striking back)
 ##   @fight Iris, Bandit | with Killer Bow   the attacker uses this weapon
 ##   @enter Iris, far_left             a portrait in a slot (far_left, mid_left, left,
 ##   @shift Iris, mid_right            right, mid_right, far_right); a speaker with none
@@ -143,7 +145,7 @@ extends RefCounted
 ## ["if", [[condition ("" for @else), [commands]], ...]], ["choice", prompt, [options]],
 ## ["run", scene id], ["stop"], ["gold", amount], ["tiles", set], ["terrain", [cells],
 ## key], ["win"], ["lose"], ["theme", side key, track ("": the default)], ["fight",
-## attacker, defender, [[unit, "hit" / "miss" / "crit"], ...], weapon ("": as
+## attacker, defender, [[unit, "hit" / "miss" / "crit", damage (-1: real)], ...], weapon ("": as
 ## equipped)], ["enter" / "shift", speaker, slot (DialogueBox.SLOTS index)], ["exit",
 ## speaker], ["background", name ("": off)], ["fade", "out" / "in", seconds], ["shake",
 ## seconds], ["stage", map id ("": off)], ["cast", unit, cell], ["banner", text], ["music", track ("": stop)], ["sound", effect]. A level's "events" entry can
@@ -489,11 +491,12 @@ static func _command(line: String, n: int, errors: Array) -> Array:
 					weapon = o.substr(5).strip_edges()
 					continue
 				for s in o.split(","):
-					var words := s.strip_edges().rsplit(" ", true, 1)
-					if words.size() != 2 or not words[1] in ["hit", "miss", "crit"] or not pair.has(words[0]):
-						errors.append("line %d: @fight: \"%s\" should be one of the two and hit, miss or crit" % [n, s.strip_edges()])
+					var m := RegEx.create_from_string("^(.+?) (hit|miss|crit)(?: (\\d+))?$").search(s.strip_edges())
+					if m == null or not pair.has(m.get_string(1)) or m.get_string(2) == "miss" and m.get_string(3) != "":
+						errors.append("line %d: @fight: \"%s\" should be one of the two, then hit, miss or crit (and the damage)"
+							% [n, s.strip_edges()])
 						return []
-					strikes.append([words[0], words[1]])
+					strikes.append([m.get_string(1), m.get_string(2), m.get_string(3).to_int() if m.get_string(3) != "" else -1])
 			return ["fight", pair[0], pair[1], strikes, weapon]
 		"theme":
 			var parts := rest.split(",")

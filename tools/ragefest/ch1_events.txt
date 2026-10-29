@@ -1,0 +1,313 @@
+# Ragefest, chapter 1: The Siege. Ported from the hack's RagefestNeo.txt (docs/ragefest_port.md);
+# the dialogue is the hack's, lightly edited. Format: scripts/event_script.gd.
+
+== start ==
+@camera (10, 15)
+@spawn Elaine
+@music rf_calm
+{{816}}
+@move Elaine (9, 23)
+@remove Elaine
+{{815}}
+@move Landbert (10, 17)
+@music rf_unease
+{{817}}
+@move Landbert (4, 12)
+@wait 0.7
+{{818}}
+
+# Hellman's army arrives; Wade turns up late; Landbert takes the field.
+== turn 2 ==
+@music rf_enemy_arrives
+@spawn group bad
+{{819}}
+@music rf_lighthearted
+@spawn group wad
+{{81A}}
+@music rf_enemy_arrives
+@camera (10, 17)
+@guest Landbert
+{{81B}}
+
+== turn 3 ==
+@spawn group pegn
+@music rf_lighthearted
+{{81C}}
+
+== turn 4 ==
+@spawn group pal
+
+== turn 6 ==
+@spawn group trai1
+@music rf_gentle
+{{821}}
+
+== turn 7 ==
+@music rf_somber
+{{82A}}
+@spawn group walb
+
+== turn 10 ==
+@spawn Tate
+{{825}}
+
+== turn 11 ==
+@spawn group gaid
+@music rf_stratagem
+{{822}}
+
+== turn 12 ==
+@spawn group explore
+@music rf_explorer
+{{823}}
+@spawn group uncloth
+@music rf_stratagem
+{{824}}
+
+== turn 13 ==
+@camera (10, 22)
+@music rf_stratagem
+{{828}}
+
+== turn 14 ==
+@spawn group shev
+@music rf_stratagem
+{{829}}
+
+== turn 16 ==
+@spawn Nastasha
+@music rf_somber
+{{83A}}
+@spawn group chas
+@music rf_stratagem
+{{83C}}
+
+== turn 18 ==
+@spawn group corr
+
+== turn 21 ==
+@spawn group crim
+@music rf_together
+{{827}}
+
+== turn 23 ==
+@spawn group fina
+
+# The witch looks in on Hellman, and leaves.
+== turn 24 ==
+@camera (10, 22)
+@music rf_stratagem
+@spawn group witc1 | warp
+{{83F}}
+@remove Chrysanta | warp
+
+# Waves, every turn of their ranges (as the hack's TURN events with no flag).
+== turn 3-9 | id forts_east ==
+@spawn group ref
+== turn 19-23 | id forts_east_late ==
+@spawn group ref
+== turn 10-15 | id forts_west ==
+@spawn group ref2
+== turn 19-21 | id forts_west_late ==
+@spawn group ref2
+== turn 7-9 | id back_entrance ==
+@spawn group trai2
+== turn 19-22 | id back_entrance_late ==
+@spawn group ambs
+== turn 19-25 | id cavalry ==
+@spawn group cava
+== turn 24-25 | id remnants ==
+@spawn group remn
+== turn 10-20 | id stairs_west ==
+@spawn group star
+== turn 15-25 | id stairs_north ==
+@spawn group uper
+== turn 20-25 | id stairs_north_late ==
+@spawn group supe
+== turn 9 ==
+@spawn group dour
+
+# Landbert falls: the gate opens, the mercenaries fall back inside, and the queen's
+# guard joins them.
+== death Landbert ==
+{{C3A}}
+{{81D}}
+@camera (8, 5)
+@tiles gate_open
+@music rf_somber
+@place Dahlia (10, 12)
+@move Dahlia (9, 8)
+@place Iris (10, 12)
+@move Iris (8, 7)
+@place Zinnia (10, 12)
+@move Zinnia (7, 8)
+@place Wade (10, 12)
+@move Wade (8, 9)
+@place Tabitha (10, 12)
+@move Tabitha (10, 7)
+{{81E}}
+@recruit Elma
+@recruit Klaus
+@wait 0.5
+{{81F}}
+@theme player, rf_siege_alt
+@flag landbert_fell
+
+== flag landbert_fell ==
+@camera (6, 6)
+@music rf_mystic
+@spawn Agitha | warp
+{{820}}
+
+# Talks.
+== talk Elma & Tate ==
+@music rf_lighthearted
+{{826}}
+@recruit Tate
+
+== talk Iris & Justin ==
+@music rf_together
+{{83D}}
+@recruit Justin
+
+== talk Elma & Nastasha ==
+@music rf_together
+{{82F}}
+@recruit Nastasha
+
+== talk Dahlia & Iris ==
+@music rf_lighthearted
+{{85B}}
+
+== talk Dahlia & Zinnia ==
+@music rf_sisters
+{{85C}}
+
+== talk Elma & Klaus ==
+@music rf_romance
+{{85D}}
+
+# Houses.
+== visit (5, 16) ==
+@background house
+{{830}}
+@gold +3000
+
+== visit (6, 20) ==
+@background house
+{{833}}
+@background off
+@spawn Hale
+@music rf_mystic
+{{834}}
+
+== visit (15, 17) ==
+@music rf_playful
+@background tavern
+{{835}}
+@background off
+@spawn Justin
+{{836}}
+@move Justin (17, 16)
+@remove Justin
+@flag justin_left
+
+# Justin comes back, with Chasmyr this time.
+== flag justin_left ==
+@spawn group brot2
+@music rf_playful
+{{83E}}
+
+== visit (17, 4) ==
+@background tavern
+{{CC4}}
+@choice Hire Sasori for 4000G? | Yes | No
+@if choice == "Yes" and gold >= 4000
+  {{CCC:Sasori}}
+  @gold -4000
+  @background off
+  @spawn Sasori
+@elif choice == "Yes"
+  {{CC8:Sasori}}
+@else
+  {{CC9:Sasori}}
+@end
+
+# Battle and death quotes.
+== battle Hellman ==
+{{831}}
+== battle Sheeva ==
+{{872}}
+== battle Justin | if side Justin == enemy ==
+{{8D2}}
+== death Justin ==
+{{7D1}}
+== death Wade ==
+{{7CA}}
+== death Terry ==
+{{7FC}}
+== death Tate ==
+{{7DE}}
+== death Sheeva ==
+{{7EC}}
+== death Sasori ==
+{{7F4}}
+== death Nastasha ==
+{{7DF}}
+
+# The siege lifts; the Golden Witch comes for the queen. Played on a stage, so the
+# fights and the units in it don't count.
+== victory ==
+@camera (8, 5)
+@music rf_triumph
+{{840}}
+@fade out
+@stage ragefest_1
+@cast Elma (8, 5)
+@cast Klaus (9, 6)
+@cast Dahlia (10, 7)
+@cast Iris (6, 7)
+@cast Zinnia (10, 12)
+@camera (8, 2)
+@fade in
+@music rf_aftermath
+{{841}}
+@music rf_shock
+@spawn group witc2 | warp
+{{842}}
+@shake 1.5
+{{843}}
+@move Zinnia (9, 8)
+@fight Zinnia, Chrysanta | Zinnia hit 10, Chrysanta crit 20 | with Killer Bow
+{{844}}
+@move Klaus (8, 6)
+@fight Klaus, Chrysanta | Klaus crit 31
+{{845}}
+@remove Chrysanta | warp
+@remove Zinnia | warp
+@music rf_sisters
+{{846}}
+@fade out
+@background castle_hall
+@fade in
+{{847}}
+@background off
+@move Elma (17, 3)
+@move Iris (17, 2)
+@move Dahlia (17, 5)
+@remove Elma
+@remove Iris
+@remove Dahlia
+@fade out
+@background castle_hall
+@fade in
+{{848}}
+@fade out
+@background off
+@stage ragefest_2
+@spawn group forsha
+@camera (11, 1)
+@fade in
+@music rf_lair
+{{849}}
+@rest Klaus, 1

@@ -37,3 +37,6 @@ mono_crash.*.json
 
 # Map sprite drafts for the ramp painter (local work in progress)
 /art/map_sprites/drafts/
+
+# Python bytecode (tools/ragefest)
+__pycache__/
