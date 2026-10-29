@@ -601,7 +601,8 @@ func _render_items() -> void:
 			var spell := Spells.get_spell(s)
 			var y := spells_top + 34 + i * ROW
 			_entry(_label(_page, s, Vector2(30, y)), Glossary.spell(s))
-			var srng := str(spell.min_rng) if spell.min_rng == spell.max_rng else "%d-%d" % [spell.min_rng, spell.max_rng]
+			var far := Spells.max_range(spell, unit)
+			var srng := str(spell.min_rng) if spell.min_rng == far else "%d-%d" % [spell.min_rng, far]
 			var cells := [str(Spells.cost(unit, s)), str(spell.get("power", "--")), str(spell.get("hit", "--")), srng]
 			for c in cells.size():
 				_cell(cells[c], SPELL_COLUMNS[c][1], y)

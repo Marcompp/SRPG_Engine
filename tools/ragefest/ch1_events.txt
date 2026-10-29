@@ -254,6 +254,25 @@
 {{7F4}}
 == death Nastasha ==
 {{7DF}}
+# FE7's own death quotes, which the hack kept for these (FE7's names fixed in text.py).
+== death Borivoj ==
+{{7EB}}
+== death Anabele ==
+{{7CF}}
+== death Ted ==
+{{7D3}}
+== death Tabitha ==
+{{7D8}}
+== death Iris ==
+{{7F7}}
+== death Hale ==
+{{7FA}}
+== death Elma ==
+{{7E6}}
+== death Klaus ==
+{{7F1}}
+== death Hellman ==
+{{832}}
 
 # The siege lifts; the Golden Witch comes for the queen. Played on a stage, so the
 # fights and the units in it don't count.

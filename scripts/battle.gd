@@ -92,7 +92,7 @@ func _ready() -> void:
 	var level := Levels.get_level(Levels.selected)
 	Factions.reset(level)
 	gold = Campaign.gold if Campaign.active else level.get("gold", 0)
-	map.load_layout(level.layout)
+	map.load_layout(level.layout, level.get("tile_hp", {}))
 	map.load_objects(level.get("objects", []), Objectives.of(level))
 	if level.has("deploy"):
 		deploy_army(level)
@@ -123,7 +123,7 @@ func _play_intro() -> void:
 	var level := Levels.get_level(Levels.selected)
 	Factions.reset(level)
 	gold = Campaign.gold
-	map.load_layout(level.layout)
+	map.load_layout(level.layout, level.get("tile_hp", {}))
 	map.load_objects(level.get("objects", []), Objectives.of(level))
 	_start_camera()
 	await events.on_interlude("intro")

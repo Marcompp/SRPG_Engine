@@ -73,10 +73,42 @@ def fe_class(i):
 
 
 def text(i):
-    """Text entry `i`, raw bytes, if it's the hack's own (FEditor stores those
-    uncompressed, the pointer's high bit set); None for FE7's compressed ones."""
+    """Text entry `i`, raw bytes. FEditor stores the hack's own uncompressed (the
+    pointer's high bit set); the rest are FE7's Huffman-compressed text (see _huffman),
+    which the hack shows too (FE7's death quotes, with its own portraits)."""
     p = word(TEXT_TABLE + 4 * i)
-    if not p & 0x80000000:
-        return None
-    o = (p & 0x7FFFFFFF) - 0x08000000
-    return ROM[o:ROM.index(b'\x00', o)]
+    if p & 0x80000000:
+        o = (p & 0x7FFFFFFF) - 0x08000000
+        return ROM[o:ROM.index(b'\x00', o)]
+    return _huffman(p - 0x08000000)
+
+
+# FE7's text tree: its nodes' base (pointer at 0x6BC) and its root node (a pointer at the
+# address that 0x6B8 points to).
+_TREE = word(0x6BC) - 0x08000000
+_ROOT = (word(word(0x6B8) - 0x08000000) - 0x08000000 - _TREE) // 4
+
+
+def _huffman(o):
+    """Decodes compressed text at `o`: bits from the low one up pick a node's first or
+    second child; a node whose second half is 0xFFFF is a leaf, its first half one or
+    two characters; character 0 ends the text."""
+    def half(at):
+        return struct.unpack('<H', ROM[at:at + 2])[0]
+    out = bytearray()
+    node, bit = _ROOT, 0
+    while True:
+        child = half(_TREE + 4 * node + 2 * ((ROM[o] >> bit) & 1))
+        bit += 1
+        if bit == 8:
+            bit, o = 0, o + 1
+        if half(_TREE + 4 * child + 2) != 0xFFFF:
+            node = child
+            continue
+        value = half(_TREE + 4 * child)
+        if value & 0xFF == 0:
+            return bytes(out)
+        out.append(value & 0xFF)
+        if value >> 8:
+            out.append(value >> 8)
+        node = _ROOT

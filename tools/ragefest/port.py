@@ -40,8 +40,10 @@ TYPES = {'Iron Sword': 'sword', 'Steel Sword': 'sword', 'Silver Sword': 'sword',
     'Breaker Spear': 'spear', 'Javelin': 'spear', 'Iron Axe': 'axe', 'Steel Axe': 'axe', 'Hatchet': 'axe', 'Killer Axe': 'axe',
     'Double Axe': 'axe', 'Tomahawk': 'axe', 'Iron Bow': 'bow', 'Steel Bow': 'bow', 'Silver Bow': 'bow', 'Killer Bow': 'bow',
     'Short Bow': 'bow', 'Gaiden Bow': 'bow'}
-MOUNT_BASE = {'Horse': {'str': 2, 'int': 0, 'dex': 2, 'agi': 3, 'lck': 1, 'def': 2},
-              'Pegasus': {'str': 1, 'int': 2, 'dex': 3, 'agi': 4, 'lck': 3, 'def': 1}}
+MOUNT_STATS = ['str', 'int', 'dex', 'agi', 'lck', 'def']
+# Changes to a character's converted stats, by engine name, for what the conversion gets
+# wrong: Hale, a sorcerer, has FE7 Res 0 (a -6 personal base), so 8 MP.
+OVERRIDES = {'Hale': {'mp': 30}}
 
 def engine_class(fe, weapons, has_spells):
     """FE7 class id -> (engine foot class, mount species or None, mounted class override or None)."""
@@ -124,15 +126,21 @@ def unit(char_id, fe_class, level, autolevel, fe_items, name=None, gender=None):
     if name: e['name'] = name
     e['class'] = foot
     if species:
-        base = MOUNT_BASE[species]
-        for k in base:
-            st[k] = max(0, 2 * (st[k] - base[k]))
-        e['mount'] = {'species': species, 'level': 1}
+        # Mounted, a stat is the rider's half plus the mount's (docs/mounts.md): the
+        # rider keeps the FE7 value, its mount (at its level) the rest, so the two add
+        # up to the FE7 value.
+        mount_stats = {}
+        for k in MOUNT_STATS:
+            v = max(0, st[k])
+            mount_stats[k] = v - v // 2
+        e['mount'] = {'species': species, 'level': level, 'stats': mount_stats}
         if override:
             e['mounts'] = {species: override}
     e['lv'] = level
     for k in ['hp', 'str', 'int', 'dex', 'agi', 'lck', 'def', 'mp', 'mov']:
         e[k] = max(0, st[k])
+    for k, v in OVERRIDES.get(name, {}).items():
+        e[k] = v
     e['items'] = items
     if spells: e['spells'] = spells
     e['growths'] = gr

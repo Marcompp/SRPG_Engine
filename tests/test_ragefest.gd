@@ -16,6 +16,7 @@ func test_siege_plays() -> void:
 	check(ev.find_unit("Elaine") == null, "Elaine walked in and left")
 	check_eq(ev.find_unit("Landbert").cell, Vector2i(4, 12), "Landbert went inside")
 	check_eq(b.map.terrain_key(Vector2i(10, 13)), "G", "the gate is shut")
+	check_eq(b.map.tile_hp.get(Vector2i(5, 10)), 999, "the castle's doors hardly break")
 	# Turn 2: Hellman's army, Wade, and Landbert under the player's orders.
 	await ev.on_turn(2, "player")
 	check(ev.find_unit("Hellman") != null and ev.find_unit("Hellman").team == Unit.Team.ENEMY, "Hellman's army arrived")
@@ -28,6 +29,8 @@ func test_siege_plays() -> void:
 	check(unit_named("Tabitha") != null and unit_named("Ted") != null and unit_named("Borivoj") != null, "joiners arrived")
 	check(ev.find_unit("Tate") != null and ev.find_unit("Nastasha") != null, "Tate and Nastasha are on the map")
 	check(ev.find_unit("Chrysanta") == null, "the witch came and went")
+	var sheeva := ev.find_unit("Sheeva")
+	check(sheeva != null and sheeva.combat_str() == 25 and sheeva.strength == 25, "mounted: the rider keeps the hack's STR, which the mount makes up")
 	# Landbert falls: the gate opens, the queen's guard joins, Agitha warps in.
 	landbert.hp = 0
 	await b.actions._remove_dead_and_award([landbert] as Array[Unit], [])
@@ -41,5 +44,7 @@ func test_siege_plays() -> void:
 	check_eq(b.gold, gold + 3000, "the moneyman's 3000G")
 	await ev.on_visit(Vector2i(6, 20))
 	check(unit_named("Hale") != null, "Hale joins from his house")
+	var hale := unit_named("Hale")
+	check_eq(Spells.max_range(Spells.get_spell("Far Heal"), hale), 16, "Far Heal reaches half his INT")
 	await ev.on_visit(Vector2i(15, 17))
 	check(ev.find_unit("Justin") != null and ev.find_unit("Justin").team == Unit.Team.ENEMY, "Justin comes back as an enemy")

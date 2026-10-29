@@ -136,7 +136,8 @@ static func distance(a: Vector2i, b: Vector2i) -> int:
 	return absi(a.x - b.x) + absi(a.y - b.y)
 
 
-func load_layout(layout: Array) -> void:
+## `hp`: a map's "tile_hp", {terrain key: HP} over the terrain's own breakable HP.
+func load_layout(layout: Array, hp := {}) -> void:
 	grid.assign(layout)
 	rows = grid.size()
 	cols = grid[0].length()
@@ -145,7 +146,7 @@ func load_layout(layout: Array) -> void:
 		for x in cols:
 			var info := breakable_info(Vector2i(x, y))
 			if not info.is_empty():
-				tile_hp[Vector2i(x, y)] = info.hp
+				tile_hp[Vector2i(x, y)] = hp.get(grid[y][x], info.hp)
 	queue_redraw()
 
 

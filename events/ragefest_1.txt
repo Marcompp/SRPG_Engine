@@ -99,6 +99,7 @@ Hellman: Too slow.
 Chasmyr Soldier: W-what?
 Hellman: You're 6.2 seconds behind schedule, soldier!
 Hellman: Fail me again, and you won't live to do it further, understood?
+@shift Chasmyr Soldier, mid_left
 Chasmyr Soldier: Y-yes... S-sorry, general.
 Hellman: Now, on to the taking of this castle...
 @exit Hellman
@@ -178,14 +179,15 @@ Chasmyr Soldier: Now taking it will be even easier than it already was!
 Anabele: U-umm... Can you let me go now...? P-please...?
 Chasmyr Soldier: Shut up!
 Chasmyr Soldier: Did I say you could speak!?
+@shift Anabele, far_left
 Anabele: Aah! F-forgive me...
 Chasmyr Soldier: Plus...
 Chasmyr Soldier: There's no way we'd let a little peasant girl who'd sell out her masters like you live!
 Chasmyr Soldier: DIE PEASANT!!!
-Chasmyr Soldier: A-aaaaaah! Someone, please!
-Chasmyr Soldier: Help meeee!!!
-Chasmyr Soldier: Heh! Run while you can, dolly!
+Anabele: A-aaaaaah! Someone, please!
+Anabele: Help meeee!!!
 @exit Anabele
+Chasmyr Soldier: Heh! Run while you can, dolly!
 @exit Chasmyr Soldier
 
 == turn 7 ==
@@ -207,14 +209,15 @@ Zinnia: Aw, c'mon Dahlia!
 Zinnia: Being a mercenary isn't all that bad!
 Zinnia: I mean... It's a respectable profession, and you're really good at it!
 Zinnia: Plus... You get to see the world and hang out with me and my sister!
+@shift Zinnia, left
 Zinnia: So cheer up!
 Dahlia: Zinnia...
 @enter Klaus, right
 Klaus: Ahem... We're in the middle of being attacked here!
 Klaus: Save the tender moments for later!
 @exit Klaus
-@exit Zinnia
 @exit Dahlia
+@exit Zinnia
 @spawn group walb
 
 == turn 10 ==
@@ -253,14 +256,15 @@ Ted: 'We crossed forest, swamp and mountain to get here;'
 Ted: 'but finally we've traversed half the continent'
 Ted: 'and reached the fabled maze of legend...'
 Terry: Uh...Professor?
+@shift Ted, right
 Ted: Are you even writing this down, Terry?
 Terry: Sorry Prof. Binksworth, but isn't this a castle, not a maze?
+@shift Ted, left
 Ted: By golly, Terry, you're right!
 Ted: The maze must have some manner of enchantment to send all would-be intruders away from it!
 Ted: Quick, Terry, write this down!
 Terry: Are you sure you didn't just get lost, Professor...?
 @exit Terry
-@exit Ted
 @exit Ted
 @spawn group uncloth
 @music rf_stratagem
@@ -277,9 +281,9 @@ Terry: Professor... Maybe you shouldn't provoke them...
 Chasmyr Soldier: Too late! If you will not stop interfering with Chasmyri business, then you will be eliminated!
 Ted: You can try... I am not known for my violence.
 Ted: But I can still take care of simpletons like you.
+@shift Ted, far_left
 Ted: Terry, prepare youself!
-Terry: Why do I get into these situations...?
-@exit Terry
+Ted: Why do I get into these situations...?
 @exit Ted
 @exit Chasmyr Soldier
 
@@ -291,14 +295,16 @@ Terry: Why do I get into these situations...?
 Hellman: Soldier! Why hasn't the castle fallen yet!?
 Chasmyr Soldier: W-well, general, the castle's defender are tougher than expected...
 Hellman: UNACCEPTABLE!
+@shift Chasmyr Soldier, mid_left
 Chasmyr Soldier: Aaah! F-forgive me general!
 Hellman: Hmm... I cannot remember the last time a castle held on for this long...
 Hellman: It appears we'll need those Whitewing mercenaries after all...
 Hellman: You! Summon them! NOW!
-Hellman: R-right away, General Hellman!
+@shift Chasmyr Soldier, far_left
+Chasmyr Soldier: R-right away, General Hellman!
 Hellman: Useless generics...
-@exit Chasmyr Soldier
 @exit Hellman
+@exit Chasmyr Soldier
 
 == turn 14 ==
 @spawn group shev
@@ -328,6 +334,7 @@ Nastasha: Gee... I sure hope nobody sees me.
 Chasmyr Soldier: Hey, there's someone there!
 Nastasha: Dang it!
 Chasmyr Soldier: You won't get away!
+@shift Chasmyr Soldier, far_right
 Chasmyr Soldier: Kage Bunshin no Justsu!
 @exit Nastasha
 @exit Chasmyr Soldier
@@ -658,12 +665,13 @@ Dahlia: That's when I understood, I think, that I could never go back from being
 Zinnia: Dahlia... I never knew...
 Dahlia: I don't even know why I'm telling you all this...
 Dahlia: And it's not like sulking about it is going to fix my face...
+@shift Zinnia, left
 Zinnia: Dahlia...
 Dahlia: ...
-Dahlia: Don't worry about it, silly!
-Dahlia: Plus if anything, I think that scar just adds to your appeal!
+Zinnia: Don't worry about it, silly!
+Zinnia: Plus if anything, I think that scar just adds to your appeal!
 Dahlia: Really...?
-Dahlia: Yeah, it really gives you a mysterious and exotic flair, y'know?
+Zinnia: Yeah, it really gives you a mysterious and exotic flair, y'know?
 Dahlia: ... Thanks, Zinnia...
 @exit Dahlia
 @exit Zinnia
@@ -751,6 +759,7 @@ Waitress: I'm afraid you're gonna have to pay one way or another!
 Waitress: Girls, get'em!
 @enter Justin, far_left
 Justin: Wait!
+@shift Justin, far_left
 Justin: Don't worry, I'll pay for them.
 Waitress: Oh, thank you, Justin.
 @exit Waitress
@@ -875,6 +884,49 @@ Sasori: ...
 @enter Nastasha, mid_right
 Nastasha: Ouch...
 @exit Nastasha
+# FE7's own death quotes, which the hack kept for these (FE7's names fixed in text.py).
+== death Borivoj ==
+@enter Borivoj, mid_right
+Borivoj: Ah, it was a miserable life...
+Borivoj: What could I expect but a miserable death...
+@exit Borivoj
+== death Anabele ==
+@enter Anabele, mid_right
+Anabele: Ooh! Why me? This is SO annoying!
+@exit Anabele
+== death Ted ==
+@enter Ted, mid_right
+Ted: Terry...
+Ted: I'm not a worthy explorer...after all...
+@exit Ted
+== death Tabitha ==
+@enter Tabitha, mid_right
+Tabitha: I'm so sorry...
+Tabitha: I'm... I'm always such trouble...
+@exit Tabitha
+== death Iris ==
+@enter Iris, mid_right
+Iris: I'm...not well...
+Iris: ......
+Iris: Oh, Zinnia...
+@exit Iris
+== death Hale ==
+@enter Hale, mid_right
+Hale: Forgive me... I'm done for...
+@exit Hale
+== death Elma ==
+@enter Elma, mid_right
+Elma: Klaus... Where are you?
+Elma: I... I can't see anything...
+@exit Elma
+== death Klaus ==
+@enter Klaus, mid_right
+Klaus: I'm already dead...
+Klaus: If I leave my body here, I do so without regret...
+@exit Klaus
+== death Hellman ==
+Hellman: What? How... How did you--
+@exit Hellman
 
 # The siege lifts; the Golden Witch comes for the queen. Played on a stage, so the
 # fights and the units in it don't count.
@@ -889,14 +941,14 @@ Elma: I suppose they've given up on taking the castle by force and have resigned
 Zinnia: YEEEEEAAAH!!! WE WON!!! WOOOOHOO!!!
 Dahlia: Ugh, stop that, you dolt!
 Dahlia: I mean, yeah it's good that we've held on for the day, but the siege is far from-
+@shift Zinnia, left
 Zinnia: DAAAHLIA!!!
 Dahlia: Ugh, get your hands off me, you-...! Mmmmmph!
-Elma: Hee hee! Don't be such a stick in the mud!
-Elma: We're alive, be happy!
+Zinnia: Hee hee! Don't be such a stick in the mud!
+Zinnia: We're alive, be happy!
 Dahlia: Zinnia...
-@exit Elma
-@exit Dahlia
 @exit Zinnia
+@exit Dahlia
 @fade out
 @stage ragefest_1
 @cast Elma (8, 5)
@@ -922,11 +974,11 @@ Klaus: Our defenses must be ready if they attack again.
 @exit Iris
 @enter Elma, right
 Elma: Is she right, Klaus? Am I making a mistake?
+@shift Klaus, left
 Klaus: Elma... Whatever happens, I'll always protect you and be at your side.
 Elma: Klaus...
 @enter Iris, far_right
 Iris: Ugh, soooo cheesy...
-@exit Elma
 @exit Klaus
 @exit Elma
 @exit Iris
@@ -961,6 +1013,7 @@ Chrysanta: Now, let's get back to business!
 @exit Klaus
 @enter Zinnia, far_left
 Zinnia: No! Not I have something to say about it!
+@shift Zinnia, mid_left
 Zinnia: Take this!
 @exit Chrysanta
 @exit Elma
@@ -988,6 +1041,7 @@ Klaus: No...! Elma...!
 Klaus: I can't... Allow this... to happen...
 Klaus: I... won't allow... this to happen!!
 Klaus: I will... protect Elma!!!
+@shift Klaus, left
 Klaus: Gaaaaaaaaaahhhhhh!
 @exit Elma
 @exit Dahlia
@@ -1016,12 +1070,14 @@ Iris: Zinnia!!!
 @enter Iris, mid_left
 Iris: No... She got away...
 @enter Elma, mid_right
+@shift Elma, left
 Elma: Klaus!!! Klaus!!!
 Elma: He won't respond...
 @enter Dahlia, mid_right
 Dahlia: Well, that witch did warn us about trying to forcefully move like he did...
-Dahlia: No! Someone please help!
+Elma: No! Someone please help!
 @exit Iris
+@exit Elma
 @exit Dahlia
 @fade out
 @background castle_hall

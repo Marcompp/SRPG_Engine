@@ -24,6 +24,8 @@ const MP_REGEN := 1
 ##           with `chance`% odds. Also on weapons (Weapons).
 ## status_only: deals no damage and can't be countered: it's only for its `inflict`.
 ## drain:    true: heals the caster by the damage it deals (Leech).
+## range_per_int: the caster's INT times this, rounded down, adds to the max range
+##           (Far Heal: 0.5, FE7's Physic, which reaches Mag/2).
 ## halve_hp: true: takes half the target's HP (rounded down, so never its last)
 ##           instead of its power, and never crits (Equinox).
 static var DATA := GameData.entries("spells")
@@ -71,18 +73,21 @@ static func cost_split(caster: Unit, cost: int) -> Dictionary:
 ## `caster`'s range skills ("spell" in Skills "range") add to the max range.
 static func reaches(spell_name: String, dist: int, caster: Unit = null) -> bool:
 	var s := get_spell(spell_name)
-	return dist >= s.min_rng and dist <= s.max_rng + _bonus(caster)
+	return dist >= s.min_rng and dist <= max_range(s, caster)
 
 
-static func _bonus(caster: Unit) -> int:
-	return Skills.range_bonus(caster, "spell") if caster else 0
+## A spell's max range for `caster`: its own, plus range skills and "range_per_int".
+static func max_range(s: Dictionary, caster: Unit = null) -> int:
+	if caster == null:
+		return s.max_rng
+	return s.max_rng + Skills.range_bonus(caster, "spell") + floori(caster.combat_int() * s.get("range_per_int", 0.0))
 
 
 ## Furthest distance from the caster a spell can affect (cast range + area radius).
 static func reach_ranges(spell_name: String, caster: Unit = null) -> Vector2i:
 	var s := get_spell(spell_name)
 	var radius: int = s.get("radius", 0)
-	return Vector2i(maxi(1, s.min_rng - radius), s.max_rng + _bonus(caster) + radius)
+	return Vector2i(maxi(1, s.min_rng - radius), max_range(s, caster) + radius)
 
 
 ## Valid unit targets for a heal or single-target spell from the caster's current cell.
@@ -134,7 +139,7 @@ static func area_targets(caster: Unit, spell_name: String, center: Vector2i, uni
 static func area_centers(caster: Unit, spell_name: String, map: BattleMap, units: Array[Unit]) -> Array[Vector2i]:
 	var s := get_spell(spell_name)
 	var result: Array[Vector2i] = []
-	var far: int = s.max_rng + _bonus(caster)
+	var far: int = max_range(s, caster)
 	for dx in range(-far, far + 1):
 		for dy in range(-far, far + 1):
 			var c := caster.cell + Vector2i(dx, dy)

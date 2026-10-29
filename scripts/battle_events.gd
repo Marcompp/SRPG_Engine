@@ -872,7 +872,7 @@ func _stage_on(id: String) -> void:
 		"marked": battle.marked.duplicate(), "lent": battle.lent.duplicate(), "event_units": event_units,
 		"groups": groups, "cursor": battle.cursor.cell}
 	var level := Levels.get_level(id)
-	map.load_layout(level.layout)
+	map.load_layout(level.layout, level.get("tile_hp", {}))
 	map.load_objects(level.get("objects", []), Objectives.of(level))
 	event_units = level.get("event_units", {})
 	groups = level.get("groups", {})

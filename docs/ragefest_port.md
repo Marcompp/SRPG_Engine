@@ -25,12 +25,15 @@ warp`, objectives' `"rout": false`, and `@fight` strikes with exact damage.
 
 - **Stats:** the hack's own, decoded from the ROM's character and class tables
   (bases, growths, generics' autolevels) and converted: HP as is, Pow to STR (to INT
-  for casters, whose STR is then low), Skl to DEX, Spd to AGI, Lck, Def. MP (the
+  for casters, whose STR is then 1), Skl to DEX, Spd to AGI, Lck, Def. MP (the
   engine's magic defense and spell fuel) is Res, plus 8 for casters (anyone with
   spells), whose MP growth is their Res growth + 10: engine classes have no base
   stats, and that's the gap between the demo's casters and FE7's. Mov is the FE7
   class's. FE7 character bases add to the class's; generics' autolevels use the
-  class growths.
+  class growths. Mounted, the rider keeps the FE7 values and its mount, at the unit's
+  level, gets the rest (V - V/2), since mounted stats are the rider's half plus the
+  mount's (docs/mounts.md). A few values the conversion gets wrong are set by hand
+  (`OVERRIDES` in tools/ragefest/port.py: Hale's MP).
 - **Items:** what the engine lacks (steel weapons, reavers, Killer Bow, Longbow,
   Light Brand, Wo Dao, the tomes and staves) is added to the shared catalog
   (data/weapons.cfg, spells.cfg, items.cfg) under engine names. Tomes and staves

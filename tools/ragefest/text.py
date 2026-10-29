@@ -2,7 +2,8 @@
 (docs/ragefest_port.md): FE7's portrait codes become @enter / @exit and speakers, its
 two-line boxes join into sentences, clear typos are fixed.
 Run alone, it prints text entries: python tools/ragefest/text.py 815 816"""
-import sys, re
+import os, sys, re
+sys.path.insert(0, os.path.dirname(__file__))
 import rom
 
 FACES = {0x16: 'Dahlia', 0x37: 'Iris', 0x2E: 'Zinnia', 0x2F: 'Zinnia', 0x28: 'Wade', 0x33: 'Tabitha', 0x35: 'Tate',
@@ -14,11 +15,21 @@ FACES = {0x16: 'Dahlia', 0x37: 'Iris', 0x2E: 'Zinnia', 0x2F: 'Zinnia', 0x28: 'Wa
 SECOND = {0xA6: 'Chasmyr Recruit', 0xA8: 'Jabrolt Guard'}
 # Faces that never speak: the visiting unit's own (0xFF), and a silent one.
 SILENT = {0xFF, 0x48}
+# FE7's [Move...] codes (80 xx): the slot code the face goes to.
+MOVES = {0x0A: 8, 0x0B: 9, 0x0C: 10, 0x0D: 11, 0x0E: 12, 0x0F: 13, 0x10: 8, 0x11: 13}
 SLOTS = {8: 'far_left', 9: 'mid_left', 10: 'left', 11: 'right', 12: 'mid_right', 13: 'far_right', 14: 'far_left', 15: 'far_right'}
 TYPOS = [('worst than', 'worse than'), ('mercecaries', 'mercenaries'), ('scounting', 'scouting'),
     ('definitelly', 'definitely'), ('marshing', 'marching'), ('tolarate', 'tolerate'), ('hijinxs', 'hijinks'),
     ('circunstances', 'circumstances'), ('exemple', 'example'), ('embarass', 'embarrass'), ('That mean we', 'That means we'),
     ('Mt Terror', 'Mt. Terror'), ('Weird gal..', 'Weird gal...'), ('realised', 'realized'), ('kingdon', 'kingdom')]
+
+# FE7's death quotes the hack kept name FE7's people: who they mean here, by text id.
+FE7_NAMES = {0x7D3: [('Lord Pent...', 'Terry...'), ("I'm not a worthy student", "I'm not a worthy explorer")],
+             0x7F7: [('Oh, Prince...Zephiel...', 'Oh, Zinnia...')],
+             0x7E6: [('Harken...', 'Klaus...')]}
+# Faces from FE7 that only speak in those quotes (Ninian, calling for Nils): their lines go.
+DROPPED = {0x02}
+
 
 def tidy(t):
     for a, b in TYPOS:
@@ -34,18 +45,25 @@ def convert(i, speaker=None):
     def flush():
         nonlocal buf
         t = re.sub(r'\s+', ' ', buf).strip()
-        if t:
+        if t and cur != '':
             out.append(('S', cur, t))
         buf = ''
+    cur_slot = None
     while k < len(b):
         c = b[k]
         if 8 <= c <= 15 or c == 0x10:
             slot = c if c != 0x10 else 11
+            cur_slot = slot
             flush()
             j = k + 1 if c != 0x10 else k
             if j < len(b) and b[j] == 0x10:
                 face = b[j + 1]
                 if face in SILENT:
+                    k = j + 3; continue
+                if face in DROPPED:
+                    # Its lines go: '' marks the slot, and the speaker, as dropped.
+                    slots[slot] = ''
+                    cur = ''
                     k = j + 3; continue
                 name = FACES.get(face, 'Face%02X' % face)
                 if name in slots.values() and face in SECOND:
@@ -55,11 +73,20 @@ def convert(i, speaker=None):
                     out.append(('E', name, SLOTS[slot]))
                 cur = name; k = j + 3; continue
             if j < len(b) and b[j] == 0x11:
-                if slot in slots:
-                    out.append(('X', slots.pop(slot)))
+                if slots.get(slot):
+                    out.append(('X', slots[slot]))
+                slots.pop(slot, None)
                 k = j + 2; cur = None; continue
-            cur = slots.get(slot, cur); k += 1; continue
+            cur = slots.get(slot, cur) if slot in slots else cur; k += 1; continue
         if c == 0x80:
+            # 80 0A-11: the speaker's face moves to another slot (FE7's [MoveFarLeft]...).
+            to = MOVES.get(b[k + 1]) if k + 1 < len(b) else None
+            if to is not None and cur_slot in slots and to != cur_slot:
+                flush()
+                name = slots.pop(cur_slot)
+                slots[to] = name
+                out.append(('M', name, SLOTS[to]))
+                cur_slot = to
             k += 2; continue
         if c == 0x03:
             flush(); k += 1; continue
@@ -71,7 +98,8 @@ def convert(i, speaker=None):
     flush()
     # The text's end clears the faces still up (FE7's REMA).
     for name in slots.values():
-        out.append(('X', name))
+        if name:
+            out.append(('X', name))
     # Join a line to the one before when the speaker's sentence carries on across boxes.
     merged = []
     for item in out:
@@ -87,8 +115,13 @@ def convert(i, speaker=None):
             lines.append('@enter %s, %s' % (item[1], item[2]))
         elif item[0] == 'X':
             lines.append('@exit %s' % item[1])
+        elif item[0] == 'M':
+            lines.append('@shift %s, %s' % (item[1], item[2]))
         elif item[1]:
-            lines.append('%s: %s' % (item[1], tidy(item[2])))
+            said = tidy(item[2])
+            for a, b2 in FE7_NAMES.get(i, []):
+                said = said.replace(a, b2)
+            lines.append('%s: %s' % (item[1], said))
         else:
             lines.append('@narrate %s' % tidy(item[2]))
     return lines
