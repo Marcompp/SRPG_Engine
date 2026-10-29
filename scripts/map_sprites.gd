@@ -104,15 +104,16 @@ static func sprite_name(class_id: String, species := "") -> String:
 
 
 ## A unit's look: which ramp each role is painted from, by its "set_by" key: "faction"
-## (its side's color), its colors (skin, hair, eye_l, eye_r), its mount's (fur, mane,
-## steed_eye) and its equipped weapon's (shaft, edge). Keys it has no color for are left
-## out, so their roles keep the art's own colors. "variants": the ones it's in, in
-## [variants] order (unarmed: no equipped weapon; its weapon's type and its gender, if
-## those are ones).
+## (its side's color), its colors (skin, hair, eye_l, eye_r, wings), its mount's (fur,
+## mane, steed_eye) and its equipped weapon's (shaft, edge). Keys it has no color for are
+## left out, so their roles keep the art's own colors. "variants": the ones it's in, in
+## [variants] order (unarmed: no equipped weapon; its weapon's type, its gender and its
+## race, lowercase, if those are ones).
 static func look_for(unit: Unit) -> Dictionary:
 	var look := {}
+	var on := [unit.weapon.get("type"), unit.gender, unit.race.to_lower()]
 	var variants := VARIANTS.keys().filter(func(v: String) -> bool:
-		return v == "unarmed" and unit.weapon.is_empty() or v == unit.weapon.get("type") or v == unit.gender)
+		return v == "unarmed" and unit.weapon.is_empty() or on.has(v))
 	if not variants.is_empty():
 		look["variants"] = variants
 	for alias: String in Factions.ALIASES:

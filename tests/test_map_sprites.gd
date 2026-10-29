@@ -617,7 +617,11 @@ func test_color_names_have_ramps() -> void:
 					check(MapSprites.RAMPS[role].has(name), "%s %s: %s has a map sprite %s ramp" % [race, key, name, role])
 				check(Portraits.RAMPS[_PORTRAIT_FAMILIES[key]].has(name), "%s %s: %s has a portrait ramp" % [race, key, name])
 		for key: String in pools:
-			check(_UNIT_ROLES.has(key), "%s: unknown color pool %s" % [race, key])
+			check(_UNIT_ROLES.has(key) or key == "wings", "%s: unknown color pool %s" % [race, key])
+		var winged: bool = Races.DATA[race].get("skills", []).has("Winged")
+		check(pools.has("wings") == winged, "%s: a wings pool if and only if it's Winged" % race)
+		for name: String in pools.get("wings", []):
+			check(MapSprites.RAMPS.wings.has(name), "%s wings: %s has a map sprite ramp" % [race, name])
 	for species: String in Mounts.SPECIES:
 		var pools: Dictionary = Mounts.SPECIES[species].get("colors", {})
 		for key: String in _MOUNT_ROLES:
@@ -641,7 +645,15 @@ func test_units_roll_their_colors() -> void:
 			break
 		if c.eye_l != c.eye_r:
 			odd += 1
-	check_eq(Races.roll_colors("Human").keys(), Array(Races.COLOR_KEYS), "every color")
+	check_eq(Races.roll_colors("Human").keys().size(), Races.COLOR_KEYS.size(), "every color")
+	check(Races.COLOR_KEYS.all(func(k): return Races.roll_colors("Human").has(k)), "every color, by name")
+	check_eq(Races.roll_colors("Human").wings, "", "no wings for a race without them")
+	for i in 20:
+		var fairy := Races.roll_colors("Fairy")
+		if not Races.DATA.Fairy.colors.wings.has(fairy.wings):
+			check(false, "a fairy's wings rolled from its race's pool: %s" % fairy)
+			break
+	check_eq(Races.roll_colors("Harpy", {"wings": "crimson"}).wings, "crimson", "hand-set wings")
 	for i in 20:
 		var stone := Races.roll_colors("Stoneborn")
 		if stone.hair != stone.skin:
@@ -714,5 +726,21 @@ func test_units_wear_their_colors() -> void:
 	var old := SaveGame.unit_from_dict(data)
 	check(Races.DATA.Human.colors.hair.has(old.colors.hair) and Mounts.SPECIES.Horse.colors.fur.has(old.mount.colors.fur),
 		"an old save rolls them")
-	for x in [u, back, old]:
+	data.colors = {"skin": "dark", "hair": "red", "eye_l": "green", "eye_r": "blue"}
+	var before_wings := SaveGame.unit_from_dict(data)
+	check(before_wings.colors.skin == "dark" and before_wings.colors.get("wings") == "",
+		"a save from before wings keeps its colors and gets the race's (none for a human)")
+	for x in [u, back, old, before_wings]:
 		x.free()
+
+
+func test_winged_races_wear_their_wings() -> void:
+	var stats := {"class": "Footman", "items": [], "gender": "female", "race": "Harpy", "hp": 20, "str": 5,
+		"dex": 5, "agi": 5, "lck": 5, "def": 5, "mov": 5, "colors": {"wings": "golden"}}
+	var u := Unit.create("Valkyrie", Unit.Team.PLAYER, Vector2i.ZERO, stats)
+	var look := MapSprites.look_for(u)
+	check_eq(look.get("wings"), "golden", "its wings' color")
+	check_eq(look.variants, ["unarmed", "female", "harpy"], "its race's variant (for Wings@harpy)")
+	u.race = "Human"
+	check(not MapSprites.look_for(u).variants.has("harpy"), "other races aren't in it")
+	u.free()

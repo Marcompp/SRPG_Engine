@@ -14,10 +14,11 @@ extends RefCounted
 ## gender_ratio: odds of each hidden gender for units without one in their roster:
 ##             {"female": 70, "male": 30} (default 50:50). "none": no gender.
 ## colors:     the pools a unit's colors are rolled from (see roll_colors): {"skin": [...],
-##             "hair": [...], "eye": [...]}, color names (ramps in map_sprite_ramps.cfg
-##             and portrait_ramps.cfg). A name listed twice is twice as likely. "hair":
-##             ["skin"]: the hair is the skin's color (Stoneborn: carved hair), so
-##             every skin name needs a hair ramp too.
+##             "hair": [...], "eye": [...], "wings": [...]}, color names (ramps in
+##             map_sprite_ramps.cfg and portrait_ramps.cfg; wings only have map sprite
+##             ramps). A name listed twice is twice as likely. "hair": ["skin"]: the hair
+##             is the skin's color (Stoneborn: carved hair), so every skin name needs a
+##             hair ramp too. "wings" only for races with wings (Wings@race layers).
 
 static var DATA := GameData.entries("races")
 
@@ -33,7 +34,7 @@ const DEFAULT_GENDER_RATIO := {"male": 50, "female": 50}
 
 ## A unit's colors (Unit.colors): color names its map sprite, portrait and battle sprite
 ## are painted with.
-const COLOR_KEYS: Array[String] = ["skin", "hair", "eye_l", "eye_r"]
+const COLOR_KEYS: Array[String] = ["skin", "hair", "eye_l", "eye_r", "wings"]
 ## Odds that a unit whose eyes are rolled gets two different eye colors.
 const ODD_EYES_CHANCE := 0.05
 
@@ -111,6 +112,7 @@ static func pick_gender(ratio: Dictionary) -> String:
 static func roll_colors(race: String, given := {}) -> Dictionary:
 	var pools: Dictionary = get_data(race).get("colors", {})
 	var colors := {"skin": given.get("skin", pick_color(pools.get("skin", [])))}
+	colors["wings"] = given.get("wings", pick_color(pools.get("wings", [])))
 	var matching: bool = pools.get("hair", []) == ["skin"]
 	colors["hair"] = given.get("hair", colors.skin if matching else pick_color(pools.get("hair", [])))
 	var eye: String = given.get("eye", "")

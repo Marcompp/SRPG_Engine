@@ -54,7 +54,8 @@ const GENDERS: Array[String] = ["male", "female", "none"]
 ## gender ratio (see Races.roll_gender).
 var gender := "male"
 ## Color names its map sprite, portrait and battle sprite are painted with:
-## {Races.COLOR_KEYS: "skin", "hair", "eye_l", "eye_r"}. Roster "colors" sets any of
+## {Races.COLOR_KEYS: "skin", "hair", "eye_l", "eye_r", "wings" ("" if its race has none)}.
+## Roster "colors" sets any of
 ## them ("eye" sets both eyes); the rest are rolled from its race's pools (see
 ## Races.roll_colors).
 var colors := {}

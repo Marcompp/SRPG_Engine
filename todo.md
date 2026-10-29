@@ -27,6 +27,11 @@ keeps the rest.
 - [~] Camera can be jarring. Long jumps now pan and ease in; review it in the next playtest
 - [~] Weapon breaking needs an indication. There's a big "<weapon> broke!", a sound and a beat to read it; more to come
 - [~] Skip dialogue. S skips a scene and holding X types faster; skipping single lines is still to do (low priority)
+- [ ] The Unit hover window is kind of messy
+- [ ] The shop functionality in the prep screen needs work
+- [ ] Steed exp gain and steed lvl up is very hard to notice
+- [ ] Review magic xp formula 
+= [ ] Particle effects are moving with the camera - which they definitelly shouldn't I think
 
 ## Events
 

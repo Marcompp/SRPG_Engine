@@ -113,7 +113,9 @@ Back to front:
 
 - **Shadow:** its own node, apart from the body, slightly see-through (room for 3D-ish
   effects later). May depend on the legs (a centaur casts a wider one).
-- **Wings:** by race, when it has them.
+- **Wings:** by race, when it has them: drawn only as `Wings@race` layers
+  (`Wings@fairy`, `Wings@harpy`, `Wings@dragon`; see Variants), so other races have none.
+  Painted with the unit's own wings color.
 - **Cape:** behind everything on the body.
 - **Legs:** may be swapped by race (naga tail, centaur body...).
 - **Torso:** fixed per class; `Torso@male` or `Torso@female` where a gender differs.
@@ -161,7 +163,9 @@ variants come first in [variants].
 - **male, female** (the unit's gender; genderless units are in neither): any layer, e.g.
   `Torso@male` (done, 2026-10-20).
 
-Variants of one `group` (weapon: unarmed and the types; gender) never go together.
+Variants of one `group` (weapon: unarmed and the types; gender; race) never go together.
+A variant named after a race, lowercase (fairy, harpy, dragon), is on for that race's
+units; the viewer turns on the rolled race's (G) unless V picked one.
 
 The viewer's V cycles the variants, and every combination of them across groups, on every sprite; the
 Unarmed Parade test map shows every class unarmed, male on the player's side and female
@@ -193,12 +197,12 @@ A unit's look names a ramp for each role, by the role's `set_by` key
 | Roles | Painted from | Set by |
 |---|---|---|
 | faction 1-3, trim | its side's color | the side |
-| skin, hair, eye_l, eye_r | its colors (`Unit.colors`) | the roster, or rolled from its race's pools (5% odd eyes) |
+| skin, hair, eye_l, eye_r, wings | its colors (`Unit.colors`) | the roster, or rolled from its race's pools (5% odd eyes; wings only for races with a `wings` pool) |
 | fur, mane, steed_eye, hoof | its mount's colors (the record's `colors`) | the roster's `mount`, or rolled from the species' pools |
 | shaft, edge | its equipped weapon's `colors` | the weapon's data (`data/weapons.cfg`) |
 
 The names are shared with the portraits (and later battle sprites): each system has
-its own ramp for each name, so a unit is painted alike everywhere. A look without a
+its own ramp for each name (wings have map sprite ramps only, for now), so a unit is painted alike everywhere. A look without a
 key (unarmed, no mount) leaves those roles in the art's own colors. A sprite is made
 and cached per look, about 5 ms per animation, so every unit can have its own.
 
@@ -240,8 +244,10 @@ before any merges:
 | 101-104 | outline | never |
 | 105-113 | shadow | never |
 | 114-118 | steed back legs | never (open: follow the fur ramp?) |
-| 119-123 | fixed blues, heads only | never (open: faction 1?) |
+| 119-123 | fixed blues | never (removed 2026-10-28: their pixels became faction 1) |
 | 124-255 | free: head details, racial fur, feathers... | |
+
+Added later, at the end of the palette: wings (6 shades, character; 2026-10-28).
 
 ## Steps
 

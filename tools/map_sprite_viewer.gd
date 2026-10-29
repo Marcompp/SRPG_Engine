@@ -11,9 +11,10 @@ extends Control
 ## every sprite, Space pause, Left/Right step a frame (pauses), +/- zoom, E export now,
 ## B (twice) bake the selected sprite's data version of the animation into its sheet as
 ## frames to draw over (see MapSpriteBaker; the sheet is backed up first).
-## Colors: L gives every sprite a rolled look, as units get (its own skin, hair and eyes
-## from a race's pools, its mount's from the species', a random weapon's), or back to
-## the art's own colors; R rolls again; G picks the race (any: each sprite its own).
+## Colors: L gives every sprite a rolled look, as units get (its own skin, hair, eyes and
+## wings from a race's pools, its mount's from the species', a random weapon's), or back
+## to the art's own colors; R rolls again; G picks the race (any: each sprite its own),
+## which also turns on its race variant (Wings@fairy) unless V picked one.
 ## V (Shift+V back) cycles the variants (data/map_sprites.cfg [variants]: unarmed, male...)
 ## on every sprite, and every combination of them.
 
@@ -261,8 +262,13 @@ func _draw_selected() -> void:
 func _frames(name: String, data_version: bool) -> Dictionary:
 	var look: Dictionary = _looks.get(name, {}) if looks else {}
 	look = look.merged({"faction": color})
-	if not variants.is_empty():
-		look["variants"] = variants
+	var shown := variants.duplicate()
+	var race_variant: String = look.get("race", "").to_lower()
+	if MapSprites.VARIANTS.has(race_variant) and not variants.any(func(v: String) -> bool:
+			return MapSprites.VARIANTS[v].get("group", "") == "race"):
+		shown.append(race_variant)
+	if not shown.is_empty():
+		look["variants"] = shown
 	return MapSprites.frames(name, look, anim, data_version)
 
 
@@ -316,7 +322,8 @@ func _look_text(look: Dictionary) -> Array[String]:
 	if look.is_empty():
 		return []
 	var eyes: String = look.eye_l if look.eye_l == look.eye_r else "%s / %s" % [look.eye_l, look.eye_r]
-	return ["%s: %s skin, %s hair, %s eyes" % [look.race, look.skin, look.hair, eyes],
+	var wings: String = ", %s wings" % look.wings if look.get("wings", "") != "" else ""
+	return ["%s: %s skin, %s hair, %s eyes%s" % [look.race, look.skin, look.hair, eyes, wings],
 		"steed: %s fur, %s mane, %s eyes" % [look.fur, look.mane, look.steed_eye],
 		"%s: %s shaft, %s edge" % [look.get("weapon", "no weapon"), look.get("shaft", ""), look.get("edge", "")]]
 
