@@ -212,6 +212,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			elif cancel:
 				trade.cancel()
 		Battle.State.GAME_OVER:
+			# A won map's outro plays first.
+			if accept:
+				await battle.phases.play_outro()
 			if Campaign.active:
 				if accept:
 					battle.phases.continue_campaign()

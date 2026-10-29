@@ -256,6 +256,17 @@ func _show_end(won: bool, hint: String) -> void:
 	battle.ui.show_end(tr("Victory!") if won else tr("Defeat..."), Color("2850b0") if won else Color("602020"), hint)
 
 
+## End screen, Z after a win: the map's "outro" scene, once, before moving on (its
+## flags count: the campaign banks the chapter after it).
+var _outro_played := false
+
+
+func play_outro() -> void:
+	if battle.battle_result == "victory" and not _outro_played:
+		_outro_played = true
+		await battle.events.on_interlude("outro")
+
+
 # --- Campaign flow (see Campaign) ---------------------------------------------
 
 ## End screen, Z: after a win, bank the chapter and move on; after a loss, retry it

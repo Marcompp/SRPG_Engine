@@ -996,7 +996,8 @@ func _remove_dead_and_award(involved: Array[Unit], awards: Array, how := "Fell")
 ## The player's units and green allies earn EXP (allies level up without the
 ## level-up window), if they still can (see earns_exp).
 func gains_exp(u: Unit) -> bool:
-	return (u.team == Unit.Team.PLAYER or u.team == Unit.Team.ALLY) and earns_exp(u)
+	# Not on an event's @stage: nothing there is real.
+	return (u.team == Unit.Team.PLAYER or u.team == Unit.Team.ALLY) and earns_exp(u) and not battle.events.staging()
 
 
 func earns_exp(u: Unit) -> bool:

@@ -117,6 +117,14 @@ var _units := {}
 
 
 func _ready() -> void:
+	# A chapter's intro plays first, once (in the battle scene, which comes back here).
+	if Campaign.intro_pending():
+		Campaign.playing_intro = true
+		Campaign.active = true
+		Levels.selected = Campaign.chapter_id()
+		Levels.resume = false
+		get_tree().change_scene_to_file.call_deferred(BATTLE_SCENE)
+		return
 	Text.manual(self)  # the code translates what it shows
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_hd = UiLayer.new(1)

@@ -203,6 +203,27 @@ func test_lent_resting_and_joining() -> void:
 	check(not Campaign.resting.has("Archer"), "@unrest")
 
 
+func test_chapter_intro() -> void:
+	# Chapter 1 gets an intro (the data is changed for the test).
+	var intro := {"trigger": "intro", "args": [], "script": [["flag", "met"]], "repeat": false, "if": [], "unless": []}
+	Levels.patches[Chapters.ORDER[0]] = {"events": [intro]}
+	await start_chapter(0)
+	check(Campaign.intro_pending(), "an intro not seen yet plays before the prep screen")
+	b.events.flags = {"met": true}
+	b.events.campaign_flags = {"knows": 1}
+	b.events.rest_changes = {"Fighter": 1}
+	b.gold = 777
+	Campaign.finish_intro(b)
+	check(not Campaign.intro_pending(), "once per chapter: a retry skips it")
+	check(Campaign.flags.has("knows") and Campaign.gold == 777, "its campaign flags and gold are kept")
+	check_eq(Campaign.away("Fighter"), "resting", "its @rest counts this chapter")
+	Campaign.load_save()
+	check(not Campaign.intro_pending() and Campaign.intro_flags.has("met"), "saved with the campaign")
+	b.events.load_for(Levels.selected)
+	check(b.events.flags.has("met"), "the chapter's battle starts with the intro's flags")
+	Levels.patches = {}
+
+
 func test_campaign_army_carries_over() -> void:
 	await start_chapter(0)
 	check_eq(Campaign.army.size(), 5, "starting army")

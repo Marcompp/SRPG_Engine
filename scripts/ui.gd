@@ -17,6 +17,8 @@ var level_up_waits := true
 var combat_hud: CombatHud
 ## Dialogue box for map events (see BattleEvents).
 var dialogue: DialogueBox
+## Events' backgrounds and fades, under the dialogue box.
+var backdrop: SceneBackdrop
 ## The camera, for placing panels away from the cursor (the battle sets it).
 var camera: BattleCamera
 signal level_up_confirmed
@@ -134,6 +136,8 @@ func _ready() -> void:
 	_hd.root.add_child(item_window)
 	_hd.root.move_child(item_window, _menu.get_index())  # the item's commands go over it
 	# Full-screen views over the HUD; the status screen over the unit list, which opens it.
+	backdrop = SceneBackdrop.new()
+	_hd.root.add_child(backdrop)
 	dialogue = DialogueBox.new()
 	_hd.root.add_child(dialogue)
 	_hd.root.move_child(_hd.frame, -1)  # the menus' frame over the HUD and dialogue
@@ -1033,6 +1037,10 @@ func show_end(text: String, color: Color, hint := "") -> void:
 	_banner.show_text(text, hint, color)
 	_banner.modulate.a = 1.0
 	_banner.visible = true
+
+
+func hide_end() -> void:
+	_banner.visible = false
 
 
 # --- Status screen (see StatusScreen) ---------------------------------------------

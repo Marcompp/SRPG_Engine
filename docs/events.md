@@ -139,8 +139,8 @@ A `== scene <id> ==` header (step 3) is an event with no trigger, run only by `@
 |---|---|
 | `== flag landbert_dead ==` | **Built.** Its condition turns true (`== flag alarm >= 3 ==`): it was false after the previous scene and is true after this one. Queued: runs right after the scene that changed it, before control returns. Scenes never nest; a chain of flags plays as consecutive scenes. With `repeat`, it runs each time it turns true again. The condition can only test flags, since it's checked when a scene ends (for "when Landbert dies", his death event sets a flag) |
 | `== turn 3-9 ==`, `== turn 12+ ==` | **Built.** Each turn in the range (the event repeats by itself once per turn); `once` makes it the first one only |
-| `== intro ==` | Before the prep screen, on a background stage (no map) |
-| `== outro ==` | After the victory scene and end screen, before the next chapter, on a background stage |
+| `== intro ==` | **Built.** Before the prep screen, on a black background unless it shows its own; once per chapter (a retry skips it), so what it does is kept: its map flags (the battle starts with them), campaign flags, gold, `@rest` (counting this chapter). On a test map: before `start` |
+| `== outro ==` | **Built.** After a won map's end screen (Z), before the next chapter, on a black background |
 | `== scene <id> ==` | **Built.** Never on its own: `@run <id>` plays it inline, every time it's run |
 | `== talk Iris & Justin ==` | **Built.** Either of the two can start it (`talk A, B`: only A can) |
 
@@ -293,20 +293,28 @@ are data, to settle in the port.
 
 ### Presentation
 
+**Built** (`DialogueBox`, `SceneBackdrop`, `BattleEvents`).
+
 - **Six portrait slots,** FE7's: `far_left`, `mid_left`, `left`, `right`,
-  `mid_right`, `far_right`. `@enter Iris, far_left` / `@exit Iris` / `@shift
-  Iris, left`. With no `@enter`, speakers still get placed automatically as now.
-- **Background stage:** `@background tavern` (an image under `art/backgrounds/`)
-  hides the map until `@background off`. `intro` and `outro` always run on one.
-- **Effects:** `@fade out` / `@fade in` (to black), `@shake 1.0` (seconds), the
-  warp effect.
-- **Stage:** `@stage <map id>` shows another map's terrain and objects for the
+  `mid_right`, `far_right`, three a side, overlapping. `@enter Iris, far_left` /
+  `@exit Iris` / `@shift Iris, left`. With no `@enter`, a speaker takes `left` or
+  `right` (opposite whoever spoke last), as with the old two slots. The name plate
+  sits under the speaker's portrait, which comes in front of the ones it overlaps.
+- **Background:** `@background tavern` (`art/backgrounds/tavern.png`; until the
+  art exists, a plain color with the name in a corner) hides the map until
+  `@background off` or the scene ends. `intro` and `outro` start on black.
+- **Effects:** `@fade out` / `@fade in` (to black, 0.5 s or `@fade out, 1.5`; a
+  scene that ends faded comes back), `@shake 1.0` (seconds), and the warp effect
+  (`@warp`, `@spawn ... | warp`): the unit flares up in light and vanishes, or
+  appears out of it, with the spell sound until there's a warp sound.
+- **Stage** (built): `@stage <map id>` shows another map's terrain and objects for the
   rest of the scene (or until `@stage off`), with this map's units hidden. It is a
   set, not a battle: units are put on it with `@spawn` (that map's `event_units`
   and `groups`) or `@cast Name (x, y)` (a stand-in for a unit of this map or
   the army, looking the same), and everything on it is discarded afterwards.
   Commands that affect units, such as `@fight`, change nothing outside the stage;
-  flags and gold changes still count. `intro` and `outro` can use a stage instead
+  flags and gold changes still count. Nothing on a stage sets off events or gives
+  EXP, and who fell there is forgotten. `intro` and `outro` can use a stage instead
   of a background. Uses: showing a place the story cuts to (the witch's lair at
   the end of Ragefest's Ch1), flashbacks, the other side of a war.
 - **Expressions** (smile, blink) are left for later; they belong with the
@@ -326,8 +334,8 @@ Each step lands with parser and runtime tests, and the docs updated as it does.
 5. ~~`@gold`, tile changes, `@win`/`@lose`, `turn_limit`, `@theme`~~ (built).
 6. ~~`@fight`~~ (built).
 7. ~~The seal and immunity skills~~ (built).
-8. Presentation: six slots, background stage with `intro`/`outro`, fades,
-   shake, warp, `@stage`.
+8. ~~Presentation: six slots, background stage with `intro`/`outro`, fades,
+   shake, warp, `@stage`~~ (built).
 9. Port Ragefest Ch1, then Ch2 (docs/ragefest_port.md).
 
 ### Open questions

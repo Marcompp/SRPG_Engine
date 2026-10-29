@@ -449,6 +449,87 @@ func test_scripted_fight() -> void:
 	check_eq(b.state, Battle.State.IDLE, "back to the map")
 
 
+func test_presentation_parsing() -> void:
+	var r: Dictionary = EventScript.parse("""== intro ==
+@enter Iris, far_left
+@shift Iris, mid_right
+@exit Iris
+@background tavern
+@background off
+@fade out
+@fade in, 1.5
+@shake 1.0
+@stage witch_lair
+@cast Klaus (3, 4)
+@stage off
+== outro ==
+@narrate The end.
+""")
+	check_eq(r.errors, [], "presentation commands parse")
+	check_eq([r.events[0].trigger, r.events[1].trigger], ["intro", "outro"], "intro and outro triggers")
+	check_eq(r.events[0].script, [["enter", "Iris", 0], ["shift", "Iris", 4], ["exit", "Iris"], ["background", "tavern"],
+		["background", ""], ["fade", "out", 0.5], ["fade", "in", 1.5], ["shake", 1.0], ["stage", "witch_lair"],
+		["cast", "Klaus", Vector2i(3, 4)], ["stage", ""]], "commands")
+	r = EventScript.parse("== intro, Iris ==\n== start ==\n@enter Iris, center\n@exit\n@background a tavern\n" +
+		"@fade sideways\n@shake\n@cast Klaus")
+	check_eq(r.errors.size(), 7, "bad presentation commands are errors: %s" % [r.errors])
+
+
+func test_presentation_runs() -> void:
+	var ev: BattleEvents = b.events
+	var dialogue: DialogueBox = b.ui.dialogue
+	# Six slots: @enter, @shift and @exit; a new speaker gets left, the next right.
+	await ev._run_command(["enter", "Lord", 0])
+	check_eq(dialogue.slots[0].get("name"), "Lord", "@enter")
+	await ev._run_command(["shift", "Lord", 5])
+	check(dialogue.slots[0].is_empty() and dialogue.slots[5].get("name") == "Lord", "@shift")
+	check_eq(ev._slot_for("Lord"), 5, "a speaker keeps its slot")
+	await ev._run_command(["exit", "Lord"])
+	check(dialogue.slots.all(func(s): return s.is_empty()), "@exit")
+	var first := ev._slot_for("Lord")
+	dialogue.set_slot(first, ev._speaker("Lord"))
+	check_eq([first, ev._slot_for("Thief")], [DialogueBox.LEFT, DialogueBox.RIGHT], "automatic slots, one a side")
+	dialogue.close()
+	# Background and fade: for the scene at most.
+	await ev._run_command(["background", "tavern"])
+	await ev._run_command(["fade", "out", 0.0])
+	check(b.ui.backdrop.background == "tavern" and b.ui.backdrop.fade_amount() == 1.0, "@background, @fade out")
+	await ev.run([["shake", 0.1], ["fade", "out", 0.1]])
+	check(b.ui.backdrop.background == "" and b.ui.backdrop.fade_amount() == 0.0, "both cleared after a scene")
+	# Warp.
+	var lord := unit_named("Lord")
+	await ev.run([["warp", "Lord", Vector2i(3, 2)]])
+	check(lord.cell == Vector2i(3, 2) and lord.modulate == Color.WHITE, "@warp: there, and visible")
+	# A stage: another map, stand-ins on it, everything back after.
+	var grid: Array = b.map.grid.duplicate()
+	var count: int = b.units().size()
+	await ev._run_command(["stage", "great_valley"])
+	check(ev.staging() and b.map.grid[0] == Levels.get_level("great_valley").layout[0], "@stage shows the map")
+	check(b.units().is_empty(), "with this map's units put away")
+	await ev._run_command(["cast", "Lord", Vector2i(2, 2)])
+	var stand_in := ev.find_unit("Lord")
+	check(stand_in != null and stand_in != lord and stand_in.level == lord.level, "@cast: a stand-in")
+	check(not b.actions.gains_exp(stand_in), "no EXP on a stage")
+	check_eq(ev.load_text("== death Lord ==\n@flag lord_fell"), [], "death event loads")
+	stand_in.hp = 0
+	await b.actions._remove_dead_and_award([stand_in] as Array[Unit], [])
+	check(not ev.flags.has("lord_fell"), "nothing on a stage sets off events")
+	await ev.run([["stage", "great_valley"], ["flag", "staged"]])
+	check(not ev.staging() and b.map.grid == grid, "the map back after the scene")
+	check(b.units().size() == count and b.units().has(lord), "and its units")
+	check(not b.fallen_names.has("Lord") and b.campaign_deaths.is_empty(), "what happened on the stage is undone")
+	check(ev.flags.has("staged"), "flags stay")
+	# Intro and outro: on a black background.
+	check_eq(ev.load_text("== intro ==\n@flag intro_ran\n== outro ==\n@flag outro_ran"), [], "interludes load")
+	check(await ev.on_interlude("intro") and ev.flags.has("intro_ran"), "the intro plays")
+	check_eq(b.ui.backdrop.background, "", "the map shows after it")
+	b.battle_result = "victory"
+	await b.phases.play_outro()
+	await b.phases.play_outro()
+	check(ev.flags.has("outro_ran"), "the outro plays after a win")
+	b.battle_result = ""
+
+
 func test_events_run_on_triggers() -> void:
 	var lord := unit_named("Lord")
 	var brig := unit_named("Brigand", Unit.Team.ENEMY)

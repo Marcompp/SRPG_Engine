@@ -1,8 +1,9 @@
 class_name DialogueBox
 extends Control
-## Dialogue (Gilded Night, docs/ui_theme.md): two portrait slots above a full-width text
-## box at the bottom of the screen, the speaker's name on a plate over the box's top
-## edge, and text typed out letter by letter, with a gold arrow once the line is done.
+## Dialogue (Gilded Night, docs/ui_theme.md): six portrait slots (FE7's, SLOTS) above a
+## full-width text box at the bottom of the screen, the speaker's name on a plate over
+## the box's top edge above its portrait, and text typed out letter by letter, with a
+## gold arrow once the line is done.
 ## Laid out in 960x640 HD units (UiLayer.FRAME), at the bottom middle of BattleUI's
 ## UiLayer whatever the screen's size, or at the top (`at_top`: the portraits then hang
 ## below the box) when the speaker is on the map's last rows. Driven by BattleEvents: say()
@@ -24,11 +25,18 @@ const PORTRAIT := Vector2(192, 160)
 ## How far the portraits and the name plate reach down behind / over the box's edge.
 const TUCK := 14.0
 const NARRATOR := ""
+## The portrait slots, left to right (events' @enter and @shift name them).
+const SLOTS: Array[String] = ["far_left", "mid_left", "left", "right", "mid_right", "far_right"]
+## Each slot's left edge in FRAME units: three a side, overlapping, as in GBA FE.
+const SLOT_X: Array[float] = [0.0, 128.0, 256.0, 512.0, 640.0, 768.0]
+## The slots a speaker gets with no @enter: one a side.
+const LEFT := 2
+const RIGHT := 3
 
 ## Tests set this: lines show in full and continue at once.
 static var auto_advance := false
-## Portraits: [{"name", "color", "letter"} or {}] for the left (0) and right (1) slots.
-var slots: Array = [{}, {}]
+## Portraits: [{"name", "color", "letter"} or {}] for each of SLOTS.
+var slots: Array = [{}, {}, {}, {}, {}, {}]
 ## The box at the top of the screen instead of the bottom.
 var at_top := false:
 	set(value):
@@ -50,13 +58,13 @@ var _shown := 0.0
 ## Letters shown when the "text" sound last played.
 var _blipped := 0
 var _time := 0.0
-var _plate_side := 0
+var _plate_slot := LEFT
 
 
 func _ready() -> void:
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for side in 2:
+	for slot in SLOTS.size():
 		var frame := Panel.new()
 		frame.size = PORTRAIT
 		add_child(frame)
@@ -117,33 +125,34 @@ func _layout() -> void:
 	var box_top := MARGIN if at_top else UiLayer.FRAME.y - MARGIN - BOX_HEIGHT
 	_box.position = Vector2(MARGIN, box_top)
 	var portrait_y := box_top + BOX_HEIGHT - TUCK if at_top else box_top - PORTRAIT.y + TUCK
-	for side in 2:
-		_portraits[side].position = Vector2(56 if side == 0 else UiLayer.FRAME.x - 56 - PORTRAIT.x, portrait_y)
+	for slot in SLOTS.size():
+		_portraits[slot].position = Vector2(SLOT_X[slot], portrait_y)
 	_hint.position = Vector2(UiLayer.FRAME.x - MARGIN - 64 - _hint.size.x, box_top + BOX_HEIGHT - 32)
 	_place_plate()
 
 
-## The name plate over the box's edge on the portraits' side, above the speaker's slot.
+## The name plate over the box's edge, under the speaker's portrait (on the screen).
 func _place_plate() -> void:
 	_name_plate.reset_size()
-	var x := MARGIN + 30 if _plate_side == 0 else UiLayer.FRAME.x - MARGIN - 30 - _name_plate.size.x
+	var x := clampf(SLOT_X[_plate_slot] + (PORTRAIT.x - _name_plate.size.x) / 2.0, MARGIN + 12,
+		UiLayer.FRAME.x - MARGIN - 12 - _name_plate.size.x)
 	var y := _box.position.y + BOX_HEIGHT - TUCK if at_top else _box.position.y - _name_plate.size.y + TUCK
 	_name_plate.position = Vector2(x, y)
 
 
-## Shows `text` said by `speaker` (a slot entry, or {} for narration) on `side`, and
-## returns once the player advances past it.
-func say(speaker: Dictionary, side: int, text: String) -> void:
+## Shows `text` said by `speaker` (a slot entry, or {} for narration) in `slot` (an
+## index of SLOTS), and returns once the player advances past it.
+func say(speaker: Dictionary, slot: int, text: String) -> void:
 	if not visible:
 		visible = true
 		UiTheme.appear(self, false)
 	if not speaker.is_empty():
-		slots[side] = speaker
-	_refresh_portraits(side if not speaker.is_empty() else -1)
+		slots[slot] = speaker
+	_refresh_portraits(slot if not speaker.is_empty() else -1)
 	_name_plate.visible = not speaker.is_empty()
 	if not speaker.is_empty():
 		_name_label.text = speaker.name
-		_plate_side = side
+		_plate_slot = slot
 		_place_plate()
 	# Narration is set in italics.
 	_text.add_theme_font_override("font", UiTheme.body(speaker.is_empty()))
@@ -174,10 +183,26 @@ func advance() -> void:
 		advanced.emit()
 
 
+## Puts `speaker` (a slot entry) in `slot`, or empties it ({}); shown with the next
+## line, or now if the box is up.
+func set_slot(slot: int, speaker: Dictionary) -> void:
+	slots[slot] = speaker
+	if visible:
+		_refresh_portraits(-1)
+
+
+## The slot `speaker_name` is in, or -1.
+func slot_of(speaker_name: String) -> int:
+	for slot in slots.size():
+		if slots[slot].get("name", "") == speaker_name:
+			return slot
+	return -1
+
+
 ## Ends a scene: hides the box and clears the portraits.
 func close() -> void:
 	visible = false
-	slots = [{}, {}]
+	slots = [{}, {}, {}, {}, {}, {}]
 	_typing = false
 	at_top = false
 
@@ -217,11 +242,14 @@ func _process(delta: float) -> void:
 
 
 func _refresh_portraits(speaking: int) -> void:
-	for side in 2:
+	for side in slots.size():
 		var s: Dictionary = slots[side]
 		_portraits[side].visible = not s.is_empty()
 		if s.is_empty():
 			continue
+		# The speaker in front of the portraits it overlaps.
+		if side == speaking:
+			move_child(_portraits[side], _box.get_index() - 1)
 		var style := StyleBoxFlat.new()
 		style.bg_color = (s.color as Color).darkened(0.3)
 		style.border_color = UiTheme.GOLD

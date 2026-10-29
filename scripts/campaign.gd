@@ -72,6 +72,12 @@ static var stable: Array = []
 ## Campaign flags ({name: value}): events' "campaign.<name>" (see BattleEvents), as of
 ## the last chapter won.
 static var flags: Dictionary = {}
+## Chapters whose "intro" scene already played (once per chapter: a retry skips it).
+static var intros_seen: Array = []
+## The map flags the current chapter's intro set, which its battle starts with.
+static var intro_flags: Dictionary = {}
+## True while the battle scene plays a chapter's intro, before the prep screen.
+static var playing_intro := false
 
 
 ## The army's funds (docs/economy.md); a new campaign starts with its "start_gold",
@@ -129,6 +135,8 @@ static func start_new() -> void:
 	recruited = []
 	stable = []
 	flags = {}
+	intros_seen = []
+	intro_flags = {}
 	clear_deployment()
 	add_recruits()
 	save()
@@ -138,7 +146,7 @@ static func save() -> void:
 	var file := FileAccess.open(save_path(), FileAccess.WRITE)
 	file.store_var({"version": SAVE_VERSION, "campaign": id, "chapter": chapter, "gold": gold, "army": army, "convoy": convoy,
 		"fallen": fallen, "resting": resting, "recruited": recruited, "stable": stable,
-		"flags": flags})
+		"flags": flags, "intros_seen": intros_seen, "intro_flags": intro_flags})
 
 
 ## Loads the saved campaign (the state before the current chapter). False if none.
@@ -164,6 +172,8 @@ static func load_save() -> bool:
 	recruited = data.recruited
 	stable = data.get("stable", [])
 	flags = data.get("flags", {})
+	intros_seen = data.get("intros_seen", [])
+	intro_flags = data.get("intro_flags", {})
 	# Older mount records (renamed species, missing colors) are brought up to date, and
 	# units without colors roll their own, once, here.
 	for m: Dictionary in stable:
@@ -324,6 +334,29 @@ static func away(unit_name: String) -> String:
 	return ""
 
 
+## Whether the current chapter has an intro that hasn't played yet (the prep screen
+## plays it first, see PrepScreen).
+static func intro_pending() -> bool:
+	return not is_complete() and not intros_seen.has(chapter_id()) and BattleEvents.has_trigger(chapter_id(), "intro")
+
+
+## After the intro: what it did is kept for good, since it doesn't play again (the
+## campaign saves): its map flags (for the chapter's battle), campaign flags, gold, and
+## @rest / @unrest, which count this chapter.
+static func finish_intro(battle: Battle) -> void:
+	intros_seen.append(chapter_id())
+	intro_flags = battle.events.flags.duplicate(true)
+	flags = battle.events.campaign_flags.duplicate(true)
+	gold = battle.gold
+	for unit_name: String in battle.events.rest_changes:
+		var chapters: int = battle.events.rest_changes[unit_name]
+		if chapters == 0:
+			resting.erase(unit_name)
+		else:
+			resting[unit_name] = {"chapters": chapters, "wounded": false}
+	save()
+
+
 ## Lord first, then the rest in army order (but not those away), up to the chapter's
 ## deployment slots.
 static func default_deployment() -> Array:
@@ -396,6 +429,7 @@ static func finish_chapter(battle: Battle) -> void:
 		else:
 			resting[unit_name] = {"chapters": chapters, "wounded": false}
 	flags = battle.events.campaign_flags.duplicate(true)
+	intro_flags = {}
 	# The funds as the battle left them, plus the chapter's reward.
 	gold = battle.gold + chapter_data().get("reward", 0)
 	chapter += 1

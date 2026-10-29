@@ -55,6 +55,10 @@ const MAX_DEPTH := 32
 var skipping := false
 ## Which speaker spoke last (for picking portrait sides).
 var _last_side := 1
+## While a @stage shows: the real map's state, put back when it ends ({} otherwise).
+var _stage := {}
+## True while an intro or outro plays: its scenes go back to black, not the map.
+var _interlude := false
 ## Units turned by @face or a Talk: back to their idle pose when the scene ends
 ## (they keep facing that way sideways, see Unit.faces).
 var _faced: Array[Unit] = []
@@ -74,7 +78,8 @@ func load_for(id: String) -> void:
 	events.append_array(EventScript.from_data(level.get("events", [])))
 	fired = []
 	rest_changes = {}
-	flags = {}
+	# A campaign chapter starts with what its intro set (Campaign.finish_intro).
+	flags = Campaign.intro_flags.duplicate(true) if Campaign.active and not Campaign.playing_intro else {}
 	campaign_flags = Campaign.flags.duplicate(true) if Campaign.active else {}
 	refresh_flag_states()
 
@@ -101,6 +106,13 @@ func refresh_flag_states() -> void:
 	for e in events:
 		if e.trigger == "flag":
 			_flag_states[e.id] = EventCondition.holds(e.args[0], self)
+
+
+## Whether map `id`'s events (its file and level data) have one with this trigger.
+static func has_trigger(id: String, trigger: String) -> bool:
+	var all := EventScript.load_file(EVENTS_DIR + id + ".txt")
+	all.append_array(EventScript.from_data(Levels.get_level(id).get("events", [])))
+	return all.any(func(e): return e.trigger == trigger)
 
 
 ## Adds events written in the text format (tests, tools).
@@ -220,6 +232,22 @@ func on_end(result: String) -> void:
 	await _fire(func(e): return e.trigger == result)
 
 
+## The chapter's "intro" (before the prep screen; on a test map, before "start") or
+## "outro" (after the end screen of a won map), each on a black background unless it
+## shows its own. Returns whether one played.
+func on_interlude(trigger: String) -> bool:
+	if not events.any(func(e): return e.trigger == trigger):
+		return false
+	battle.ui.hide_info()
+	battle.ui.hide_end()
+	battle.ui.backdrop.show_background("black")
+	_interlude = true
+	var ran := await _fire(func(e): return e.trigger == trigger)
+	_interlude = false
+	battle.ui.backdrop.show_background("")
+	return ran
+
+
 func _ready_to_run(i: int) -> bool:
 	var e: Dictionary = events[i]
 	if fired.has(e.id) and not e.repeat:
@@ -260,6 +288,9 @@ func unset_flag(flag: String) -> void:
 ## Returns whether any ran.
 func _fire(test: Callable, first_only := false) -> bool:
 	var ran := false
+	# Nothing on a stage is real: what happens there sets nothing off.
+	if not _stage.is_empty():
+		return false
 	for i in events.size():
 		if test.call(events[i]) and _ready_to_run(i):
 			if not fired.has(events[i].id):
@@ -311,6 +342,14 @@ func _scene(script: Array) -> void:
 	_stopping = false
 	battle.ui.dialogue.close()
 	_unface()
+	# A stage, background or fade lasts the scene at most (intro and outro scenes go
+	# back to black, see on_interlude).
+	if not _stage.is_empty():
+		_stage_off()
+	var backdrop := battle.ui.backdrop
+	backdrop.show_background("black" if _interlude else "")
+	if backdrop.fade_amount() > 0.0:
+		await backdrop.fade(false, 0.0 if skipping else 0.3)
 
 
 ## Runs commands in order, into @if branches and @run scenes, until the end or a @stop.
@@ -401,7 +440,7 @@ func _focus_for(c: Array) -> void:
 		var entries := _spawn_entries(c)
 		if not entries.is_empty():
 			cell = _options(c).get("from", entries[0].get("from", entries[0].get("cell", cell)))
-	elif c[0] == "place" or c[0] == "warp":
+	elif c[0] == "place" or c[0] == "warp" or c[0] == "cast":
 		cell = c[2]
 	elif c[0] == "terrain":
 		cell = c[1][0]
@@ -452,7 +491,7 @@ func _run_command(c: Array) -> void:
 			if skipping:
 				return
 			var speaker := _speaker(c[1])
-			await battle.ui.dialogue.say(speaker, _side_for(speaker.name), tr(c[2]))
+			await battle.ui.dialogue.say(speaker, _slot_for(speaker.name), tr(c[2]))
 		"narrate":
 			if not skipping:
 				await battle.ui.dialogue.say({}, 0, tr(c[1]))
@@ -475,11 +514,44 @@ func _run_command(c: Array) -> void:
 				return
 			if c[0] == "warp":
 				battle.ui.dialogue.hide_box()
-				await _fade(u, 0.0)
+				await _warp(u, false)
 			u.set_cell(cell)
 			if c[0] == "warp":
-				await _fade(u, 1.0)
+				battle.cursor.cell = cell
+				await _warp(u, true)
 			battle.refresh_threat()
+		"enter", "shift":
+			var dialogue := battle.ui.dialogue
+			var at := dialogue.slot_of(_speaker(c[1]).name)
+			var speaker: Dictionary = dialogue.slots[at] if at >= 0 else _speaker(c[1])
+			if at >= 0:
+				dialogue.set_slot(at, {})
+			dialogue.set_slot(c[2], speaker)
+		"exit":
+			var at := battle.ui.dialogue.slot_of(_speaker(c[1]).name)
+			if at >= 0:
+				battle.ui.dialogue.set_slot(at, {})
+		"background":
+			battle.ui.dialogue.hide_box()
+			battle.ui.backdrop.show_background(c[1])
+		"fade":
+			battle.ui.dialogue.hide_box()
+			await battle.ui.backdrop.fade(c[1] == "out", 0.0 if skipping else c[2])
+		"shake":
+			if not skipping:
+				var left: float = c[1]
+				while left > 0.0:
+					battle.camera.shake(4.0)
+					left -= get_process_delta_time()
+					await get_tree().process_frame
+		"stage":
+			if c[1] == "":
+				if not _stage.is_empty():
+					_stage_off()
+			else:
+				_stage_on(c[1])
+		"cast":
+			_cast(c[1], c[2])
 		"spawn", "spawn_group":
 			var entries := _spawn_entries(c)
 			if entries.is_empty():
@@ -687,8 +759,7 @@ func _spawn(entries: Array, options: Dictionary) -> int:
 			u.set_cell(data.cell)
 			_arrive(u)
 			if options.get("warp", false):
-				u.modulate.a = 0.0
-				await _fade(u, 1.0)
+				await _warp(u, true)
 		else:
 			var cell := free_cell(u, data.cell, taken)
 			if cell == Vector2i(-1, -1):
@@ -755,12 +826,108 @@ func free_cell(u: Unit, cell: Vector2i, taken: Array[Vector2i] = []) -> Vector2i
 	return battle.nearest_free_cell(u, cell, taken)
 
 
-## The warp effect, for now: the unit fades to `alpha` (instant when skipping).
-func _fade(u: Unit, alpha: float) -> void:
+## The warp effect: the unit flares up in light and vanishes, or (`arriving`) appears
+## out of it (instant when skipping).
+func _warp(u: Unit, arriving: bool) -> void:
+	const FLARE := Color(2.5, 2.4, 3.0, 1.0)
 	if skipping:
-		u.modulate.a = alpha
+		u.modulate = Color.WHITE if arriving else Color(1, 1, 1, 0)
 		return
-	await create_tween().tween_property(u, "modulate:a", alpha, 0.25).finished
+	Sound.play("spell")  # until there's a warp sound
+	var tw := create_tween()
+	if arriving:
+		u.modulate = Color(FLARE, 0.0)
+		tw.tween_property(u, "modulate", FLARE, 0.2)
+		tw.tween_property(u, "modulate", Color.WHITE, 0.25)
+	else:
+		tw.tween_property(u, "modulate", FLARE, 0.2)
+		tw.tween_property(u, "modulate", Color(FLARE, 0.0), 0.25)
+	await tw.finished
+	if not arriving:
+		u.modulate = Color(1, 1, 1, 0)
+
+
+# --- Stage (@stage): another map shown as a set ------------------------------------------
+
+## Shows map `id`'s terrain and objects in place of this one's, with this map's units
+## put away; @spawn adds that map's event units and groups, @cast stand-ins. See
+## _stage_off.
+func _stage_on(id: String) -> void:
+	if not Levels.DATA.has(id) and not Chapters.DATA.has(id):
+		push_error("event: @stage %s: no such map" % id)
+		return
+	if not _stage.is_empty():
+		_stage_off()
+	var map := battle.map
+	var units := battle.units_root.get_children()
+	for u in units:
+		battle.units_root.remove_child(u)
+	_stage = {"units": units, "grid": map.grid.duplicate(), "tile_hp": map.tile_hp.duplicate(),
+		"objects": map.objects.duplicate(true), "objective": Objectives.of(Levels.get_level(Levels.selected)),
+		"fallen_names": battle.fallen_names.duplicate(), "campaign_deaths": battle.campaign_deaths.duplicate(true),
+		"marked": battle.marked.duplicate(), "lent": battle.lent.duplicate(), "event_units": event_units,
+		"groups": groups, "cursor": battle.cursor.cell}
+	var level := Levels.get_level(id)
+	map.load_layout(level.layout)
+	map.load_objects(level.get("objects", []), Objectives.of(level))
+	event_units = level.get("event_units", {})
+	groups = level.get("groups", {})
+	battle.camera.setup(map.cols, map.rows)
+	battle.cursor.cell = Vector2i(map.cols / 2, map.rows / 2)
+	battle.camera.snap(battle.cursor.cell)
+	battle.refresh_threat()
+
+
+## Ends the stage: its units are gone, and the map is as it was (units, terrain,
+## objects, who fell); flags and gold changes stay.
+func _stage_off() -> void:
+	for u in battle.units_root.get_children():
+		battle.units_root.remove_child(u)
+		u.queue_free()
+	var map := battle.map
+	map.load_layout(_stage.grid)
+	map.tile_hp = _stage.tile_hp
+	map.load_objects([], _stage.objective)
+	map.objects = _stage.objects
+	for u: Node in _stage.units:
+		battle.units_root.add_child(u)
+	battle.fallen_names.assign(_stage.fallen_names)
+	battle.campaign_deaths.assign(_stage.campaign_deaths)
+	battle.marked.assign(_stage.marked)
+	battle.lent.assign(_stage.lent)
+	event_units = _stage.event_units
+	groups = _stage.groups
+	battle.camera.setup(map.cols, map.rows)
+	battle.cursor.cell = _stage.cursor
+	battle.camera.snap(battle.cursor.cell)
+	_stage = {}
+	battle.refresh_threat()
+
+
+## Whether a @stage shows (nothing on it counts: no EXP, no events).
+func staging() -> bool:
+	return not _stage.is_empty()
+
+
+## @cast: a stand-in for `unit_name` (a unit of this map, or of the army) on the stage
+## at `cell`, looking and fighting the same.
+func _cast(unit_name: String, cell: Vector2i) -> void:
+	if _stage.is_empty():
+		push_error("event: @cast %s: only on a @stage" % unit_name)
+		return
+	var record := {}
+	for u: Node in _stage.get("units", []):
+		if u is Unit and u.unit_name == unit_name:
+			record = SaveGame.unit_to_dict(u)
+	if record.is_empty() and Campaign.active:
+		record = Campaign.army_unit(unit_name)
+	if record.is_empty():
+		push_error("event: @cast %s: no such unit here or in the army" % unit_name)
+		return
+	var u := SaveGame.unit_from_dict(record)
+	u.has_acted = false
+	battle.units_root.add_child(u)
+	u.set_cell(free_cell(u, cell))
 
 
 ## The unit `u` switches to the player's side for good (it joins the campaign army
@@ -795,14 +962,16 @@ func _speaker(speaker_name: String) -> Dictionary:
 	return {"name": label, "color": Color(0.45, 0.45, 0.5), "letter": label.left(1)}
 
 
-## A speaker keeps the side it already has; a new one takes the side opposite
+## A speaker keeps the slot it already has (@enter, or an earlier line); a new one
+## takes the left or right slot (DialogueBox.LEFT / RIGHT), opposite the side of
 ## whoever spoke last.
-func _side_for(speaker_name: String) -> int:
-	var slots: Array = battle.ui.dialogue.slots
-	for side in 2:
-		if slots[side].get("name", "") == speaker_name:
-			_last_side = side
-			return side
-	var side := 1 - _last_side if not slots[0].is_empty() or not slots[1].is_empty() else 0
+func _slot_for(speaker_name: String) -> int:
+	var dialogue := battle.ui.dialogue
+	var at := dialogue.slot_of(speaker_name)
+	if at >= 0:
+		_last_side = 0 if at < DialogueBox.LEFT + 1 else 1
+		return at
+	var anyone: bool = dialogue.slots.any(func(s): return not s.is_empty())
+	var side := 1 - _last_side if anyone else 0
 	_last_side = side
-	return side
+	return DialogueBox.LEFT if side == 0 else DialogueBox.RIGHT

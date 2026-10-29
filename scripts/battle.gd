@@ -79,6 +79,9 @@ func _ready() -> void:
 	markers.battle = self
 	add_child(markers)
 	move_child(markers, units_root.get_index() + 1)  # over the units, under the cursor
+	if Campaign.active and Campaign.playing_intro:
+		_play_intro()
+		return
 	if Levels.resume:
 		Levels.resume = false
 		phases.resume_suspended()
@@ -113,9 +116,28 @@ func _ready() -> void:
 	await begin()
 
 
-## Starts the battle: map start events, then the first player phase.
+## A campaign chapter's intro, before its prep screen (see Campaign.intro_pending): the
+## battle scene with the chapter's map but no units, under the intro's background.
+## What it did is kept (Campaign.finish_intro); then on to the prep screen.
+func _play_intro() -> void:
+	var level := Levels.get_level(Levels.selected)
+	Factions.reset(level)
+	gold = Campaign.gold
+	map.load_layout(level.layout)
+	map.load_objects(level.get("objects", []), Objectives.of(level))
+	_start_camera()
+	await events.on_interlude("intro")
+	Campaign.playing_intro = false
+	Campaign.finish_intro(self)
+	get_tree().change_scene_to_file(BattlePhases.PREP_SCENE)
+
+
+## Starts the battle: map start events (after the intro, on a test map: a chapter's
+## plays before its prep screen), then the first player phase.
 func begin() -> void:
 	Sound.music(phases.phase_track(Unit.Team.PLAYER))
+	if not Campaign.active:
+		await events.on_interlude("intro")
 	await events.on_start()
 	if phases.check_game_over():
 		return

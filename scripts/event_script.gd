@@ -21,6 +21,10 @@ extends RefCounted
 ##                                     ("(x, y)-(x, y)" is a rectangle)
 ##   == area (12, 3)-(14, 5), Lord ==  ...only this unit (or a side: "player", "ally"...)
 ##   == visit (3, 3) ==                the village there is visited (before its reward)
+##   == intro ==                       a chapter's opening, before the prep screen (a
+##                                     test map's: before "start"), on a black background
+##   == outro ==                       after a won map's end screen, before the next
+##                                     chapter, on a black background
 ##   == victory ==                     the map is won, before the end screen
 ##   == defeat ==                      the map is lost, before the end screen
 ##   == flag landbert_dead ==          right after a scene that made this flag condition
@@ -104,6 +108,21 @@ extends RefCounted
 ##                                     listed outcomes (hit, miss, crit) go to its
 ##                                     strikes in order; unlisted ones roll as usual
 ##   @fight Iris, Bandit | with Killer Bow   the attacker uses this weapon
+##   @enter Iris, far_left             a portrait in a slot (far_left, mid_left, left,
+##   @shift Iris, mid_right            right, mid_right, far_right); a speaker with none
+##   @exit Iris                        gets left or right on its first line
+##   @background tavern                art/backgrounds/tavern.png over the map, until
+##   @background off                   "off" or the scene ends
+##   @fade out                         fade to black (or back: "@fade in"), over 0.5
+##   @fade in, 1.5                     seconds or as many as given; cleared after a scene
+##   @shake 1.0                        shake the view, in seconds
+##   @stage witch_lair                 another map as a set until "@stage off" or the
+##   @stage off                        scene ends: its terrain and objects, this map's
+##                                     units put away; @spawn adds its event units and
+##                                     groups; what happens there sets off no events, gives
+##                                     no EXP and is undone after (flags and gold stay)
+##   @cast Klaus (3, 4)                on a stage: a stand-in for a unit of this map or
+##                                     the army
 ##   @banner Reinforcements!           a banner
 ##   @music tension                    switch to a track (data/sounds.cfg [music]) until
 ##                                     the next phase starts; "@music stop" for silence
@@ -124,16 +143,19 @@ extends RefCounted
 ## ["run", scene id], ["stop"], ["gold", amount], ["tiles", set], ["terrain", [cells],
 ## key], ["win"], ["lose"], ["theme", side key, track ("": the default)], ["fight",
 ## attacker, defender, [[unit, "hit" / "miss" / "crit"], ...], weapon ("": as
-## equipped)], ["banner", text], ["music", track ("": stop)], ["sound", effect]. A level's "events" entry can
+## equipped)], ["enter" / "shift", speaker, slot (DialogueBox.SLOTS index)], ["exit",
+## speaker], ["background", name ("": off)], ["fade", "out" / "in", seconds], ["shake",
+## seconds], ["stage", map id ("": off)], ["cast", unit, cell], ["banner", text], ["music", track ("": stop)], ["sound", effect]. A level's "events" entry can
 ## hold events in that same shape (with "script" written as command arrays) for
 ## anything the text can't express; one with no "id" gets "events[<index>]".
 
 const TRIGGERS: Array[String] = ["start", "turn", "talk", "battle", "death", "wake", "area", "visit", "victory",
-	"defeat", "caught", "flag", "scene"]
+	"defeat", "caught", "flag", "scene", "intro", "outro"]
 const COMMANDS: Array[String] = ["say", "narrate", "move", "spawn", "remove", "recruit", "give", "status",
 	"cure", "hostile", "peace", "side", "face", "camera", "wait", "flag", "set", "unset", "banner", "music", "sound",
 	"if", "choice", "run", "stop", "place", "warp", "spawn_group", "guest", "rest", "unrest", "gold", "tiles",
-	"terrain", "win", "lose", "theme", "fight"]
+	"terrain", "win", "lose", "theme", "fight", "enter", "shift", "exit", "background", "fade", "shake", "stage",
+	"cast"]
 
 
 ## Events in the file at `path`, or [] if there's none. Errors are pushed (and
@@ -341,7 +363,7 @@ static func _header(text: String, n: int, errors: Array) -> Dictionary:
 			if args[0].size() != 1 or args[1] != "":
 				errors.append("line %d: \"visit\" needs one cell, like \"(3, 4)\"" % n)
 				return {}
-		"victory", "defeat":
+		"victory", "defeat", "intro", "outro":
 			if not args.is_empty():
 				errors.append("line %d: \"%s\" takes no arguments" % [n, word])
 				return {}
@@ -415,6 +437,43 @@ static func _command(line: String, n: int, errors: Array) -> Array:
 				errors.append("line %d: @terrain needs cells and a terrain key, like \"@terrain (3, 4)-(5, 4), _\"" % n)
 				return []
 			return ["terrain", parsed[0], parsed[1]]
+		"enter", "shift":
+			var parts := rest.split(",")
+			var slot := DialogueBox.SLOTS.find(parts[1].strip_edges()) if parts.size() == 2 else -1
+			if parts[0].strip_edges() == "" or slot < 0:
+				errors.append("line %d: @%s needs \"Speaker, slot\" (slots: %s)" % [n, word, ", ".join(DialogueBox.SLOTS)])
+				return []
+			return [word, parts[0].strip_edges(), slot]
+		"exit":
+			if rest == "":
+				errors.append("line %d: @exit needs a speaker" % n)
+				return []
+			return ["exit", rest]
+		"background", "stage":
+			if not RegEx.create_from_string("^\\w+$").search(rest):
+				errors.append("line %d: @%s needs a name, or \"off\"" % [n, word])
+				return []
+			return [word, "" if rest == "off" else rest]
+		"fade":
+			var parts := rest.split(",")
+			var way := parts[0].strip_edges()
+			var seconds := parts[1].strip_edges() if parts.size() == 2 else "0.5"
+			if not way in ["out", "in"] or parts.size() > 2 or not seconds.is_valid_float():
+				errors.append("line %d: @fade needs \"out\" or \"in\", and optionally seconds" % n)
+				return []
+			return ["fade", way, seconds.to_float()]
+		"shake":
+			if not rest.is_valid_float() or rest.to_float() <= 0.0:
+				errors.append("line %d: @shake needs seconds" % n)
+				return []
+			return ["shake", rest.to_float()]
+		"cast":
+			var cell: Variant = _cell(rest)
+			var name := rest.substr(0, rest.find("(")).strip_edges() if cell != null else ""
+			if name == "":
+				errors.append("line %d: @cast needs a name and a cell, like \"@cast Klaus (3, 4)\"" % n)
+				return []
+			return ["cast", name, cell]
 		"fight":
 			var parts := rest.split("|")
 			var pair := Array(parts[0].split(",")).map(func(p): return p.strip_edges())
