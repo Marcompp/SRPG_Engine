@@ -295,18 +295,23 @@ static func roll_hit(chance: int) -> bool:
 ## Resolves one strike: {"hit", "crit", "dmg", "heal" (for the striker, from
 ## drain procs), "procs": [[unit, skill]] that fired}. One attack proc (striker)
 ## and one defense proc (target) at most.
-## `crit_bonus`: extra Crit for this strike only (Fury).
-static func strike(attacker: Unit, defender: Unit, map: BattleMap, initiator: Unit = null, crit_bonus := 0) -> Dictionary:
+## `crit_bonus`: extra Crit for this strike only (Fury). `forced`: "hit", "miss" or
+## "crit" decides the strike (an event's @fight): no rolls, no procs, no status.
+static func strike(attacker: Unit, defender: Unit, map: BattleMap, initiator: Unit = null, crit_bonus := 0,
+		forced := "") -> Dictionary:
 	var init := initiator if initiator else attacker
 	var result := {"hit": false, "crit": false, "dmg": 0, "heal": 0, "procs": []}
-	if not roll_hit(hit_chance(attacker, defender, map, init)):
+	if forced == "miss" or forced == "" and not roll_hit(hit_chance(attacker, defender, map, init)):
 		return result
 	result.hit = true
-	result.inflict = roll_inflict(attacker.weapon)
-	result.crit = randi_range(0, 99) < mini(crit_chance(attacker, defender, map, init) + crit_bonus, 100)
+	result.inflict = roll_inflict(attacker.weapon) if forced == "" else ""
+	result.crit = forced == "crit" if forced != "" \
+		else randi_range(0, 99) < mini(crit_chance(attacker, defender, map, init) + crit_bonus, 100)
 	var effect := {}
-	var attack_procs := Skills.procs(attacker, defender, map, init == attacker, "attack")
-	if result.crit:
+	var attack_procs: Array = []
+	if forced == "":
+		attack_procs = Skills.procs(attacker, defender, map, init == attacker, "attack")
+	if result.crit and forced == "":
 		attack_procs += Skills.procs(attacker, defender, map, init == attacker, "crit")
 	for skill in attack_procs:
 		if Skills.get_data(skill).proc.effect == "lethal" and defender.is_boss:
@@ -322,7 +327,7 @@ static func strike(attacker: Unit, defender: Unit, map: BattleMap, initiator: Un
 	dmg *= CRIT_MULTIPLIER if result.crit else 1
 	if kind == "lethal":
 		dmg = maxi(dmg, defender.hp)
-	for skill in Skills.procs(defender, attacker, map, init == defender, "defend"):
+	for skill in (Skills.procs(defender, attacker, map, init == defender, "defend") if forced == "" else []):
 		var guard: Dictionary = Skills.get_data(skill).proc
 		var applies: bool = (guard.effect == "reduce" and dmg > 0) \
 			or (guard.effect == "survive" and dmg >= defender.hp and defender.hp > 1)

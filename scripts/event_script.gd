@@ -98,6 +98,12 @@ extends RefCounted
 ##   @lose                             ends; the victory (defeat) scene runs first
 ##   @theme player, siege_theme        a phase's track for the rest of the map (any
 ##                                     side; "default" for its usual one)
+##   @fight Klaus, Chrysanta           a real fight, Klaus attacking (forecast, damage,
+##                                     EXP, deaths, weapon uses), wherever they stand
+##   @fight Klaus, Chrysanta | Chrysanta crit, Klaus miss   forced strikes: each unit's
+##                                     listed outcomes (hit, miss, crit) go to its
+##                                     strikes in order; unlisted ones roll as usual
+##   @fight Iris, Bandit | with Killer Bow   the attacker uses this weapon
 ##   @banner Reinforcements!           a banner
 ##   @music tension                    switch to a track (data/sounds.cfg [music]) until
 ##                                     the next phase starts; "@music stop" for silence
@@ -116,8 +122,9 @@ extends RefCounted
 ## ["flag", name], ["set", name, "=" / "+=" / "-=", value], ["unset", name],
 ## ["if", [[condition ("" for @else), [commands]], ...]], ["choice", prompt, [options]],
 ## ["run", scene id], ["stop"], ["gold", amount], ["tiles", set], ["terrain", [cells],
-## key], ["win"], ["lose"], ["theme", side key, track ("": the default)], ["banner",
-## text], ["music", track ("": stop)], ["sound", effect]. A level's "events" entry can
+## key], ["win"], ["lose"], ["theme", side key, track ("": the default)], ["fight",
+## attacker, defender, [[unit, "hit" / "miss" / "crit"], ...], weapon ("": as
+## equipped)], ["banner", text], ["music", track ("": stop)], ["sound", effect]. A level's "events" entry can
 ## hold events in that same shape (with "script" written as command arrays) for
 ## anything the text can't express; one with no "id" gets "events[<index>]".
 
@@ -126,7 +133,7 @@ const TRIGGERS: Array[String] = ["start", "turn", "talk", "battle", "death", "wa
 const COMMANDS: Array[String] = ["say", "narrate", "move", "spawn", "remove", "recruit", "give", "status",
 	"cure", "hostile", "peace", "side", "face", "camera", "wait", "flag", "set", "unset", "banner", "music", "sound",
 	"if", "choice", "run", "stop", "place", "warp", "spawn_group", "guest", "rest", "unrest", "gold", "tiles",
-	"terrain", "win", "lose", "theme"]
+	"terrain", "win", "lose", "theme", "fight"]
 
 
 ## Events in the file at `path`, or [] if there's none. Errors are pushed (and
@@ -408,6 +415,26 @@ static func _command(line: String, n: int, errors: Array) -> Array:
 				errors.append("line %d: @terrain needs cells and a terrain key, like \"@terrain (3, 4)-(5, 4), _\"" % n)
 				return []
 			return ["terrain", parsed[0], parsed[1]]
+		"fight":
+			var parts := rest.split("|")
+			var pair := Array(parts[0].split(",")).map(func(p): return p.strip_edges())
+			if pair.size() != 2 or pair.has(""):
+				errors.append("line %d: @fight needs \"Attacker, Defender\"" % n)
+				return []
+			var strikes := []
+			var weapon := ""
+			for o in parts.slice(1):
+				o = o.strip_edges()
+				if o.begins_with("with "):
+					weapon = o.substr(5).strip_edges()
+					continue
+				for s in o.split(","):
+					var words := s.strip_edges().rsplit(" ", true, 1)
+					if words.size() != 2 or not words[1] in ["hit", "miss", "crit"] or not pair.has(words[0]):
+						errors.append("line %d: @fight: \"%s\" should be one of the two and hit, miss or crit" % [n, s.strip_edges()])
+						return []
+					strikes.append([words[0], words[1]])
+			return ["fight", pair[0], pair[1], strikes, weapon]
 		"theme":
 			var parts := rest.split(",")
 			var track := parts[1].strip_edges() if parts.size() == 2 else ""

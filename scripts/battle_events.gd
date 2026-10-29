@@ -47,6 +47,9 @@ var _depth := 0
 var _flag_states := {}
 ## True while flag events run, so the scenes they play don't check again themselves.
 var _in_flag_events := false
+## True while a scene runs: an event fired meanwhile (a death quote in a @fight)
+## plays inline, as part of it.
+var _in_scene := false
 const MAX_DEPTH := 32
 ## Set by the skip key: the rest of the scene runs without waiting.
 var skipping := false
@@ -276,6 +279,10 @@ func _fire(test: Callable, first_only := false) -> bool:
 func run(script: Array) -> void:
 	if script.is_empty():
 		return
+	if _in_scene:
+		await _exec(script)
+		return
+	_in_scene = true
 	var previous := battle.state
 	var cursor_was := battle.cursor.cell
 	battle.state = Battle.State.DIALOGUE
@@ -291,6 +298,7 @@ func run(script: Array) -> void:
 	# Back to where the player was looking (the camera pans back with it).
 	battle.cursor.cell = cursor_was
 	skipping = false
+	_in_scene = false
 	battle.state = previous
 
 
@@ -489,6 +497,23 @@ func _run_command(c: Array) -> void:
 				battle.marked.erase(u)
 				u.queue_redraw()
 				battle.refresh_threat()
+		"fight":
+			var a := find_unit(c[1])
+			var d := find_unit(c[2])
+			if a == null or d == null:
+				push_error("event: @fight %s, %s: both must be on the map" % [c[1], c[2]])
+				return
+			if c[4] != "":
+				var index := a.items.find_custom(func(it): return it.name == c[4])
+				if index < 0 or not a.can_wield(a.items[index]):
+					push_error("event: @fight: %s has no %s to fight with" % [c[1], c[4]])
+					return
+				a.equip(index)
+			var forced := {a: [], d: []}
+			for s in c[3]:
+				forced[a if s[0] == c[1] else d].append(s[1])
+			battle.ui.dialogue.hide_box()
+			await battle.actions.do_combat(a, d, forced)
 		"gold":
 			battle.gold = maxi(0, battle.gold + c[1])
 		"tiles":

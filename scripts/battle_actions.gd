@@ -609,7 +609,9 @@ func cast_heal(caster: Unit, target: Unit, spell_name: String) -> void:
 
 # --- Combat -------------------------------------------------------------------
 
-func do_combat(attacker: Unit, defender: Unit) -> void:
+## `forced`: {unit: ["hit" / "miss" / "crit", ...]} for an event's @fight: each unit's
+## strikes take its outcomes in order (see Combat.strike); the rest roll.
+func do_combat(attacker: Unit, defender: Unit, forced := {}) -> void:
 	provoke(attacker, defender)
 	await battle.events.before_battle(attacker, defender)
 	battle.ui.show_combat(attacker, defender, Combat.forecast(attacker, defender, battle.map))
@@ -632,7 +634,8 @@ func do_combat(attacker: Unit, defender: Unit) -> void:
 		if a.weapon.is_empty():
 			continue
 		var fury: int = misses.get(a, 0) * Skills.highest(a, "miss_crit", 0)
-		var result := Combat.strike(a, d, battle.map, attacker, fury)
+		var force: String = forced[a].pop_front() if not forced.get(a, []).is_empty() else ""
+		var result := Combat.strike(a, d, battle.map, attacker, fury, force)
 		misses[a] = 0 if result.hit else misses.get(a, 0) + 1
 		result["counter"] = a != attacker
 		battle.ui.combat_hud.striking(a)

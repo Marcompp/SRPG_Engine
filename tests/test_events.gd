@@ -421,6 +421,34 @@ func test_map_commands() -> void:
 	check_eq(b.battle_result, "victory", "won")
 
 
+func test_scripted_fight() -> void:
+	var r: Dictionary = EventScript.parse("== start ==\n@fight Lord, Brigand | Lord crit, Brigand miss, Lord hit | with Knife\n" +
+		"@fight Bandit King, Lord")
+	check_eq(r.errors, [], "@fight parses")
+	check_eq(r.events[0].script, [["fight", "Lord", "Brigand", [["Lord", "crit"], ["Brigand", "miss"], ["Lord", "hit"]], "Knife"],
+		["fight", "Bandit King", "Lord", [], ""]], "commands")
+	r = EventScript.parse("== start ==\n@fight Lord\n@fight Lord, Brigand | Thief crit\n@fight Lord, Brigand | Lord kills")
+	check_eq(r.errors.size(), 3, "bad fights are errors: %s" % [r.errors])
+	var duel := await _duel()
+	var lord: Unit = duel[0]
+	var brig: Unit = duel[1]
+	var hp := [lord.hp, brig.hp]
+	await b.events.run([["fight", "Lord", "Brigand", [["Lord", "miss"], ["Lord", "miss"], ["Brigand", "miss"], ["Brigand", "miss"]],
+		"Knife"]])
+	check_eq([lord.hp, brig.hp], hp, "forced misses")
+	check_eq(lord.weapon.name, "Knife", "with the weapon named")
+	check_eq(b.state, Battle.State.IDLE, "back to the map after")
+	# A forced hit, a fall, and the death quote plays inside the scene.
+	check_eq(b.events.load_text("== death Brigand ==\nBrigand: Ugh...\n@flag brig_quote"), [], "death quote loads")
+	brig.hp = 1
+	var exp_before := lord.exp_points
+	await b.events.run([["fight", "Lord", "Brigand", [["Lord", "hit"]], ""], ["flag", "after_fight"]])
+	check(not is_instance_valid(brig) or brig.hp <= 0, "the forced hit lands")
+	check(b.events.flags.has("brig_quote") and b.events.flags.has("after_fight"), "the death quote, then the rest of the scene")
+	check(lord.exp_points != exp_before or lord.level > 1, "EXP for the kill")
+	check_eq(b.state, Battle.State.IDLE, "back to the map")
+
+
 func test_events_run_on_triggers() -> void:
 	var lord := unit_named("Lord")
 	var brig := unit_named("Brigand", Unit.Team.ENEMY)

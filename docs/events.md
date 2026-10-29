@@ -266,10 +266,15 @@ Sasori: For the low, low price of 3000G I will fight for you.
 
 ### Scripted fights
 
-`@fight Klaus, Chrysanta | Klaus crit` runs the real combat: forecast,
-animation, damage, deaths, EXP, weapon uses. Each listed strike, in order
-(`hit`, `miss`, `crit`), is forced; unlisted ones roll normally. `with Killer
-Bow` picks the attacker's weapon.
+**Built.** `@fight Klaus, Chrysanta | Klaus crit` runs the real combat
+(`BattleActions.do_combat`): forecast, animation, damage, deaths, EXP, weapon
+uses, wherever the two stand. Each unit's listed outcomes (`hit`, `miss`, `crit`)
+go to its own strikes in order (`Klaus hit, Klaus crit`: his first hits, his
+second crits); unlisted strikes roll normally. A forced strike has no skill procs
+and no weapon status, so it does exactly what it says (`hit` never crits).
+`| with Killer Bow` equips the attacker's weapon. Events the fight sets off (a
+battle or death quote) play inside the scene, as does any event fired while a
+scene runs.
 
 ### Skills (not event features)
 
@@ -310,7 +315,7 @@ Each step lands with parser and runtime tests, and the docs updated as it does.
    `@guest`, `lent`, `@place`/`@warp`, nearest-free-cell targets, resting,
    `talk A & B`~~ (built).
 5. ~~`@gold`, tile changes, `@win`/`@lose`, `turn_limit`, `@theme`~~ (built).
-6. `@fight`.
+6. ~~`@fight`~~ (built).
 7. The seal and immunity skills.
 8. Presentation: six slots, background stage with `intro`/`outro`, fades,
    shake, warp, `@stage`.
