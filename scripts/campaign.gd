@@ -372,17 +372,22 @@ static func deploy_without_prep() -> void:
 	Levels.resume = false
 
 
-## Lord first, then the rest in army order (but not those away), up to the chapter's
-## deployment slots.
+## Lord first, then the chapter's locked units, then the rest in army order (but not
+## those away), up to the chapter's deployment slots.
 static func default_deployment() -> Array:
 	var slots: int = chapter_data().deploy.size()
+	var locked: Dictionary = chapter_data().get("locked", {})
 	var names := []
 	for d in army:
 		if d.is_lord:
 			names.append(d.unit_name)
-	for d in army:
-		if not d.is_lord and names.size() < slots and away(d.unit_name) == "":
-			names.append(d.unit_name)
+	# Units the chapter puts on a cell of their own first (with no prep screen, the ones
+	# it means to field), then the rest in army order.
+	for first in [true, false]:
+		for d in army:
+			if not d.is_lord and names.size() < slots and away(d.unit_name) == "" \
+					and locked.has(d.unit_name) == first and not names.has(d.unit_name):
+				names.append(d.unit_name)
 	return names
 
 

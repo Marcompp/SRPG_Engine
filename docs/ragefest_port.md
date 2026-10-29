@@ -13,13 +13,19 @@ arena and the player-named mercenary company are dropped.
 
 ## Status (2026-10-29)
 
-Ch1 is in: `data/campaigns/ragefest/chapters/ragefest_1.cfg` (map, rosters, waves) and
-`events/ragefest_1.txt` (the hack's events and dialogue, lightly edited); both are
-written by `python tools/ragefest/gen_ch1.py` (from the repository's root; it reads
-`gitignore/Ragefest.zip`), the script from `tools/ragefest/ch1_events.txt`, whose
-commands are written by hand. `tests/test_ragefest.gd` plays it. Open: the ending's
-lair stage needs Ch2. Found by the port and added: the Gate terrain, `@remove ... |
-warp`, objectives' `"rout": false`, and `@fight` strikes with exact damage.
+Both chapters are in: `data/campaigns/ragefest/chapters/ragefest_1.cfg` and
+`ragefest_2.cfg` (map, rosters, waves) and `events/ragefest_1.txt` and `ragefest_2.txt`
+(the hack's events and dialogue, lightly edited). They're written by
+`python tools/ragefest/gen_ch1.py` and `gen_ch2.py` (from the repository's root; they
+read `gitignore/Ragefest.zip`), the scripts from `tools/ragefest/ch1_events.txt` and
+`ch2_events.txt`, whose commands are written by hand. `tests/test_ragefest.gd` plays
+them. Left out: the hack's meta prologue and closing words to its contest's host.
+Found by the port and added: the Gate terrain, `@remove ... | warp`, objectives'
+`"rout": false`, `@fight` strikes with exact damage, `"tile_hp"`, spells'
+`"range_per_int"`, battle quotes for one foe replacing those for anyone, and locked
+units deploying first in a chapter with no prep screen.
+In Ch2, Zinnia's battle quote for Dahlia uses Iris's face in the hack; the port gives
+those lines to Dahlia.
 
 ## Port decisions (2026-10-28)
 

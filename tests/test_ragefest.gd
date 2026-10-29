@@ -48,3 +48,40 @@ func test_siege_plays() -> void:
 	check_eq(Spells.max_range(Spells.get_spell("Far Heal"), hale), 16, "Far Heal reaches half his INT")
 	await ev.on_visit(Vector2i(15, 17))
 	check(ev.find_unit("Justin") != null and ev.find_unit("Justin").team == Unit.Team.ENEMY, "Justin comes back as an enemy")
+	# The ending: on a stage, the witch takes Zinnia; the map is as it was after.
+	var cells: Array = b.units().map(func(u): return u.cell)
+	await ev.on_end("victory")
+	check(not ev.staging() and b.map.cols == 18, "the ending's stages are over")
+	check_eq(b.units().map(func(u): return u.cell), cells, "and the map's units are back")
+	check_eq(ev.rest_changes.get("Klaus"), 1, "Klaus sits out the next chapter")
+
+
+func test_rescue_plays() -> void:
+	Campaign.select("ragefest")
+	await start_chapter(1)
+	var ev: BattleEvents = b.events
+	check(BattleEvents.has_trigger(Levels.selected, "intro"), "Ch2 opens with its intro")
+	var witch := ev.find_unit("Chrysanta")
+	check(witch != null and witch.cell == Vector2i(10, 2), "the witch waits on her dais")
+	check(Skills.weapon_immune(witch) and witch.can_use_magic(), "immune to weapons, and the seals don't stop her")
+	var zinnia := ev.find_unit("Zinnia")
+	check(zinnia != null and zinnia.team == Unit.Team.ENEMY and b.lent.has(zinnia), "Zinnia fights for her")
+	var elaine := unit_named("Elaine")
+	check(elaine != null, "Elaine joins")
+	check(elaine.can_use_magic(), "out of the seals' reach")
+	elaine.set_cell(Vector2i(4, 6))
+	check(not elaine.can_use_magic(), "next to a seal, no magic")
+	check_eq(Objectives.of(Levels.get_level(Levels.selected)).turn_limit, 5, "five turns")
+	# Zinnia falls, spared; the witch falls: won, and the outro plays.
+	zinnia.hp = 0
+	await b.actions._remove_dead_and_award([zinnia] as Array[Unit], [])
+	check(b.campaign_deaths.any(func(d): return d.name == "Zinnia" and d.spared), "Zinnia is spared")
+	witch.hp = 0
+	await b.actions._remove_dead_and_award([witch] as Array[Unit], [])
+	check(b.phases.check_game_over(), "the witch's fall ends the map")
+	check_eq(b.battle_result, "victory", "won")
+	while b.state != Battle.State.GAME_OVER:
+		await process_frame
+	await b.phases.play_outro()
+	Campaign.finish_chapter(b)
+	check(not Campaign.army_unit("Zinnia").is_empty(), "Zinnia is back in the army")

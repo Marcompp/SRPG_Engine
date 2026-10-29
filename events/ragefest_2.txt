@@ -1,0 +1,318 @@
+# Ragefest, chapter 2: The Rescue. Ported from the hack's RagefestFinal.txt
+# (docs/ragefest_port.md); the dialogue is the hack's, lightly edited. Format:
+# scripts/event_script.gd. Written by tools/ragefest/gen_ch2.py from
+# tools/ragefest/ch2_events.txt.
+
+# Days later: Iris in the tavern, then the road up Mt. Terror.
+== intro ==
+@music rf_drunk
+@background tavern
+@fade in
+@enter Iris, right
+@enter Innkeeper, mid_left
+Innkeeper: Here's your drink, miss.
+Iris: Thanks, innkeep, my boy, my man!
+Iris: *glug**glug**glug**glug* *gulp**BURP* Now, another cup of the stuff, comin right up!
+Innkeeper: Um... Excuse me, miss, but that was your fifteenth cup.
+Innkeeper: Are you sure you shouldn't be getting home by now?
+Innkeeper: I mean, I'm not one to judge, but are you sure girl your age should be drinking on her own at this hour?
+Iris: SHUT UP! *hic* Your not my MOM!
+Iris: I don't even HAVE a mom!
+Iris: I do what *hic" I want!
+@shift Innkeeper, far_left
+Innkeeper: Please, miss...
+Innkeeper: I just want to close up shop and go to sleep...
+@exit Innkeeper
+@enter Dahlia, far_right
+Dahlia: Here you are, commander!
+Dahlia: I can't believe you're just washed out here again while Zinnia's still under that witch's grasp!
+@enter Iris, left
+Iris: Dahlia!
+Iris: It's no use, Dahlia...
+Iris: We have *hic* NO idea where that witch took her...
+Iris: I mean, we've already *hic* looked EVERYWHERE!
+Iris: *sob* I've failed as a sister and as a *hic* commander...
+Iris: You were right...
+Iris: I should never *hic* have taken Zinnia to that stupid mission... *sob* And everything *hic* would have been fine, too... *sob* If that stupid witch hadn't appeared out of nowhere and *sob* TAKEN her!
+Dahlia: Commander...
+Iris: And the *hic* Queen...
+Iris: If only SHE hadn't refused to leave the castle when I told her to, *hic* Zinnia would still be here!
+Iris: *hic* and then maybe the queen would still have her stupid boyfriend too...
+Iris: Stupid *hic* queen... *sob* *hic* *sob* *sob* *hic* *sob*...
+@shift Dahlia, right
+Dahlia: Commander... We can't give up! We will rescue Zinnia!
+Dahlia: There must have been something we've missed!
+Dahlia: Think back to that day...
+Dahlia: Did you hear or see something, anything, weird on that day?
+Dahlia: Something about a witch?
+Iris: Something weird...
+Iris: Oh yeah!
+Iris: There was that manly handsome Templar guy girl me and Zinnia met before the battle!
+Iris: He she said *hic* something about a witch...
+Iris: Something about some *hic* mountain with a really stupid name...
+Iris: Mt... Tenor...?
+Iris: Error?
+Iris: Terror? Yes! Mt. Terror! That's it!
+Iris: They were hunting a witch at Mt. *hic* Terror!
+Dahlia: Mt. Terror? It's a lead, I guess...
+Iris: ...YEAH! We're off to Mt. Terror! *hic*
+Dahlia: Commander, are you sure you're alright?
+Iris: Yeah, yeah... *hic* I'll be fine...
+Iris: Oop... I don't feel so well...
+Iris: Ooh...BLAARRRGGGHHHH!
+@exit Iris
+Dahlia: Commander! Oh gods! Not on the hair!
+@exit Dahlia
+@fade out
+@background mountain
+@music rf_mountain
+@fade in
+@enter Iris, left
+Iris: Ugh, I think I'm still a little hung over...
+@enter Dahlia, right
+Dahlia: At least we've conveniently made it to Mt. Terror!
+Dahlia: The witch's lair should be somewhere here.
+@enter Elma, mid_right
+Elma: Excuse me, Commander Iris, but what are we doing here?
+Iris: Queen Elma! I almost forgot you were here...
+Iris: Uh, we're here to...
+Iris: Ya' know... Get that crystal that can heal General Klaus, remember?
+Iris: If the rumors are true, that witch that attacked us should have it, yeah.
+Elma: I see, thanks Iris.
+@exit Elma
+@enter Dahlia, right
+Dahlia: What are you doing!?
+Iris: If we're gonna rescue Zinnia from that witch, we'll need all the help we can get.
+Dahlia: I suppose...
+@shift Iris, right
+Iris: Wait! I think I see a giant mansion on the mountaintop!
+@enter Dahlia, left
+Dahlia: I see it! That's got to be it!
+Dahlia: Look, there's even a sign that says: "Home of the Golden Witch"!
+@shift Dahlia, right
+Dahlia: Yeah, let's go in! Zinnia, here we go!
+@exit Dahlia
+
+== start ==
+@enter Iris, left
+Iris: Here we are, the witch's lair!
+Iris: In hindsight it really was in a pretty obvious location, wasn't it?
+@enter Dahlia, far_left
+Dahlia: Is it just me or is our group smaller than before?
+@exit Dahlia
+@narrate Oh my... What do we have here?
+@exit Iris
+@camera (10, 4)
+@music rf_lair
+@warp Chrysanta (10, 4)
+@enter Chrysanta, far_right
+Chrysanta: My... Your faces certainly bring back memories...
+Chrysanta: Unpleasant memories, but you get the idea.
+@enter Iris, left
+Iris: You!
+@enter Dahlia, far_left
+Dahlia: Where's Zinnia!?
+Iris: If you did anything to my sister...!
+Chrysanta: 'Zinnia'? So that's what she was called...
+Chrysanta: She never got to tell me her name, you see.
+Dahlia: What did you do to her?
+Chrysanta: Muahaha! Such... despair.
+Chrysanta: Your love for your friend is... so very touching.
+Chrysanta: I'm moved. Know what? I'll allow you to see her!
+Chrysanta: My pet... Introduce yourself to your old friends!
+@exit Chrysanta
+@exit Iris
+@exit Dahlia
+@warp Zinnia (10, 5)
+@music rf_shock
+@enter Chrysanta, far_right
+@enter Zinnia, right
+Zinnia: You called... mistress?
+@enter Iris, left
+@enter Dahlia, far_left
+Dahlia: Z-Zinnia!
+Iris: What's she done to you?
+Chrysanta: Yes... That expression on your faces...
+Chrysanta: Simply superb!
+Chrysanta: Pet! I have decided to add your friends to my collection!
+Chrysanta: Capture them.
+Zinnia: Yes, mistress...
+Iris: Zinnia, you wouldn't really attack us, would you?
+Zinnia: I am the mistress' slave, I do all she asks...
+Dahlia: No!
+Iris: Grr... It's no use!
+Iris: She's under the witch's control!
+Iris: We have to defeat the witch without hurting Zinnia!
+Iris: That's our only shot at saving her!
+Iris: Everyone, prepare for battle!
+Dahlia: Yes! That witch is going to pay!
+Chrysanta: Is that so...
+Chrysanta: I'm afraid I'm not that easy.
+Chrysanta: I'll let my pet will take care of you while I make some... preparations...
+@exit Chrysanta
+@exit Zinnia
+@exit Iris
+@exit Dahlia
+@warp Chrysanta (10, 2)
+@move Elaine (10, 11)
+@music rf_templar
+@enter Iris, left
+@enter Elaine, far_right
+Elaine: Excuse me...
+Elaine: Are you here to fight the Golden Witch...?
+Iris: Whoa, who are you?
+Iris: You don't look like you work for the witch.
+Iris: And don't I know you from somewhere?
+Elaine: I am... Elaine... One of the Templars of Phoswell...
+Iris: Ooo riiight, you're that really manly knight girl I met at the castle!
+Iris: I'm Iris by the way, if it weren't for you we'd never have found this place!
+Iris: Anyway, what did you want?
+Elaine: I have been trying to defeat the witch... for a long time...
+Elaine: However... She is immune to all physical attacks...
+Elaine: And in this mansion, there are... two magic seals that negate all magic but her own...
+Elaine: If we are to slay her, we must first destroy the magic seals...
+Iris: Thanks, but that's very good to know, but it's not all we have to worry about: The witch said she'd be preparing something: if I had to guess, it's probably that paralysing spell that she used at the castle.
+Iris: that means we have to defeat her quickly, if we give her too much time, we're all doomed!
+@enter Dahlia, far_left
+Dahlia: Then let's go already!
+Dahlia: We don't have time to just stand around and talk!
+Elaine: Agreed...
+@exit Iris
+@exit Elaine
+@exit Dahlia
+@give Elma, Steel Bow
+@give Iris, Javelin
+@give Dahlia, Iron Greatsword
+
+# Quotes. A quote for one foe takes the place of one for anyone (Battle events).
+== battle Chrysanta ==
+@enter Chrysanta, right
+Chrysanta: My my... Persistent aren't you...
+Chrysanta: I'll enjoy breaking you like I did your friend.
+Chrysanta: Muahaha!
+Chrysanta: Prepare to feel the wrath of my OP long range spells!
+Chrysanta: Don't worry, this will only hurt a lot!
+@exit Chrysanta
+== battle Zinnia | if side Zinnia == enemy ==
+@enter Zinnia, right
+Zinnia: ... As the mistress commands...
+@exit Zinnia
+== battle Zinnia, Iris | if side Zinnia == enemy ==
+@enter Iris, mid_left
+Iris: Sis...
+@enter Zinnia, mid_right
+Zinnia: ...
+@enter Iris, mid_left
+Iris: I'm sorry... I'm so sorry...
+Iris: I should have found you sooner...!
+Iris: Better yet... I should never have taken you to battle...!
+Iris: I'm a horrible sister and commander...
+@enter Zinnia, mid_right
+Zinnia: ... It's too late... now...
+@enter Iris, mid_left
+Iris: Are you really going to fight me?
+@exit Iris
+@enter Zinnia, mid_right
+Zinnia: ... Yes...
+@exit Zinnia
+== battle Zinnia, Dahlia | if side Zinnia == enemy ==
+@enter Dahlia, mid_left
+Dahlia: Zinnia... Come back to us!
+Dahlia: Why do you listen to her!?
+@enter Zinnia, mid_right
+Zinnia: I-I have... to...
+Zinnia: I belong to her...
+@enter Dahlia, mid_left
+Dahlia: No!
+Dahlia: Zinnia... I thought you were only a nuisance before...
+Dahlia: But fighting beside you...
+Dahlia: That's when I realized how special you were...
+Dahlia: You were always so insufferably upbeat And yet you remained unfazed and dependable despite all the crazy going on around us...
+Dahlia: That's why it hurts so much, to see you like this...
+Dahlia: Zinnia... I- I love you.
+@enter Zinnia, mid_right
+Zinnia: I- The mistress is everything... to me now...
+Zinnia: You could... never match her...
+@enter Dahlia, mid_left
+Dahlia: No!
+@enter Zinnia, mid_right
+Zinnia: Now... Care to join me...?
+@exit Zinnia
+@exit Dahlia
+== death Elaine ==
+@enter Elaine, mid_right
+Elaine: Well, I hope you have another magic user...
+@exit Elaine
+== death Chrysanta ==
+@enter Chrysanta, right
+Chrysanta: Ow! Fuck! That fucking hurts!
+Chrysanta: Be gentle, will you...!
+@exit Chrysanta
+
+== victory ==
+@enter Dahlia, mid_right
+Dahlia: The witch is defeated!
+@enter Iris, mid_left
+Iris: Good, now let's grab Zinnia and get outta here!
+@exit Dahlia
+@exit Iris
+
+# After the rescue (the hack's last words to its contest's host are left out).
+== outro ==
+@music rf_aftermath
+@fade in
+@enter Zinnia, far_right
+Zinnia: ...
+@enter Dahlia, far_left
+@shift Dahlia, mid_left
+Dahlia: Um...
+@shift Dahlia, left
+Dahlia: Zinnia! Here's your food...!
+Zinnia: ...!
+Dahlia: Ah!
+Dahlia: Um...
+@shift Dahlia, mid_right
+Dahlia: Here.
+Zinnia: Gah!
+@shift Dahlia, left
+Dahlia: Um...
+Dahlia: I'll... I'll be right outside if you need me...
+Dahlia: ...
+@shift Dahlia, far_left
+@exit Dahlia
+Zinnia: ...
+@exit Zinnia
+@fade out
+@background hallway
+@fade in
+@enter Dahlia, mid_right
+Dahlia: Zinnia...
+@enter Iris, far_left
+Iris: Hey there, Dahlia!
+Dahlia: Commander, when did you arrive?
+Iris: Just now.
+Iris: So how is Zinnia?
+Dahlia: I still can't get close to her without her trying to attack me...
+Iris: ...
+Iris: That witch really did a number on her...
+Dahlia: Even after she's gone, Zinnia's still...
+Iris: Don't worry. My sister is strong.
+Iris: I'm sure we'll have the old Zinnia back someday.
+Iris: It'll just take some time.
+Iris: And, luckily, we have a lot of free time to look after her now.
+Dahlia: What do you mean?
+Iris: That woman was called the 'Golden Witch' for a reason: she had a LOT of gold.
+Iris: We won't be needing to do mercenary work for quite some time now.
+Dahlia: That reminds me...
+Dahlia: Whatever happened to the queen?
+Iris: She's off somewhere, still looking for that crystal I made up to heal her boyfriend.
+Iris: She doesn't even care that her kingdom fell to Chasmyr.
+Dahlia: I guess I understand her now...
+@exit Dahlia
+@exit Iris
+@fade out
+@background ending
+@fade in
+@narrate 'And so ends the story of the mercenaries.
+@narrate They saw the fall of a nation and fought enemies they could not hope to match and in the end, they lost something integral to them...
+@narrate Not the grandest story, nor the funniest, but a story nonetheless.'

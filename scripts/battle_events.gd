@@ -195,14 +195,20 @@ func on_caught(catcher: Unit, lord: Unit) -> void:
 	_unface()
 
 
-## Before a fight: "battle X" events for either side, "battle X, Y" for this pair.
+## Before a fight: "battle X, Y" for this pair, and "battle X" events for either side,
+## except a unit whose pair event just played (a quote for this foe takes the place of
+## its quote for anyone, as in FE).
 func before_battle(a: Unit, b: Unit) -> void:
 	var names := [a.unit_name, b.unit_name]
-	var test := func(e: Dictionary) -> bool:
-		if e.trigger != "battle" or not names.has(e.args[0]):
-			return false
-		return e.args.size() == 1 or (names.has(e.args[1]) and e.args[0] != e.args[1])
-	await _fire(test)
+	var spoke := []
+	for pair in [[a.unit_name, b.unit_name], [b.unit_name, a.unit_name]]:
+		var test := func(e: Dictionary) -> bool:
+			return e.trigger == "battle" and e.args.size() == 2 and e.args == pair and pair[0] != pair[1]
+		if await _fire(test):
+			spoke.append(pair[0])
+	var single := func(e: Dictionary) -> bool:
+		return e.trigger == "battle" and e.args.size() == 1 and names.has(e.args[0]) and not spoke.has(e.args[0])
+	await _fire(single)
 
 
 func on_death(u: Unit) -> void:

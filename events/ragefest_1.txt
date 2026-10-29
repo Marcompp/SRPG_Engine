@@ -30,10 +30,10 @@ Elaine: I am not a man...
 Iris: W-what!? You're a girl!?
 Iris: No way!
 Iris: S-sorry!
+@exit Iris
 Zinnia: Heh, even better!
 Elaine: ...
 Elaine: I'll be going now...
-@exit Iris
 @exit Elaine
 @exit Zinnia
 @move Elaine (9, 23)
@@ -70,10 +70,10 @@ Landbert: Under no circumstances should it be opened.
 Iris: But that means we'll be stuck outside the castle walls!
 Landbert: Well, that's not my problem, now, is it?
 Landbert: Mess this up, and I'll be docking your pay, understood?
+@exit Landbert
 Zinnia: Man, that guy is a douche.
 @exit Zinnia
 @exit Iris
-@exit Landbert
 @move Landbert (4, 12)
 @wait 0.7
 @enter Zinnia, far_left
@@ -119,11 +119,11 @@ Wade: Ah, Dahlia, you're as beautiful as ever, I see!
 Wade: Did you come to see me off before the battle?
 Wade: How about a kiss, for good luck, my little dove?
 Dahlia: No.
+@exit Dahlia
 Iris: Hehe, rejected!
 Wade: ...
 @exit Iris
 @exit Wade
-@exit Dahlia
 @music rf_enemy_arrives
 @camera (10, 17)
 @guest Landbert
@@ -136,7 +136,7 @@ Landbert: Knowing mercenaries, they'll just sell us out to the enemy, so we have
 Landbert: Come men! For glory, honor, Jabrolt!
 Jabrolt Soldier: Yes sir!
 @exit Landbert
-@narrate We're all gonna die...
+Jabrolt Soldier: We're all gonna die...
 @exit Jabrolt Soldier
 
 == turn 3 ==
@@ -159,10 +159,10 @@ Dahlia: But if we do nothing, we'll all just die!
 Iris: Calm down! We have to follow Landbert's orders, as long as he's alive, that is.
 Dahlia: You can't possibly be suggesting-
 Iris: That's exactly what I'm suggesting: We just have to hold out until he gets himself killed-which I know he most definitely will. Just trust me.
-@exit Dahlia
-@narrate D-did...
-@narrate ... Did they forget about me?
 @exit Iris
+@exit Dahlia
+Tabitha: D-did...
+Tabitha: ... Did they forget about me?
 @exit Tabitha
 
 == turn 4 ==
@@ -199,7 +199,6 @@ Klaus: Grr... One of the villagers must have told them about the secret entrance
 Dahlia: See? This is exactly why I hate commoners!
 @enter Zinnia, far_left
 Zinnia: Wait, but aren't WE commoners?
-@exit Dahlia
 @enter Dahlia, mid_right
 Dahlia: Hmph! You may be a filthy peasant, but I on the other hand, am a true highborn noble, the daughter of a viscount!
 Zinnia: Well, your father must have not been that much of a noble if his daughter had to become a mercenary...
@@ -215,9 +214,9 @@ Dahlia: Zinnia...
 @enter Klaus, right
 Klaus: Ahem... We're in the middle of being attacked here!
 Klaus: Save the tender moments for later!
-@exit Klaus
 @exit Dahlia
 @exit Zinnia
+@exit Klaus
 @spawn group walb
 
 == turn 10 ==
@@ -257,6 +256,7 @@ Ted: 'but finally we've traversed half the continent'
 Ted: 'and reached the fabled maze of legend...'
 Terry: Uh...Professor?
 @shift Ted, right
+@enter Ted, right
 Ted: Are you even writing this down, Terry?
 Terry: Sorry Prof. Binksworth, but isn't this a castle, not a maze?
 @shift Ted, left
@@ -302,9 +302,9 @@ Hellman: It appears we'll need those Whitewing mercenaries after all...
 Hellman: You! Summon them! NOW!
 @shift Chasmyr Soldier, far_left
 Chasmyr Soldier: R-right away, General Hellman!
+@exit Chasmyr Soldier
 Hellman: Useless generics...
 @exit Hellman
-@exit Chasmyr Soldier
 
 == turn 14 ==
 @spawn group shev
@@ -348,7 +348,7 @@ Chasmyr Soldier: We got you now!
 Nastasha: Oh, officer, please...
 Nastasha: I'm just an innocent villager!
 Nastasha: I just got lost.
-Nastasha: I totally was here to rob the place or anything!
+Nastasha: I totally wasn't here to rob the place or anything!
 Chasmyr Soldier: What are you even talking about?
 Chasmyr Soldier: We're here to take this castle and kill everyone in it.
 Nastasha: Wait, you telling me the castle is being attacked TODAY?
@@ -362,7 +362,7 @@ Chasmyr Soldier: Well whatever, you're a thief, right?
 Chasmyr Soldier: That means no one will care if I kill you!
 Nastasha: Dang it, I'm sure cornered...
 Nastasha: This may be it...
-Nastasha: I mean it not like the queen of this castle or something will come save me, right? *wink* *wink*
+Nastasha: I mean, it's not like the queen of this castle or something will come save me, right? *wink* *wink*
 @exit Chasmyr Soldier
 @exit Chasmyr Recruit
 @exit Nastasha
@@ -398,6 +398,7 @@ Chasmyr Soldier: General Hellman! We've found that witch you asked for!
 Hellman: I see. I'd hoped it'd not come to this, but we'll have to resort to other methods if we are to take this castle.
 Hellman: You! Bring her here!
 Chasmyr Soldier: Yes sir!
+@exit Chasmyr Soldier
 @enter Chrysanta, far_right
 Chrysanta: My... My... So you're the general who summoned me here?
 Chrysanta: To be honest, I expect someone... younger.
@@ -421,7 +422,6 @@ Chrysanta: I suppose I've no reason to refuse.
 Chrysanta: I'll need a day or two to prepare my teleportation spell.
 Chrysanta: You should propably try to not lose any more soldiers until then.
 @exit Hellman
-@exit Chasmyr Soldier
 @exit Chrysanta
 @remove Chrysanta | warp
 
@@ -454,6 +454,7 @@ Chrysanta: You should propably try to not lose any more soldiers until then.
 # Landbert falls: the gate opens, the mercenaries fall back inside, and the queen's
 # guard joins them.
 == death Landbert ==
+@enter Landbert, right
 Landbert: So this is the end...
 Landbert: I'm proud to have died... for the sake of my kingdom!
 Landbert: Long live Jabrolt!
@@ -606,10 +607,10 @@ Nastasha: I'm part of a travelling merchant caravan, I travel everywhere, yes?
 Elma: Seems legit.
 Elma: So you'll be helping us in this fight, then?
 Elma: I'll be counting on you!
+@exit Elma
 Nastasha: Now I have to fight a war, too...
 Nastasha: My poor, beautiful heist...
 @exit Nastasha
-@exit Elma
 @recruit Nastasha
 
 == talk Dahlia & Iris ==
@@ -794,9 +795,9 @@ Justin: It's totally different and not at all immature, right?
 Iris: Keep telling yourself that...
 Justin: And if you want me to join your dudes, your gonna have to talk to me! Ha!
 Justin: I'll be going now, take care, babe!
+@exit Justin
 Iris: Ugh, what was that guy all about?
 @exit Iris
-@exit Justin
 @move Justin (17, 16)
 @remove Justin
 @flag justin_left
@@ -817,11 +818,11 @@ Justin: Yeah, sure!
 Chasmyr Soldier: Meh, I'm feeling pretty sleepy, let's do it.
 Chasmyr Soldier: Remember: we're setting up an ambush, NOT slacking off, ok?
 Chasmyr Soldier: Now, wake me up when they get close.
+@exit Chasmyr Soldier
 Justin: Perfect! Now I just have to wait for that girl to talk to me!
 Justin: ...
 Justin: Hopefully...
 Justin: Someday now...
-@exit Chasmyr Soldier
 @exit Justin
 
 == visit (17, 4) ==
@@ -846,13 +847,16 @@ Sasori: What say you?
 
 # Battle and death quotes.
 == battle Hellman ==
+@enter Hellman, right
 Hellman: Who do you think you are?
 Hellman: You think you can stand up to the Wolf of the Rocks?
 @exit Hellman
 == battle Sheeva ==
+@enter Sheeva, right
 Sheeva: Keh keh keh!
 @exit Sheeva
 == battle Justin | if side Justin == enemy ==
+@enter Justin, right
 Justin: I'm way out of your league, baby!
 @exit Justin
 == death Justin ==
@@ -925,6 +929,7 @@ Klaus: I'm already dead...
 Klaus: If I leave my body here, I do so without regret...
 @exit Klaus
 == death Hellman ==
+@enter Hellman, right
 Hellman: What? How... How did you--
 @exit Hellman
 
@@ -936,6 +941,7 @@ Hellman: What? How... How did you--
 @enter Elma, left
 Elma: It looks like the enemy attack is subsiding...
 Elma: I suppose they've given up on taking the castle by force and have resigned themselves to a more drawn out siege...
+@exit Elma
 @enter Dahlia, mid_left
 @enter Zinnia, right
 Zinnia: YEEEEEAAAH!!! WE WON!!! WOOOOHOO!!!
@@ -947,8 +953,8 @@ Dahlia: Ugh, get your hands off me, you-...! Mmmmmph!
 Zinnia: Hee hee! Don't be such a stick in the mud!
 Zinnia: We're alive, be happy!
 Dahlia: Zinnia...
-@exit Zinnia
 @exit Dahlia
+@exit Zinnia
 @fade out
 @stage ragefest_1
 @cast Elma (8, 5)
@@ -971,7 +977,6 @@ Iris: Just let it go!
 Iris: You're going to get us all killed!
 Klaus: If you have time to be here complaining, you have time to watch the enemy with your sister.
 Klaus: Our defenses must be ready if they attack again.
-@exit Iris
 @enter Elma, right
 Elma: Is she right, Klaus? Am I making a mistake?
 @shift Klaus, left
@@ -979,8 +984,8 @@ Klaus: Elma... Whatever happens, I'll always protect you and be at your side.
 Elma: Klaus...
 @enter Iris, far_right
 Iris: Ugh, soooo cheesy...
-@exit Klaus
 @exit Elma
+@exit Klaus
 @exit Iris
 @music rf_shock
 @spawn group witc2 | warp
@@ -1011,12 +1016,12 @@ Chrysanta: I just wouldn't suggest struggling against it too hard.
 Chrysanta: Or else, the damage dealt could be... permanent.
 Chrysanta: Now, let's get back to business!
 @exit Klaus
+@exit Elma
 @enter Zinnia, far_left
 Zinnia: No! Not I have something to say about it!
 @shift Zinnia, mid_left
 Zinnia: Take this!
 @exit Chrysanta
-@exit Elma
 @exit Zinnia
 @move Zinnia (9, 8)
 @fight Zinnia, Chrysanta | Zinnia hit 10, Chrysanta crit 20 | with Killer Bow
@@ -1025,6 +1030,7 @@ Zinnia: Take this!
 Zinnia: Ugh...
 @enter Dahlia, far_right
 Dahlia: Zinnia, no!
+@exit Dahlia
 Chrysanta: Oh, I like you...
 Chrysanta: To be challenge me so quickly after I oh so easily incapacitated your friends...
 Chrysanta: I will so enjoy breaking you...
@@ -1033,18 +1039,18 @@ Chrysanta: I will so enjoy breaking you...
 Iris: Let go... of my sister, you witch!!!
 Chrysanta: Muahaha! Look at you, your despair oh so pleases me!
 @exit Iris
+@enter Elma, left
 Elma: No...
 @enter Klaus, far_left
 Klaus: Grr... If only... I could move...!
-Elma: Now, watch helplessly as I slay your precious queen!!!
+Chrysanta: Now, watch helplessly as I slay your precious queen!!!
 Klaus: No...! Elma...!
 Klaus: I can't... Allow this... to happen...
 Klaus: I... won't allow... this to happen!!
 Klaus: I will... protect Elma!!!
 @shift Klaus, left
 Klaus: Gaaaaaaaaaahhhhhh!
-@exit Elma
-@exit Dahlia
+@exit Chrysanta
 @exit Klaus
 @move Klaus (8, 6)
 @fight Klaus, Chrysanta | Klaus crit 31
@@ -1058,9 +1064,9 @@ Chrysanta: And you're coming with me,
 @enter Zinnia, far_right
 Chrysanta: little girl!
 Zinnia: No! Dahlia, sister, help...!
+@exit Elma
 @enter Iris, mid_left
 Iris: Zinnia!!!
-@exit Elma
 @exit Chrysanta
 @exit Zinnia
 @exit Iris
@@ -1069,6 +1075,7 @@ Iris: Zinnia!!!
 @music rf_sisters
 @enter Iris, mid_left
 Iris: No... She got away...
+@exit Iris
 @enter Elma, mid_right
 @shift Elma, left
 Elma: Klaus!!! Klaus!!!
@@ -1076,7 +1083,6 @@ Elma: He won't respond...
 @enter Dahlia, mid_right
 Dahlia: Well, that witch did warn us about trying to forcefully move like he did...
 Elma: No! Someone please help!
-@exit Iris
 @exit Elma
 @exit Dahlia
 @fade out
@@ -1095,13 +1101,13 @@ Elma: *sniff* What does it matter anymore...?
 Iris: C'mon, don't turn all emo on me now...
 Iris: You know... I've heard of a, uh, magic crystal that people like General Klaus, yeah.
 @exit Jabrolt Soldier
+@shift Elma, mid_left
 @enter Elma, mid_left
 Elma: ... Really...!?
 Elma: Where!?
 Iris: Uh, you know... Not here?
 Iris: Let's escape this castle and I'll lead the way!
 Elma: Of course. We leave at once!
-@exit Elma
 @exit Iris
 @exit Elma
 @background off

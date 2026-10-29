@@ -10,9 +10,13 @@ FACES = {0x16: 'Dahlia', 0x37: 'Iris', 0x2E: 'Zinnia', 0x2F: 'Zinnia', 0x28: 'Wa
     0x40: 'Sheeva', 0x38: 'Ted', 0x45: 'Terry', 0x47: 'Klaus', 0x46: 'Elma', 0x6A: 'Landbert', 0x2D: 'Elaine',
     0x3C: 'Agitha', 0x3E: 'Anabele', 0x24: 'Borivoj', 0x41: 'Hale', 0x25: 'Nastasha', 0xA9: 'Moneyman', 0x88: 'Hellman',
     0x2C: 'Justin', 0x21: 'Sasori', 0x5F: 'Chrysanta',
+    0x36: 'Iris', 0xAB: 'Innkeeper',
     0xA6: 'Chasmyr Soldier', 0xA8: 'Jabrolt Soldier', 0xAD: 'Villager', 0xAF: 'Waitress'}
 # A second unit with the same generic face in one scene.
 SECOND = {0xA6: 'Chasmyr Recruit', 0xA8: 'Jabrolt Guard'}
+# A face the hack got wrong, by text id: {face: who it is}. Zinnia's battle quote for
+# Dahlia (0x856) loads Iris's face for Dahlia's lines.
+FACE_FIX = {0x856: {0x37: 'Dahlia'}}
 # Faces that never speak: the visiting unit's own (0xFF), and a silent one.
 SILENT = {0xFF, 0x48}
 # FE7's [Move...] codes (80 xx): the slot code the face goes to.
@@ -21,7 +25,10 @@ SLOTS = {8: 'far_left', 9: 'mid_left', 10: 'left', 11: 'right', 12: 'mid_right',
 TYPOS = [('worst than', 'worse than'), ('mercecaries', 'mercenaries'), ('scounting', 'scouting'),
     ('definitelly', 'definitely'), ('marshing', 'marching'), ('tolarate', 'tolerate'), ('hijinxs', 'hijinks'),
     ('circunstances', 'circumstances'), ('exemple', 'example'), ('embarass', 'embarrass'), ('That mean we', 'That means we'),
-    ('Mt Terror', 'Mt. Terror'), ('Weird gal..', 'Weird gal...'), ('realised', 'realized'), ('kingdon', 'kingdom')]
+    ('Mt Terror', 'Mt. Terror'), ('Weird gal..', 'Weird gal...'), ('realised', 'realized'), ('kingdon', 'kingdom'),
+    ('insuferably', 'insufferably'), ('unfased', 'unfazed'), ('luckly', 'luckily'), ('fough enemies', 'fought enemies'),
+    ('they cold not', 'they could not'), ('Did hear or see', 'Did you hear or see'), ('inkeep', 'innkeep'),
+    ('I totally was here to rob', "I totally wasn't here to rob"), ('I mean it not like', "I mean, it's not like")]
 
 # FE7's death quotes the hack kept name FE7's people: who they mean here, by text id.
 FE7_NAMES = {0x7D3: [('Lord Pent...', 'Terry...'), ("I'm not a worthy student", "I'm not a worthy explorer")],
@@ -52,7 +59,8 @@ def convert(i, speaker=None):
     while k < len(b):
         c = b[k]
         if 8 <= c <= 15 or c == 0x10:
-            slot = c if c != 0x10 else 11
+            # A bare 10 loads into the slot last picked (a battle quote's: right).
+            slot = c if c != 0x10 else (cur_slot if cur_slot is not None else 11)
             cur_slot = slot
             flush()
             j = k + 1 if c != 0x10 else k
@@ -65,19 +73,25 @@ def convert(i, speaker=None):
                     slots[slot] = ''
                     cur = ''
                     k = j + 3; continue
-                name = FACES.get(face, 'Face%02X' % face)
+                name = FACE_FIX.get(i, {}).get(face) or FACES.get(face, 'Face%02X' % face)
                 if name in slots.values() and face in SECOND:
                     name = SECOND[face]
                 slots[slot] = name
-                if c != 0x10:
-                    out.append(('E', name, SLOTS[slot]))
+                out.append(('E', name, SLOTS[slot]))
                 cur = name; k = j + 3; continue
             if j < len(b) and b[j] == 0x11:
                 if slots.get(slot):
                     out.append(('X', slots[slot]))
                 slots.pop(slot, None)
-                k = j + 2; cur = None; continue
+                k = j + 1; cur = None; continue
             cur = slots.get(slot, cur) if slot in slots else cur; k += 1; continue
+        if c == 0x11:
+            # A bare 11 clears the face of the slot last picked.
+            flush()
+            if slots.get(cur_slot):
+                out.append(('X', slots[cur_slot]))
+            slots.pop(cur_slot, None)
+            cur = None; k += 1; continue
         if c == 0x80:
             # 80 0A-11: the speaker's face moves to another slot (FE7's [MoveFarLeft]...).
             to = MOVES.get(b[k + 1]) if k + 1 < len(b) else None
@@ -100,6 +114,15 @@ def convert(i, speaker=None):
     for name in slots.values():
         if name:
             out.append(('X', name))
+    # A face cleared and loaded again later in the text stays up instead (FE7's battle
+    # quotes close and reopen faces at each turn of the talk).
+    later = set()
+    for n in range(len(out) - 1, -1, -1):
+        if out[n][0] == 'E':
+            later.add(out[n][1])
+        elif out[n][0] == 'X' and out[n][1] in later:
+            out[n] = ('skip',)
+    out = [item for item in out if item[0] != 'skip']
     # Join a line to the one before when the speaker's sentence carries on across boxes.
     merged = []
     for item in out:

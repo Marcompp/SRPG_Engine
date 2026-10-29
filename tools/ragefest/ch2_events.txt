@@ -1,0 +1,64 @@
+# Ragefest, chapter 2: The Rescue. Ported from the hack's RagefestFinal.txt
+# (docs/ragefest_port.md); the dialogue is the hack's, lightly edited. Format:
+# scripts/event_script.gd. Written by tools/ragefest/gen_ch2.py from
+# tools/ragefest/ch2_events.txt.
+
+# Days later: Iris in the tavern, then the road up Mt. Terror.
+== intro ==
+@music rf_drunk
+@background tavern
+@fade in
+{{84A}}
+@fade out
+@background mountain
+@music rf_mountain
+@fade in
+{{84B}}
+
+== start ==
+{{84C}}
+@camera (10, 4)
+@music rf_lair
+@warp Chrysanta (10, 4)
+{{84D}}
+@warp Zinnia (10, 5)
+@music rf_shock
+{{84E}}
+@warp Chrysanta (10, 2)
+@move Elaine (10, 11)
+@music rf_templar
+{{84F}}
+@give Elma, Steel Bow
+@give Iris, Javelin
+@give Dahlia, Iron Greatsword
+
+# Quotes. A quote for one foe takes the place of one for anyone (Battle events).
+== battle Chrysanta ==
+{{8A1}}
+== battle Zinnia | if side Zinnia == enemy ==
+{{8F5}}
+== battle Zinnia, Iris | if side Zinnia == enemy ==
+{{855}}
+== battle Zinnia, Dahlia | if side Zinnia == enemy ==
+{{856}}
+== death Elaine ==
+{{7F8}}
+== death Chrysanta ==
+{{DE2}}
+
+== victory ==
+{{850}}
+
+# After the rescue (the hack's last words to its contest's host are left out).
+== outro ==
+@music rf_aftermath
+@fade in
+{{851}}
+@fade out
+@background hallway
+@fade in
+{{852}}
+@fade out
+@background ending
+@fade in
+{{853}}

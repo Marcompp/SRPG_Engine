@@ -41,9 +41,12 @@ TYPES = {'Iron Sword': 'sword', 'Steel Sword': 'sword', 'Silver Sword': 'sword',
     'Double Axe': 'axe', 'Tomahawk': 'axe', 'Iron Bow': 'bow', 'Steel Bow': 'bow', 'Silver Bow': 'bow', 'Killer Bow': 'bow',
     'Short Bow': 'bow', 'Gaiden Bow': 'bow'}
 MOUNT_STATS = ['str', 'int', 'dex', 'agi', 'lck', 'def']
-# Changes to a character's converted stats, by engine name, for what the conversion gets
-# wrong: Hale, a sorcerer, has FE7 Res 0 (a -6 personal base), so 8 MP.
-OVERRIDES = {'Hale': {'mp': 30}}
+# Changes to a character's converted entry, by engine name: what the conversion gets
+# wrong (Hale, a sorcerer, has FE7 Res 0, a -6 personal base, so 8 MP), and the skills
+# standing in for the hack's own mechanics (docs/events.md, Skills).
+OVERRIDES = {'Hale': {'mp': 30},
+             'Chrysanta': {'skills': ['Seal Ward', 'Physical Immunity']},
+             'Denning': {'skills': ['Magic Seal']}, 'Kishuna': {'skills': ['Magic Seal']}}
 
 def engine_class(fe, weapons, has_spells):
     """FE7 class id -> (engine foot class, mount species or None, mounted class override or None)."""
