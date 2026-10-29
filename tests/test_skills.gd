@@ -134,6 +134,34 @@ func test_skill_data_valid() -> void:
 		check(Skills.DATA.has(skill), "unknown skill %s" % skill)
 
 
+func test_magic_seal_and_physical_immunity() -> void:
+	var pair := await _duel()
+	var lord: Unit = pair[0]
+	var brig: Unit = pair[1]
+	check(lord.can_use_magic(), "the Lord casts as usual")
+	# A Seal silences everyone near it, whatever their side; Seal Ward exempts.
+	var seal := _spawn_enemy(Vector2i(14, 9))
+	seal.personal_skills.assign(["Magic Seal"])
+	check(lord.can_use_magic(), "out of the Seal's reach")
+	seal.set_cell(Vector2i(10, 6))
+	check(not lord.can_use_magic() and not brig.can_use_magic(), "within it: no magic, either side")
+	check(b.actions.castable_spells(lord).is_empty(), "no spells in the menu")
+	check(seal.can_use_magic(), "not the seal itself")
+	lord.personal_skills.assign(["Seal Ward"])
+	check(lord.can_use_magic(), "Seal Ward: its magic still works")
+	lord.personal_skills.clear()
+	remove_unit(seal)
+	check(lord.can_use_magic(), "the seal gone, magic is back")
+	# Physical Immunity: weapons deal nothing, spells hurt.
+	var hp := brig.hp
+	brig.personal_skills.assign(["Physical Immunity"])
+	check_eq(Combat.forecast(lord, brig, b.map).atk.dmg, 0, "the forecast: no weapon damage")
+	check_eq(Combat.strike(lord, brig, b.map, null, 0, "crit").dmg, 0, "not even a crit")
+	check(Combat.spell_damage(lord, brig, Spells.get_spell("Earth Spike"), b.map) > 0, "spells still hurt")
+	check_eq(brig.hp, hp, "nothing taken yet")
+	brig.personal_skills.clear()
+
+
 func test_battle_modifier_skills() -> void:
 	var pair := await _duel()
 	var lord: Unit = pair[0]

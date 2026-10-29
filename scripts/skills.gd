@@ -74,8 +74,12 @@ extends RefCounted
 ## map:        movement rules: "pass" (move through enemies), "pathfinder" (every
 ##             passable tile costs 1 MOV), "canto" (move again with the MOV left after
 ##             acting; player units), "footwork" (Canto, but only after Dancing).
-## aura:       {"radius", "affects": "allies"/"enemies", "battle": {...}}: battle
-##             modifiers for other units within `radius` tiles (not the owner).
+## aura:       {"radius", "affects": "allies"/"enemies"/"all", "battle": {...},
+##             "restrict": [...]}: for other units within `radius` tiles (not the
+##             owner): battle modifiers, and restrictions as statuses have them
+##             (Statuses.RESTRICTIONS: the Magic Seal's "magic" silences everyone near).
+## aura_immune: auras (skill names) that don't affect it: ["Magic Seal"].
+## weapon_immunity: true: weapon strikes deal it no damage (spells do).
 ## growths:    growth rate bonuses on level-up: {"all": 10, "str": 5}.
 ## if:         conditions for battle, rules, proc and after_combat effects (all must
 ##             hold; see CONDITIONS): "initiating"/"defending": true, "phase":
@@ -110,7 +114,7 @@ const CONDITIONS: Array[String] = ["initiating", "defending", "phase", "hp_below
 const EFFECT_KEYS: Array[String] = ["description", "stats", "command", "turn_start", "exp", "immune", "battle",
 	"rules", "proc", "after_combat", "map", "aura", "growths", "terrain_ratios", "range", "weight_relief", "triangle", "hp_per_mp", "crit_factor", "crit_per_missing_mp", "precision", "effective",
 	"status_spell_hit", "spell_cost", "inspire_range", "rally_status", "miss_crit", "auto_weapon", "bonus_action",
-	"abilities", "if", "rides",
+	"abilities", "if", "rides", "aura_immune", "weapon_immunity",
 	"hidden", "move", "tags", "foot_mov", "handling"]
 const AFTER_EFFECTS: Array[String] = ["heal", "refresh", "damage_foe", "damage_near_foe", "inflict", "gain_status"]
 const MAP_RULES: Array[String] = ["pass", "pathfinder", "canto", "footwork"]
@@ -123,6 +127,8 @@ const TERRAIN_SKILLS: Array[String] = ["Forester", "Climbing", "Swimming"]
 static var field: Callable
 
 static var DATA := GameData.entries("skills")
+## {restriction: [skills whose aura has it]} (see aura_restricts).
+static var RESTRICTING := _restricting()
 
 
 ## A skill's data; an active status counts as a skill too (see Statuses.skill_data).
@@ -508,14 +514,56 @@ static func battle_mods(u: Unit, foe: Unit, map: BattleMap, initiating: bool) ->
 			continue
 		for skill in of(o):
 			var aura: Dictionary = get_data(skill).get("aura", {})
-			if aura.is_empty() or d > aura.radius:
+			if aura.is_empty() or d > aura.radius or not _aura_reaches(skill, o, u):
 				continue
-			# Allies: the owner's own side; enemies: sides the owner is hostile to.
-			if not (o.team == u.team if aura.affects == "allies" else Factions.hostile(o.team, u.team)):
-				continue
-			for key in aura.battle:
+			for key in aura.get("battle", {}):
 				mods[key] += aura.battle[key]
 	return mods
+
+
+## Whether `o`'s aura `skill` affects `u` (in range or not): allies, the owner's own
+## side; enemies, sides the owner is hostile to; all, everyone but the owner. Not a
+## unit with the skill in its "aura_immune".
+static func _aura_reaches(skill: String, o: Unit, u: Unit) -> bool:
+	if o == u:
+		return false
+	for own in of(u):
+		if data_for(u, own).get("aura_immune", []).has(skill):
+			return false
+	match get_data(skill).aura.affects:
+		"allies":
+			return o.team == u.team
+		"enemies":
+			return Factions.hostile(o.team, u.team)
+	return true
+
+
+## Whether an aura near `u` restricts `what` (see Statuses.restricts).
+static func aura_restricts(u: Unit, what: String) -> bool:
+	if not RESTRICTING.has(what):
+		return false
+	for o in field_units():
+		var d := BattleMap.distance(o.cell, u.cell)
+		for skill: String in RESTRICTING[what]:
+			if d <= DATA[skill].aura.radius and has(o, skill) and _aura_reaches(skill, o, u):
+				return true
+	return false
+
+
+static func _restricting() -> Dictionary:
+	var result := {}
+	for skill: String in DATA:
+		for r: String in DATA[skill].get("aura", {}).get("restrict", []):
+			result.get_or_add(r, []).append(skill)
+	return result
+
+
+## Whether weapon strikes deal `u` no damage (weapon_immunity).
+static func weapon_immune(u: Unit) -> bool:
+	for skill in of(u):
+		if data_for(u, skill).get("weapon_immunity", false):
+			return true
+	return false
 
 
 ## Combat rules (RULES) `u`'s skills give it against `foe`.
@@ -636,8 +684,14 @@ static func problems_in(skill: String, d: Dictionary) -> Array[String]:
 		for key: String in d.aura.get("battle", {}):
 			if not BATTLE_KEYS.has(key):
 				problems.append("%s: unknown aura battle key %s" % [skill, key])
-		if not d.aura.get("affects", "") in ["allies", "enemies"] or not d.aura.has("radius"):
-			problems.append("%s: aura needs radius and affects: allies/enemies" % skill)
+		if not d.aura.get("affects", "") in ["allies", "enemies", "all"] or not d.aura.has("radius"):
+			problems.append("%s: aura needs radius and affects: allies/enemies/all" % skill)
+		for r: String in d.aura.get("restrict", []):
+			if not Statuses.RESTRICTIONS.has(r):
+				problems.append("%s: unknown aura restriction %s" % [skill, r])
+	for other: String in d.get("aura_immune", []):
+		if not DATA.get(other, {}).has("aura"):
+			problems.append("%s: aura_immune names %s, which has no aura" % [skill, other])
 	for key: String in d.get("terrain_ratios", {}):
 		if not BattleMap.TERRAIN.has(key):
 			problems.append("%s: unknown terrain %s" % [skill, key])

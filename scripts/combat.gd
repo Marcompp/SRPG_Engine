@@ -133,7 +133,7 @@ static func avoid(u: Unit, foe: Unit, map: BattleMap, initiator: Unit) -> int:
 
 ## `pierce`: fraction of the defender's DEF ignored (Luna-style procs).
 static func damage(attacker: Unit, defender: Unit, map: BattleMap, initiator: Unit = null, pierce := 0.0) -> int:
-	if attacker.weapon.is_empty():
+	if attacker.weapon.is_empty() or Skills.weapon_immune(defender):
 		return 0
 	var init := initiator if initiator else attacker
 	var atk: int = base_attack(attacker) + triangle(attacker, defender) * TRIANGLE_DMG
@@ -314,8 +314,8 @@ static func strike(attacker: Unit, defender: Unit, map: BattleMap, initiator: Un
 	if result.crit and forced == "":
 		attack_procs += Skills.procs(attacker, defender, map, init == attacker, "crit")
 	for skill in attack_procs:
-		if Skills.get_data(skill).proc.effect == "lethal" and defender.is_boss:
-			continue  # bosses can't be felled in one blow
+		if Skills.get_data(skill).proc.effect == "lethal" and (defender.is_boss or Skills.weapon_immune(defender)):
+			continue  # bosses can't be felled in one blow, nor can a weapon fell the immune
 		if Skills.roll_proc(attacker, skill):
 			effect = Skills.get_data(skill).proc
 			result.procs.append([attacker, skill])

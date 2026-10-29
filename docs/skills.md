@@ -60,7 +60,8 @@ effect has a **kind**, saying when it applies, and optional **conditions**.
 | `hp_per_mp` | When paying for a spell: MP it lacks, paid in HP instead | Blood Magic (1 HP per MP, never the last HP) |
 | `triangle` | When the weapon triangle is computed: multiplies it, for both sides | Triangle Adept (x2) |
 | `exp` | EXP and growth | Paragon (EXP x2), the Human EXP bonus, growth boosts |
-| `aura` | Wraps a `battle` effect for units within a radius | Charisma (+10 Hit/Avo to allies within 3), Anathema |
+| `aura` | Wraps a `battle` effect, or restrictions as statuses have, for units within a radius (allies, enemies or all) | Charisma (+10 Hit/Avo to allies within 3), Anathema, Magic Seal (no magic nearby) |
+| `aura_immune`, `weapon_immunity` | Auras that skip the unit; weapon strikes dealing it 0 | Seal Ward, Physical Immunity |
 
 ### Conditions
 

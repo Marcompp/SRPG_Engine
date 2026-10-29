@@ -68,7 +68,8 @@ static func restricts(u: Unit, what: String) -> bool:
 	for s: String in u.statuses:
 		if get_data(s).get("restrict", []).has(what):
 			return true
-	return false
+	# An aura can restrict too (the Magic Seal, see Skills "aura").
+	return Skills.aura_restricts(u, what)
 
 
 ## Whether one of `u`'s statuses has the flag `key` (e.g. "no_avoid").

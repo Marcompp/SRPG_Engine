@@ -278,9 +278,18 @@ scene runs.
 
 ### Skills (not event features)
 
-The Magic Seal (no spells but its owner's, within its aura) and the Golden
-Witch's physical immunity are skills (data/skills.cfg), going through the usual
-skill checks (docs/skills.md, tags vs skills).
+**Built** (data/skills.cfg, decided 2026-10-28):
+
+- **Magic Seal:** an aura that restricts "magic" (as Silence: spells and racial
+  attacks) for every unit within 9 tiles, whatever its side (`"affects": "all"`,
+  `"restrict": ["magic"]`). Auras can now restrict anything a status can.
+- **Seal Ward:** `"aura_immune": ["Magic Seal"]`: its owner (Chrysanta) casts under
+  the seals.
+- **Physical Immunity:** `"weapon_immunity": true`: weapon strikes deal 0 (the
+  forecast shows it; a Lethality-style proc can't get around it); spells hurt.
+
+The radius (9: the witch's spot is 9 tiles from both seals in Ch2) and the names
+are data, to settle in the port.
 
 ### Presentation
 
@@ -316,7 +325,7 @@ Each step lands with parser and runtime tests, and the docs updated as it does.
    `talk A & B`~~ (built).
 5. ~~`@gold`, tile changes, `@win`/`@lose`, `turn_limit`, `@theme`~~ (built).
 6. ~~`@fight`~~ (built).
-7. The seal and immunity skills.
+7. ~~The seal and immunity skills~~ (built).
 8. Presentation: six slots, background stage with `intro`/`outro`, fades,
    shake, warp, `@stage`.
 9. Port Ragefest Ch1, then Ch2 (docs/ragefest_port.md).
