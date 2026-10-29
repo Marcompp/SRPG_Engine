@@ -38,9 +38,7 @@ keeps the rest.
 Final goal: nothing about a map or chapter is hardcoded. A robust event system defines it
 all, covering everything GBA FE eventing can do.
 
-- [ ] An event before the prep screen
-- [ ] Fade out / fade in
-- [ ] Clear units from the map
+Nothing open right now; new gaps go here as campaigns find them.
 
 ## Mechanics
 

@@ -515,6 +515,7 @@ static func _reset_for_next_map(u: Unit) -> void:
 	u.passengers.clear()
 	u.inspire_bonus = 0
 	u.escaped = false
+	u.group = ""
 	Statuses.clear_for_next_map(u)
 	u.was_attacked = false
 	u.retreating = false

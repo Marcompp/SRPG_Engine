@@ -68,6 +68,9 @@ var is_boss := false
 ## Guests (a map's "guests" roster) fight on the player's side for that map only:
 ## they never join the campaign's army, and their deaths aren't the army's.
 var guest := false
+## The level "groups" entry it was spawned from (see @spawn group), for @clear group;
+## "" for the rest. This map only.
+var group := ""
 ## Foes this unit has defeated.
 var kills := 0
 ## Notable events in this unit's story, oldest first (roster "bio"); shown on the

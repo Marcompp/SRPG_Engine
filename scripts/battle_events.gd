@@ -514,15 +514,20 @@ func _run_command(c: Array) -> void:
 			battle.unfollowed.erase(u)
 		"place", "warp":
 			var u := find_unit(c[1])
+			var back := u == null
+			if back:
+				u = off_map_unit(c[1])
 			if u == null:
 				return
 			var cell := free_cell(u, c[2])
 			if cell == Vector2i(-1, -1):
 				return
-			if c[0] == "warp":
+			if c[0] == "warp" and not back:
 				battle.ui.dialogue.hide_box()
 				await _warp(u, false)
 			u.set_cell(cell)
+			if back:
+				_bring_back(u)
 			if c[0] == "warp":
 				battle.cursor.cell = cell
 				await _warp(u, true)
@@ -628,9 +633,20 @@ func _run_command(c: Array) -> void:
 				if c.size() > 2 and c[2]:
 					battle.ui.dialogue.hide_box()
 					await _warp(u, false)
-				battle.units_root.remove_child(u)
-				u.queue_free()
+				_take_off(u)
 				battle.refresh_threat()
+		"clear":
+			var gone := battle.units().filter(func(u: Unit) -> bool: return _cleared(u, c))
+			if gone.is_empty():
+				return
+			if c[4]:
+				battle.ui.dialogue.hide_box()
+				for u: Unit in gone.slice(1):
+					_warp(u, false)
+				await _warp(gone[0], false)
+			for u: Unit in gone:
+				_take_off(u)
+			battle.refresh_threat()
 		"recruit":
 			var u := find_unit(c[1])
 			if u:
@@ -725,8 +741,10 @@ func _spawn_entries(c: Array) -> Array:
 	if c[0] == "spawn_group":
 		if not groups.has(c[1]):
 			push_error("event: no group %s" % c[1])
-		return groups.get(c[1], [])
+		return groups.get(c[1], []).map(func(e: Dictionary) -> Dictionary: return e.merged({"group": c[1]}))
 	var data: Dictionary = event_units.get(c[1], {}).duplicate()
+	if data.is_empty() and off_map_unit(c[1]):
+		data = {"name": c[1]}  # an army unit coming back (see _take_off)
 	if data.is_empty():
 		push_error("event: no event_units entry for %s" % c[1])
 		return []
@@ -756,14 +774,20 @@ func _spawn(entries: Array, options: Dictionary) -> int:
 	var taken: Array[Vector2i] = []
 	var walk_ins := {}  # from cell: [[unit, cell]]
 	for data: Dictionary in entries:
-		var team: Unit.Team = maxi(Factions.from_key(data.get("team", "enemy")), 0) as Unit.Team
-		var u := Unit.create(data.name, team, data.cell, data)
-		u.guest = data.get("guest", false)
-		u.has_acted = team != Unit.Team.PLAYER and team == battle.phases.phase_side
+		# An army unit taken off the map comes back as it is (see _take_off).
+		var u := off_map_unit(data.name)
+		var back := u != null
+		if not back:
+			var team: Unit.Team = maxi(Factions.from_key(data.get("team", "enemy")), 0) as Unit.Team
+			u = Unit.create(data.name, team, data.cell, data)
+			u.guest = data.get("guest", false)
+			u.group = data.get("group", "")
+			u.has_acted = team != Unit.Team.PLAYER and team == battle.phases.phase_side
 		var from: Vector2i = options.get("from", data.get("from", data.cell))
 		if from == data.cell:
 			if battle.unit_at(data.cell) != null or taken.has(data.cell):
-				u.free()
+				if not back:
+					u.free()
 				continue
 			taken.append(data.cell)
 			u.set_cell(data.cell)
@@ -773,7 +797,8 @@ func _spawn(entries: Array, options: Dictionary) -> int:
 		else:
 			var cell := free_cell(u, data.cell, taken)
 			if cell == Vector2i(-1, -1):
-				u.free()
+				if not back:
+					u.free()
 				continue
 			taken.append(cell)
 			walk_ins.get_or_add(from, []).append([u, cell])
@@ -802,8 +827,11 @@ func _walk_in(line: Array, from: Vector2i) -> void:
 
 
 ## A spawned unit joins the map; one on the player's side (not a guest) joins the
-## army when the chapter is won, like a recruit.
+## army when the chapter is won, like a recruit. One taken off the map comes back.
 func _arrive(u: Unit) -> void:
+	if u.escaped:
+		_bring_back(u)
+		return
 	battle.units_root.add_child(u)
 	if u.team == Unit.Team.PLAYER and not u.guest:
 		u.biography.append(Text.entry("Joined the army at {map}.", {"map": battle.actions.map_title()}))
@@ -959,6 +987,45 @@ func find_unit(unit_name: String) -> Unit:
 		if u.unit_name == unit_name:
 			return u
 	return null
+
+
+## An army unit @remove or @clear took off the map this chapter, or null.
+func off_map_unit(unit_name: String) -> Unit:
+	for u in battle.units_root.get_children():
+		if u is Unit and u.alive and u.escaped and u.unit_name == unit_name:
+			return u
+	return null
+
+
+## Whether @clear `c` takes `u` off the map.
+func _cleared(u: Unit, c: Array) -> bool:
+	if c[3].has(u.unit_name):
+		return false
+	match c[1]:
+		"side":
+			return u.team == c[2]
+		"group":
+			return u.group == c[2]
+	return true
+
+
+## Takes `u` off the map for @remove and @clear. An army unit (or a lent one) stays in
+## the army as it is now: off the map like an escaped unit, kept by the suspend save
+## and the chapter's end, until @place, @warp or @spawn brings it back. The rest go.
+func _take_off(u: Unit) -> void:
+	if u.team == Unit.Team.PLAYER and not u.guest or battle.lent.has(u):
+		u.escaped = true
+		u.visible = false
+	else:
+		battle.units_root.remove_child(u)
+		u.queue_free()
+
+
+## An off-map unit (see _take_off) back on the map, on the cell it was given.
+func _bring_back(u: Unit) -> void:
+	u.escaped = false
+	u.visible = true
+	u.modulate = Color.WHITE
 
 
 ## Portrait data for a speaker: a unit's colors and token letter, or a neutral

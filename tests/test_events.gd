@@ -367,6 +367,49 @@ func test_unit_commands_run() -> void:
 	check(ev.flags.has("either_talk") and ev.talk_partners(lord).is_empty(), "the second one starts it, once")
 
 
+func test_clear_parsing() -> void:
+	var r: Dictionary = EventScript.parse("== start ==\n@clear enemy\n@clear purple | warp\n@clear group cafe_ambush\n"
+		+ "@clear all | except Iris, Justin | warp")
+	check_eq(r.errors, [], "@clear parses")
+	check_eq(r.events[0].script, [["clear", "side", Unit.Team.ENEMY, [], false], ["clear", "side", Unit.Team.OTHER, [], true],
+		["clear", "group", "cafe_ambush", [], false], ["clear", "all", "", ["Iris", "Justin"], true]], "sides, groups, all, except, warp")
+	r = EventScript.parse("== start ==\n@clear\n@clear everyone\n@clear enemy | except\n@clear enemy | loudly\n@clear group")
+	check_eq(r.errors.size(), 5, "bad @clear lines are errors: %s" % [r.errors])
+
+
+func test_clear_runs() -> void:
+	var ev: BattleEvents = b.events
+	var script := func(text: String) -> Array: return EventScript.parse("== start ==\n" + text).events[0].script
+	var brute := {"class": "Brute", "items": ["Iron Axe"], "hp": 20, "str": 5, "dex": 4, "agi": 3, "lck": 0, "def": 2, "mov": 5}
+	ev.groups = {"ambush": [brute.merged({"name": "Raider", "cell": Vector2i(4, 2)}),
+		brute.merged({"name": "Raider", "cell": Vector2i(5, 2)})]}
+	ev.event_units = {"Ted": brute.merged({"team": "player", "cell": Vector2i(3, 2)})}
+	await ev.run([["spawn_group", "ambush", {}], ["spawn", "Ted", null, {}]])
+	var enemies: int = b.units_of(Unit.Team.ENEMY).size()
+	await ev.run(script.call("@clear group ambush"))
+	check(ev.find_unit("Raider") == null and b.units_of(Unit.Team.ENEMY).size() == enemies - 2, "@clear group: its units only")
+	# Army units taken off the map stay in the army as they are.
+	var ted := ev.find_unit("Ted")
+	ted.exp_points = 42
+	await ev.run(script.call("@clear player | except Lord | warp"))
+	check(ev.find_unit("Lord") != null, "except: the Lord stays")
+	check(ev.find_unit("Ted") == null and ev.off_map_unit("Ted") == ted, "Ted is off the map, not gone")
+	check(b.all_units().has(ted), "so the chapter's end keeps him (Campaign.finish_chapter)")
+	var saved: Array = SaveGame.capture(b).units.filter(func(d): return d.unit_name == "Ted")
+	check(saved.size() == 1 and saved[0].escaped, "and so does the suspend save")
+	# And come back with @spawn (no event_units entry needed), @place or @warp.
+	ev.event_units = {}
+	await ev.run(script.call("@spawn Ted (6, 6)"))
+	check(ev.find_unit("Ted") == ted and ted.cell == Vector2i(6, 6), "@spawn brings the same unit back")
+	check(ted.visible and ted.modulate.a == 1.0 and ted.exp_points == 42, "visible, as it was")
+	await ev.run(script.call("@remove Ted | warp\n@warp Ted (6, 5)"))
+	check(ev.find_unit("Ted") == ted and ted.cell == Vector2i(6, 5) and ted.modulate.a == 1.0, "@remove, then @warp back")
+	# Anyone else is gone for good.
+	await ev.run(script.call("@clear red"))
+	check(b.units_of(Unit.Team.ENEMY).is_empty() and not b.all_units().any(func(u): return u.team == Unit.Team.ENEMY),
+		"@clear red: the enemies are gone")
+
+
 func test_map_commands() -> void:
 	var r: Dictionary = EventScript.parse("""== start ==
 @gold +3000

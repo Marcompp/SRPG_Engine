@@ -227,6 +227,15 @@ Sasori: For the low, low price of 3000G I will fight for you.
   when the chapter is won (Ted, Terry, Borivoj). `@guest Landbert`, or `"guest":
   true` on an entry: the player controls a unit for this map only, without it
   joining (`Unit.guest`). `@side X, player` still recruits.
+- **Clearing the map** (built, 2026-10-29): `@clear enemy` (any side, by name or
+  color), `@clear group cafe_ambush` (the units spawned from it, `Unit.group`) or
+  `@clear all`, with `| except Iris, Justin` and `| warp` (all at once). An army unit
+  (or a lent one) taken off by `@clear` or `@remove` stays in the army as it is now:
+  off the map like an escaped unit, kept by the suspend save, and saved with the
+  survivors if the chapter is won. It isn't a death (no quote, not fallen). `@place`,
+  `@warp` or `@spawn` (no `event_units` entry needed) brings that same unit back.
+  Anyone else is gone for good. Clearing every foe can rout the map, as defeating
+  them would; a scene that clears them should spawn the next ones in the same scene.
 - **Army units lent to another side:** a chapter's `lent`,
   `{"Zinnia": {"team": "enemy", "cell": ..., "ai": ..., "spared": true}}`: the
   army unit itself, with its own stats and items, fights for that side this

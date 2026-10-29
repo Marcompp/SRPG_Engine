@@ -68,6 +68,13 @@ extends RefCounted
 ##   @unrest Klaus                     the chapter is won
 ##   @remove Thief                     take a unit off the map
 ##   @remove Chrysanta | warp          ...with the warp effect
+##   @clear enemy                      take a side off the map (a side by name or
+##   @clear group cafe_ambush          color), a group's units, or everyone ("all")...
+##   @clear all | except Iris, Justin  ...but these; "| warp" all at once with the effect.
+##                                     Army units (and lent ones) taken off stay in the
+##                                     army as they are, and come back with @place,
+##                                     @warp or @spawn (no event_units entry needed);
+##                                     the rest are gone
 ##   @recruit Thief                    a unit joins the player's side
 ##   @give Lord, Silver Sword          an item for a unit
 ##   @status Lord, Poison              give a unit a status (see Statuses)...
@@ -136,7 +143,8 @@ extends RefCounted
 ## ["narrate", text], ["move", unit, cell, camera follows], ["place", unit, cell],
 ## ["warp", unit, cell], ["spawn", name, cell or null, options], ["spawn_group", group,
 ## options] (options: {"from": cell, "warp": true, "announce": true}), ["remove", unit, warp],
-## ["guest", unit], ["rest", unit, chapters (-1: until @unrest)], ["unrest", unit],
+## ["clear", "side" / "group" / "all", side (Unit.Team) / group id / "", [kept names],
+## warp], ["guest", unit], ["rest", unit, chapters (-1: until @unrest)], ["unrest", unit],
 ## ["recruit", unit], ["give", unit, item], ["status", unit, status, turns (0: its
 ## default)], ["cure", unit, status ("": all)], ["hostile", side, side], ["peace", side,
 ## side], ["side", unit, side] (sides as Unit.Team), ["face", unit, unit name, cell
@@ -158,7 +166,7 @@ const COMMANDS: Array[String] = ["say", "narrate", "move", "spawn", "remove", "r
 	"cure", "hostile", "peace", "side", "face", "camera", "wait", "flag", "set", "unset", "banner", "music", "sound",
 	"if", "choice", "run", "stop", "place", "warp", "spawn_group", "guest", "rest", "unrest", "gold", "tiles",
 	"terrain", "win", "lose", "theme", "fight", "enter", "shift", "exit", "background", "fade", "shake", "stage",
-	"cast"]
+	"cast", "clear"]
 
 
 ## Events in the file at `path`, or [] if there's none. Errors are pushed (and
@@ -528,6 +536,32 @@ static func _command(line: String, n: int, errors: Array) -> Array:
 				errors.append("line %d: @remove needs a unit name (and optionally \"| warp\")" % n)
 				return []
 			return ["remove", parts[0].strip_edges(), options.has("warp")]
+		"clear":
+			var parts := rest.split("|")
+			var target := parts[0].strip_edges()
+			var kept := []
+			var warp := false
+			var bad := false
+			for o in parts.slice(1):
+				o = o.strip_edges()
+				if o == "warp":
+					warp = true
+				elif o.begins_with("except "):
+					for name in o.substr(7).split(","):
+						kept.append(name.strip_edges())
+					bad = bad or kept.has("")
+				else:
+					bad = true
+			var group := RegEx.create_from_string("^group (\\w+)$").search(target)
+			if bad or not (target == "all" or group or Factions.from_key(target) >= 0):
+				errors.append(("line %d: @clear needs a side, \"group <id>\" or \"all\" (and optionally"
+					+ " \"| except A, B\", \"| warp\")") % n)
+				return []
+			if group:
+				return ["clear", "group", group.get_string(1), kept, warp]
+			if target == "all":
+				return ["clear", "all", "", kept, warp]
+			return ["clear", "side", Factions.from_key(target), kept, warp]
 		"narrate", "banner", "recruit":
 			if rest == "":
 				errors.append("line %d: @%s needs an argument" % [n, word])
