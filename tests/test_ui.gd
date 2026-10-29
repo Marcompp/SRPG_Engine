@@ -727,7 +727,12 @@ func test_motes_stay_over_the_map() -> void:
 	var clip := Rect2(atmosphere._mote_clip.position, atmosphere._mote_clip.size)
 	check(on_screen.size.x < screen.size.x, "the test map is narrower than the screen")
 	check(clip.is_equal_approx(on_screen.intersection(screen)), "the motes are clipped to the map (%s, map %s)" % [clip, on_screen])
-	check(atmosphere._mote_clip.clip_contents and atmosphere._motes.get_parent() == atmosphere._mote_clip, "by their clip")
+	check(atmosphere._mote_clip.clip_contents and atmosphere._motes.get_parent().get_parent() == atmosphere._mote_clip, "by their clip")
+	# They drift over the map, not the screen: a point of the map stays put under them.
+	var corner := Vector2(BattleMap.TILE, BattleMap.TILE)
+	check(atmosphere._motes.local_coords, "the motes live in their world's space")
+	check((atmosphere._mote_world.get_global_transform_with_canvas() * corner).is_equal_approx(
+		b.map.get_global_transform_with_canvas() * corner), "which is the map's, on screen")
 
 
 # --- Map markers (see MapMarkers) ------------------------------------------------

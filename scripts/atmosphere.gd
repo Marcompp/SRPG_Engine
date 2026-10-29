@@ -3,7 +3,8 @@ extends CanvasLayer
 ## The HD-2D look on the map (docs/ui_theme.md): a layer between the world and the UI
 ## with one full-screen shader (warm-to-cool grading, slow light shafts, a vignette and
 ## tilt-shift blur toward the top and bottom), a soft glow under the map cursor and a
-## few drifting light motes, only over the map (not the space around a small one). The
+## few light motes drifting over the map (they scroll with it; none in the space around
+## a small one). The
 ## UI draws above it, so text stays sharp. Off when the "atmosphere" option is.
 
 const SHADER := """
@@ -67,6 +68,10 @@ var _glow: Sprite2D
 var _motes: CPUParticles2D
 ## Clips the motes to the map's rectangle on screen.
 var _mote_clip: Control
+## Follows the camera, so the motes drift over the map instead of the screen.
+var _mote_world: Node2D
+## The area the motes are spread over, in world pixels (the map's, or the screen's).
+var _mote_area := Vector2.ZERO
 var _time := 0.0
 
 
@@ -98,6 +103,7 @@ func _init(world_cursor: Node2D, world_map: BattleMap = null) -> void:
 	_motes.texture = _soft_dot(16, Color(1.0, 0.92, 0.7))
 	_motes.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_motes.material = add
+	_motes.local_coords = true
 	_motes.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
 	_motes.direction = Vector2(0.3, -1)
 	_motes.spread = 25.0
@@ -114,33 +120,43 @@ func _init(world_cursor: Node2D, world_map: BattleMap = null) -> void:
 	_mote_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_mote_clip.clip_contents = true
 	add_child(_mote_clip)
-	_mote_clip.add_child(_motes)
+	_mote_world = Node2D.new()
+	_mote_clip.add_child(_mote_world)
+	_mote_world.add_child(_motes)
 
 
 func _ready() -> void:
-	get_viewport().size_changed.connect(_fit_motes)
-	_fit_motes()
-
-
-## Spreads the motes over the screen (and a little past it, lower down, as they rise).
-func _fit_motes() -> void:
-	var screen := get_viewport().get_visible_rect().size
-	_motes.amount = maxi(1, roundi(MOTES * screen.x * screen.y / (480.0 * 320.0)))
-	_motes.emission_rect_extents = screen * Vector2(0.54, 0.5625)
+	get_viewport().size_changed.connect(_clip_motes)
 	_clip_motes()
 
 
-## Fits the motes' clip to the map's rectangle on screen (all of it without a map).
-## The emitter stays put on screen; the motes already out drift in screen space.
+## Spreads the motes over the whole map, in world space (over the screen without a
+## map), and a little past its bottom, as they rise. Again whenever that area changes.
+func _fit_motes() -> void:
+	var area := get_viewport().get_visible_rect().size
+	if map and map.is_inside_tree():
+		area = Vector2(map.cols, map.rows) * BattleMap.TILE
+	if area == _mote_area:
+		return
+	_mote_area = area
+	_motes.amount = maxi(1, roundi(MOTES * area.x * area.y / (480.0 * 320.0)))
+	_motes.emission_rect_extents = area * Vector2(0.54, 0.5625)
+	_motes.position = area * Vector2(0.5, 0.5625)
+
+
+## Fits the motes' clip to the map's rectangle on screen (all of it without a map), and
+## moves their world with the camera, so they stay put on the map as it scrolls.
 func _clip_motes() -> void:
+	_fit_motes()
 	var screen := get_viewport().get_visible_rect()
 	var rect := screen
+	var world_xform := Transform2D.IDENTITY
 	if map and map.is_inside_tree():
-		var world := Rect2(Vector2.ZERO, Vector2(map.cols, map.rows) * BattleMap.TILE)
-		rect = (map.get_global_transform_with_canvas() * world).intersection(screen)
+		world_xform = map.get_global_transform_with_canvas()
+		rect = (world_xform * Rect2(Vector2.ZERO, _mote_area)).intersection(screen)
 	_mote_clip.position = rect.position
 	_mote_clip.size = rect.size
-	_motes.position = screen.size * Vector2(0.5, 0.5625) - rect.position
+	_mote_world.transform = Transform2D(0.0, -rect.position) * world_xform
 
 
 func _process(delta: float) -> void:

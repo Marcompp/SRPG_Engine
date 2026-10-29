@@ -153,7 +153,7 @@ Design: [mounts.md](mounts.md), roadmap: [mounts_roadmap.md](mounts_roadmap.md).
 - **Families and species**: Horse, Pegasus, Drake, Thestral, Gryphon/Hippogryph, Elephant, Bear, Warg; species are variants of a family.
 - **Rider rules** per family: refused/required tags, tier, gender.
 - **Combined stats**: rider / 2 + mount for most stats; HP and MP stay the rider's; MOV is the species'.
-- **Mounts are characters**: their own levels (cap 10), growths, EXP formula, level-up popup, gender, colors and skills.
+- **Mounts are characters**: their own levels (cap 10), growths, EXP formula, their own EXP bar under the rider's and level-up window, gender, colors and skills.
 - **Loyal**: the mount takes a fatal blow once; the rider survives on foot at 1 HP.
 - **Promotion paths** follow the configuration the unit is in; a promoted unit picks the other configuration's class the first time.
 - **Stable** in the prep screen: assign, unassign, rename; refusals say why.
@@ -328,7 +328,7 @@ Design: [ui_theme.md](ui_theme.md).
 
 - **"Gilded Night" theme**: navy panels with gold double lines and filigree, Cinzel and EB Garamond, gold selection band with a pulsing diamond, windows that ease in.
 - **640x360 pixel map** under an HD UI layer (1280x720 units), exact scaling at common resolutions.
-- **Atmosphere**: color grading, light shafts, vignette, subtle tilt-shift, cursor glow, motes kept over the map.
+- **Atmosphere**: color grading, light shafts, vignette, subtle tilt-shift, cursor glow, motes drifting over the map (they scroll with it).
 - **Game feel**: popups that stay on screen, HP bars drain, hits flash and knock back, misses sidestep, crit wind-ups and screen shake, death blinks, settling damage pop-ups, idle bobbing, gliding cursor, range light wave, pop-ups sharp at any zoom.
 
 ## 28. Map sprites

@@ -29,9 +29,9 @@ keeps the rest.
 - [~] Skip dialogue. S skips a scene and holding X types faster; skipping single lines is still to do (low priority)
 - [ ] The Unit hover window is kind of messy
 - [ ] The shop functionality in the prep screen needs work
-- [ ] Steed exp gain and steed lvl up is very hard to notice
+- [~] Steed exp gain and steed lvl up is very hard to notice. The steed now has its own bar under the rider's EXP bar and its own level-up window; review it in the next playtest
 - [ ] Review magic xp formula 
-= [ ] Particle effects are moving with the camera - which they definitelly shouldn't I think
+- [~] Particle effects are moving with the camera. The motes now drift over the map and scroll with it; review it in the next playtest
 
 ## Events
 

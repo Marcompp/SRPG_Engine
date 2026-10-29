@@ -75,10 +75,18 @@ var _level_rows := {}
 ## While the level-up window is still revealing its gains (confirm skips to the end).
 var _revealing := false
 var _skip_reveal := false
-## EXP window (player units): a bar that fills as EXP comes in, FE style.
+## EXP window (player units): a bar that fills as EXP comes in, FE style, and a
+## thinner one under it for the unit's mount.
 var _exp: PanelContainer
 var _exp_bar: GildedBar
 var _exp_text: Label
+## The rider's row ([caption, bar, points]) and the mount's ([name, bar, points]).
+var _exp_row: Array[Control] = []
+var _mount_exp_row: Array[Control] = []
+var _mount_exp_bar: GildedBar
+var _mount_exp_text: Label
+## The frame the EXP tick last sounded on (both bars filling tick once).
+var _exp_ticked := -1
 var _banner: GildedBanner
 ## GBA-style unit info screen.
 var status_screen: StatusScreen
@@ -103,6 +111,9 @@ const MP_FROM := Color8(84, 132, 220)
 const MP_TO := Color8(170, 200, 255)
 const EXP_FROM := Color8(196, 150, 60)
 const EXP_TO := Color8(250, 228, 150)
+## The mount's EXP bar, and its level-up window's title: a saddle-leather tan.
+const MOUNT_EXP_FROM := Color8(150, 100, 60)
+const MOUNT_EXP_TO := Color8(232, 190, 130)
 ## Seconds the EXP bar takes per point it fills (at least EXP_MIN_FILL in all).
 const EXP_FILL_PER_POINT := 0.016
 const EXP_MIN_FILL := 0.2
@@ -111,6 +122,8 @@ const STAT_REVEAL_STEP := 0.16
 ## The level-up window's stats, in pairs across: each row matches a body stat with a
 ## magic or fortune one. Gains appear down the left column, then the right.
 const LEVEL_UP_LAYOUT := [["hp", "mp"], ["str", "int"], ["dex", "lck"], ["agi", "def"]]
+## A mount's level-up window: the same, without HP and MP (see Mounts.STATS).
+const MOUNT_LEVEL_UP_LAYOUT := [["str", "int"], ["dex", "lck"], ["agi", "def"]]
 
 
 func _ready() -> void:
@@ -357,21 +370,38 @@ func _make_level_up_stat(grid: GridContainer, key: String) -> Array[Label]:
 	return row
 
 
-## "EXP", the bar and the points (0-99).
+## "EXP", the bar and the points (0-99); under it the mount's name, its thinner bar
+## and its points.
 func _make_exp() -> PanelContainer:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 14)
-	_label(row, &"CaptionLabel", tr("EXP")).size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_exp_bar = GildedBar.new()
-	_exp_bar.custom_minimum_size = Vector2(300, 12)
-	_exp_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_exp_bar.fill_from = EXP_FROM
-	_exp_bar.fill_to = EXP_TO
-	row.add_child(_exp_bar)
-	_exp_text = _label(row)
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 14)
+	grid.add_theme_constant_override("v_separation", 4)
+	var caption := _label(grid, &"CaptionLabel", tr("EXP"))
+	caption.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_exp_bar = _make_exp_bar(grid, 12, EXP_FROM, EXP_TO)
+	_exp_text = _label(grid)
 	_exp_text.custom_minimum_size.x = 40
 	_exp_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	return _make_panel(row)
+	_exp_row.assign([caption, _exp_bar, _exp_text])
+	var mount_name := _label(grid, &"SubLabel")
+	mount_name.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	mount_name.add_theme_color_override("font_color", MOUNT_EXP_TO)
+	_mount_exp_bar = _make_exp_bar(grid, 6, MOUNT_EXP_FROM, MOUNT_EXP_TO)
+	_mount_exp_text = _label(grid, &"SubLabel")
+	_mount_exp_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_mount_exp_row.assign([mount_name, _mount_exp_bar, _mount_exp_text])
+	return _make_panel(grid)
+
+
+func _make_exp_bar(parent: Control, height: int, from: Color, to: Color) -> GildedBar:
+	var bar := GildedBar.new()
+	bar.custom_minimum_size = Vector2(300, height)
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bar.fill_from = from
+	bar.fill_to = to
+	parent.add_child(bar)
+	return bar
 
 
 ## Places a panel in a screen corner; right-side panels grow leftward.
@@ -910,11 +940,21 @@ func hide_forecast() -> void:
 	_spell_forecast.visible = false
 
 
-## Shows `unit`'s EXP bar at `points` (-1: its current EXP), at the bottom of the
-## screen (the top when the unit is near the bottom), centered.
-func show_exp(unit: Unit, points := -1) -> void:
+## Shows `unit`'s EXP bar at `points` (-1: its current EXP), and its mount's under it
+## at `mount_points` (-1: the mount's current EXP), at the bottom of the screen (the
+## top when the unit is near the bottom), centered. A bar at its level cap is left out.
+func show_exp(unit: Unit, points := -1, mount_points := -1) -> void:
 	hide_info()
+	var rider := unit.level < Experience.LEVEL_CAP
+	var mounted: bool = not unit.mount.is_empty() and unit.mount.level < Mounts.LEVEL_CAP
+	for c in _exp_row:
+		c.visible = rider
+	for c in _mount_exp_row:
+		c.visible = mounted
 	_set_exp(unit.exp_points if points < 0 else points)
+	if mounted:
+		(_mount_exp_row[0] as Label).text = unit.mount.name
+		_set_mount_exp(unit.mount.exp if mount_points < 0 else mount_points)
 	_exp.reset_size()
 	var bottom := not _near_bottom(unit.cell, 4)
 	var preset := Control.PRESET_CENTER_BOTTOM if bottom else Control.PRESET_CENTER_TOP
@@ -925,12 +965,18 @@ func show_exp(unit: Unit, points := -1) -> void:
 
 
 ## Fills the EXP bar from `from` to `to` points (at most Experience.EXP_PER_LEVEL),
-## ticking as it goes, then holds a moment so the result reads.
-func fill_exp(from: int, to: int) -> void:
-	var tw := create_tween()
+## and the mount's from `mount_from` to `mount_to` alongside it (-1: it stays), ticking
+## as they go, then holds a moment so the result reads.
+func fill_exp(from: int, to: int, mount_from := -1, mount_to := -1) -> void:
+	var tw := create_tween().set_parallel()
 	tw.tween_method(_tick_exp, float(from), float(to),
 		maxf(EXP_MIN_FILL, (to - from) * EXP_FILL_PER_POINT))
-	tw.tween_interval(0.3 if to >= Experience.EXP_PER_LEVEL else 0.45)
+	var full := to >= Experience.EXP_PER_LEVEL
+	if mount_from >= 0:
+		tw.tween_method(_tick_mount_exp, float(mount_from), float(mount_to),
+			maxf(EXP_MIN_FILL, (mount_to - mount_from) * EXP_FILL_PER_POINT))
+		full = full or mount_to >= Mounts.EXP_PER_LEVEL
+	tw.chain().tween_interval(0.3 if full else 0.45)
 	await tw.finished
 
 
@@ -938,6 +984,19 @@ func _tick_exp(points: float) -> void:
 	var before := _exp_text.text
 	_set_exp(int(points))
 	if _exp_text.text != before:
+		_tick_sound()
+
+
+func _tick_mount_exp(points: float) -> void:
+	var before := _mount_exp_text.text
+	_set_mount_exp(int(points))
+	if _mount_exp_text.text != before:
+		_tick_sound()
+
+
+func _tick_sound() -> void:
+	if _exp_ticked != Engine.get_process_frames():
+		_exp_ticked = Engine.get_process_frames()
 		Sound.play("exp")
 
 
@@ -945,6 +1004,11 @@ func _set_exp(points: int) -> void:
 	_exp_bar.ratio = float(points) / Experience.EXP_PER_LEVEL
 	# A full bar reads 00, as the level rolls over.
 	_exp_text.text = "%02d" % (points % Experience.EXP_PER_LEVEL)
+
+
+func _set_mount_exp(points: int) -> void:
+	_mount_exp_bar.ratio = float(points) / Mounts.EXP_PER_LEVEL
+	_mount_exp_text.text = "%02d" % (points % Mounts.EXP_PER_LEVEL)
 
 
 func hide_exp() -> void:
@@ -955,11 +1019,32 @@ func hide_exp() -> void:
 ## stat goes up and a "+1" pops in beside it. Confirm during that shows the rest at
 ## once; after it, confirm closes the window (or it closes itself, see the option).
 func show_level_up(unit: Unit, before: Dictionary, gains: Dictionary) -> void:
+	await _show_level_up(tr("%s  Level Up!  Lv %d") % [unit.unit_name, unit.level],
+		before, gains, LEVEL_UP_LAYOUT)
+
+
+## The same for `unit`'s mount reaching `level` (its stats, no HP or MP), titled in
+## the mount's tan.
+func show_mount_level_up(unit: Unit, level: int, before: Dictionary, gains: Dictionary) -> void:
+	await _show_level_up(tr("%s  Level Up!  Lv %d") % [unit.mount.name, level],
+		before, gains, MOUNT_LEVEL_UP_LAYOUT, MOUNT_EXP_TO)
+
+
+func _show_level_up(title: String, before: Dictionary, gains: Dictionary, layout: Array,
+		tint := Color.TRANSPARENT) -> void:
 	hide_info()
-	_level_title.text = tr("%s  Level Up!  Lv %d") % [unit.unit_name, unit.level]
+	_level_title.text = title
+	if tint.a > 0.0:
+		_level_title.add_theme_color_override("font_color", tint)
+	else:
+		_level_title.remove_theme_color_override("font_color")
+	for key: String in _level_rows:
+		var shown: bool = layout.any(func(pair: Array) -> bool: return pair.has(key))
+		for label: Label in _level_rows[key]:
+			label.visible = shown
 	var reveal: Array = []  # [row, value after]
 	for column in 2:
-		for pair in LEVEL_UP_LAYOUT:
+		for pair in layout:
 			var key: String = pair[column]
 			var row: Array = _level_rows[key]
 			row[1].text = str(before[key])

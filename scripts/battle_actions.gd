@@ -1015,17 +1015,32 @@ func gain_exp(u: Unit, amount: int, mount_amount := -1) -> void:
 	if mount_amount < 0 and not u.mount.is_empty():
 		mount_amount = roundi(amount * Mounts.species_data(u.mount.species).exp_rate)
 	amount = roundi(amount * Skills.exp_multiplier(u))
-	if u.level >= Experience.LEVEL_CAP:
-		await _mount_exp(u, mount_amount)
+	var rider := u.level < Experience.LEVEL_CAP
+	var mounted: bool = not u.mount.is_empty() and u.mount.level < Mounts.LEVEL_CAP and mount_amount > 0
+	if not rider and not mounted:
 		return
-	# Player units get the EXP bar (filling up to each level-up); others a popup.
+	if not rider:
+		amount = 0
+	# Player units get the EXP bar (filling up to each level-up), the mount's under it,
+	# filling alongside; others a popup each.
 	var bar := u.team == Unit.Team.PLAYER
+	var mount_shown := mini(u.mount.exp + mount_amount, Mounts.EXP_PER_LEVEL) if mounted else -1
 	if bar:
 		battle.ui.show_exp(u)
-		await battle.ui.fill_exp(u.exp_points, mini(u.exp_points + amount, Experience.EXP_PER_LEVEL))
+		await battle.ui.fill_exp(u.exp_points, mini(u.exp_points + amount, Experience.EXP_PER_LEVEL),
+			u.mount.exp if mounted else -1, mount_shown)
 	else:
-		u.popup(tr("+%d EXP") % amount, Color.AQUAMARINE)
+		if rider:
+			u.popup(tr("+%d EXP") % amount, Color.AQUAMARINE)
+		if mounted:
+			u.popup(tr("{mount} +{exp} EXP").format({"mount": u.mount.name, "exp": mount_amount}),
+				BattleUI.MOUNT_EXP_TO, 10.0)
 		await get_tree().create_timer(0.5).timeout
+	if not rider:
+		if bar:
+			battle.ui.hide_exp()
+		await _mount_exp(u, mount_amount if mounted else 0, bar)
+		return
 	u.exp_points += amount
 	while u.exp_points >= Experience.EXP_PER_LEVEL and u.level < Experience.LEVEL_CAP:
 		u.exp_points -= Experience.EXP_PER_LEVEL
@@ -1047,27 +1062,42 @@ func gain_exp(u: Unit, amount: int, mount_amount := -1) -> void:
 			await learn_spell(u, spell)
 		# The rest of the EXP fills the new level's bar from empty.
 		if bar and u.exp_points > 0 and u.level < Experience.LEVEL_CAP:
-			battle.ui.show_exp(u, 0)
+			battle.ui.show_exp(u, 0, mount_shown)
 			await battle.ui.fill_exp(0, mini(u.exp_points, Experience.EXP_PER_LEVEL))
 	if u.level >= Experience.LEVEL_CAP:
 		u.exp_points = 0
 	if bar:
 		battle.ui.hide_exp()
-	await _mount_exp(u, mount_amount)
+	await _mount_exp(u, mount_amount if mounted else 0, bar)
 
 
-## The mount's own EXP and level-ups (shown in a small panel).
-func _mount_exp(u: Unit, amount: int) -> void:
-	if u.mount.is_empty() or amount <= 0:
+## The mount's own EXP (already shown filling, see gain_exp) and level-ups, after the
+## rider's: a level-up window like the rider's for player units (`bar`), else a popup.
+func _mount_exp(u: Unit, amount: int, bar: bool) -> void:
+	if amount <= 0:
 		return
-	for gains in Mounts.gain_exp(u.mount, amount):
-		var parts: Array[String] = []
-		for s in gains:
-			parts.append("%s+1" % tr(Experience.STAT_LABELS[s]))
-		battle.ui.show_cell_forecast(tr("{mount} reached Lv {level}!").format({"mount": u.mount.name, "level": u.mount.level})
-			+ "\n" + ("  ".join(parts) if not parts.is_empty() else tr("No gains")), u.cell)
-		await get_tree().create_timer(1.2).timeout
-		battle.ui.hide_forecast()
+	var level_ups := Mounts.gain_exp(u.mount, amount)
+	# The stats before each level-up, worked back from where they ended up.
+	var befores := []
+	var stats: Dictionary = u.mount.stats.duplicate()
+	for i in range(level_ups.size() - 1, -1, -1):
+		for s: String in level_ups[i]:
+			stats[s] -= level_ups[i][s]
+		befores.push_front(stats.duplicate())
+	var first_level: int = u.mount.level - level_ups.size() + 1
+	for i in level_ups.size():
+		Sound.play("level_up")
+		if bar:
+			await battle.ui.show_mount_level_up(u, first_level + i, befores[i], level_ups[i])
+		else:
+			u.popup(tr("{mount} Lv {level}!").format({"mount": u.mount.name, "level": first_level + i}),
+				BattleUI.MOUNT_EXP_TO, 10.0)
+			await get_tree().create_timer(0.5).timeout
+	# The rest of its EXP fills the new level's bar from empty.
+	if bar and not level_ups.is_empty() and u.mount.exp > 0:
+		battle.ui.show_exp(u, -1, 0)
+		await battle.ui.fill_exp(u.exp_points, u.exp_points, 0, u.mount.exp)
+		battle.ui.hide_exp()
 
 
 ## Teaches `u` a skill for good (Unit.learned). With Skills.LEARNED_CAP already

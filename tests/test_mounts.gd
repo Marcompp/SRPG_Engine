@@ -116,6 +116,43 @@ func test_families_and_variants() -> void:
 	check_eq(Races.pick_gender({"none": 1}), "none", "a ratio with one gender always gives it")
 
 
+func test_mount_exp_shows() -> void:
+	var lord: Unit = (await _duel())[0]
+	lord.mount_up(Mounts.generate("Horse", 1, {"name": "Bayard"}))
+	lord.exp_points = 10
+	lord.mount.exp = 90
+	var stats: Dictionary = lord.mount.stats.duplicate()
+	var done := [false]
+	var run := func():
+		await b.actions.gain_exp(lord, 20, 30)
+		done[0] = true
+	run.call()  # shows the bars before its first wait
+	check(b.ui._exp.visible and b.ui._mount_exp_bar.is_visible_in_tree(), "the mount's EXP bar shows under the rider's")
+	check_eq((b.ui._mount_exp_row[0] as Label).text, "Bayard", "with its name")
+	while not b.ui._level_up.visible:
+		await process_frame
+	check_eq(b.ui._level_title.text, "Bayard  Level Up!  Lv 2", "the mount gets a level-up window")
+	check(not b.ui._level_rows.hp[0].visible and not b.ui._level_rows.mp[0].visible, "without HP or MP")
+	check_eq(b.ui._level_rows.str[1].text, str(stats.str), "showing its stats from before")
+	while b.ui._level_up.visible:
+		await process_frame
+	while not done[0]:
+		await process_frame
+	check_eq([lord.mount.level, lord.mount.exp], [2, 20], "the mount earned its EXP")
+	check(lord.exp_points > 10, "and so did the rider")
+	check(not b.ui._exp.visible, "the EXP window closes when it's done")
+	# A capped rider shows only the mount's bar.
+	lord.level = Experience.LEVEL_CAP
+	b.ui.show_exp(lord)
+	check(not b.ui._exp_bar.visible and b.ui._mount_exp_bar.visible, "a capped rider: only the mount's bar")
+	b.ui.hide_exp()
+	# The rider's own window still shows HP and MP.
+	b.ui.show_level_up(lord, {"hp": 1, "mp": 1, "str": 1, "int": 1, "dex": 1, "lck": 1, "agi": 1, "def": 1}, {})
+	check(b.ui._level_rows.hp[0].visible, "the rider's window has HP again")
+	while b.ui._level_up.visible:
+		await process_frame
+
+
 func test_mount_exp_and_loyal() -> void:
 	var pair := await _duel()
 	var lord: Unit = pair[0]
