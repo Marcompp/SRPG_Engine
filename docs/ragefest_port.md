@@ -11,6 +11,61 @@ items map to the engine's own. The campaign is committed as
 `data/campaigns/ragefest`; the ROM and extracted files stay in `gitignore/`. The
 arena and the player-named mercenary company are dropped.
 
+## Port decisions (2026-10-28)
+
+- **Stats:** the hack's own, decoded from the ROM's character and class tables
+  (bases, growths, generics' autolevels) and converted: HP as is, Pow to STR (to INT
+  for casters, whose STR is then low), Skl to DEX, Spd to AGI, Lck, Def. MP (the
+  engine's magic defense and spell fuel) is Res plus the engine class's MP base (and
+  growth), so casters cast about as often as engine casters and everyone's magic
+  defense stays near their FE7 Res.
+- **Items:** what the engine lacks (steel weapons, reavers, Killer Bow, Longbow,
+  Light Brand, Wo Dao, the tomes and staves) is added to the shared catalog
+  (data/weapons.cfg, spells.cfg, items.cfg) under engine names. Tomes and staves
+  become spells.
+- **Deployment:** fixed, as in the hack: every army unit starts where the hack
+  loads it; the prep screen keeps shops and items but has no picks (an engine
+  feature to add).
+- **Dialogue:** a light edit: the original lines, tidied, with FE7-only references
+  fixed.
+- **Races:** Ragefest is part of the setting, but every character is Human.
+- **Portraits:** the engine's placeholders for now (the hack's PNGs wait for the
+  portrait composer).
+- **Music:** each FE7 track becomes a named mood (data/sounds.cfg, silent until
+  there's music), so the event files are final.
+- **Death rule:** permadeath, as FE7.
+- **New item names:** proposed with their stats in this plan, for review.
+
+## Classes (draft, for review)
+
+Decided 2026-10-28, apart from details found while porting. Mounted FE7 classes are an engine foot class on a mount (`"mount": {"species":
+...}`), which gives the mounted class. Levels stay as in the hack.
+
+| FE7 | Engine | Who |
+|---|---|---|
+| Lord (Lyn's), Mercenary, Myrmidon | Swordsman | Dahlia, Justin, generics |
+| Hero | Swashbuckler (sword, axe) | Klaus |
+| Swordmaster | Swordmaster | |
+| Soldier | Footman | |
+| Knight | Guard | Iris |
+| General | Juggernaut (spear, axe) | Landbert |
+| Cavalier | Footman + Horse (Jouster) | generics |
+| Paladin | Chevalier (sword, spear) | Hellman, generics |
+| Archer / Sniper | Archer / Marksman | Zinnia |
+| Nomad / Nomad Trooper (Ranger) | Archer + Horse / Sagittary | Elma, the witch's pet |
+| Fighter / Warrior | Axeman / Huntsman (axe, bow) | Wade / Borivoj |
+| Brigand / Berserker | Brute / Berserker | |
+| Mage / Sage | Mage / Wizard | Ted |
+| Monk (light) | Cleric, with Lightning as an attack spell | Terry |
+| Shaman / Druid | Occultist / Warlock | Agitha / Chrysanta |
+| Priest, Cleric / Bishop | Cleric / Chaplain | |
+| Troubadour / Valkyrie | Wayfarer / Spellknight | Anabele |
+| Pegasus Knight / Falcon Knight | Flier / Whitewing | Tabitha, Tate / Sheeva |
+| Thief / Assassin | Rogue / Assassin | Nastasha / Sasori |
+| Bard | Performer | Hale |
+| Cruzader (custom) | Paladin (horse; spear, staff) | Elaine |
+| Magic Seal | Occultist with no spells, the Magic Seal skill, AI hold | Denning, Kishuna (the two seals) |
+
 ## Sources
 
 `gitignore/Ragefest.zip`:
