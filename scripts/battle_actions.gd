@@ -999,6 +999,7 @@ func _remove_dead_and_award(involved: Array[Unit], awards: Array, how := "Fell")
 					continue
 				p.set_cell(land)
 				p.visible = true
+			await battle.events.after_death()
 	for award in awards:
 		await gain_exp(award[0], award[1], award[2])
 	for drop in drops:

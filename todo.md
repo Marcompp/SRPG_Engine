@@ -22,7 +22,7 @@ keeps the rest.
 **Demo content**
 - [~] The prologue's Royal Guard behaves unpredictably. A watchman now spends the phase he wakes in waking up (no move, no catch); review it in the next playtest
 - [X] With such a small cast, Sir Plinth as a second swordsman is a bit lame. Now a promoted Gladiator (spears and axes, Solo Fighter); review it in the next playtest
-- [ ] I think some reinforcements near the end of Ragefest Ch1 are missing
+- [X] I think some reinforcements near the end of Ragefest Ch1 are missing
 - [~] Some npcs behave weirdly - IE: Sheeva's pegasus squad just stayed near the start of the map for no reason. Charging units went for the nearest foe as the crow flies, and stood still when it was behind walls; they now go for the nearest one they can get to; review it in the next playtest
 - [~] A bunch of screen fade outs are blatantly missing/not working: IE: after the 24th turn, when the map gets cleared out. The house visits now fade in and out of their backgrounds as in the hack, the ending holds black while the map changes, and a background left up at a scene's end fades out; review it in the next playtest
 - [~] In part 2 of Ragefest, Zinnia doesn't attack? The hack's Pursue AI had been ported as the engine's "pursuer" (which never attacks); it's a charge now; review it in the next playtest
@@ -41,7 +41,7 @@ keeps the rest.
 - [~] Hovering over breakable terrain shows 999/20 HP. The max is the map's "tile_hp" now; review it in the next playtest
 - [~] Camera movements during reinforcements seems a bit glitch. With several lines walking in at once, it jumped between them; it follows the first line only now; review it in the next playtest
 - [~] On place reinforcements seem jarring. They fade in now, the camera going to any off screen first; review it in the next playtest
-- [ ] The order of events triggering seems funky - the events that trigger after Landbert dies happen after the battle that kills him, and then he actually dies
+- [~] The order of events triggering seems funky - the events that trigger after Landbert dies happen after the battle that kills him, and then he actually dies. A death event's flag events now wait for the unit to fade out, and Landbert's death event is just his quote; the gate and the rest are its flag event; review it in the next playtest
 
 ## Events
 

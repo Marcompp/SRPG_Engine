@@ -47,6 +47,8 @@ var _depth := 0
 var _flag_states := {}
 ## True while flag events run, so the scenes they play don't check again themselves.
 var _in_flag_events := false
+## True while a death event plays: the flag events it sets off wait (see on_death).
+var _holding_flags := false
 ## True while a scene runs: an event fired meanwhile (a death quote in a @fight)
 ## plays inline, as part of it.
 var _in_scene := false
@@ -211,8 +213,23 @@ func before_battle(a: Unit, b: Unit) -> void:
 	await _fire(single)
 
 
+## A unit fell, still on the map: its "death" events (its quote). The "flag" events
+## they set off wait for after_death, once it's gone, as GBA FE's death events follow
+## the fade.
 func on_death(u: Unit) -> void:
+	_holding_flags = true
 	await _fire(func(e): return e.trigger == "death" and e.args[0] == u.unit_name)
+	_holding_flags = false
+
+
+## The fallen unit is gone from the map: the "flag" events its death set off play.
+## Inside a scene (a @fight), they wait for the scene's end as usual.
+func after_death() -> void:
+	if _in_scene:
+		return
+	var next := _next_flag_event()
+	if not next.is_empty():
+		await run(next.script)
 
 
 ## A sleeping unit (AI "wake" settings) just woke up: "wake" events for it, or for any.
@@ -326,7 +343,7 @@ func run(script: Array) -> void:
 	battle.state = Battle.State.DIALOGUE
 	battle.ui.hide_info()
 	await _scene(script)
-	if not _in_flag_events:
+	if not _in_flag_events and not _holding_flags:
 		_in_flag_events = true
 		var next := _next_flag_event()
 		while not next.is_empty():

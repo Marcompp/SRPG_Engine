@@ -21,7 +21,7 @@ otherwise.
 | `turn` (N, phase) | Start of turn N's player or enemy phase | Reinforcement taunts, story beats |
 | `talk` (A, B) | A has a **Talk** command next to B; an AI unit with `talk` starts it from either side. The two face each other | Conversations, recruiting an enemy |
 | `battle` (unit, optionally with whom) | Before a fight involving the unit | Boss quotes, special matchups |
-| `death` (unit) | The unit falls | Death quotes |
+| `death` (unit) | The unit falls, before it fades out. The `flag` events it sets off wait until the unit is gone, as GBA FE's death events follow the fade: an aftermath goes in one (`@flag landbert_fell`, then `== flag landbert_fell ==`) | Death quotes |
 | `wake` (optionally unit) | A sleeping unit (AI `wake` settings) wakes up, at the start of its side's phase | "Who goes there?!" |
 | `area` (cells, optionally who) | A unit ends its move there | Ambush triggers, "the gate is open" |
 | `visit` (cell) | A village is visited | Village text (the item reward is separate) |

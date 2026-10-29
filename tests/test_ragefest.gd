@@ -33,7 +33,10 @@ func test_siege_plays() -> void:
 	check(sheeva != null and sheeva.combat_str() == 25 and sheeva.strength == 25, "mounted: the rider keeps the hack's STR, which the mount makes up")
 	# Landbert falls: the gate opens, the queen's guard joins, Agitha warps in.
 	landbert.hp = 0
+	var gate_on_fade := {}
+	landbert.tree_exited.connect(func(): gate_on_fade.open = b.map.terrain_key(Vector2i(10, 13)) == "_")
 	await b.actions._remove_dead_and_award([landbert] as Array[Unit], [])
+	check(not gate_on_fade.get("open", true), "his quote, his fade, then the gate")
 	check_eq(b.map.terrain_key(Vector2i(10, 13)), "_", "the gate opens")
 	check(unit_named("Elma") != null and unit_named("Klaus") != null, "Elma and Klaus join")
 	check(unit_named("Agitha") != null, "Agitha warped in")

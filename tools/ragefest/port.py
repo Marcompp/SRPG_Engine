@@ -42,6 +42,32 @@ TYPES = {'Iron Sword': 'sword', 'Steel Sword': 'sword', 'Silver Sword': 'sword',
     'Short Bow': 'bow', 'Gaiden Bow': 'bow'}
 MOUNT_STATS = ['str', 'int', 'dex', 'agi', 'lck', 'def']
 MOUNT_LEVEL_CAP = 10  # Mounts.LEVEL_CAP
+# The named characters' colors, read off their portraits in the hack (matched through
+# the ROM's portrait table, character table +6), so they look the same every game.
+COLORS = {
+    'Dahlia': {'skin': 'pale', 'hair': 'silver', 'eye': 'blue'},
+    'Iris': {'skin': 'peach', 'hair': 'black', 'eye': 'green'},
+    'Zinnia': {'skin': 'peach', 'hair': 'black', 'eye': 'green'},
+    'Wade': {'skin': 'peach', 'hair': 'blonde', 'eye': 'brown'},
+    'Tabitha': {'skin': 'peach', 'hair': 'leaf', 'eye': 'violet'},
+    'Klaus': {'skin': 'peach', 'hair': 'brown', 'eye': 'brown'},
+    'Elma': {'skin': 'peach', 'hair': 'golden', 'eye': 'blue'},
+    'Landbert': {'skin': 'peach', 'hair': 'autumn', 'eye': 'brown'},
+    'Elaine': {'skin': 'peach', 'hair': 'blonde', 'eye': 'teal'},
+    'Agitha': {'skin': 'pale', 'hair': 'pine', 'eye': 'violet'},
+    'Anabele': {'skin': 'pale', 'hair': 'grey', 'eye': 'blue'},
+    'Tate': {'skin': 'peach', 'hair': 'leaf', 'eye': 'green'},
+    'Ted': {'skin': 'peach', 'hair': 'blonde', 'eye': 'grey'},
+    'Terry': {'skin': 'peach', 'hair': 'brown', 'eye': 'brown'},
+    'Borivoj': {'skin': 'tan', 'hair': 'brown', 'eye': 'brown'},
+    'Justin': {'skin': 'peach', 'hair': 'blue', 'eye': 'blue'},
+    'Nastasha': {'skin': 'peach', 'hair': 'blonde', 'eye': 'brown'},
+    'Hale': {'skin': 'peach', 'hair': 'black', 'eye': 'black'},
+    'Sasori': {'skin': 'peach', 'hair': 'black', 'eye': 'brown'},
+    'Sheeva': {'skin': 'pale', 'hair': 'teal', 'eye': 'green'},
+    'Chrysanta': {'skin': 'peach', 'hair': 'lilac', 'eye': 'red'},
+    'Hellman': {'skin': 'peach', 'hair': 'grey', 'eye': 'brown'},
+}
 # The named riders' steeds, the same every game (generics' are rolled).
 STEEDS = {
     'Sheeva': {'name': 'Tempest', 'gender': 'female', 'colors': {'fur': 'white', 'mane': 'grey', 'eye': 'black', 'hoof': 'grey'}},
@@ -152,6 +178,7 @@ def unit(char_id, fe_class, level, autolevel, fe_items, name=None, gender=None):
     e['lv'] = level
     for k in ['hp', 'str', 'int', 'dex', 'agi', 'lck', 'def', 'mp', 'mov']:
         e[k] = max(0, st[k])
+    if name in COLORS: e['colors'] = COLORS[name]
     for k, v in OVERRIDES.get(name, {}).items():
         e[k] = v
     e['items'] = items

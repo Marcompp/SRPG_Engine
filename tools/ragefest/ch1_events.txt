@@ -131,6 +131,9 @@
 # guard joins them.
 == death Landbert ==
 {{C3A}}
+@flag landbert_fell
+
+== flag landbert_fell ==
 {{81D}}
 @camera (8, 5)
 @tiles gate_open
@@ -151,9 +154,6 @@
 @wait 0.5
 {{81F}}
 @theme player, rf_siege_alt
-@flag landbert_fell
-
-== flag landbert_fell ==
 @camera (6, 6)
 @music rf_mystic
 @spawn Agitha | warp

@@ -459,6 +459,9 @@ Landbert: So this is the end...
 Landbert: I'm proud to have died... for the sake of my kingdom!
 Landbert: Long live Jabrolt!
 @exit Landbert
+@flag landbert_fell
+
+== flag landbert_fell ==
 @enter Iris, left
 Iris: Landbert is down? Meh, he was a douche.
 Iris: Now's our chance, let's retreat into the castle!
@@ -520,9 +523,6 @@ Dahlia: Hmph! I suppose...
 @exit Zinnia
 @exit Dahlia
 @theme player, rf_siege_alt
-@flag landbert_fell
-
-== flag landbert_fell ==
 @camera (6, 6)
 @music rf_mystic
 @spawn Agitha | warp

@@ -638,6 +638,26 @@ Thief: Ugh...
 	check_eq(b.ui.dialogue.slots[0].get("name", ""), "", "the box is cleared after a scene")
 
 
+## GBA order: the quote while the unit stands, then it fades, then what its death set off.
+func test_death_aftermath_follows_the_fade() -> void:
+	check_eq(b.events.load_text("""
+== death Thief ==
+Thief: Ugh...
+@flag thief_fell
+== flag thief_fell ==
+@flag aftermath
+"""), [], "events load")
+	var thief := unit_named("Thief", Unit.Team.ENEMY)
+	var seen := {}
+	thief.tree_exited.connect(func(): seen.quoted = b.events.flags.has("thief_fell"); seen.after = b.events.flags.has("aftermath"))
+	thief.hp = 0
+	var none: Array = []
+	await b.actions._remove_dead_and_award([thief] as Array[Unit], none)
+	check(seen.get("quoted", false), "the quote played before the unit left")
+	check(not seen.get("after", true), "the flag event waited for it to go")
+	check(b.events.flags.has("aftermath"), "and then played")
+
+
 func test_face_and_ai_talk() -> void:
 	var lord := unit_named("Lord")
 	var brig := unit_named("Brigand", Unit.Team.ENEMY)
