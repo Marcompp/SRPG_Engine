@@ -156,6 +156,7 @@ func talk_links(u: Unit) -> Array[Unit]:
 ## Units on the map `u` has a Talk event with, wherever they are (MapMarkers shows them).
 func talk_partners(u: Unit) -> Array[Unit]:
 	var result: Array[Unit] = []
+	var here := battle.units()
 	for i in events.size():
 		var e: Dictionary = events[i]
 		if e.trigger != "talk" or not _ready_to_run(i):
@@ -165,7 +166,7 @@ func talk_partners(u: Unit) -> Array[Unit]:
 			partner = e.args[1]
 		elif e.get("either", false) and e.args[1] == u.unit_name:
 			partner = e.args[0]
-		for other in battle.units():
+		for other in here:
 			if partner != "" and other.unit_name == partner and not result.has(other):
 				result.append(other)
 	return result

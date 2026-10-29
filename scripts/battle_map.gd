@@ -319,6 +319,8 @@ func get_reachable(unit: Unit, units: Array[Unit], budget := -1.0) -> Dictionary
 	var costs := {unit.cell: 0.0}
 	var parents := {}
 	var frontier: Array[Vector2i] = [unit.cell]
+	# The unit's cost to enter a cell only depends on the cell's terrain.
+	var by_terrain := {}
 	while not frontier.is_empty():
 		var best := 0
 		for i in frontier.size():
@@ -328,7 +330,10 @@ func get_reachable(unit: Unit, units: Array[Unit], budget := -1.0) -> Dictionary
 		frontier.remove_at(best)
 		for d in DIRS:
 			var nxt := cur + d
-			var step := unit_cost(unit, nxt)
+			var key := terrain_key(nxt) if in_bounds(nxt) else ""
+			if not by_terrain.has(key):
+				by_terrain[key] = unit_cost(unit, nxt)
+			var step: float = by_terrain[key]
 			if step < 0:
 				continue
 			if occupied.has(nxt) and not Factions.friendly(unit.team, occupied[nxt].team) and not passes:

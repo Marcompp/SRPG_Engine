@@ -1,27 +1,6 @@
 # Ragefest, chapter 1: The Siege. Ported from the hack's RagefestNeo.txt (docs/ragefest_port.md);
 # the dialogue is the hack's, lightly edited. Format: scripts/event_script.gd.
 
-== intro ==
-@music rf_prologue
-@background prologue
-@narrate "A long time ago, in a galaxy far far away...
-@narrate a budding hacker named Moliblazer was decided to look at his old school notebooks there he found that his twelve old self had writen down many intricate ideas for Fire Emblem hacks.
-@narrate Though those ideas were not entirely amazing, Moliblazer found them interesting enough to make into a Ragefest submission.
-@narrate And so, using his hacking skill, he crammed all the ideas he could fit, into one Frankenstein abomination of a hack.
-@narrate some of the dialogue and gameplay ideas were even taken straight from the pages of the notebooks (with some minor fixups, of course), the map he had drawn, however, was, in fact, cut the by 5.
-@narrate There was only one step left for Moliblazer to complete his twisted creation: To have the guy who partially inspired his child self to create Fire Emblem play it on youtube for all to see.
-@narrate That's right, Markyjoe!
-@narrate You are the cause of all this!
-@narrate And now, what you're about to play is the result of your actions!
-@narrate Muhahahahaha!
-@narrate Muahaha!!
-@narrate MUAHAHAHAHAHA HAHAHAHAHA!!!
-@narrate ...
-@narrate ...Sorry about that...
-@narrate Anyway, things might get a little cringy now and again, but have fun.
-@narrate I'd wish you good luck, but this isn't supposed to be luck-based...
-@narrate Now, off you go!
-
 == start ==
 @camera (10, 15)
 @spawn Elaine
@@ -54,6 +33,9 @@ Iris: S-sorry!
 Zinnia: Heh, even better!
 Elaine: ...
 Elaine: I'll be going now...
+@exit Iris
+@exit Elaine
+@exit Zinnia
 @move Elaine (9, 23)
 @remove Elaine
 @enter Zinnia, far_left
@@ -71,6 +53,9 @@ Dahlia: Ugh, Commander Iris...
 Dahlia: We're supposed to be professionals here, you know?
 Dahlia: Having a little kid here is not helping our image!
 Dahlia: Speaking of, here comes our employer, do try not to embarrass us this time.
+@exit Zinnia
+@exit Dahlia
+@exit Iris
 @move Landbert (10, 17)
 @music rf_unease
 @enter Zinnia, far_left
@@ -86,6 +71,9 @@ Iris: But that means we'll be stuck outside the castle walls!
 Landbert: Well, that's not my problem, now, is it?
 Landbert: Mess this up, and I'll be docking your pay, understood?
 Zinnia: Man, that guy is a douche.
+@exit Zinnia
+@exit Iris
+@exit Landbert
 @move Landbert (4, 12)
 @wait 0.7
 @enter Zinnia, far_left
@@ -94,6 +82,9 @@ Zinnia: Man, that guy is a douche.
 Dahlia: So what do we do now?
 Iris: Well, there' nothing else to do. We'll have to follow his orders...
 Iris: for now.
+@exit Zinnia
+@exit Iris
+@exit Dahlia
 
 # Hellman's army arrives; Wade turns up late; Landbert takes the field.
 == turn 2 ==
@@ -110,6 +101,8 @@ Hellman: You're 6.2 seconds behind schedule, soldier!
 Hellman: Fail me again, and you won't live to do it further, understood?
 Chasmyr Soldier: Y-yes... S-sorry, general.
 Hellman: Now, on to the taking of this castle...
+@exit Hellman
+@exit Chasmyr Soldier
 @music rf_lighthearted
 @spawn group wad
 @enter Iris, left
@@ -127,6 +120,9 @@ Wade: How about a kiss, for good luck, my little dove?
 Dahlia: No.
 Iris: Hehe, rejected!
 Wade: ...
+@exit Iris
+@exit Wade
+@exit Dahlia
 @music rf_enemy_arrives
 @camera (10, 17)
 @guest Landbert
@@ -140,6 +136,7 @@ Landbert: Come men! For glory, honor, Jabrolt!
 Jabrolt Soldier: Yes sir!
 @exit Landbert
 @narrate We're all gonna die...
+@exit Jabrolt Soldier
 
 == turn 3 ==
 @spawn group pegn
@@ -164,6 +161,8 @@ Iris: That's exactly what I'm suggesting: We just have to hold out until he gets
 @exit Dahlia
 @narrate D-did...
 @narrate ... Did they forget about me?
+@exit Iris
+@exit Tabitha
 
 == turn 4 ==
 @spawn group pal
@@ -186,6 +185,8 @@ Chasmyr Soldier: DIE PEASANT!!!
 Chasmyr Soldier: A-aaaaaah! Someone, please!
 Chasmyr Soldier: Help meeee!!!
 Chasmyr Soldier: Heh! Run while you can, dolly!
+@exit Anabele
+@exit Chasmyr Soldier
 
 == turn 7 ==
 @music rf_somber
@@ -211,6 +212,9 @@ Dahlia: Zinnia...
 @enter Klaus, right
 Klaus: Ahem... We're in the middle of being attacked here!
 Klaus: Save the tender moments for later!
+@exit Klaus
+@exit Zinnia
+@exit Dahlia
 @spawn group walb
 
 == turn 10 ==
@@ -221,6 +225,7 @@ Tate: Well, I know what that means...
 Tate: whoever the ruler of this castle is, they're sure to pay some good, important moneh for my help!
 Tate: I just need to find'em first!
 Tate: Man, I am so smart!
+@exit Tate
 
 == turn 11 ==
 @spawn group gaid
@@ -233,6 +238,8 @@ Dahlia: You mean they can attack from up close, and from far away?
 Dahlia: How come YOU can't do that?
 Zinnia: Well, I could.
 Zinnia: If you didn't mind me only doing chip damage and never hitting what I want.
+@exit Dahlia
+@exit Zinnia
 
 == turn 12 ==
 @spawn group explore
@@ -252,6 +259,9 @@ Ted: By golly, Terry, you're right!
 Ted: The maze must have some manner of enchantment to send all would-be intruders away from it!
 Ted: Quick, Terry, write this down!
 Terry: Are you sure you didn't just get lost, Professor...?
+@exit Terry
+@exit Ted
+@exit Ted
 @spawn group uncloth
 @music rf_stratagem
 @enter Terry, far_left
@@ -269,6 +279,9 @@ Ted: You can try... I am not known for my violence.
 Ted: But I can still take care of simpletons like you.
 Ted: Terry, prepare youself!
 Terry: Why do I get into these situations...?
+@exit Terry
+@exit Ted
+@exit Chasmyr Soldier
 
 == turn 13 ==
 @camera (10, 22)
@@ -284,6 +297,8 @@ Hellman: It appears we'll need those Whitewing mercenaries after all...
 Hellman: You! Summon them! NOW!
 Hellman: R-right away, General Hellman!
 Hellman: Useless generics...
+@exit Chasmyr Soldier
+@exit Hellman
 
 == turn 14 ==
 @spawn group shev
@@ -295,6 +310,7 @@ Sheeva: I'm not like the mindless dogs in his army that'll be always be at his d
 Sheeva: Bah! At least we're being well paid.
 Sheeva: Charge, sisters!
 Sheeva: Show them why pegasus knights are the best mercs!
+@exit Sheeva
 
 == turn 16 ==
 @spawn Nastasha
@@ -313,6 +329,8 @@ Chasmyr Soldier: Hey, there's someone there!
 Nastasha: Dang it!
 Chasmyr Soldier: You won't get away!
 Chasmyr Soldier: Kage Bunshin no Justsu!
+@exit Nastasha
+@exit Chasmyr Soldier
 @spawn group chas
 @music rf_stratagem
 @enter Chasmyr Soldier, far_left
@@ -338,6 +356,9 @@ Chasmyr Soldier: That means no one will care if I kill you!
 Nastasha: Dang it, I'm sure cornered...
 Nastasha: This may be it...
 Nastasha: I mean it not like the queen of this castle or something will come save me, right? *wink* *wink*
+@exit Chasmyr Soldier
+@exit Chasmyr Recruit
+@exit Nastasha
 
 == turn 18 ==
 @spawn group corr
@@ -352,6 +373,7 @@ Borivoj: Gwahahaha! It's been a while since I've last been this excited!
 Borivoj: I care not what their cause is! This will be a worthy challenge!
 Borivoj: I, Borivoj Bloodsong shall turn the tide of battle!
 Borivoj: CHAAAAAAAARGE!
+@exit Borivoj
 
 == turn 23 ==
 @spawn group fina
@@ -391,6 +413,9 @@ Chrysanta: Grr... Fine!
 Chrysanta: I suppose I've no reason to refuse.
 Chrysanta: I'll need a day or two to prepare my teleportation spell.
 Chrysanta: You should propably try to not lose any more soldiers until then.
+@exit Hellman
+@exit Chasmyr Soldier
+@exit Chrysanta
 @remove Chrysanta | warp
 
 # Waves, every turn of their ranges (as the hack's TURN events with no flag).
@@ -425,9 +450,11 @@ Chrysanta: You should propably try to not lose any more soldiers until then.
 Landbert: So this is the end...
 Landbert: I'm proud to have died... for the sake of my kingdom!
 Landbert: Long live Jabrolt!
+@exit Landbert
 @enter Iris, left
 Iris: Landbert is down? Meh, he was a douche.
 Iris: Now's our chance, let's retreat into the castle!
+@exit Iris
 @camera (8, 5)
 @tiles gate_open
 @music rf_somber
@@ -462,6 +489,9 @@ Klaus: Alright, miss... um?
 Iris: Iris. I'm the commander of the Mercenaries.
 Klaus: I'll be counting on you to help me protect Elma, understood?
 Iris: Heehee. Yes, sir!
+@exit Iris
+@exit Elma
+@exit Klaus
 @recruit Elma
 @recruit Klaus
 @wait 0.5
@@ -478,6 +508,9 @@ Iris: Honor is all well and good, but in the real world, you have to do all you 
 Zinnia: C'mon, Dahlia, I'm sure my sister is doing the best she can!
 Zinnia: Can't you just let this go?
 Dahlia: Hmph! I suppose...
+@exit Iris
+@exit Zinnia
+@exit Dahlia
 @theme player, rf_siege_alt
 @flag landbert_fell
 
@@ -511,6 +544,8 @@ Agitha: My visions are just warnings: You can still change what happens if you r
 Klaus: What's that supposed to mean...?
 Klaus: Oh well, I'll protect Elma, no matter what! Even if I die!
 Agitha: Now that's the spirit! Go get them, tiger!
+@exit Klaus
+@exit Agitha
 
 # Talks.
 == talk Elma & Tate ==
@@ -523,6 +558,8 @@ Elma: I mean... Sure.
 Elma: I'm a queen so... I have the money.
 Tate: Great!
 Tate: Extorting desperate queens always pays off!
+@exit Elma
+@exit Tate
 @recruit Tate
 
 == talk Iris & Justin ==
@@ -540,6 +577,8 @@ Justin: I'll show you why they call me "The Swordsman of the Streams"!
 Iris: Who exactly calls you that?
 Justin: ... My mom...
 Iris: I had a feeling...
+@exit Iris
+@exit Justin
 @recruit Justin
 
 == talk Elma & Nastasha ==
@@ -562,6 +601,8 @@ Elma: So you'll be helping us in this fight, then?
 Elma: I'll be counting on you!
 Nastasha: Now I have to fight a war, too...
 Nastasha: My poor, beautiful heist...
+@exit Nastasha
+@exit Elma
 @recruit Nastasha
 
 == talk Dahlia & Iris ==
@@ -585,6 +626,8 @@ Dahlia: A small price to pay for such majestic hair!
 Dahlia: So what DO you do to make it look so good, anyway?
 Iris: L'Oreal, cuz I'm worth it.
 Dahlia: ...
+@exit Iris
+@exit Dahlia
 
 == talk Dahlia & Zinnia ==
 @music rf_sisters
@@ -622,6 +665,8 @@ Dahlia: Plus if anything, I think that scar just adds to your appeal!
 Dahlia: Really...?
 Dahlia: Yeah, it really gives you a mysterious and exotic flair, y'know?
 Dahlia: ... Thanks, Zinnia...
+@exit Dahlia
+@exit Zinnia
 
 == talk Elma & Klaus ==
 @music rf_romance
@@ -651,6 +696,8 @@ Klaus: And I'll be with you 'til the bitter end, no matter what happens!
 Elma: Oh, Klaus!
 Elma: I hope we survive just so I can give you your *wink* reward after the battle!
 Klaus: Well, that's certainly some really great motivation!!!
+@exit Elma
+@exit Klaus
 
 # Houses.
 == visit (5, 16) ==
@@ -661,6 +708,7 @@ Moneyman: Money is important!
 Moneyman: Not that you would know, seeing as you're flat broke.
 Moneyman: Know what? Here's some gold to get you started.
 Moneyman: Don't worry, I'm always happy to help a fellow out.
+@exit Moneyman
 @gold +3000
 
 == visit (6, 20) ==
@@ -673,6 +721,7 @@ Villager: Apparently, a kid threw a pebble at'im and he fell down in pain!
 Villager: He must be such a wimp!
 Villager: If you see him, please kill him!
 Villager: The world is better off without such a creature!
+@exit Villager
 @background off
 @spawn Hale
 @music rf_mystic
@@ -687,6 +736,7 @@ Hale: Someone is a-attacking this castle!?
 Hale: Noooo! This castle is my happy place!
 Hale: I must use my power... to defend this castle!
 Hale: ... Without leaving this room of course.
+@exit Hale
 
 == visit (15, 17) ==
 @music rf_playful
@@ -703,6 +753,8 @@ Waitress: Girls, get'em!
 Justin: Wait!
 Justin: Don't worry, I'll pay for them.
 Waitress: Oh, thank you, Justin.
+@exit Waitress
+@exit Justin
 @background off
 @spawn Justin
 @enter Iris, mid_left
@@ -734,6 +786,8 @@ Iris: Keep telling yourself that...
 Justin: And if you want me to join your dudes, your gonna have to talk to me! Ha!
 Justin: I'll be going now, take care, babe!
 Iris: Ugh, what was that guy all about?
+@exit Iris
+@exit Justin
 @move Justin (17, 16)
 @remove Justin
 @flag justin_left
@@ -758,6 +812,8 @@ Justin: Perfect! Now I just have to wait for that girl to talk to me!
 Justin: ...
 Justin: Hopefully...
 Justin: Someday now...
+@exit Chasmyr Soldier
+@exit Justin
 
 == visit (17, 4) ==
 @background tavern
@@ -766,6 +822,7 @@ Sasori: I'm a mercenary, Tanken Sasori, of the Tanken Clan and this is my falcon
 Sasori: Careful, he could kill you by himself.
 Sasori: For the low, low price of 4000G I will fight for you.
 Sasori: What say you?
+@exit Sasori
 @choice Hire Sasori for 4000G? | Yes | No
 @if choice == "Yes" and gold >= 4000
   Sasori: It'll be a pleasure to do business with you.
@@ -782,32 +839,42 @@ Sasori: What say you?
 == battle Hellman ==
 Hellman: Who do you think you are?
 Hellman: You think you can stand up to the Wolf of the Rocks?
+@exit Hellman
 == battle Sheeva ==
 Sheeva: Keh keh keh!
+@exit Sheeva
 == battle Justin | if side Justin == enemy ==
 Justin: I'm way out of your league, baby!
+@exit Justin
 == death Justin ==
 @enter Justin, mid_right
 Justin: Aw maan... That's totally bogus!
+@exit Justin
 == death Wade ==
 @enter Wade, mid_right
 Wade: Dammit, I died!
+@exit Wade
 == death Terry ==
 @enter Terry, mid_right
 Terry: I knew he was gonna be the death of me...
+@exit Terry
 == death Tate ==
 @enter Tate, mid_right
 Tate: Too much money... Too little time...
+@exit Tate
 == death Sheeva ==
 @enter Sheeva, mid_right
 Sheeva: Whippersnappers! You'd hit an old lady!
 Sheeva: I'm outta here!
+@exit Sheeva
 == death Sasori ==
 @enter Sasori, mid_right
 Sasori: ...
+@exit Sasori
 == death Nastasha ==
 @enter Nastasha, mid_right
 Nastasha: Ouch...
+@exit Nastasha
 
 # The siege lifts; the Golden Witch comes for the queen. Played on a stage, so the
 # fights and the units in it don't count.
@@ -827,6 +894,9 @@ Dahlia: Ugh, get your hands off me, you-...! Mmmmmph!
 Elma: Hee hee! Don't be such a stick in the mud!
 Elma: We're alive, be happy!
 Dahlia: Zinnia...
+@exit Elma
+@exit Dahlia
+@exit Zinnia
 @fade out
 @stage ragefest_1
 @cast Elma (8, 5)
@@ -856,6 +926,10 @@ Klaus: Elma... Whatever happens, I'll always protect you and be at your side.
 Elma: Klaus...
 @enter Iris, far_right
 Iris: Ugh, soooo cheesy...
+@exit Elma
+@exit Klaus
+@exit Elma
+@exit Iris
 @music rf_shock
 @spawn group witc2 | warp
 @enter Chrysanta, right
@@ -870,6 +944,9 @@ Klaus: There's no way I'll let that happen!
 Chrysanta: Now, of course I wouldn't want anyone else to interfere, now would I?
 Klaus: Queen Elma, stand behind me!
 Klaus: She's about to do something!
+@exit Chrysanta
+@exit Klaus
+@exit Elma
 @shake 1.5
 @enter Chrysanta, mid_right
 @enter Klaus, far_left
@@ -885,6 +962,9 @@ Chrysanta: Now, let's get back to business!
 @enter Zinnia, far_left
 Zinnia: No! Not I have something to say about it!
 Zinnia: Take this!
+@exit Chrysanta
+@exit Elma
+@exit Zinnia
 @move Zinnia (9, 8)
 # (open: the scripted fight, Zinnia on Chrysanta)
 @enter Chrysanta, right
@@ -909,6 +989,9 @@ Klaus: I can't... Allow this... to happen...
 Klaus: I... won't allow... this to happen!!
 Klaus: I will... protect Elma!!!
 Klaus: Gaaaaaaaaaahhhhhh!
+@exit Elma
+@exit Dahlia
+@exit Klaus
 @move Klaus (8, 6)
 # (open: the scripted fight, Klaus on Chrysanta)
 @enter Elma, far_left
@@ -923,6 +1006,10 @@ Chrysanta: little girl!
 Zinnia: No! Dahlia, sister, help...!
 @enter Iris, mid_left
 Iris: Zinnia!!!
+@exit Elma
+@exit Chrysanta
+@exit Zinnia
+@exit Iris
 @remove Chrysanta | warp
 @remove Zinnia | warp
 @music rf_sisters
@@ -934,6 +1021,8 @@ Elma: He won't respond...
 @enter Dahlia, mid_right
 Dahlia: Well, that witch did warn us about trying to forcefully move like he did...
 Dahlia: No! Someone please help!
+@exit Iris
+@exit Dahlia
 @fade out
 @background castle_hall
 @fade in
@@ -956,6 +1045,9 @@ Elma: Where!?
 Iris: Uh, you know... Not here?
 Iris: Let's escape this castle and I'll lead the way!
 Elma: Of course. We leave at once!
+@exit Elma
+@exit Iris
+@exit Elma
 @background off
 @move Elma (17, 3)
 @move Iris (17, 2)
@@ -977,6 +1069,8 @@ Jabrolt Guard: But I wouldn't get my hopes up for that...
 Jabrolt Guard: I mean, their general is called 'Hell Man', how could you not be evil with a name like that?
 Jabrolt Soldier: Aw, man...
 Jabrolt Soldier: We are so screwed...
+@exit Jabrolt Soldier
+@exit Jabrolt Guard
 @fade out
 @background off
 @stage ragefest_2
@@ -994,4 +1088,6 @@ Zinnia: You won't get away with this!
 Zinnia: Dahlia and my sister are gonna come here and rescue me!
 Chrysanta: Willful still, I see...
 Chrysanta: Muahahaha! I'm going to enjoy breaking you!
+@exit Chrysanta
+@exit Zinnia
 @rest Klaus, 1

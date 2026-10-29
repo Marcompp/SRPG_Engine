@@ -143,15 +143,17 @@ From the ROM (character table 0xBDCE18, class table 0xBE015C), as each is first
 loaded in the events (the `UNIT` line's class and level, which override the
 character table's). Casters' Pow is INT (STR 1); everyone else's INT is 0. Several
 values pass the engine's default caps (20 a stat); they load as they are and don't
-grow further. Iris is character 0x21 (0x2B is an older copy).
+grow further. Dahlia, Zinnia and Tabitha are characters 0x03, 0x1C and 0x1D (their
+"main" entries, with the hack's descriptions; 0x2D, 0x32 and 0x31 are copies, 0x32 the
+captured Zinnia); Iris is 0x21 (0x2B is a copy).
 
 | Unit | FE7 class | Engine | Lv | HP | STR | INT | DEX | AGI | LCK | DEF | MP | Mov | Growths HP/Pow/Skl/Spd/Def/Res/Lck |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Dahlia | 0x0B | Swordsman | 5 | 18 | 4 | 0 | 8 | 8 | 5 | 2 | 0 | 5 | 70/40/60/60/20/30/55 |
+| Dahlia | 0x0B | Swordsman | 5 | 31 | 10 | 0 | 13 | 12 | 12 | 11 | 8 | 5 | 70/40/60/60/20/30/55 |
 | Iris | 0x15 | Guard | 10 | 37 | 14 | 0 | 13 | 9 | 11 | 16 | 7 | 5 | 60/45/25/40/25/15/30 |
-| Zinnia | 0x19 | Archer | 1 | 21 | 15 | 0 | 9 | 7 | 0 | 6 | 5 | 5 | 80/50/40/50/10/25/30 |
+| Zinnia | 0x19 | Archer | 1 | 24 | 15 | 0 | 16 | 16 | 6 | 6 | 5 | 5 | 80/50/40/50/10/25/30 |
 | Wade | 0x12 | Axeman | 6 | 41 | 14 | 0 | 10 | 7 | 13 | 10 | 5 | 5 | 85/50/35/40/30/25/30 |
-| Tabitha | 0x32 | Footman + Pegasus | 4 | 18 | 6 | 0 | 8 | 9 | 8 | 4 | 5 | 7 | 60/40/50/55/15/35/50 |
+| Tabitha | 0x32 | Footman + Pegasus | 4 | 21 | 9 | 0 | 13 | 14 | 7 | 8 | 15 | 7 | 60/40/50/55/15/35/50 |
 | Klaus | 0x0C | Swashbuckler | 8 | 38 | 16 | 0 | 12 | 10 | 9 | 13 | 5 | 6 | 80/35/30/40/30/25/20 |
 | Elma | 0x30 | Sagittary | 5 | 33 | 14 | 0 | 12 | 12 | 14 | 10 | 6 | 8 | 75/30/35/50/20/25/45 |
 | Landbert | 0x16 | Juggernaut | 4 | 54 | 14 | 0 | 9 | 8 | 2 | 15 | 12 | 5 | 85/50/10/10/10/15/30 |

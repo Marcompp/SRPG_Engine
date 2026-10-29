@@ -86,6 +86,9 @@ func _ready() -> void:
 	_text.add_theme_font_size_override("font_size", UiTheme.SIZE_DIALOGUE)
 	_text.custom_minimum_size = Vector2(_box.size.x - 88, BOX_HEIGHT - 52)
 	_text.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	# Shaped once per line, then revealed letter by letter: no reshaping (and no words
+	# jumping to the next line) as it types.
+	_text.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
 	var pad := MarginContainer.new()
 	pad.add_theme_constant_override("margin_left", 24)
 	pad.add_theme_constant_override("margin_right", 24)

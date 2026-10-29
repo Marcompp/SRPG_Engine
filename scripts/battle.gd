@@ -215,7 +215,7 @@ func deploy_army(level: Dictionary) -> void:
 func all_units() -> Array[Unit]:
 	var result: Array[Unit] = []
 	for child in units_root.get_children():
-		if child is Unit and child.hp > 0:
+		if child is Unit and child.alive:
 			result.append(child)
 	return result
 
@@ -224,7 +224,7 @@ func all_units() -> Array[Unit]:
 func units() -> Array[Unit]:
 	var result: Array[Unit] = []
 	for child in units_root.get_children():
-		if child is Unit and child.hp > 0 and child.carried_by == null and not child.escaped:
+		if child is Unit and child.alive and child.carried_by == null and not child.escaped:
 			result.append(child)
 	return result
 
@@ -270,9 +270,10 @@ func units_of(team: Unit.Team) -> Array[Unit]:
 
 
 func unit_at(cell: Vector2i) -> Unit:
-	for u in units():
-		if u.cell == cell:
-			return u
+	# Straight over the children (it's called a lot): the units() test, cell first.
+	for child in units_root.get_children():
+		if child is Unit and child.cell == cell and child.alive and child.carried_by == null and not child.escaped:
+			return child
 	return null
 
 
@@ -285,17 +286,26 @@ func can_stand_on(u: Unit, cell: Vector2i) -> bool:
 
 
 ## Nearest empty cell to `from` that `u` can stand on, not in `taken`, or (-1, -1) if
-## there's none.
+## there's none. Rings outward from `from`, each in reading order, so the first free
+## cell found is the answer.
 func nearest_free_cell(u: Unit, from: Vector2i, taken: Array[Vector2i] = []) -> Vector2i:
-	var best := Vector2i(-1, -1)
-	for y in map.rows:
-		for x in map.cols:
-			var c := Vector2i(x, y)
-			if not can_stand_on(u, c) or unit_at(c) != null or taken.has(c):
-				continue
-			if best == Vector2i(-1, -1) or BattleMap.distance(from, c) < BattleMap.distance(from, best):
-				best = c
-	return best
+	var occupied := {}
+	for o in units():
+		occupied[o.cell] = true
+	for c in taken:
+		occupied[c] = true
+	for r in map.cols + map.rows:
+		var ring: Array[Vector2i] = []
+		for dy in range(-r, r + 1):
+			var dx := r - absi(dy)
+			ring.append(from + Vector2i(-dx, dy))
+			if dx != 0:
+				ring.append(from + Vector2i(dx, dy))
+		ring.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.y < b.y or a.y == b.y and a.x < b.x)
+		for c in ring:
+			if map.in_bounds(c) and not occupied.has(c) and can_stand_on(u, c):
+				return c
+	return Vector2i(-1, -1)
 
 
 ## Weapon ranges plus damaging spell reach (status-only spells: see status_ranges).

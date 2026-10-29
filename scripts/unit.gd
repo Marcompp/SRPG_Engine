@@ -193,6 +193,12 @@ var max_hp: int:
 var hp := 10:
 	get:
 		return mini(hp, max_hp)
+	set(value):
+		hp = value
+		alive = value > 0
+## hp > 0, without working out max HP (its skill bonuses): the battle asks it of every
+## unit, all the time (Battle.units()).
+var alive := true
 var strength := 5
 var dexterity := 5
 var agility := 5
@@ -202,7 +208,7 @@ var intelligence := 0
 ## Computed properties (getters over other fields) that suspend saves must skip:
 ## they're rebuilt from the fields they read. Add any new computed property here.
 ## Also skipped: transient animation state (see Game feel below).
-const SAVE_SKIP: Array[String] = ["mov", "max_hp", "max_mp", "weapon", "min_range", "max_range", "moving",
+const SAVE_SKIP: Array[String] = ["mov", "max_hp", "max_mp", "weapon", "min_range", "max_range", "moving", "alive",
 	"lifted", "_shown_hp", "_flash", "_bob", "_sprite", "_sprite_for", "_frame", "focused", "_walk", "_anim", "facing", "faces"]
 ## MOV from the roster and level-ups; `mov` adds the race's bonus (see Races).
 var base_mov := 5

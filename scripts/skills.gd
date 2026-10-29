@@ -131,6 +131,9 @@ static var field: Callable
 static var DATA := GameData.entries("skills")
 ## {restriction: [skills whose aura has it]} (see aura_restricts).
 static var RESTRICTING := _restricting()
+## The largest radius of an aura with "battle" modifiers, so battle_mods only looks at
+## units that close (a wide aura that only restricts, the Magic Seal, doesn't count).
+static var BATTLE_AURA_RADIUS := _battle_aura_radius()
 
 
 ## A skill's data; an active status counts as a skill too (see Statuses.skill_data).
@@ -177,38 +180,47 @@ static func innate(u: Unit) -> Array[String]:
 static func _sources(u: Unit, equipment: bool) -> Array:
 	var result := []
 	var seen := {}
-	var add := func(list: Array, source: String) -> void:
-		for skill: String in list:
+	for pair in _source_lists(u, equipment):
+		for skill: String in pair[0]:
 			if not seen.has(skill):
 				seen[skill] = true
+				# A status's source is its turns left ("2 turns"), worked out here.
+				var source: String = pair[1]
+				if source == "":
+					source = Statuses.duration_text(u.statuses[skill], skill)
+					if u.status_stacks.get(skill, 1) > 1:
+						source += " x%d" % u.status_stacks[skill]
 				result.append([skill, source])
-	add.call(u.personal_skills, "Personal")  # i18n
+	return result
+
+
+## Where `u`'s skills come from, in order: [[skills, source]] ("" for a status, see
+## _sources). of() and _sources() both read it, so they agree.
+static func _source_lists(u: Unit, equipment: bool) -> Array:
+	var lists := [[u.personal_skills, "Personal"]]  # i18n
 	if Classes.DATA.has(u.unit_class):  # unset while a unit is being built
-		add.call(Classes.get_data(u.unit_class).get("skills", []), "Class")  # i18n
+		lists.append([Classes.get_data(u.unit_class).get("skills", []), "Class"])  # i18n
 	# Mounted: the foot class's innate skills stay, except terrain movement (the mount
 	# moves for it). The mount's own skills count too.
 	if Classes.DATA.has(u.foot_class()):
 		var kept: Array = Classes.get_data(u.foot_class()).get("skills", []).filter(
 			func(s): return not TERRAIN_SKILLS.has(s))
-		add.call(kept, "Class")  # i18n
+		lists.append([kept, "Class"])  # i18n
 	if not u.mount.is_empty():
-		add.call(u.mount.get("skills", []), u.mount.name)
-		add.call(Mounts.species_data(u.mount.species).get("skills", []), u.mount.species)
-	add.call(Races.get_data(u.race).get("skills", []), "Race")  # i18n
-	add.call(u.learned, "Learned")  # i18n
+		lists.append([u.mount.get("skills", []), u.mount.name])
+		lists.append([Mounts.species_data(u.mount.species).get("skills", []), u.mount.species])
+	lists.append([Races.get_data(u.race).get("skills", []), "Race"])  # i18n
+	lists.append([u.learned, "Learned"])  # i18n
 	if not equipment:
-		return result
+		return lists
 	if not u.weapon.is_empty():
-		add.call(u.weapon.get("skills", []), u.weapon.name)
+		lists.append([u.weapon.get("skills", []), u.weapon.name])
 	for item in u.items:
 		if not Items.is_weapon(item):
-			add.call(item.get("skills", []), item.name)
+			lists.append([item.get("skills", []), item.name])
 	for status: String in u.statuses:
-		var label := Statuses.duration_text(u.statuses[status], status)
-		if u.status_stacks.get(status, 1) > 1:
-			label += " x%d" % u.status_stacks[status]
-		add.call([status], label)
-	return result
+		lists.append([[status], ""])
+	return lists
 
 
 ## {mount family: class} from its skills' "rides" (Pegasus Lover).
@@ -219,10 +231,14 @@ static func rides(u: Unit) -> Dictionary:
 	return result
 
 
+## Every skill `u` has, in sources() order (without working out the sources: it's
+## called a lot).
 static func of(u: Unit) -> Array[String]:
 	var result: Array[String] = []
-	for pair in sources(u):
-		result.append(pair[0])
+	for pair in _source_lists(u, true):
+		for skill: String in pair[0]:
+			if not result.has(skill):
+				result.append(skill)
 	return result
 
 
@@ -489,11 +505,12 @@ static func has_adjacent_ally(u: Unit) -> bool:
 		return o != u and o.team == u.team and BattleMap.distance(o.cell, u.cell) == 1)
 
 
-## Largest aura radius in DATA, so aura lookups only check units that close.
-static func _max_aura_radius() -> int:
+static func _battle_aura_radius() -> int:
 	var r := 0
 	for skill: String in DATA:
-		r = maxi(r, DATA[skill].get("aura", {}).get("radius", 0))
+		var aura: Dictionary = DATA[skill].get("aura", {})
+		if not aura.get("battle", {}).is_empty():
+			r = maxi(r, aura.radius)
 	return r
 
 
@@ -509,14 +526,13 @@ static func battle_mods(u: Unit, foe: Unit, map: BattleMap, initiating: bool) ->
 			continue
 		for key in battle:
 			mods[key] += battle[key]
-	var reach := _max_aura_radius()
 	for o in field_units():
 		var d := BattleMap.distance(o.cell, u.cell)
-		if o == u or d > reach:
+		if o == u or d > BATTLE_AURA_RADIUS:
 			continue
 		for skill in of(o):
 			var aura: Dictionary = get_data(skill).get("aura", {})
-			if aura.is_empty() or d > aura.radius or not _aura_reaches(skill, o, u):
+			if aura.get("battle", {}).is_empty() or d > aura.radius or not _aura_reaches(skill, o, u):
 				continue
 			for key in aura.get("battle", {}):
 				mods[key] += aura.battle[key]
