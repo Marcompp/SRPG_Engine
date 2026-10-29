@@ -224,6 +224,19 @@ func test_chapter_intro() -> void:
 	Levels.patches = {}
 
 
+func test_chapter_without_prep() -> void:
+	Campaign.start_new()
+	check(not Campaign.skips_prep(), "chapters have a prep screen by default")
+	Levels.patches[Chapters.ORDER[0]] = {"prep": false}
+	check(Campaign.skips_prep(), "\"prep\": false skips it")
+	Campaign.deploy_without_prep()
+	check(Campaign.active and Levels.selected == Chapters.ORDER[0], "straight to the chapter's battle")
+	check_eq(Campaign.deployed, Campaign.default_deployment(), "with the default deployment")
+	Levels.patches = {}
+	Campaign.active = false
+	Levels.selected = "river_crossing"
+
+
 func test_campaign_army_carries_over() -> void:
 	await start_chapter(0)
 	check_eq(Campaign.army.size(), 5, "starting army")

@@ -23,9 +23,9 @@ arena and the player-named mercenary company are dropped.
   Light Brand, Wo Dao, the tomes and staves) is added to the shared catalog
   (data/weapons.cfg, spells.cfg, items.cfg) under engine names. Tomes and staves
   become spells.
-- **Deployment:** fixed, as in the hack: every army unit starts where the hack
-  loads it; the prep screen keeps shops and items but has no picks (an engine
-  feature to add).
+- **Deployment:** as in the hack, no prep screen: the chapters have `"prep":
+  false` (built), so they start with the default deployment, and their `locked`
+  cells put each army unit where the hack loads it. The shops are the map's.
 - **Dialogue:** a light edit: the original lines, tidied, with FE7-only references
   fixed.
 - **Races:** Ragefest is part of the setting, but every character is Human.

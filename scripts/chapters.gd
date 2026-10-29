@@ -11,6 +11,8 @@ extends RefCounted
 ##                    its size is the number of units the chapter allows.
 ##   locked:          {unit name: deploy cell}: if deployed, the unit always starts
 ##                    there, and Check Map can't move it or swap anyone into its cell.
+##   prep:            false: no prep screen; the chapter starts with the default
+##                    deployment (Campaign.deploy_without_prep), after its intro.
 ##   recruits:        units (roster format) that join the army at this chapter.
 ##   mounts:          mounts (a roster "mount" entry plus "species" and "level") that
 ##                    join the stable at this chapter; with "rider", an army unit that

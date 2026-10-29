@@ -357,6 +357,21 @@ static func finish_intro(battle: Battle) -> void:
 	save()
 
 
+## Whether the current chapter has no prep screen (its "prep": false).
+static func skips_prep() -> bool:
+	return not is_complete() and not chapter_data().get("prep", true)
+
+
+## For a chapter with no prep screen: the default deployment (the chapter's "locked"
+## cells put units where it wants them), and on to the battle.
+static func deploy_without_prep() -> void:
+	clear_deployment()
+	deployed = default_deployment()
+	active = true
+	Levels.selected = chapter_id()
+	Levels.resume = false
+
+
 ## Lord first, then the rest in army order (but not those away), up to the chapter's
 ## deployment slots.
 static func default_deployment() -> Array:

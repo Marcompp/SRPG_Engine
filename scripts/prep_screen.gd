@@ -125,6 +125,11 @@ func _ready() -> void:
 		Levels.resume = false
 		get_tree().change_scene_to_file.call_deferred(BATTLE_SCENE)
 		return
+	# A chapter without a prep screen starts at once.
+	if Campaign.skips_prep():
+		Campaign.deploy_without_prep()
+		get_tree().change_scene_to_file.call_deferred(BATTLE_SCENE)
+		return
 	Text.manual(self)  # the code translates what it shows
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_hd = UiLayer.new(1)
