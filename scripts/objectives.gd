@@ -17,7 +17,9 @@ extends RefCounted
 ## [Vector2i, ...]}: losing if that unit reaches one of the cells (a thief escaping
 ## with the loot; the cells are marked on the map).
 ## Losing the Lord always loses. Routing the enemy also wins every type except
-## seize and escape (as in Fire Emblem, those need the Lord's command).
+## seize and escape (as in Fire Emblem, those need the Lord's command), unless the
+## objective says "rout": false (a siege whose waves come later: an empty map at the
+## start isn't a win).
 
 const DEFAULT := {"type": "rout"}
 
@@ -125,7 +127,7 @@ static func result(battle: Battle, turn_over := false) -> String:
 	if battle.objective_done:
 		return "victory"
 	# Every unit hostile to the player: red, purple, provoked yellow (see Factions).
-	var routed: bool = battle.threats_to(Unit.Team.PLAYER).is_empty()
+	var routed: bool = obj.get("rout", true) and battle.threats_to(Unit.Team.PLAYER).is_empty()
 	match obj.type:
 		"seize", "escape":
 			pass

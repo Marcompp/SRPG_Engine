@@ -21,18 +21,20 @@ func test_all_chapters_are_valid() -> void:
 			taken[c] = true
 		for unit_name in level.get("locked", {}):
 			check(taken.has(level.locked[unit_name]), "%s: %s is locked on a deploy cell" % [id, unit_name])
-		var all_units: Array = level.get("enemies", []) + level.get("recruits", []) + level.get("guests", [])
+		var all_units: Array = level.get("enemies", []) + level.get("recruits", []) + level.get("guests", []) 			+ level.get("allies", []) + level.get("event_units", {}).values()
 		for wave in level.get("reinforcements", []):
 			all_units += wave.units
+		for group: Array in level.get("groups", {}).values():
+			all_units += group
 		for data in all_units:
-			check(Classes.DATA.has(data.get("class", "")), "%s: %s has a known class" % [id, data.name])
+			check(Classes.DATA.has(data.get("class", "")), "%s: %s has a known class" % [id, data.get("name", "?")])
 			var cls := Classes.get_data(data["class"])
 			for item_name in data.get("items", []):
 				if Weapons.DATA.has(item_name):
-					check(cls.weapons.has(Weapons.DATA[item_name].type), "%s: %s can wield %s" % [id, data.name, item_name])
+					check(cls.weapons.has(Weapons.DATA[item_name].type), "%s: %s can wield %s" % [id, data.get("name", "?"), item_name])
 				else:
-					check(Items.CONSUMABLES.has(item_name), "%s: %s carries a known item %s" % [id, data.name, item_name])
-		for data in level.enemies + level.get("guests", []):
+					check(Items.CONSUMABLES.has(item_name), "%s: %s carries a known item %s" % [id, data.get("name", "?"), item_name])
+		for data in level.get("enemies", []) + level.get("guests", []) + level.get("allies", []):
 			var move_type := Races.move_type(data.get("race", "Human"), data["class"])  # races can change movement
 			check(inside.call(data.cell) and BattleMap.cost_for(at.call(data.cell), move_type) >= 0,
 				"%s: %s can stand on its start tile" % [id, data.name])
@@ -44,12 +46,15 @@ func test_all_chapters_are_valid() -> void:
 				check(Items.CONSUMABLES.has(o.item) or Weapons.DATA.has(o.item), "%s: reward %s exists" % [id, o.item])
 			for item_name: String in o.get("stock", []):
 				check(Items.CONSUMABLES.has(item_name) or Weapons.DATA.has(item_name), "%s: shop item %s exists" % [id, item_name])
-			check(o.type == "shop" or o.has("item") or o.has("gold"), "%s: object at %s gives something" % [id, o.cell])
+			# A village can give its reward through its visit event instead.
+			var visit := EventScript.load_file(BattleEvents.EVENTS_DIR + id + ".txt").any(
+				func(e): return e.trigger == "visit" and e.args[0].has(o.cell))
+			check(o.type == "shop" or o.has("item") or o.has("gold") or visit, "%s: object at %s gives something" % [id, o.cell])
 		var obj := Objectives.of(level)
 		for c in Objectives.marked_cells(obj):
 			check(inside.call(c) and BattleMap.cost_for(at.call(c), "foot") >= 0, "%s: objective tile %s reachable" % [id, c])
 		if obj.type == "boss":
-			check(level.enemies.any(func(e): return e.name == obj.boss), "%s: the boss is on the map" % id)
+			check(level.get("enemies", []).any(func(e): return e.name == obj.boss), "%s: the boss is on the map" % id)
 
 
 func test_seize_objective() -> void:

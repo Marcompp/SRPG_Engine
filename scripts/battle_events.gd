@@ -618,6 +618,9 @@ func _run_command(c: Array) -> void:
 		"remove":
 			var u := find_unit(c[1])
 			if u:
+				if c.size() > 2 and c[2]:
+					battle.ui.dialogue.hide_box()
+					await _warp(u, false)
 				battle.units_root.remove_child(u)
 				u.queue_free()
 				battle.refresh_threat()

@@ -1,0 +1,997 @@
+# Ragefest, chapter 1: The Siege. Ported from the hack's RagefestNeo.txt (docs/ragefest_port.md);
+# the dialogue is the hack's, lightly edited. Format: scripts/event_script.gd.
+
+== intro ==
+@music rf_prologue
+@background prologue
+@narrate "A long time ago, in a galaxy far far away...
+@narrate a budding hacker named Moliblazer was decided to look at his old school notebooks there he found that his twelve old self had writen down many intricate ideas for Fire Emblem hacks.
+@narrate Though those ideas were not entirely amazing, Moliblazer found them interesting enough to make into a Ragefest submission.
+@narrate And so, using his hacking skill, he crammed all the ideas he could fit, into one Frankenstein abomination of a hack.
+@narrate some of the dialogue and gameplay ideas were even taken straight from the pages of the notebooks (with some minor fixups, of course), the map he had drawn, however, was, in fact, cut the by 5.
+@narrate There was only one step left for Moliblazer to complete his twisted creation: To have the guy who partially inspired his child self to create Fire Emblem play it on youtube for all to see.
+@narrate That's right, Markyjoe!
+@narrate You are the cause of all this!
+@narrate And now, what you're about to play is the result of your actions!
+@narrate Muhahahahaha!
+@narrate Muahaha!!
+@narrate MUAHAHAHAHAHA HAHAHAHAHA!!!
+@narrate ...
+@narrate ...Sorry about that...
+@narrate Anyway, things might get a little cringy now and again, but have fun.
+@narrate I'd wish you good luck, but this isn't supposed to be luck-based...
+@narrate Now, off you go!
+
+== start ==
+@camera (10, 15)
+@spawn Elaine
+@music rf_calm
+@enter Iris, left
+@enter Elaine, far_right
+Elaine: Excuse me... Miss palace guard...?
+Iris: Yes?
+Elaine: Do you know... The way to Mt. Terror?
+Elaine: There's... an evil witch there...
+Elaine: The villagers... were too scared... to speak...
+Elaine: So I... I figured... I'd ask the brave palace guard.
+Iris: Woah, an evil witch lives in a place called "Mt. Terror"...
+Iris: Who would have guessed?
+Iris: I'm pretty sure it's north of here, but we're just mercs hired to defend the castle, so I don't know this area very well.
+Elaine: Thanks milady.
+@enter Zinnia, far_left
+Zinnia: Hey, sis! Aren't you speaking to that Templar guy that arrived in town?
+Zinnia: He's super cool and famous, isn't he?
+Iris: Heck yeah he is!
+Iris: And with good reason too!
+Iris: I mean, have you ever seen a man this dashing and handsome and hot?
+Zinnia: Teehee! And he's so quiet and mysterious too!
+Elaine: I... I am not...
+Iris: ... Yes?
+Elaine: I am not a man...
+Iris: W-what!? You're a girl!?
+Iris: No way!
+Iris: S-sorry!
+Zinnia: Heh, even better!
+Elaine: ...
+Elaine: I'll be going now...
+@move Elaine (9, 23)
+@remove Elaine
+@enter Zinnia, far_left
+Zinnia: Huh... Weird gal...
+@enter Dahlia, right
+Dahlia: Zinnia! What are you doing just standing around!?
+Dahlia: Ugh! I don't know what the commander was thinking bringing you into a job like this!
+Dahlia: A mercenary company is not a place for little girls!
+Zinnia: But Dahlia I trained really really reeeally hard!
+Zinnia: I'm totally ready to be a mercenary!
+Dahlia: Sure you did.
+@enter Iris, left
+Iris: Oh, c'mon Dahlia! I'm sure my sister will do just fine.
+Dahlia: Ugh, Commander Iris...
+Dahlia: We're supposed to be professionals here, you know?
+Dahlia: Having a little kid here is not helping our image!
+Dahlia: Speaking of, here comes our employer, do try not to embarrass us this time.
+@move Landbert (10, 17)
+@music rf_unease
+@enter Zinnia, far_left
+@enter Iris, left
+@enter Landbert, mid_right
+Landbert: Ah, Iris, loafing around as usual, I see.
+Iris: General Landbert, to what do we owe this visit?
+Landbert: My scouts came back this morning: It seems our enemy is marching upon us.
+Landbert: It is only a matter of time until they arrive.
+Landbert: That means we can no longer tolerate your hijinks: Be ready to protect the castle gate with your lives.
+Landbert: Under no circumstances should it be opened.
+Iris: But that means we'll be stuck outside the castle walls!
+Landbert: Well, that's not my problem, now, is it?
+Landbert: Mess this up, and I'll be docking your pay, understood?
+Zinnia: Man, that guy is a douche.
+@move Landbert (4, 12)
+@wait 0.7
+@enter Zinnia, far_left
+@enter Iris, left
+@enter Dahlia, right
+Dahlia: So what do we do now?
+Iris: Well, there' nothing else to do. We'll have to follow his orders...
+Iris: for now.
+
+# Hellman's army arrives; Wade turns up late; Landbert takes the field.
+== turn 2 ==
+@music rf_enemy_arrives
+@spawn group bad
+@enter Hellman, mid_right
+Hellman: So this is Jabrolt Castle... How appropriately underwhelming.
+@enter Chasmyr Soldier, left
+Chasmyr Soldier: General Hellman! Siege preparations are done!
+Chasmyr Soldier: We're ready to initiate our attack!
+Hellman: Too slow.
+Chasmyr Soldier: W-what?
+Hellman: You're 6.2 seconds behind schedule, soldier!
+Hellman: Fail me again, and you won't live to do it further, understood?
+Chasmyr Soldier: Y-yes... S-sorry, general.
+Hellman: Now, on to the taking of this castle...
+@music rf_lighthearted
+@spawn group wad
+@enter Iris, left
+@enter Wade, right
+Wade: Commander! Sorry I'm late. Did I miss anything?
+Wade: I had some... stuff to do.
+Iris: Well, well... Finally decided to show up, huh, Wade?
+@enter Dahlia, far_left
+Dahlia: Seriously!?
+Dahlia: You're even worse than Zinnia!
+Dahlia: Be serious! The enemy is already here!
+Wade: Ah, Dahlia, you're as beautiful as ever, I see!
+Wade: Did you come to see me off before the battle?
+Wade: How about a kiss, for good luck, my little dove?
+Dahlia: No.
+Iris: Hehe, rejected!
+Wade: ...
+@music rf_enemy_arrives
+@camera (10, 17)
+@guest Landbert
+@enter Landbert, left
+@enter Jabrolt Soldier, right
+Jabrolt Soldier: General Landbert! The enemy is here!
+Landbert: So they've finally gone and done it...
+Landbert: We can't count on those sellswords to defend the palace.
+Landbert: Knowing mercenaries, they'll just sell us out to the enemy, so we have to fight in there ourselves!
+Landbert: Come men! For glory, honor, Jabrolt!
+Jabrolt Soldier: Yes sir!
+@exit Landbert
+@narrate We're all gonna die...
+
+== turn 3 ==
+@spawn group pegn
+@music rf_lighthearted
+@enter Iris, left
+@enter Tabitha, far_right
+Tabitha: Bad news! There's a squad of enemy Paladins approaching from the east!
+Iris: Uh...
+Iris: Who are you again?
+Tabitha: Seriously?
+Tabitha: I'm Tabitha, one of the mercenaries hired by General Landbert!
+Tabitha: He sent me scouting for potential threats earlier?
+Tabitha: Remember...?
+Iris: Not gonna lie... That's not ringing any bells.
+@enter Dahlia, right
+Dahlia: Well, I don't care who she is, we're not gonna last much longer out here!
+Iris: Yeah, but Landbert's orders were clear: we can't let the gates open.
+Dahlia: But if we do nothing, we'll all just die!
+Iris: Calm down! We have to follow Landbert's orders, as long as he's alive, that is.
+Dahlia: You can't possibly be suggesting-
+Iris: That's exactly what I'm suggesting: We just have to hold out until he gets himself killed-which I know he most definitely will. Just trust me.
+@exit Dahlia
+@narrate D-did...
+@narrate ... Did they forget about me?
+
+== turn 4 ==
+@spawn group pal
+
+== turn 6 ==
+@spawn group trai1
+@music rf_gentle
+@enter Anabele, mid_left
+@enter Chasmyr Soldier, right
+Chasmyr Soldier: Huh, you really did lead us to the back entrance of the castle.
+Chasmyr Soldier: I'm impressed, dolly.
+Chasmyr Soldier: Now taking it will be even easier than it already was!
+Anabele: U-umm... Can you let me go now...? P-please...?
+Chasmyr Soldier: Shut up!
+Chasmyr Soldier: Did I say you could speak!?
+Anabele: Aah! F-forgive me...
+Chasmyr Soldier: Plus...
+Chasmyr Soldier: There's no way we'd let a little peasant girl who'd sell out her masters like you live!
+Chasmyr Soldier: DIE PEASANT!!!
+Chasmyr Soldier: A-aaaaaah! Someone, please!
+Chasmyr Soldier: Help meeee!!!
+Chasmyr Soldier: Heh! Run while you can, dolly!
+
+== turn 7 ==
+@music rf_somber
+@enter Klaus, right
+Klaus: The enemy is comming from the east!? How!?
+Klaus: Grr... One of the villagers must have told them about the secret entrance...
+@enter Dahlia, left
+Dahlia: See? This is exactly why I hate commoners!
+@enter Zinnia, far_left
+Zinnia: Wait, but aren't WE commoners?
+@exit Dahlia
+@enter Dahlia, mid_right
+Dahlia: Hmph! You may be a filthy peasant, but I on the other hand, am a true highborn noble, the daughter of a viscount!
+Zinnia: Well, your father must have not been that much of a noble if his daughter had to become a mercenary...
+Dahlia: It's true my family may have been a teensy bit... impoverished.
+Dahlia: My father must be rolling in his grave knowing what I've been reduced to...
+Zinnia: Aw, c'mon Dahlia!
+Zinnia: Being a mercenary isn't all that bad!
+Zinnia: I mean... It's a respectable profession, and you're really good at it!
+Zinnia: Plus... You get to see the world and hang out with me and my sister!
+Zinnia: So cheer up!
+Dahlia: Zinnia...
+@enter Klaus, right
+Klaus: Ahem... We're in the middle of being attacked here!
+Klaus: Save the tender moments for later!
+@spawn group walb
+
+== turn 10 ==
+@spawn Tate
+@enter Tate, far_left
+Tate: Huh, looks like this castle is under heavy fire...
+Tate: Well, I know what that means...
+Tate: whoever the ruler of this castle is, they're sure to pay some good, important moneh for my help!
+Tate: I just need to find'em first!
+Tate: Man, I am so smart!
+
+== turn 11 ==
+@spawn group gaid
+@music rf_stratagem
+@enter Dahlia, left
+@enter Zinnia, mid_right
+Zinnia: Oh no! The enemy has deployed GAIDEN ARCHERS!!!
+Dahlia: Gaiden Archers?
+Dahlia: You mean they can attack from up close, and from far away?
+Dahlia: How come YOU can't do that?
+Zinnia: Well, I could.
+Zinnia: If you didn't mind me only doing chip damage and never hitting what I want.
+
+== turn 12 ==
+@spawn group explore
+@music rf_explorer
+@enter Terry, far_left
+@enter Ted, left
+Ted: 'Rozarian Calendar,294. The thirteenth of the second month...'
+Ted: 'I, the world-famous explorer Ted Binksworth set out on a expedition of the famed "Maze of the Troll King",'
+Ted: 'The journey has been arduous and perilous so far:'
+Ted: 'We crossed forest, swamp and mountain to get here;'
+Ted: 'but finally we've traversed half the continent'
+Ted: 'and reached the fabled maze of legend...'
+Terry: Uh...Professor?
+Ted: Are you even writing this down, Terry?
+Terry: Sorry Prof. Binksworth, but isn't this a castle, not a maze?
+Ted: By golly, Terry, you're right!
+Ted: The maze must have some manner of enchantment to send all would-be intruders away from it!
+Ted: Quick, Terry, write this down!
+Terry: Are you sure you didn't just get lost, Professor...?
+@spawn group uncloth
+@music rf_stratagem
+@enter Terry, far_left
+@enter Ted, left
+@enter Chasmyr Soldier, mid_right
+Chasmyr Soldier: Hey, you two! State your business!
+Chasmyr Soldier: You're in property of the kingdom of Chasmyr!
+Chasmyr Soldier: or what's soon to be, anyway, hehe.
+Ted: By boogity! Why, never have I met a man so uncouth!
+Ted: Just one glance at me should be enough to know who I am!
+Chasmyr Soldier: Un...couth...? Is that even a word?
+Terry: Professor... Maybe you shouldn't provoke them...
+Chasmyr Soldier: Too late! If you will not stop interfering with Chasmyri business, then you will be eliminated!
+Ted: You can try... I am not known for my violence.
+Ted: But I can still take care of simpletons like you.
+Ted: Terry, prepare youself!
+Terry: Why do I get into these situations...?
+
+== turn 13 ==
+@camera (10, 22)
+@music rf_stratagem
+@enter Chasmyr Soldier, left
+@enter Hellman, mid_right
+Hellman: Soldier! Why hasn't the castle fallen yet!?
+Chasmyr Soldier: W-well, general, the castle's defender are tougher than expected...
+Hellman: UNACCEPTABLE!
+Chasmyr Soldier: Aaah! F-forgive me general!
+Hellman: Hmm... I cannot remember the last time a castle held on for this long...
+Hellman: It appears we'll need those Whitewing mercenaries after all...
+Hellman: You! Summon them! NOW!
+Hellman: R-right away, General Hellman!
+Hellman: Useless generics...
+
+== turn 14 ==
+@spawn group shev
+@music rf_stratagem
+@enter Sheeva, mid_left
+Sheeva: Hellman, that whippersnapper...
+Sheeva: thinking he can just order me around like that...
+Sheeva: I'm not like the mindless dogs in his army that'll be always be at his disposition!
+Sheeva: Bah! At least we're being well paid.
+Sheeva: Charge, sisters!
+Sheeva: Show them why pegasus knights are the best mercs!
+
+== turn 16 ==
+@spawn Nastasha
+@music rf_somber
+@enter Nastasha, right
+Nastasha: I'm in, so far so good...
+Nastasha: It took years of planning, but is time to steal the legendary spear of Jabrolt, the Trollstick!
+Nastasha: Now the lance should be around here somewhere...
+Nastasha: Wait.
+Nastasha: According to the floor plans I steal, the Trollstick be held in the southernmost room...
+Nastasha: And I'm in... The northern wing of the castle...
+Nastasha: I'll have to go through the entire castle to get there...
+Nastasha: Gee... I sure hope nobody sees me.
+@enter Chasmyr Soldier, far_right
+Chasmyr Soldier: Hey, there's someone there!
+Nastasha: Dang it!
+Chasmyr Soldier: You won't get away!
+Chasmyr Soldier: Kage Bunshin no Justsu!
+@spawn group chas
+@music rf_stratagem
+@enter Chasmyr Soldier, far_left
+@enter Chasmyr Recruit, left
+@enter Nastasha, right
+Nastasha: Tsk... Generic clones...
+Chasmyr Soldier: We got you now!
+Nastasha: Oh, officer, please...
+Nastasha: I'm just an innocent villager!
+Nastasha: I just got lost.
+Nastasha: I totally was here to rob the place or anything!
+Chasmyr Soldier: What are you even talking about?
+Chasmyr Soldier: We're here to take this castle and kill everyone in it.
+Nastasha: Wait, you telling me the castle is being attacked TODAY?
+Nastasha: Is there even anything else that could go wrong in my heist?
+Nastasha: Seriously!
+Chasmyr Recruit: Wait, how could you not notice the siege?
+Chasmyr Recruit: The battle is literally raging all around us!
+Nastasha: I like to think I'm singleminded in my work.
+Chasmyr Recruit: Not sure not paying attention is a good quality for a thief...
+Chasmyr Soldier: Well whatever, you're a thief, right?
+Chasmyr Soldier: That means no one will care if I kill you!
+Nastasha: Dang it, I'm sure cornered...
+Nastasha: This may be it...
+Nastasha: I mean it not like the queen of this castle or something will come save me, right? *wink* *wink*
+
+== turn 18 ==
+@spawn group corr
+
+== turn 21 ==
+@spawn group crim
+@music rf_together
+@enter Borivoj, mid_left
+Borivoj: What do we have here?
+Borivoj: So pitiful a castle guard, holding on against such odds!?
+Borivoj: Gwahahaha! It's been a while since I've last been this excited!
+Borivoj: I care not what their cause is! This will be a worthy challenge!
+Borivoj: I, Borivoj Bloodsong shall turn the tide of battle!
+Borivoj: CHAAAAAAAARGE!
+
+== turn 23 ==
+@spawn group fina
+
+# The witch looks in on Hellman, and leaves.
+== turn 24 ==
+@camera (10, 22)
+@music rf_stratagem
+@spawn group witc1 | warp
+@enter Hellman, left
+Hellman: Grr... The castle still resists?
+Hellman: Taking it by assault is becoming unsustainable, but I cannot afford to back down!
+@enter Chasmyr Soldier, mid_right
+Chasmyr Soldier: General Hellman! We've found that witch you asked for!
+Hellman: I see. I'd hoped it'd not come to this, but we'll have to resort to other methods if we are to take this castle.
+Hellman: You! Bring her here!
+Chasmyr Soldier: Yes sir!
+@enter Chrysanta, far_right
+Chrysanta: My... My... So you're the general who summoned me here?
+Chrysanta: To be honest, I expect someone... younger.
+Hellman: You are the supposed 'Golden Witch of Mt.Terror' the locals spoke of?
+Chrysanta: Yes... I suppose I've been know by that name...
+Hellman: Normally I'd strike your ilk down where you stand, but I have a proposal for you:
+Chrysanta: Oh my... a proposal? A bit foward, aren't we?
+Hellman: I'm told your powers would allow you to easily enter the castle, is this true?
+Chrysanta: Yes, I suppose I'm very good at... Slipping into places where I'm not wanted...
+Hellman: I would have you infiltrate the castle and kill the queen.
+Hellman: With her dead, the castle's defenders should lose their drive and surrender.
+Chrysanta: I suppose I could do that, but what's in it for me?
+Hellman: Kill the queen and the Chasmyri Army will leave you alone.
+Hellman: Refuse, and you will be slain where you stand.
+Chrysanta: Not much of a choice is it?
+Chrysanta: I didn't know you were so... wicked, General...
+Hellman: Don't try to play any games with me, witch!
+Hellman: I'd be more than happy to strike you down right now!
+Chrysanta: Grr... Fine!
+Chrysanta: I suppose I've no reason to refuse.
+Chrysanta: I'll need a day or two to prepare my teleportation spell.
+Chrysanta: You should propably try to not lose any more soldiers until then.
+@remove Chrysanta | warp
+
+# Waves, every turn of their ranges (as the hack's TURN events with no flag).
+== turn 3-9 | id forts_east ==
+@spawn group ref
+== turn 19-23 | id forts_east_late ==
+@spawn group ref
+== turn 10-15 | id forts_west ==
+@spawn group ref2
+== turn 19-21 | id forts_west_late ==
+@spawn group ref2
+== turn 7-9 | id back_entrance ==
+@spawn group trai2
+== turn 19-22 | id back_entrance_late ==
+@spawn group ambs
+== turn 19-25 | id cavalry ==
+@spawn group cava
+== turn 24-25 | id remnants ==
+@spawn group remn
+== turn 10-20 | id stairs_west ==
+@spawn group star
+== turn 15-25 | id stairs_north ==
+@spawn group uper
+== turn 20-25 | id stairs_north_late ==
+@spawn group supe
+== turn 9 ==
+@spawn group dour
+
+# Landbert falls: the gate opens, the mercenaries fall back inside, and the queen's
+# guard joins them.
+== death Landbert ==
+Landbert: So this is the end...
+Landbert: I'm proud to have died... for the sake of my kingdom!
+Landbert: Long live Jabrolt!
+@enter Iris, left
+Iris: Landbert is down? Meh, he was a douche.
+Iris: Now's our chance, let's retreat into the castle!
+@camera (8, 5)
+@tiles gate_open
+@music rf_somber
+@place Dahlia (10, 12)
+@move Dahlia (9, 8)
+@place Iris (10, 12)
+@move Iris (8, 7)
+@place Zinnia (10, 12)
+@move Zinnia (7, 8)
+@place Wade (10, 12)
+@move Wade (8, 9)
+@place Tabitha (10, 12)
+@move Tabitha (10, 7)
+@enter Iris, right
+@enter Elma, left
+@enter Klaus, far_left
+Klaus: What's the meaning of this!?
+Klaus: You're one of the mercenaries that Landbert hired, aren't you?
+Klaus: Why have you abandoned your post at the gate?
+Iris: Sir Klaus, Queen Elma!
+Iris: General Landbert has fallen in battle!
+Elma: General Landbert is dead...?
+Elma: Well, I never liked him, anyway.
+Iris: He saw that the gate was lost, so with his last breath he ordered us not to throw our lives away for nothing, and regroup inside the castle.
+Elma: Really...? That doesn't sound like him...
+Iris: Well, they say that only in death does a man show his true colors.
+Iris: ... Maybe he realized the error of his ways as he faced his demise?
+Elma: Maybe...
+Klaus: Well, the guy was a prick, after all.
+Klaus: It figures he'd cast all his problems on us after death...
+Klaus: Alright, miss... um?
+Iris: Iris. I'm the commander of the Mercenaries.
+Klaus: I'll be counting on you to help me protect Elma, understood?
+Iris: Heehee. Yes, sir!
+@recruit Elma
+@recruit Klaus
+@wait 0.5
+@enter Iris, left
+@enter Zinnia, far_left
+@enter Dahlia, right
+Dahlia: I can't believe you'd just lie like that!
+Dahlia: Landbert didn't say any of that!
+Iris: Well, excuse me, princess!
+Iris: I'm just keeping us alive, you know!
+Dahlia: But we aren't supposed to lie to our clients!
+Dahlia: I though you had some honor!
+Iris: Honor is all well and good, but in the real world, you have to do all you can.
+Zinnia: C'mon, Dahlia, I'm sure my sister is doing the best she can!
+Zinnia: Can't you just let this go?
+Dahlia: Hmph! I suppose...
+@theme player, rf_siege_alt
+@flag landbert_fell
+
+== flag landbert_fell ==
+@camera (6, 6)
+@music rf_mystic
+@spawn Agitha | warp
+@enter Klaus, mid_right
+@enter Agitha, mid_left
+Agitha: Hello there!
+Klaus: What!? Who are you!?
+Klaus: How did you get in here!?
+Agitha: Oh, that's not important right now...
+Agitha: I'm Agitha, a world-class fortune teller!
+Klaus: A fortune teller...?
+Klaus: Then... you can see the future?
+Agitha: Yeah! For example...
+Agitha: I foresaw that the creator of this hack wanted someone from his main hack to appear, and that's why I'm here!
+Klaus: ... What.
+Klaus: Nevermind... Then, can you predict the future of this battle?
+Agitha: Sure! Just wait a sec...
+Agitha: ... ... ..... I've got it!
+Agitha: Wait, that's terrible!
+Klaus: What is it!?
+Agitha: I saw... Queen Elma will be killed by some sort of witch.
+Klaus: No! That can't be! I...
+Klaus: I won't let that happen!
+Klaus: You... you must be wrong!
+Agitha: Calm down, buster!
+Agitha: My visions are just warnings: You can still change what happens if you really put your heart into it.
+Klaus: What's that supposed to mean...?
+Klaus: Oh well, I'll protect Elma, no matter what! Even if I die!
+Agitha: Now that's the spirit! Go get them, tiger!
+
+# Talks.
+== talk Elma & Tate ==
+@music rf_lighthearted
+@enter Elma, mid_right
+@enter Tate, far_left
+Tate: Greetings! I am a Farina rip-off.
+Tate: That means that I'll charge you an outrageous amount to fight for you!
+Elma: I mean... Sure.
+Elma: I'm a queen so... I have the money.
+Tate: Great!
+Tate: Extorting desperate queens always pays off!
+@recruit Tate
+
+== talk Iris & Justin ==
+@music rf_together
+@enter Iris, mid_right
+@enter Justin, far_left
+Justin: Hey, you really did come talk to me!
+Justin: This plan was totally tubular!
+Justin: I mean, every wants a Navarre archtype!
+Iris: Don't get get any ideas.
+Iris: I'm just here because we needed more fighters, and I figured you'd at least make a passable meatshield.
+Justin: So you DO need me!
+Justin: Don't worry, babe, I've been trained by the best money can buy!
+Justin: I'll show you why they call me "The Swordsman of the Streams"!
+Iris: Who exactly calls you that?
+Justin: ... My mom...
+Iris: I had a feeling...
+@recruit Justin
+
+== talk Elma & Nastasha ==
+@music rf_together
+@enter Nastasha, mid_right
+@enter Elma, left
+Elma: Don't worry, you're safe now.
+Nastasha: What do you know the queen DID come to my rescue!
+Elma: Who are you again, by the way? I don't remember having any guards like you.
+Nastasha: Uh...
+Nastasha: I'm not a thief! ... If that what you're thinking...
+Nastasha: I'm, uh, just a villager who heard the fight and come to do the helping, yes?
+Elma: But you don't look like you're from around here...
+Nastasha: Ah... That's because I come from, uh, Theraff! To the east, yes?
+Elma: That's weird, I've been to Theraff and I don't remember the people there having such a wacky accent and appearance...
+Nastasha: Urg... That, uh...
+Nastasha: I'm part of a travelling merchant caravan, I travel everywhere, yes?
+Elma: Seems legit.
+Elma: So you'll be helping us in this fight, then?
+Elma: I'll be counting on you!
+Nastasha: Now I have to fight a war, too...
+Nastasha: My poor, beautiful heist...
+@recruit Nastasha
+
+== talk Dahlia & Iris ==
+@music rf_lighthearted
+@enter Iris, mid_right
+@enter Dahlia, mid_left
+Dahlia: Commander, may I ask you something?
+Iris: Ah, Dahlia, I'm kinda busy, but sure, shoot.
+Dahlia: What do you do with your hair to make it look so good?
+Dahlia: I mean, it's so long and majestic...
+Dahlia: And yet even on the battlefield it always looks spotless.
+Iris: Knowing you I thought it would be something important...
+Iris: Considering, you know, that we're ON a battlefield.
+Dahlia: But this is a matter of utmost importance!
+Dahlia: After all, a proper lady must always look her best, no matter what!
+Iris: Uh, sure.
+Dahlia: So, anyway, I've always wanted hair that went to my legs, like yours, but I can't keep it from getting dirt and damaged if I wear it loose!
+Iris: Having long hair isn't all sunshine and rainbows, you know?
+Iris: My hair always snags on my armor, and it takes FOREVER to comb.
+Dahlia: A small price to pay for such majestic hair!
+Dahlia: So what DO you do to make it look so good, anyway?
+Iris: L'Oreal, cuz I'm worth it.
+Dahlia: ...
+
+== talk Dahlia & Zinnia ==
+@music rf_sisters
+@enter Dahlia, mid_left
+@enter Zinnia, mid_right
+Zinnia: Hey, Dahlia!
+Dahlia: Ugh... Hey, Zinnia...
+Zinnia: You know what I've always wondered?
+Dahlia: *sigh* What?
+Zinnia: How did you get your scar on your eye?
+Zinnia: I mean, it's kinda out of place for someone so obsessed with their appearance.
+Dahlia: I can't believe you would bring that up!
+Dahlia: It's just the worst day of my life.
+Zinnia: Oops, sorry, I didn't know...
+Zinnia: I guess that's what happens when I let my mouth run wild...
+Dahlia: It's... fine.
+Dahlia: It happened in one of my first battles as a mercenary...
+Dahlia: Come to think of it, I was about your age at the time...
+Zinnia: Hey, you're not that much older than me, you know!?
+Dahlia: I'd dedicated myself to training swordplay my whole life, but I wasn't ready at all for a battle of that scale...
+Dahlia: Needless to say... I was overwhelmed.
+Dahlia: Then I found myself face to face with an foreign merc the enemy had hired.
+Dahlia: It was clear he was WAY out of my league.
+Dahlia: I can still remember what he shouted as he slashed at my face: 'YA DAMB BETCH!' he shouted, and then I hit the ground.
+Dahlia: I was devastated after that...
+Dahlia: My beautiful face, ruined!
+Dahlia: That's when I understood, I think, that I could never go back from being a mercenary...
+Zinnia: Dahlia... I never knew...
+Dahlia: I don't even know why I'm telling you all this...
+Dahlia: And it's not like sulking about it is going to fix my face...
+Zinnia: Dahlia...
+Dahlia: ...
+Dahlia: Don't worry about it, silly!
+Dahlia: Plus if anything, I think that scar just adds to your appeal!
+Dahlia: Really...?
+Dahlia: Yeah, it really gives you a mysterious and exotic flair, y'know?
+Dahlia: ... Thanks, Zinnia...
+
+== talk Elma & Klaus ==
+@music rf_romance
+@enter Elma, mid_left
+@enter Klaus, mid_right
+Klaus: Are you well, m'lady?
+Klaus: A battlefield is no place for a queen.
+Elma: Ha! And where do you suppose I should be instead?
+Elma: Cowering in the basement perhaps?
+Klaus: Ha! Like you'd ever sit out of a fight!
+Klaus: I never expected you to be anywhere else, m'lady.
+Elma: Well, good!
+Elma: Because I wouldn't leave you even if you asked me to!
+Elma: After all...
+Elma: I can leave you with all the fun, now can I?
+Klaus: Hehe, knowing you Chasmyr will be running in no time!
+Elma: ...
+Elma: Do you really think we can win this?
+Klaus: I-I'm not sure.
+Elma: I knew it...
+Elma: Well, I had a good run as queen.
+Elma: I'm fine with going down with my country if need be.
+Elma: My only regret is that we could never be really together...
+Klaus: I could never hope to have the station to marry a queen.
+Klaus: I'm just honored to have been beside you all this time.
+Klaus: And I'll be with you 'til the bitter end, no matter what happens!
+Elma: Oh, Klaus!
+Elma: I hope we survive just so I can give you your *wink* reward after the battle!
+Klaus: Well, that's certainly some really great motivation!!!
+
+# Houses.
+== visit (5, 16) ==
+@background house
+@enter Moneyman, mid_right
+Moneyman: YOU! Guess what?
+Moneyman: Money is important!
+Moneyman: Not that you would know, seeing as you're flat broke.
+Moneyman: Know what? Here's some gold to get you started.
+Moneyman: Don't worry, I'm always happy to help a fellow out.
+@gold +3000
+
+== visit (6, 20) ==
+@background house
+@enter Villager, mid_left
+Villager: Have you heard!?
+Villager: They say a super skinny mage has been seen skulking around!
+Villager: They say he was suuuuuuper ugly!
+Villager: Apparently, a kid threw a pebble at'im and he fell down in pain!
+Villager: He must be such a wimp!
+Villager: If you see him, please kill him!
+Villager: The world is better off without such a creature!
+@background off
+@spawn Hale
+@music rf_mystic
+@enter Hale, far_left
+Hale: T-t-this place...
+Hale: N-no o-one can reach me here...
+Hale: F-finally... I can be safe...
+Hale: No one will harass me because o-of my partial baldness...
+Hale: W-wait.
+Hale: Those noises...
+Hale: Someone is a-attacking this castle!?
+Hale: Noooo! This castle is my happy place!
+Hale: I must use my power... to defend this castle!
+Hale: ... Without leaving this room of course.
+
+== visit (15, 17) ==
+@music rf_playful
+@background tavern
+@enter Waitress, left
+Waitress: Welcome to the PlayBunny Cafe~!
+Waitress: For just a few~ hundred gold, our girls will leave you...
+Waitress: oh, wait, it's you.
+Waitress: Wade was just here and he left without paying!
+Waitress: And that is unforgivable!
+Waitress: I'm afraid you're gonna have to pay one way or another!
+Waitress: Girls, get'em!
+@enter Justin, far_left
+Justin: Wait!
+Justin: Don't worry, I'll pay for them.
+Waitress: Oh, thank you, Justin.
+@background off
+@spawn Justin
+@enter Iris, mid_left
+@enter Justin, far_right
+Justin: I bet you dudes are wondering who am I!
+Justin: Well, I'm Justin Fontayne, the dark wonderer of the darkness, the richest, the most gnarly noble swordsman around, the-
+Iris: Dude, you were just at a brothel, that's not gonna work.
+Iris: Plus your name is 'Justin'.
+Justin: W-what's wrong with Justin?
+Iris: Sigh... Nothing...
+Justin: Anyway, I couldn't help but help the group of a total babe like you!
+Justin: How about you and me hang out?
+Iris: Hold on...
+Iris: Look, "dude", thank you for your help, but...
+Iris: Before you try anything let's get one thing clear: I'm.
+Iris: Not.
+Iris: Interested.
+Iris: Plus I have a battle to fight, so...
+Justin: W-what!?
+Justin: But... I'm rich!
+Justin: No one's ever turned me down before!
+Justin: You... You're gonna pay for that!
+Iris: So what'cha gonna do?
+Iris: Don't tell me you're going to join the enemy and try to kill us just because I said 'no'.
+Iris: REAL mature and original there.
+Justin: N-no! I'm going to join the enemy so I can be the Navarre of the this game!
+Justin: It's totally different and not at all immature, right?
+Iris: Keep telling yourself that...
+Justin: And if you want me to join your dudes, your gonna have to talk to me! Ha!
+Justin: I'll be going now, take care, babe!
+Iris: Ugh, what was that guy all about?
+@move Justin (17, 16)
+@remove Justin
+@flag justin_left
+
+# Justin comes back, with Chasmyr this time.
+== flag justin_left ==
+@spawn group brot2
+@music rf_playful
+@enter Chasmyr Soldier, right
+@enter Justin, mid_left
+Justin: So dude... What are supposed to be doing here again?
+Chasmyr Soldier: Killing the queen or something...
+Justin: What! I can't just kill a babe!
+Justin: Can't we just, you know... Stay here?
+Chasmyr Soldier: You mean stay so we can ambush them, right?
+Chasmyr Soldier: General Hellman would have our head if we slacked off.
+Justin: Yeah, sure!
+Chasmyr Soldier: Meh, I'm feeling pretty sleepy, let's do it.
+Chasmyr Soldier: Remember: we're setting up an ambush, NOT slacking off, ok?
+Chasmyr Soldier: Now, wake me up when they get close.
+Justin: Perfect! Now I just have to wait for that girl to talk to me!
+Justin: ...
+Justin: Hopefully...
+Justin: Someday now...
+
+== visit (17, 4) ==
+@background tavern
+@enter Sasori, far_right
+Sasori: I'm a mercenary, Tanken Sasori, of the Tanken Clan and this is my falcon, Takamaru.
+Sasori: Careful, he could kill you by himself.
+Sasori: For the low, low price of 4000G I will fight for you.
+Sasori: What say you?
+@choice Hire Sasori for 4000G? | Yes | No
+@if choice == "Yes" and gold >= 4000
+  Sasori: It'll be a pleasure to do business with you.
+  @gold -4000
+  @background off
+  @spawn Sasori
+@elif choice == "Yes"
+  Sasori: ... Come back when you have enough money.
+@else
+  Sasori: ...
+@end
+
+# Battle and death quotes.
+== battle Hellman ==
+Hellman: Who do you think you are?
+Hellman: You think you can stand up to the Wolf of the Rocks?
+== battle Sheeva ==
+Sheeva: Keh keh keh!
+== battle Justin | if side Justin == enemy ==
+Justin: I'm way out of your league, baby!
+== death Justin ==
+@enter Justin, mid_right
+Justin: Aw maan... That's totally bogus!
+== death Wade ==
+@enter Wade, mid_right
+Wade: Dammit, I died!
+== death Terry ==
+@enter Terry, mid_right
+Terry: I knew he was gonna be the death of me...
+== death Tate ==
+@enter Tate, mid_right
+Tate: Too much money... Too little time...
+== death Sheeva ==
+@enter Sheeva, mid_right
+Sheeva: Whippersnappers! You'd hit an old lady!
+Sheeva: I'm outta here!
+== death Sasori ==
+@enter Sasori, mid_right
+Sasori: ...
+== death Nastasha ==
+@enter Nastasha, mid_right
+Nastasha: Ouch...
+
+# The siege lifts; the Golden Witch comes for the queen. Played on a stage, so the
+# fights and the units in it don't count.
+== victory ==
+@camera (8, 5)
+@music rf_triumph
+@enter Elma, left
+Elma: It looks like the enemy attack is subsiding...
+Elma: I suppose they've given up on taking the castle by force and have resigned themselves to a more drawn out siege...
+@enter Dahlia, mid_left
+@enter Zinnia, right
+Zinnia: YEEEEEAAAH!!! WE WON!!! WOOOOHOO!!!
+Dahlia: Ugh, stop that, you dolt!
+Dahlia: I mean, yeah it's good that we've held on for the day, but the siege is far from-
+Zinnia: DAAAHLIA!!!
+Dahlia: Ugh, get your hands off me, you-...! Mmmmmph!
+Elma: Hee hee! Don't be such a stick in the mud!
+Elma: We're alive, be happy!
+Dahlia: Zinnia...
+@fade out
+@stage ragefest_1
+@cast Elma (8, 5)
+@cast Klaus (9, 6)
+@cast Dahlia (10, 7)
+@cast Iris (6, 7)
+@cast Zinnia (10, 12)
+@camera (8, 2)
+@fade in
+@music rf_aftermath
+@enter Elma, left
+@enter Klaus, far_left
+@enter Iris, mid_right
+Iris: Sure, the enemy might've stopped trying to storm the gates, but there's still no way we can hold this castle!
+Iris: Soon we'll be all out of suplies and then we'll starve to death!
+Iris: If you ask me, we should make a break for it while we still can!
+Elma: I'm sorry, but I'm not going to leave my country behind.
+Elma: Leaving is just out of the table.
+Iris: Just let it go!
+Iris: You're going to get us all killed!
+Klaus: If you have time to be here complaining, you have time to watch the enemy with your sister.
+Klaus: Our defenses must be ready if they attack again.
+@exit Iris
+@enter Elma, right
+Elma: Is she right, Klaus? Am I making a mistake?
+Klaus: Elma... Whatever happens, I'll always protect you and be at your side.
+Elma: Klaus...
+@enter Iris, far_right
+Iris: Ugh, soooo cheesy...
+@music rf_shock
+@spawn group witc2 | warp
+@enter Chrysanta, right
+Chrysanta: My... My... What do we have here?
+@enter Klaus, far_left
+Klaus: Who are you!? How did you get here!?
+Chrysanta: Oh, me? I'm Chrysanta, the Golden Witch.
+Chrysanta: And I'm here to kill your oh so precious queen!
+@enter Elma, left
+Elma: !!
+Klaus: There's no way I'll let that happen!
+Chrysanta: Now, of course I wouldn't want anyone else to interfere, now would I?
+Klaus: Queen Elma, stand behind me!
+Klaus: She's about to do something!
+@shake 1.5
+@enter Chrysanta, mid_right
+@enter Klaus, far_left
+@enter Elma, left
+Elma: I... can't... move...
+Klaus: What... did you... do...?
+Chrysanta: Oh, it's just a little spell of mine.
+Chrysanta: Don't you worry, you should just paralysed for a few minutes.
+Chrysanta: I just wouldn't suggest struggling against it too hard.
+Chrysanta: Or else, the damage dealt could be... permanent.
+Chrysanta: Now, let's get back to business!
+@exit Klaus
+@enter Zinnia, far_left
+Zinnia: No! Not I have something to say about it!
+Zinnia: Take this!
+@move Zinnia (9, 8)
+# (open: the scripted fight, Zinnia on Chrysanta)
+@enter Chrysanta, right
+@enter Zinnia, mid_left
+Zinnia: Ugh...
+@enter Dahlia, far_right
+Dahlia: Zinnia, no!
+Chrysanta: Oh, I like you...
+Chrysanta: To be challenge me so quickly after I oh so easily incapacitated your friends...
+Chrysanta: I will so enjoy breaking you...
+@exit Zinnia
+@enter Iris, far_left
+Iris: Let go... of my sister, you witch!!!
+Chrysanta: Muahaha! Look at you, your despair oh so pleases me!
+@exit Iris
+Elma: No...
+@enter Klaus, far_left
+Klaus: Grr... If only... I could move...!
+Elma: Now, watch helplessly as I slay your precious queen!!!
+Klaus: No...! Elma...!
+Klaus: I can't... Allow this... to happen...
+Klaus: I... won't allow... this to happen!!
+Klaus: I will... protect Elma!!!
+Klaus: Gaaaaaaaaaahhhhhh!
+@move Klaus (8, 6)
+# (open: the scripted fight, Klaus on Chrysanta)
+@enter Elma, far_left
+@enter Chrysanta, right
+Chrysanta: Gaah! No... What have... you done...?
+Chrysanta: Seriously... I've been defeated... by the power of love?
+Chrysanta: No... I won't be... finished here...! Nnn...
+Chrysanta: Screw Hellman! I'll be leaving now!
+Chrysanta: And you're coming with me,
+@enter Zinnia, far_right
+Chrysanta: little girl!
+Zinnia: No! Dahlia, sister, help...!
+@enter Iris, mid_left
+Iris: Zinnia!!!
+@remove Chrysanta | warp
+@remove Zinnia | warp
+@music rf_sisters
+@enter Iris, mid_left
+Iris: No... She got away...
+@enter Elma, mid_right
+Elma: Klaus!!! Klaus!!!
+Elma: He won't respond...
+@enter Dahlia, mid_right
+Dahlia: Well, that witch did warn us about trying to forcefully move like he did...
+Dahlia: No! Someone please help!
+@fade out
+@background castle_hall
+@fade in
+@enter Jabrolt Soldier, far_left
+@enter Elma, right
+Jabrolt Soldier: My queen, the healer has finished their assessment.
+Jabrolt Soldier: It seems General Klaus has ripped his own soul apart which is really metal, but, the healer says he will never wake up again.
+Elma: Nooooooooo!!!
+Elma: Without him, what am I supposed to live for!?
+@enter Iris, far_right
+Iris: Woah, calm your tits!
+Iris: We're still under siege by Chasmyr!
+Elma: *sniff* What does it matter anymore...?
+Iris: C'mon, don't turn all emo on me now...
+Iris: You know... I've heard of a, uh, magic crystal that people like General Klaus, yeah.
+@exit Jabrolt Soldier
+@enter Elma, mid_left
+Elma: ... Really...!?
+Elma: Where!?
+Iris: Uh, you know... Not here?
+Iris: Let's escape this castle and I'll lead the way!
+Elma: Of course. We leave at once!
+@background off
+@move Elma (17, 3)
+@move Iris (17, 2)
+@move Dahlia (17, 5)
+@remove Elma
+@remove Iris
+@remove Dahlia
+@fade out
+@background castle_hall
+@fade in
+@enter Jabrolt Soldier, mid_left
+@enter Jabrolt Guard, mid_right
+Jabrolt Guard: So, uh, our queen just left.
+Jabrolt Guard: What are we supposed to do now?
+Jabrolt Soldier: I guess we should at least hide General Klaus somewhere safe...
+Jabrolt Soldier: And then hope the Chasmyri Army won't kill us all when we hand them over the castle...
+Jabrolt Guard: Yeah, I guess...
+Jabrolt Guard: But I wouldn't get my hopes up for that...
+Jabrolt Guard: I mean, their general is called 'Hell Man', how could you not be evil with a name like that?
+Jabrolt Soldier: Aw, man...
+Jabrolt Soldier: We are so screwed...
+@fade out
+@background off
+@stage ragefest_2
+@spawn group forsha
+@camera (11, 1)
+@fade in
+@music rf_lair
+@enter Chrysanta, left
+Chrysanta: Grr... I can't believe I was humiliated like that!
+Chrysanta: Fuck that knight!
+Chrysanta: Well, at least I got my little...
+@enter Zinnia, far_right
+Chrysanta: consolation prize...
+Zinnia: You won't get away with this!
+Zinnia: Dahlia and my sister are gonna come here and rescue me!
+Chrysanta: Willful still, I see...
+Chrysanta: Muahahaha! I'm going to enjoy breaking you!
+@rest Klaus, 1

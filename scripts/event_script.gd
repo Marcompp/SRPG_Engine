@@ -67,6 +67,7 @@ extends RefCounted
 ##   @rest Klaus, 2                    until "@unrest Klaus" (or for this many); kept if
 ##   @unrest Klaus                     the chapter is won
 ##   @remove Thief                     take a unit off the map
+##   @remove Chrysanta | warp          ...with the warp effect
 ##   @recruit Thief                    a unit joins the player's side
 ##   @give Lord, Silver Sword          an item for a unit
 ##   @status Lord, Poison              give a unit a status (see Statuses)...
@@ -132,7 +133,7 @@ extends RefCounted
 ## "script": [command arrays], "line"}. Commands are arrays: ["say", speaker, text],
 ## ["narrate", text], ["move", unit, cell, camera follows], ["place", unit, cell],
 ## ["warp", unit, cell], ["spawn", name, cell or null, options], ["spawn_group", group,
-## options] (options: {"from": cell, "warp": true, "announce": true}), ["remove", unit],
+## options] (options: {"from": cell, "warp": true, "announce": true}), ["remove", unit, warp],
 ## ["guest", unit], ["rest", unit, chapters (-1: until @unrest)], ["unrest", unit],
 ## ["recruit", unit], ["give", unit, item], ["status", unit, status, turns (0: its
 ## default)], ["cure", unit, status ("": all)], ["hostile", side, side], ["peace", side,
@@ -517,7 +518,14 @@ static func _command(line: String, n: int, errors: Array) -> Array:
 				errors.append("line %d: @set %s only adds or takes away numbers" % [n, m.get_string(2)])
 				return []
 			return ["set", m.get_string(1), m.get_string(2), value]
-		"narrate", "banner", "remove", "recruit":
+		"remove":
+			var parts := rest.split("|")
+			var options := Array(parts.slice(1)).map(func(o): return o.strip_edges())
+			if parts[0].strip_edges() == "" or options.any(func(o): return o != "warp"):
+				errors.append("line %d: @remove needs a unit name (and optionally \"| warp\")" % n)
+				return []
+			return ["remove", parts[0].strip_edges(), options.has("warp")]
+		"narrate", "banner", "recruit":
 			if rest == "":
 				errors.append("line %d: @%s needs an argument" % [n, word])
 				return []

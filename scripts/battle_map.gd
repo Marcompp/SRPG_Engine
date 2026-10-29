@@ -632,6 +632,12 @@ func _draw_tile(cell: Vector2i) -> void:
 			draw_rect(Rect2(o + Vector2(2, 1), Vector2(12, 15)), Color("3a2410"), false, 1.0)
 			draw_line(o + Vector2(8, 1), o + Vector2(8, 16), Color("3a2410"), 1.0)
 			draw_rect(Rect2(o + Vector2(9, 8), Vector2(2, 2)), Color("f0c030"))
+		"G":
+			# Iron bars over dark wood.
+			draw_rect(Rect2(o + Vector2(1, 1), Vector2(14, 15)), Color("5a3a1c"))
+			for gx in [3, 7, 11]:
+				draw_rect(Rect2(o + Vector2(gx, 1), Vector2(2, 15)), Color("8a8a90"))
+			draw_rect(Rect2(o + Vector2(1, 7), Vector2(14, 2)), Color("8a8a90"))
 		"B":
 			draw_rect(Rect2(o + Vector2(0, 3), Vector2(16, 10)), Color("9a6a3a"))
 			for px in [4, 8, 12]:
