@@ -61,6 +61,7 @@ const LEVEL_SELECT_SCENE := "res://scenes/level_select.tscn"
 func _ready() -> void:
 	Text.manual(self)  # the code translates what it shows
 	Skills.field = units  # auras and adjacency conditions look at the units on the map
+	Skills.funds = func() -> int: return gold  # Golden Lance
 	input = _add_part(BattleInput.new(), "Input")
 	actions = _add_part(BattleActions.new(), "Actions")
 	phases = _add_part(BattlePhases.new(), "Phases")

@@ -89,11 +89,15 @@ extends RefCounted
 ## weapon_immunity: true: weapon strikes deal it no damage (spells do).
 ## crit_immune: true: nothing crits it (the Iron Rune's Crit Ward).
 ## no_effective: true: effective weapons and spells aren't effective on it (Warding).
+## per_gold:   battle modifiers that grow with the army's gold: {"per": 1000, "max": 5,
+##             "battle": {"atk": 1}} gives +1 Atk per 1000 gold, at most 5 times (Golden
+##             Lance). Its "if" conditions apply as for "battle".
+## damage_mp:  recovers this much MP per HP it loses, whatever hurt it (Second Wind: 1.0).
 ## growths:    growth rate bonuses on level-up: {"all": 10, "str": 5}.
 ## if:         conditions for battle, rules, proc and after_combat effects (all must
 ##             hold; see CONDITIONS): "initiating"/"defending": true, "phase":
 ##             "player"/"enemy", "hp_below"/"hp_above": fraction of max HP
-##             (inclusive), "range": [min, max], "weapon_type"/"foe_weapon_type"/
+##             (inclusive), "foe_hp_below": the foe's, likewise (Pragmatist), "range": [min, max], "weapon_type"/"foe_weapon_type"/
 ##             "foe_tag"/"terrain": a value or a list of them, "foe_terrain_bonus": true
 ##             (the foe gets DEF or Avo from its tile), "adjacent_ally"/
 ##             "no_adjacent_ally": true, "adjacent_gender": a gender (an ally of it
@@ -123,14 +127,14 @@ const RULES: Array[String] = ["vantage", "desperation", "quick_riposte", "wary_f
 const PROC_EFFECTS: Array[String] = ["pierce", "drain", "damage_bonus", "lethal", "reduce", "survive"]
 const CONDITIONS: Array[String] = ["initiating", "defending", "phase", "hp_below", "hp_above", "range",
 	"weapon_type", "foe_weapon_type", "foe_tag", "terrain", "foe_terrain_bonus", "adjacent_ally", "no_adjacent_ally",
-	"adjacent_gender", "killed", "mounted", "foe_casting", "first_defense"]
+	"adjacent_gender", "killed", "mounted", "foe_casting", "first_defense", "foe_hp_below"]
 ## Conditions on the unit alone, with no fight: the ones "stats" heed.
 const UNIT_CONDITIONS: Array[String] = ["hp_below", "hp_above", "mounted"]
 const EFFECT_KEYS: Array[String] = ["description", "stats", "command", "turn_start", "exp", "immune", "battle",
 	"rules", "proc", "after_combat", "map", "aura", "growths", "terrain_ratios", "range", "range_factor", "weight_relief", "triangle", "hp_per_mp", "crit_factor", "crit_per_missing_mp", "precision", "effective",
 	"status_spell_hit", "spell_cost", "inspire_range", "rally_status", "miss_crit", "auto_weapon", "bonus_action",
 	"abilities", "if", "rides", "aura_immune", "weapon_immunity", "crit_immune", "no_effective",
-	"hidden", "move", "tags", "foot_mov", "handling", "canto_after", "overlooked"]
+	"hidden", "move", "tags", "foot_mov", "handling", "canto_after", "overlooked", "per_gold", "damage_mp"]
 const AFTER_EFFECTS: Array[String] = ["heal", "refresh", "damage_foe", "damage_near_foe", "inflict", "gain_status"]
 const MAP_RULES: Array[String] = ["pass", "pathfinder", "canto"]
 ## Actions "canto_after" can name.
@@ -144,6 +148,8 @@ const TERRAIN_SKILLS: Array[String] = ["Forester", "Climbing", "Swimming"]
 ## The units on the map, for auras and adjacency conditions (set by Battle; unset,
 ## e.g. in unit-only checks, they're ignored).
 static var field: Callable
+## The army's gold, for "per_gold" (set by Battle; unset, the campaign's).
+static var funds: Callable
 
 static var DATA := GameData.entries("skills")
 ## {restriction: [skills whose aura has it]} (see aura_restricts).
@@ -426,6 +432,19 @@ static func abilities(u: Unit) -> Array[String]:
 
 ## Extra MP recovered at the start of its phase: flat "mp" plus "mp_fraction" of max
 ## MP (rounded up).
+## The army's gold (see funds).
+static func army_gold() -> int:
+	return funds.call() if funds.is_valid() else Campaign.gold
+
+
+## MP `u` recovers for losing `hp` HP (Second Wind; 0 without).
+static func damage_mp(u: Unit, hp: int) -> int:
+	var ratio := 0.0
+	for skill in of(u):
+		ratio += get_data(skill).get("damage_mp", 0.0)
+	return floori(hp * ratio)
+
+
 static func turn_mp(u: Unit) -> int:
 	var total := 0
 	var fraction := 0.0
@@ -503,6 +522,9 @@ static func conditions_met(skill: String, u: Unit, foe: Unit, map: BattleMap, in
 			"hp_above":
 				if u.hp < u.max_hp * float(v):
 					return false
+			"foe_hp_below":
+				if foe.hp > foe.max_hp * float(v):
+					return false
 			"range":
 				var d := BattleMap.distance(u.cell, foe.cell)
 				if d < v[0] or d > v[1]:
@@ -577,10 +599,15 @@ static func battle_mods(u: Unit, foe: Unit, map: BattleMap, initiating: bool, sp
 		mods[key] = 0
 	for skill in of(u):
 		var battle: Dictionary = data_for(u, skill).get("battle", {})
-		if battle.is_empty() or not conditions_met(skill, u, foe, map, initiating, false, spell_fight):
+		var per_gold: Dictionary = data_for(u, skill).get("per_gold", {})
+		if (battle.is_empty() and per_gold.is_empty()) 				or not conditions_met(skill, u, foe, map, initiating, false, spell_fight):
 			continue
 		for key in battle:
 			mods[key] += battle[key]
+		if not per_gold.is_empty():
+			var times := mini(floori(army_gold() / float(per_gold.per)), per_gold.max)
+			for key in per_gold.battle:
+				mods[key] += per_gold.battle[key] * times
 	for o in field_units():
 		var d := BattleMap.distance(o.cell, u.cell)
 		if o == u or d > BATTLE_AURA_RADIUS:
@@ -783,6 +810,13 @@ static func problems_in(skill: String, d: Dictionary) -> Array[String]:
 			problems.append("%s: unknown range_factor kind %s" % [skill, key])
 		elif not (d.range_factor[key] is int and d.range_factor[key] >= 1):
 			problems.append("%s: range_factor for %s must be a whole number, 1 or more" % [skill, key])
+	if d.has("per_gold"):
+		var g: Dictionary = d.per_gold
+		if not (g.get("per", 0) is int and g.per > 0 and g.get("max", 0) is int and g.max > 0) 				or g.get("battle", {}).is_empty():
+			problems.append("%s: per_gold needs per and max (whole numbers above 0) and battle" % skill)
+		for key: String in g.get("battle", {}):
+			if not BATTLE_KEYS.has(key):
+				problems.append("%s: unknown per_gold battle key %s" % [skill, key])
 	for action: String in d.get("canto_after", []):
 		if not CANTO_ACTIONS.has(action):
 			problems.append("%s: unknown canto_after action %s" % [skill, action])
@@ -791,6 +825,9 @@ static func problems_in(skill: String, d: Dictionary) -> Array[String]:
 			if not UNIT_CONDITIONS.has(key):
 				problems.append("%s: stats only heed conditions on the unit (%s), not %s"
 					% [skill, ", ".join(UNIT_CONDITIONS), key])
+		var cond: Dictionary = d.get("if", {})
+		if d.stats.has("hp") and (cond.has("hp_below") or cond.has("hp_above")):
+			problems.append("%s: a max HP bonus can't depend on HP" % skill)
 	if d.get("if", {}).has("adjacent_gender") and not Unit.GENDERS.has(d["if"].adjacent_gender):
 		problems.append("%s: unknown gender %s" % [skill, d["if"].adjacent_gender])
 	for family: String in d.get("rides", {}):

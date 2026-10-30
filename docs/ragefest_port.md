@@ -64,9 +64,9 @@ those lines to Dahlia.
 
 ## Personal skills (2026-10-29)
 
-One for some of the cast, picked with the user from three suggestions each, set in
-`OVERRIDES` (tools/ragefest/port.py). Justin has none: his Swordmaster line already
-gives what fits him (Flow, crit).
+Picked with the user from suggestions, set in `OVERRIDES` (tools/ragefest/port.py).
+Still without one: Zinnia, Ted, Justin (his Swordmaster line already gives what fits
+him: Flow, crit), Borivoj, Elma, Klaus.
 
 | Unit | Skill | Why |
 |---|---|---|
@@ -77,6 +77,12 @@ gives what fits him (Flow, crit).
 | Nastasha | Getaway: Canto after Stealing or opening a chest | A heist needs an exit |
 | Hale | Remote Casting: doubles spells' max range (the user's idea) | Defends the castle without leaving his room |
 | Elaine | Spellbreaker: +50 Hit and Avo against a foe casting at her | The Templar who hunts the witch |
+| Iris | Pragmatist: +10 Hit and Crit against foes at half HP or less | Does whatever it takes |
+| Tate | Golden Lance: +1 Atk per 1000 gold the army has (up to +5) | Money is her power |
+| Sasori | Far Shot: +15 Hit at range 2+; joins with Precision learned | A ninja's aim, with the Prism Blade at range |
+| Anabele | Second Wind: 1 MP per HP lost | A hunted healer who keeps going |
+| Terry | Cornered: +5 DEF at half HP or less | He braces when Ted's ideas go wrong |
+| Landbert | Pompous: +5 DEF, -10 Avo, -15 Crit avoid | All show: armored, but an easy target |
 
 Also built for later, but not given to anyone here: Flee (+2 MOV at half HP or less).
 

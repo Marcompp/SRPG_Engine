@@ -638,6 +638,58 @@ func test_conditional_and_spell_skills() -> void:
 	check_eq(Combat.forecast(lord, mage, b.map).atk.hit, vs_mage, "nor when it attacks a caster")
 
 
+## Pragmatist, Golden Lance, Pompous, Cornered and Second Wind.
+func test_foe_hp_gold_and_damage_skills() -> void:
+	var pair := await _duel()
+	var lord: Unit = pair[0]
+	var brig: Unit = pair[1]
+	var base := Combat.forecast(lord, brig, b.map)
+	var base_counter := Combat.forecast(brig, lord, b.map)
+	# Pragmatist: +10 Hit and Crit against foes at half HP or less.
+	lord.personal_skills.assign(["Pragmatist"])
+	check_eq(Combat.forecast(lord, brig, b.map).atk.hit, base.atk.hit, "Pragmatist: nothing against a healthy foe")
+	brig.hp = brig.max_hp / 2
+	var f := Combat.forecast(lord, brig, b.map)
+	check_eq(f.atk.hit, mini(base.atk.hit + 10, 100), "+10 Hit against a foe at half HP")
+	check_eq(f.atk.crit, mini(base.atk.crit + 10, 100), "and +10 Crit")
+	brig.hp = brig.max_hp
+	# Golden Lance: +1 Atk per 1000 gold, up to +5.
+	lord.personal_skills.assign(["Golden Lance"])
+	b.gold = 999
+	check_eq(Combat.forecast(lord, brig, b.map).atk.dmg, base.atk.dmg, "Golden Lance: nothing under 1000 gold")
+	b.gold = 3500
+	check_eq(Combat.forecast(lord, brig, b.map).atk.dmg, base.atk.dmg + 3, "+3 Atk with 3500 gold")
+	b.gold = 99999
+	check_eq(Combat.forecast(lord, brig, b.map).atk.dmg, base.atk.dmg + 5, "at most +5")
+	b.gold = 0
+	# Pompous: +5 DEF, -10 Avo, -15 Crit avoid.
+	lord.personal_skills.assign(["Pompous"])
+	f = Combat.forecast(brig, lord, b.map)
+	check_eq(f.atk.dmg, maxi(base_counter.atk.dmg - 5, 0), "Pompous: +5 DEF")
+	check_eq(f.atk.hit, mini(base_counter.atk.hit + 10, 100), "-10 Avo")
+	check_eq(Skills.battle_mods(lord, brig, b.map, false).crit_avo, -15, "-15 Crit avoid")
+	# Cornered: +5 DEF at half HP or less.
+	lord.personal_skills.assign(["Cornered"])
+	var def := lord.combat_def()
+	check_eq(Skills.stat_bonus(lord, "def"), 0, "Cornered: nothing at full HP")
+	lord.hp = lord.max_hp / 2
+	check_eq(lord.combat_def(), def + 5, "+5 DEF at half HP")
+	lord.hp = lord.max_hp
+	# Second Wind: 1 MP per HP lost, whatever hurt it; not for paying spells in HP.
+	lord.personal_skills.assign(["Second Wind"])
+	lord.mp = 0
+	lord.take_damage(4)
+	check_eq(lord.mp, mini(4, lord.max_mp), "Second Wind: +1 MP per HP lost")
+	lord.mp = 0
+	lord.hp = 2
+	lord.take_damage(10)
+	check_eq(lord.mp, 0, "nothing for the blow that fells it")
+	lord.personal_skills.clear()
+	# A max HP bonus can't hinge on HP.
+	check(not Skills.problems_in("Test", {"description": "x", "stats": {"hp": 5}, "if": {"hp_below": 0.5}}).is_empty(),
+		"validation catches max HP depending on HP")
+
+
 ## Forgettable, Getaway and Remote Casting.
 func test_ai_canto_and_range_personal_skills() -> void:
 	var pair := await _duel()

@@ -897,9 +897,11 @@ func notify_attacked() -> void:
 
 ## The HP bar drains to the new HP (see _process) instead of jumping.
 func take_damage(amount: int) -> void:
+	var lost := mini(amount, hp)
 	hp = maxi(0, hp - amount)
 	if amount > 0 and hp > 0:
 		Statuses.on_damaged(self)
+		regen_mp(Skills.damage_mp(self, lost))  # Second Wind
 	flash()
 
 

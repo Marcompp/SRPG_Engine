@@ -57,6 +57,8 @@ effect has a **kind**, saying when it applies, and optional **conditions**.
 | `canto_after` | Canto, but only after some actions (dance, steal, open) | Footwork (after Dancing), Getaway (after Stealing or opening a chest) |
 | `range_factor` | Multiplies spells' max range, after every bonus | Remote Casting (x2) |
 | `overlooked` | Enemy AI: it attacks and heads for the unit only with nobody else to go for | Forgettable |
+| `per_gold` | Battle modifiers that grow with the army's gold (per step, up to a max) | Golden Lance (+1 Atk per 1000 gold, up to +5) |
+| `damage_mp` | MP recovered per HP lost, whatever hurt it | Second Wind (1 MP per HP) |
 | `crit_factor`, `crit_per_missing_mp`, `precision` | When Crit is computed: multiply the final chance, add Crit per missing MP, add the hit chance over 100 | Killing Machine (x2), Spellburn, Precision |
 | `effective` | Tags its weapons and spells are effective against | Exorcism (undead) |
 | `status_spell_hit`, `spell_cost`, `inspire_range` | Spells and commands: Hit with status spells, spell cost, Inspire's reach | Hex, Martyrdom (+50 at half HP), Mana Thrift (half), Muster (2 tiles) |
@@ -73,6 +75,7 @@ Shared by every kind, so new skills rarely need code. All listed conditions must
 - `initiating` / `defending`: who started the fight
 - `phase`: "player" / "enemy"
 - `hp_below` / `hp_above`: fraction of max HP
+- `foe_hp_below`: the foe's HP, likewise (Pragmatist)
 - `range`: e.g. [1, 1] for melee only
 - `weapon_type`: "sword", "bow"... (own equipped weapon)
 - `foe_tag`: the opponent has a tag ("flying", "horse", "spirit"...)
