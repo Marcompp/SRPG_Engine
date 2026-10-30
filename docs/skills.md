@@ -58,7 +58,10 @@ effect has a **kind**, saying when it applies, and optional **conditions**.
 | `range_factor` | Multiplies spells' max range, after every bonus | Remote Casting (x2) |
 | `overlooked` | Enemy AI: it attacks and heads for the unit only with nobody else to go for | Forgettable |
 | `per_gold` | Battle modifiers that grow with the army's gold (per step, up to a max) | Golden Lance (+1 Atk per 1000 gold, up to +5) |
+| `per_foe` | Battle modifiers for each foe within a radius | Battle Turner (+1 Atk and DEF per foe within 3) |
 | `damage_mp` | MP recovered per HP lost, whatever hurt it | Second Wind (1 MP per HP) |
+| `sturdy` | Above a fraction of max HP, no single strike (weapon or spell) brings it below 1 HP | Unbreakable (above half) |
+| `oblivious` | Foes' skills and auras give them no combat bonuses against it (penalties still count); hostile auras skip it; restrictions (Magic Seal) still apply | Oblivious |
 | `crit_factor`, `crit_per_missing_mp`, `precision` | When Crit is computed: multiply the final chance, add Crit per missing MP, add the hit chance over 100 | Killing Machine (x2), Spellburn, Precision |
 | `effective` | Tags its weapons and spells are effective against | Exorcism (undead) |
 | `status_spell_hit`, `spell_cost`, `inspire_range` | Spells and commands: Hit with status spells, spell cost, Inspire's reach | Hex, Martyrdom (+50 at half HP), Mana Thrift (half), Muster (2 tiles) |
@@ -86,6 +89,9 @@ Shared by every kind, so new skills rarely need code. All listed conditions must
 - `terrain`: standing on certain terrain keys
 - `foe_terrain_bonus`: the foe gets DEF or Avo from its tile (Boarder)
 - `mounted`: true / false; the only condition `terrain_ratios` checks (Trail Crosser)
+- `carrying`: carrying a unit (Reckless Devotion)
+- `turn`: a turn number or [first, last] (Eager)
+- `stats` heed only the conditions on the unit alone: `hp_below`, `hp_above`, `mounted`, `carrying`, `turn`
 
 ### Activation rates (procs)
 

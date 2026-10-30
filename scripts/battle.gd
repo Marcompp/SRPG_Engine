@@ -62,6 +62,7 @@ func _ready() -> void:
 	Text.manual(self)  # the code translates what it shows
 	Skills.field = units  # auras and adjacency conditions look at the units on the map
 	Skills.funds = func() -> int: return gold  # Golden Lance
+	Skills.battle_turn = func() -> int: return turn  # Eager
 	input = _add_part(BattleInput.new(), "Input")
 	actions = _add_part(BattleActions.new(), "Actions")
 	phases = _add_part(BattlePhases.new(), "Phases")

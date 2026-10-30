@@ -89,6 +89,10 @@ OVERRIDES = {'Hale': {'mp': 30, 'learned': ['Blood Magic'], 'skills': ['Remote C
              'Sasori': {'skills': ['Far Shot'], 'learned': ['Precision']},
              'Anabele': {'skills': ['Second Wind']}, 'Terry': {'skills': ['Cornered']},
              'Landbert': {'skills': ['Pompous']},
+             'Zinnia': {'skills': ['Eager']}, 'Klaus': {'skills': ['Unbreakable']},
+             'Elma': {'skills': ['Reckless Devotion']},
+             'Ted': {'skills': ['Oblivious']}, 'Justin': {'skills': ['Cold Feet']},
+             'Borivoj': {'skills': ['Battle Turner']},
              'Chrysanta': {'skills': ['Seal Ward', 'Physical Immunity']},
              'Denning': {'skills': ['Magic Seal']}, 'Kishuna': {'skills': ['Magic Seal']}}
 

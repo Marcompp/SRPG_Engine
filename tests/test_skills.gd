@@ -690,6 +690,101 @@ func test_foe_hp_gold_and_damage_skills() -> void:
 		"validation catches max HP depending on HP")
 
 
+## Eager, Reckless Devotion and Unbreakable.
+func test_turn_carry_and_sturdy_skills() -> void:
+	var pair := await _duel()
+	var lord: Unit = pair[0]
+	var brig: Unit = pair[1]
+	# Eager: +2 MOV on turn 1 only.
+	lord.personal_skills.assign(["Eager"])
+	b.turn = 1
+	var mov := lord.mov
+	b.turn = 2
+	check_eq(lord.mov, mov - 2, "Eager: +2 MOV on turn 1, not on turn 2")
+	b.turn = 1
+	# Reckless Devotion: +8 STR while carrying a unit.
+	lord.personal_skills.assign(["Reckless Devotion"])
+	var str_alone := lord.combat_str()
+	var friend := Unit.create("Friend", Unit.Team.PLAYER, Vector2i(4, 6), {"class": "Axeman", "items": [],
+		"hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5, "mov": 5})
+	b.units_root.add_child(friend)
+	lord.carrying = friend
+	check_eq(lord.combat_str(), str_alone + 8, "Reckless Devotion: +8 STR while carrying")
+	lord.carrying = null
+	# Unbreakable: above half HP, no single blow (weapon or spell) brings it below 1 HP.
+	lord.personal_skills.assign(["Unbreakable"])
+	brig.strength = 99
+	var hit := Combat.strike(brig, lord, b.map, null, 0, "hit")
+	check_eq(hit.dmg, lord.hp - 1, "Unbreakable: a lethal blow leaves 1 HP")
+	check(hit.procs.any(func(p): return p[1] == "Unbreakable"), "and shows the skill")
+	lord.hp = lord.max_hp / 2
+	check(Combat.strike(brig, lord, b.map, null, 0, "hit").dmg >= lord.hp, "not at half HP")
+	lord.hp = lord.max_hp
+	var mage := Unit.create("Witch", Unit.Team.ENEMY, Vector2i(5, 7), {"class": "Mage", "items": [], "spells": ["Fire"],
+		"hp": 16, "str": 1, "int": 99, "dex": 99, "agi": 5, "lck": 5, "def": 1, "mov": 5, "mp": 10})
+	b.units_root.add_child(mage)
+	lord.agility = 0
+	lord.luck = 0
+	check_eq(Combat.spell_strike(mage, lord, Spells.get_spell("Fire"), b.map).dmg, lord.hp - 1, "spells too")
+	lord.personal_skills.clear()
+	mage.free()
+
+
+## Oblivious: foes' skills give them no bonuses against it; hostile auras skip it.
+func test_oblivious() -> void:
+	var pair := await _duel()
+	var lord: Unit = pair[0]
+	var brig: Unit = pair[1]
+	var base := Combat.forecast(brig, lord, b.map)
+	brig.personal_skills.assign(["Swordbreaker"])
+	check_eq(Combat.forecast(brig, lord, b.map).atk.hit, mini(base.atk.hit + 50, 100), "Swordbreaker works on the Lord")
+	lord.personal_skills.assign(["Oblivious"])
+	check_eq(Combat.forecast(brig, lord, b.map).atk.hit, base.atk.hit, "Oblivious: not anymore")
+	brig.personal_skills.assign(["Pompous"])
+	check_eq(Skills.battle_mods(brig, lord, b.map, true).avo, -10, "penalties still count")
+	brig.personal_skills.clear()
+	# A hostile aura doesn't reach it; an ally's still does.
+	var hexer := Unit.create("Hexer", Unit.Team.ENEMY, Vector2i(6, 7), {"class": "Mage", "items": [],
+		"hp": 16, "str": 1, "int": 5, "dex": 5, "agi": 5, "lck": 5, "def": 1, "mov": 5})
+	hexer.personal_skills.assign(["Anathema"])
+	b.units_root.add_child(hexer)
+	check_eq(Skills.battle_mods(lord, brig, b.map, true).avo, 0, "Anathema skips it")
+	lord.personal_skills.clear()
+	check_eq(Skills.battle_mods(lord, brig, b.map, true).avo, -10, "but hits anyone else")
+	var friend := Unit.create("Friend", Unit.Team.PLAYER, Vector2i(4, 6), {"class": "Axeman", "items": [],
+		"hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5, "mov": 5})
+	friend.personal_skills.assign(["Charisma"])
+	b.units_root.add_child(friend)
+	lord.personal_skills.assign(["Oblivious"])
+	check_eq(Skills.battle_mods(lord, brig, b.map, true).hit, 10, "an ally's Charisma still helps")
+
+
+## Battle Turner and Cold Feet.
+func test_battle_turner_and_cold_feet() -> void:
+	var pair := await _duel()
+	var lord: Unit = pair[0]
+	var brig: Unit = pair[1]
+	# Battle Turner: +1 Atk and DEF per foe within 3 tiles.
+	lord.personal_skills.assign(["Battle Turner"])
+	check_eq(Skills.battle_mods(lord, brig, b.map, true).atk, 1, "Battle Turner: +1 Atk for one foe nearby")
+	_spawn_enemy(Vector2i(5, 8))
+	_spawn_enemy(Vector2i(8, 6))
+	_spawn_enemy(Vector2i(10, 6))  # 5 tiles away
+	var mods := Skills.battle_mods(lord, brig, b.map, true)
+	check_eq(mods.atk, 3, "+3 Atk with three foes within 3 tiles")
+	check_eq(mods.def, 3, "and +3 DEF")
+	lord.personal_skills.clear()
+	# Cold Feet: +20 Avo at half HP or less.
+	var base := Combat.forecast(brig, lord, b.map)
+	lord.personal_skills.assign(["Cold Feet"])
+	check_eq(Combat.forecast(brig, lord, b.map).atk.hit, base.atk.hit, "Cold Feet: nothing at full HP")
+	lord.hp = lord.max_hp / 2
+	lord.personal_skills.clear()
+	var hurt: int = Combat.forecast(brig, lord, b.map).atk.hit
+	lord.personal_skills.assign(["Cold Feet"])
+	check_eq(Combat.forecast(brig, lord, b.map).atk.hit, maxi(hurt - 20, 0), "+20 Avo at half HP")
+
+
 ## Forgettable, Getaway and Remote Casting.
 func test_ai_canto_and_range_personal_skills() -> void:
 	var pair := await _duel()

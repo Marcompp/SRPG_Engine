@@ -65,8 +65,11 @@ those lines to Dahlia.
 ## Personal skills (2026-10-29)
 
 Picked with the user from suggestions, set in `OVERRIDES` (tools/ragefest/port.py).
-Still without one: Zinnia, Ted, Justin (his Swordmaster line already gives what fits
-him: Flow, crit), Borivoj, Elma, Klaus.
+Every playable character has one. Skills don't name other characters. Elma's +8 STR
+is to be playtested. Justin's and Borivoj's are about who they are in the setting, not
+just useful here: Borivoj is a folk hero, the Battle Turner, a warrior who appears when
+a battle seems lost and joins the losing side, if they're brave, to make a difference
+with his strength.
 
 | Unit | Skill | Why |
 |---|---|---|
@@ -83,6 +86,12 @@ him: Flow, crit), Borivoj, Elma, Klaus.
 | Anabele | Second Wind: 1 MP per HP lost | A hunted healer who keeps going |
 | Terry | Cornered: +5 DEF at half HP or less | He braces when Ted's ideas go wrong |
 | Landbert | Pompous: +5 DEF, -10 Avo, -15 Crit avoid | All show: armored, but an easy target |
+| Zinnia | Eager: +2 MOV on turn 1 | Rushing in before the enemy has even arrived (and easier to bait in Ch2) |
+| Klaus | Unbreakable: above half HP, no single blow brings him below 1 HP | Determination |
+| Elma | Reckless Devotion: +8 STR while carrying a unit | Risk for reward: strong, but carrying halves DEX and AGI |
+| Ted | Oblivious: foes' skills and auras give them no combat bonuses against him | Too full of himself to notice the trick coming |
+| Justin | Cold Feet: +20 Avo at half HP or less | Flaky: his bravado runs out and he wants out of the fight |
+| Borivoj | Battle Turner: +1 Atk and DEF per foe within 3 tiles | The folk hero who turns lost battles |
 
 Also built for later, but not given to anyone here: Flee (+2 MOV at half HP or less).
 

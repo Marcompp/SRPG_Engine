@@ -374,7 +374,10 @@ static func strike(attacker: Unit, defender: Unit, map: BattleMap, initiator: Un
 				dmg = defender.hp - 1
 			result.procs.append([defender, skill])
 			break
-	result.dmg = dmg
+	var held := Skills.sturdy(defender, dmg)
+	if held[1] != "":
+		result.procs.append([defender, held[1]])
+	result.dmg = held[0]
 	if kind == "drain":
 		result.heal = floori(mini(dmg, defender.hp) * effect.value)
 	return result
@@ -469,7 +472,10 @@ static func spell_strike(caster: Unit, target: Unit, spell: Dictionary, map: Bat
 	if result.no_damage:
 		return result
 	result.crit = randi_range(0, 99) < spell_crit_chance(caster, target, spell, map)
-	result.dmg = spell_damage(caster, target, spell, map) * (CRIT_MULTIPLIER if result.crit else 1)
+	var held := Skills.sturdy(target, spell_damage(caster, target, spell, map) * (CRIT_MULTIPLIER if result.crit else 1))
+	if held[1] != "":
+		result.procs.append([target, held[1]])
+	result.dmg = held[0]
 	# A "drain" spell (Leech) heals the caster by the damage dealt.
 	if spell.get("drain", false):
 		result.heal = mini(result.dmg, target.hp)
