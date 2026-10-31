@@ -110,7 +110,7 @@ Nothing open right now; new gaps go here as campaigns find them.
 | Tier 1 | done | | |
 | Special | done | | |
 | Tier 2 | done | | |
-| Tier 2 mounted | | | |
+| Tier 2 mounted | horse done | | |
 | Steeds without riders | partly | | |
 | Fliers | solution needed | | |
 

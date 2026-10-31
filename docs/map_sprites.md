@@ -4,7 +4,9 @@ Replacing the map's placeholder unit tokens with 32x32 pixel-art map sprites, dr
 layers so a unit's look can follow its class, race, character and equipment. The sheets
 are in `art/map_sprites/` (`tier1.ase`: the generic human version of each tier 1 class;
 `tier2.ase`: the same for tier 2, with a weapon layer per weapon type;
-`special.ase`: the special classes, 5x3 cells). A new sheet starts as a copy of an
+`special.ase`: the special classes, 5x3 cells; `trainees.ase`: trainee and civilian
+classes, laid out like tier1; `tier2_mounted.ase`: the mounted tier 2 classes, laid out
+like tier2; both 2026-10-30). A new sheet starts as a copy of an
 existing one with the cels cleared (same palette, layers, tags and legend), plus its own
 line in `data/map_sprites.cfg` [sheets].
 The first drafts are in `gitignore/MapSprites/`.
