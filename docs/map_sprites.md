@@ -135,7 +135,7 @@ mounted classes; centaurs can't be mounted, and whether they can be in mounted c
 is undecided (if so, race legs override class legs).
 
 Mounts on their own (no rider) are drawn on the `steeds` sheet, a cell per family
-(Horse, Beast, Drake, Elephant, Pegasus, Thestral, Gryphon; 2026-10-28), named after it;
+(Horse, Beast, Drake, Elephant, Pegasus, Thestral, Gryphon; 2026-10-28; Camel 2026-10-31), named after it;
 a species drawn apart from its family gets a cell under its own name, which wins
 (`MapSprites.steed_name`). They're painted from the mount record's colors and its side's
 faction (`MapSprites.steed_look`). The Stable shows the highlighted mount's; riderless
