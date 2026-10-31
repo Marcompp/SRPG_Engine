@@ -585,6 +585,76 @@ func test_hover_and_mark_enemy() -> void:
 	check(b.marked.is_empty() and b.map.marked_cells.is_empty(), "dead enemy's mark is removed")
 
 
+func test_peace_drops_marks() -> void:
+	# Regression: in the princess campaign's last chapter, a Royal Guard marked before
+	# "@peace purple, blue" kept its red zone for the rest of the map.
+	var sold := unit_named("Soldier", Unit.Team.ENEMY)
+	var brig := unit_named("Brigand", Unit.Team.ENEMY)
+	b.marked.assign([sold, brig])
+	b.refresh_threat()
+	brig.team = Unit.Team.OTHER  # still hostile (Other fights the player here)
+	Factions.set_hostile(Unit.Team.OTHER, Unit.Team.PLAYER, true)
+	b.refresh_threat()
+	check(b.marked.has(brig), "a mark stays on a unit that changed sides but is still a threat")
+	Factions.set_hostile(Unit.Team.ENEMY, Unit.Team.PLAYER, false)
+	Factions.set_hostile(Unit.Team.OTHER, Unit.Team.PLAYER, false)
+	b.refresh_threat()
+	check(b.marked.is_empty(), "making peace drops the marks")
+	check(b.map.marked_cells.is_empty(), "and their red zone")
+
+
+func test_danger_zone_follows_each_ai_turn() -> void:
+	var lord := unit_named("Lord")
+	var brig := unit_named("Brigand", Unit.Team.ENEMY)
+	isolate([lord, brig])
+	await process_frame
+	lord.set_cell(Vector2i(0, 9))
+	brig.set_cell(Vector2i(14, 0))
+	b.danger_on = true
+	b.marked.assign([brig])
+	b.refresh_threat()
+	var before: Dictionary = b.map.danger_cells.duplicate()
+	var start := brig.cell
+	await b.phases.ai_phase(Unit.Team.ENEMY)
+	check(brig.cell != start, "the Brigand moved")
+	check(b.map.danger_cells != before, "the danger zone moved with it")
+	check_eq(b.map.danger_cells, b.threat_of(b.threats_to(Unit.Team.PLAYER)), "to where it is now")
+	check_eq(b.map.marked_cells, b.enemy_threat(brig), "and so did its mark")
+
+
+func test_danger_zone_drops_a_kill_before_canto() -> void:
+	var lord := unit_named("Lord")
+	var fighter := unit_named("Fighter")
+	var brig := unit_named("Brigand", Unit.Team.ENEMY)
+	isolate([lord, fighter, brig])  # the Brigand stays, so the kill isn't a Victory
+	await process_frame
+	lord.set_cell(Vector2i(0, 0))
+	ride(fighter, "Horse")
+	give_weapon(fighter, "Iron Spear")
+	fighter.dexterity = 50  # can't miss
+	fighter.set_cell(Vector2i(5, 6))
+	brig.set_cell(Vector2i(14, 0))
+	var victim := _spawn_enemy(Vector2i(6, 6), 1)
+	b.danger_on = true
+	b.marked.assign([victim])
+	b.refresh_threat()
+	check(b.map.marked_cells.has(victim.cell), "the victim's zone shows")
+	b.cursor.cell = fighter.cell
+	await press(KEY_Z)
+	await press(KEY_Z)  # stay put
+	await pick("Attack")
+	await press(KEY_Z)  # the weapon
+	await press(KEY_Z)  # the target
+	for i in 600:
+		if b.input.canto_move or b.state == b.State.GAME_OVER:
+			break
+		await process_frame
+	check(not is_instance_valid(victim) or victim.hp <= 0, "the victim died")
+	check(b.input.canto_move, "the rider gets its Canto move")
+	check(b.marked.is_empty() and b.map.marked_cells.is_empty(), "the dead victim's mark is gone")
+	check_eq(b.map.danger_cells, b.threat_of(b.threats_to(Unit.Team.PLAYER)), "and the danger zone is only the survivor's")
+
+
 func test_arrow_follows_cursor_trail() -> void:
 	var lord := unit_named("Lord")
 	clear_board([lord])

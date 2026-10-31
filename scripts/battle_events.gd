@@ -598,7 +598,6 @@ func _run_command(c: Array) -> void:
 				u.team = Unit.Team.PLAYER
 				u.guest = true
 				u.has_acted = false
-				battle.marked.erase(u)
 				u.queue_redraw()
 				battle.refresh_threat()
 		"fight":
@@ -689,7 +688,6 @@ func _run_command(c: Array) -> void:
 				recruit(u)
 			elif u:
 				u.team = c[2]
-				battle.marked.erase(u)
 				u.queue_redraw()
 				battle.refresh_threat()
 		"cure":
@@ -1029,7 +1027,6 @@ func recruit(u: Unit) -> void:
 	# It can act the turn it joins.
 	u.team = Unit.Team.PLAYER
 	u.has_acted = false
-	battle.marked.erase(u)
 	u.biography.append(Text.entry("Joined the army at {map}.", {"map": battle.actions.map_title()}))
 	u.popup(tr("Joined!"), Color.GOLD)
 	u.queue_redraw()

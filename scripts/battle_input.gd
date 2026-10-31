@@ -527,6 +527,8 @@ func finish_action(no_canto := false) -> void:
 	if canto_move:
 		no_canto = true
 		canto_move = false
+	# Before canto or a bonus action: the zone without whoever the action killed.
+	battle.refresh_threat()
 	if is_instance_valid(selected):
 		selected.bonus_only = ""
 		if selected.hp > 0 and _offer_bonus_action():
@@ -546,7 +548,6 @@ func finish_action(no_canto := false) -> void:
 	quick_target = null
 	targeting.preferred = null
 	battle.map.clear_ranges()
-	battle.refresh_threat()
 	if battle.phases.check_game_over():
 		return
 	var all_acted := battle.units_of(Unit.Team.PLAYER).all(func(u: Unit) -> bool: return u.has_acted)

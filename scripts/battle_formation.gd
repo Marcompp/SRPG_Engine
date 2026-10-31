@@ -51,7 +51,7 @@ func accept() -> void:
 	elif u and u.team == Unit.Team.PLAYER:
 		held = u
 		input.battle.map.held_cell = u.cell
-	elif u:
+	elif u and Factions.hostile(u.team, Unit.Team.PLAYER):
 		input.toggle_mark(u)
 	else:
 		input.battle.ui.hide_info()

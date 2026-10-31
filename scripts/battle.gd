@@ -397,15 +397,16 @@ func catch_zone() -> Dictionary:
 
 
 ## Recomputes the purple (all enemies) and red (marked enemies) overlays. Called
-## whenever positions may have changed, and drops marks on enemies that died.
+## whenever positions may have changed, and drops marks on enemies that died or
+## aren't a threat anymore (recruited, switched sides, or their faction made peace).
 func refresh_threat() -> void:
 	# A plain loop, not filter(): a marked enemy that died has been freed, and a
 	# lambda with a `Unit` parameter can't even be called with a freed object.
-	var alive: Array[Unit] = []
+	var still: Array[Unit] = []
 	for e in marked:
-		if is_instance_valid(e) and e.hp > 0:
-			alive.append(e)
-	marked = alive
+		if is_instance_valid(e) and e.hp > 0 and Factions.hostile(e.team, Unit.Team.PLAYER):
+			still.append(e)
+	marked = still
 	var danger := {}
 	if danger_on:
 		danger = threat_of(threats_to(Unit.Team.PLAYER))

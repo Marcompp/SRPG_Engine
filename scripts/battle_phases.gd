@@ -121,6 +121,7 @@ func run_berserk(team: Unit.Team) -> void:
 		if not is_instance_valid(u) or u.hp <= 0 or u.has_acted or not Statuses.is_berserk(u):
 			continue
 		await EnemyAI.take_turn(u, battle)
+		battle.refresh_threat()
 		if check_game_over():
 			return
 
@@ -209,6 +210,8 @@ func ai_phase(side: Unit.Team) -> bool:
 		await EnemyAI.take_turn(e, battle)
 		if is_instance_valid(e) and e.hp > 0:
 			await battle.events.on_area(e)
+		# The danger zone follows each unit's move (and whoever its fight killed).
+		battle.refresh_threat()
 		if check_game_over():
 			return false
 		# Galeforce: one more turn.
@@ -216,6 +219,7 @@ func ai_phase(side: Unit.Team) -> bool:
 			e.refresh_pending = false
 			e.has_acted = false
 			await EnemyAI.take_turn(e, battle)
+			battle.refresh_threat()
 			if check_game_over():
 				return false
 	await count_down_statuses(side)

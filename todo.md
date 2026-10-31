@@ -45,7 +45,7 @@ keeps the rest.
 - [X] Camera movements during reinforcements seems a bit glitch. With several lines walking in at once, it jumped between them; it follows the first line only now; review it in the next playtest 
 - [X] On place reinforcements seem jarring. They fade in now, the camera going to any off screen first; review it in the next playtest - Ok
 - [X] The order of events triggering seems funky - the events that trigger after Landbert dies happen after the battle that kills him, and then he actually dies. A death event's flag events now wait for the unit to fade out, and Landbert's death event is just his quote; the gate and the rest are its flag event; review it in the next playtest
-- [ ] Small bug - when marked unit stops being hostile, the danger zone remains forever
+- [X] Small bug - when marked unit stops being hostile, the danger zone remains forever. Marks drop when a unit stops being a threat (the Royal Guard after @peace)
 
 - [ ] When selecting an action / a target, the attack/heal/etc range should display on the map
 
@@ -54,8 +54,8 @@ keeps the rest.
 - [ ] NPCs that stay in place and do nothing still take up time during their turns (low priority)
 - [ ] For some reason, mounted units have the skills of their unmounted counterparts
 - [ ] There are some enemy footmen who teleport when they move
-- [ ] Danger zones don't update during the enemy turn
-- [ ] They also don't update after battle but before canto
+- [X] Danger zones don't update during the enemy turn. They follow each AI unit's turn now
+- [X] They also don't update after battle but before canto. Fixed: refreshed as the action ends, before canto
 
 - [ ] Fix stat display in info page
 
