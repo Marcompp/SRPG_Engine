@@ -28,7 +28,6 @@ def strip(e, *keys):
 # The mercenaries: the army, on their own cells (no prep screen).
 good = E('Good')
 recruits = [strip(e, 'team', 'cell', 'from') for e in good]
-recruits[0]['lord'] = True
 locked = {e['name']: e['cell'] for e in good}
 allies = [strip(e, 'team', 'from') for e in E('Lan')]
 
@@ -64,8 +63,8 @@ out.append('description="Hired to hold a castle gate, the Flower Mercs are stuck
 out.append('layout=' + port.roster(layout))
 out.append("; The hack's ending runs as turn 25 starts: survive 24 turns. The waves come later,")
 out.append("; so an empty map isn't a win.")
-out.append('; Losing any of the Flower Mercs, the queen or her knight loses the chapter (Dahlia is the Lord).')
-out.append('objective={"type": "survive", "turns": 24, "rout": false, "protect": ["Iris", "Zinnia", "Elma", "Klaus"]}')
+out.append('; Losing any of the Flower Mercs, the queen or her knight loses the chapter (the mercenaries have no Lord).')
+out.append('objective={"type": "survive", "turns": 24, "rout": false, "protect": ["Dahlia", "Iris", "Zinnia", "Elma", "Klaus"]}')
 out.append('prep=false')
 out.append("; The castle doors hardly break (only the hack's BreakWall units try).")
 out.append('tile_hp={"+": 999}')

@@ -41,7 +41,7 @@ const MENU: Array[String] = ["Pick Units", "Items", "Shop", "Stable", "Promote",
 	"Level Select"]
 ## What each menu entry is for (the footer).
 const MENU_HELP := {  # i18n
-	"Pick Units": "Choose who fights. {lord} always deploys.",
+	"Pick Units": "Choose who fights. {lord} always deploys.",  # (PICK_HELP_NO_LORD without one)
 	"Items": "Trade, use the convoy, and find any item in the army.",
 	"Shop": "Buy, sell and repair.",
 	"Stable": "Choose who rides which mount.",
@@ -51,6 +51,9 @@ const MENU_HELP := {  # i18n
 	"Fight!": "Start the chapter.",
 	"Level Select": "Leave the campaign for the level select.",
 }
+## Pick Units' help for an army with no Lord (Objectives.has_lord).
+const PICK_HELP_NO_LORD := "Choose who fights."  # i18n
+
 const ITEM_COMMANDS: Array[String] = ["Trade", "Convoy", "List", "Give All"]  # i18n
 const ITEM_COMMAND_HELP := {  # i18n
 	"Trade": "Swap items with another unit.",
@@ -943,7 +946,9 @@ func _render_footer() -> void:
 		if text == "":
 			match mode:
 				"menu":
-					text = tr(MENU_HELP[MENU[index]]).format({"lord": _lord_name(), "lv": Classes.PROMOTION_LEVEL})
+					var help: String = PICK_HELP_NO_LORD if MENU[index] == "Pick Units" and _lord_name() == "" \
+						else MENU_HELP[MENU[index]]
+					text = tr(help).format({"lord": _lord_name(), "lv": Classes.PROMOTION_LEVEL})
 				"items_cmd":
 					text = tr(ITEM_COMMAND_HELP[ITEM_COMMANDS[index]])
 	var foot := PrepUi.label(_view, text, Vector2(40, FOOTER_Y), &"SubLabel", 19)

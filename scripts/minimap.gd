@@ -2,7 +2,7 @@ class_name Minimap
 extends Control
 ## A level drawn small (the prep screen's preview; reusable wherever a map needs a
 ## glance): each cell its terrain's color (BattleMap.TERRAIN), with markers for the
-## deploy cells, the Lord's start, units (enemies, allies and guests, neutrals, others;
+## deploy cells, the Lord's start (if the army has one), units (enemies, allies and guests, neutrals, others;
 ## bosses ringed),
 ## chests and the objective's cells. Cells are square, as large as fit, centered.
 ## legend() lists the markers it drew, for a key beside it. With a `board` (board_of a
@@ -173,11 +173,16 @@ func _collect() -> Dictionary:
 	for o: Dictionary in level.get("objects", []):
 		if o.get("type", "") == "chest":
 			marks[o.cell] = "chest"
+	# The Lord starts on its locked cell, else on the first deploy cell.
+	var lords := Campaign.army.filter(func(d): return d.is_lord).map(func(d): return d.unit_name)
+	var locked: Dictionary = level.get("locked", {})
 	var deploy: Array = level.get("deploy", [])
+	var lord_first := not lords.is_empty() and not lords.any(func(n): return locked.has(n))
 	for i in deploy.size():
-		marks[deploy[i]] = "lord" if i == 0 else "deploy"
-	for c: Vector2i in level.get("locked", {}).values():
-		marks[c] = "lord"
+		marks[deploy[i]] = "lord" if i == 0 and lord_first else "deploy"
+	for unit_name: String in locked:
+		if lords.has(unit_name):
+			marks[locked[unit_name]] = "lord"
 	for key: String in UNIT_KEYS:
 		for e: Dictionary in level.get(key, []):
 			if e.has("cell"):

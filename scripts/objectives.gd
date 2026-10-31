@@ -16,7 +16,7 @@ extends RefCounted
 ## zone shows where they could catch it. And "getaway": {"unit": "Name", "cells":
 ## [Vector2i, ...]}: losing if that unit reaches one of the cells (a thief escaping
 ## with the loot; the cells are marked on the map).
-## Losing the Lord always loses. Routing the enemy also wins every type except
+## Losing a Lord always loses (when the side has one: see has_lord). Routing the enemy also wins every type except
 ## seize and escape (as in Fire Emblem, those need the Lord's command), unless the
 ## objective says "rout": false (a siege whose waves come later: an empty map at the
 ## start isn't a win).
@@ -106,10 +106,11 @@ static func can_escape(obj: Dictionary, u: Unit) -> bool:
 ## right after an enemy phase ends (when survive/defend count a turn as done, and a
 ## turn limit runs out). An event's @win or @lose decides it outright.
 static func result(battle: Battle, turn_over := false) -> String:
-	var obj := of(Levels.get_level(Levels.selected))
+	var level := Levels.get_level(Levels.selected)
+	var obj := of(level)
 	if battle.forced_result != "":
 		return battle.forced_result
-	if not _lord_alive(battle):
+	if has_lord(level) and not _lord_alive(battle):
 		return "defeat"
 	for unit_name: String in obj.get("protect", []):
 		if battle.fallen_names.has(unit_name):
@@ -170,6 +171,16 @@ static func catchers(battle: Battle, obj: Dictionary) -> Array[Unit]:
 	if obj.has("caught_by"):
 		result = battle.units_of(Factions.from_key(obj.caught_by))
 	return result
+
+
+## Whether the player's side has a Lord on `level`: in the campaign's army (a chapter),
+## else in the level's own players. A side can have none (Ragefest's mercenaries, a
+## band of equals): no Lord's fall loses, and nobody can Seize, Escape or be caught, so
+## its chapters don't use those objectives (the data tests check).
+static func has_lord(level: Dictionary) -> bool:
+	if level.has("deploy"):
+		return Campaign.army.any(func(d): return d.is_lord)
+	return level.get("players", []).any(func(d): return d.get("lord", false))
 
 
 ## A carried or escaped Lord is still alive, so this looks past units().

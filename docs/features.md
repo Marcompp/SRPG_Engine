@@ -53,7 +53,9 @@ For numbers and tables (terrain costs, class lists, race tags, AI settings) see
 - **Grid battles** with player and AI phases, one per side that has units (Player, Ally, Enemy, Other, Neutral).
 - **Maps of any size**: a camera shows a 20x11 window and scrolls GBA-style to keep the cursor (or a moving unit) 2 tiles from the edge, easing into long pans; it never shows past the map's edges, and small maps sit centered without scrolling.
 - **Map zoom**: 50%, 100%, 150%, 200%, rounded so every art pixel stays a whole number of screen pixels.
-- **Lords**: a map is lost when a Lord falls.
+- **Lords**: a map is lost when a Lord falls. An army can have none (Ragefest's mercenaries): then
+  nothing loses for a Lord, and its chapters keep to objectives that don't need one (no Seize,
+  Escape or `caught_by`; `protect` names who must live).
 - **Fort tiles** heal 20% max HP at the start of the occupant's phase; terrain gives DEF and Avoid.
 
 ## 2. Combat
@@ -137,7 +139,7 @@ Design: [status_effects.md](status_effects.md). Data: `data/statuses.cfg`.
 
 ## 8. Weapons, items and magic
 
-- **Weapons** (`data/weapons.cfg`): iron, steel, silver tiers; Killing Edge, Venom Edge, Pike, Hammer, Woodcutter, Javelin, Hatchet, Knife, Quarterstaff.
+- **Weapons** (`data/weapons.cfg`): iron, steel, silver tiers; Killing Edge, Venom Edge, Pike, Hammer, Woodcutter, Javelin, Hatchet, Knife (and Steel, Silver Knife), Quarterstaff.
 - **Mys**: a weapon stat added to the wielder's INT while equipped (halved when broken). *(no weapon has it yet)*
 - **Weapon traits**: each weapon records how it kills (foe tags, crits, counters, range, bosses, the wielder's state); at 50 kills it earns a trait skill rolled from that history (-bane family, Far Shot, Wrath, Vantage...). Noted in the wielder's biography.
 - **Inventory**: 5 slots; units can carry weapons they can't wield (shown faded). In battle, Items shows the prep screen's item list (icons, uses, the equipped mark, the highlighted item's numbers below) with Equip, Use and Discard under it; Trade shows both units' items side by side and warns when the receiver can't use a weapon (`scripts/item_window.gd`).

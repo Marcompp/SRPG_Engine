@@ -60,6 +60,15 @@ those lines to Dahlia.
 - **Music:** each FE7 track becomes a named mood (data/sounds.cfg, silent until
   there's music), so the event files are final.
 - **Death rule:** permadeath, as FE7.
+- **No Lord** (2026-10-29): the Flower Mercs are equals, so nobody is the Lord (the
+  hack's Lyn-class Dahlia was only its game-over flag). Each chapter's `protect` lists
+  who must live, Dahlia among them, as the hack's game-over deaths did.
+- **Starting inventories** (2026-10-30, `INVENTORY` in port.py): Agitha, Anabele and
+  Terry carry a Quarterstaff; Agitha, Anabele and Ted an Ether; Sasori's Prism Blade is
+  a Silver Knife, and he joins knowing Radiance.
+- **Sasori is a hybrid** (2026-10-30, `HYBRIDS` in port.py): a mage as much as an assassin,
+  so his Pow becomes both STR and INT (growth 15 each), with a caster's MP (+8, growth +10);
+  his INT is set to 14 (`OVERRIDES`), under his STR of 17.
 - **New item names:** proposed with their stats in this plan, for review.
 
 ## Personal skills (2026-10-29)
@@ -82,7 +91,7 @@ with his strength.
 | Elaine | Spellbreaker: +50 Hit and Avo against a foe casting at her | The Templar who hunts the witch |
 | Iris | Pragmatist: +10 Hit and Crit against foes at half HP or less | Does whatever it takes |
 | Tate | Golden Lance: +1 Atk per 1000 gold the army has (up to +5) | Money is her power |
-| Sasori | Far Shot: +15 Hit at range 2+; joins with Precision learned | A ninja's aim, with the Prism Blade at range |
+| Sasori | Far Shot: +15 Hit at range 2+; joins with Precision learned | A ninja's aim, with knives thrown at range |
 | Anabele | Second Wind: 1 MP per HP lost | A hunted healer who keeps going |
 | Terry | Cornered: +5 DEF at half HP or less | He braces when Ted's ideas go wrong |
 | Landbert | Pompous: +5 DEF, -10 Avo, -15 Crit avoid | All show: armored, but an easy target |
@@ -137,6 +146,7 @@ FE7's, in economy.cfg). The vendor's tomes and staves are sold as spellbooks.
 | FE7 | Engine | Notes |
 |---|---|---|
 | Iron Sword, Killing Edge, Silver Sword | the same | existing |
+| (none) | Steel Knife, Silver Knife | new: the Knife's tiers (range 1-2), for Sasori |
 | Steel Sword | Steel Sword | new |
 | Iron Blade / Steel Blade | Iron Greatsword / Steel Greatsword | new |
 | Wo Dao | Shotel | new (light, high crit) |

@@ -7,7 +7,7 @@ extends RefCounted
 ##   start_gold:      the army's funds when it starts (default Campaign.START_GOLD).
 ## A chapter is played by the campaign's one persistent army. Same format as Levels,
 ## plus:
-##   deploy:          player starting cells, in order (the Lord takes the first);
+##   deploy:          player starting cells, in order (the Lord, if any, takes the first);
 ##                    its size is the number of units the chapter allows.
 ##   locked:          {unit name: deploy cell}: if deployed, the unit always starts
 ##                    there, and Check Map can't move it or swap anyone into its cell.

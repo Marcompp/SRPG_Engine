@@ -12,6 +12,13 @@ func test_siege_plays() -> void:
 	for m in [["Dahlia", Vector2i(11, 15)], ["Iris", Vector2i(10, 16)], ["Zinnia", Vector2i(10, 15)]]:
 		var u := unit_named(m[0])
 		check(u != null and u.cell == m[1], "%s starts on the hack's cell" % m[0])
+	# The mercenaries have no Lord: none to lose, none on the preview.
+	check(not b.units().any(func(u): return u.is_lord), "nobody is the Lord")
+	check_eq(Objectives.result(b), "", "and that isn't a defeat")
+	var preview := Minimap.new()
+	preview.level = Campaign.chapter_data()
+	check(not preview.legend().any(func(r): return r[0] == "lord"), "no Leader on the minimap")
+	preview.free()
 	check(unit_named("Elma", Unit.Team.ALLY) != null and unit_named("Klaus", Unit.Team.ALLY) != null, "Elma and Klaus are green")
 	check(ev.find_unit("Elaine") == null, "Elaine walked in and left")
 	check_eq(ev.find_unit("Landbert").cell, Vector2i(4, 12), "Landbert went inside")

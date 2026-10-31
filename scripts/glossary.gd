@@ -42,6 +42,8 @@ const MOVE_TYPES := {  # i18n
 const WEAPON_NOTES := {  # i18n
 	"Killing Edge": "Its high critical rate makes it deadly.",
 	"Knife": "Light enough to throw at range 2.",
+	"Steel Knife": "Light enough to throw at range 2.",
+	"Silver Knife": "Light enough to throw at range 2.",
 	"Javelin": "A spear that can be thrown at range 2.",
 	"Hatchet": "An axe that can be thrown at range 2.",
 	"Iron Bow": "Can't hit adjacent foes. Wins the weapon triangle when shooting from range.",

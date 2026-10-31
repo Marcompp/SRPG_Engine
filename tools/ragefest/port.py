@@ -86,7 +86,7 @@ OVERRIDES = {'Hale': {'mp': 30, 'learned': ['Blood Magic'], 'skills': ['Remote C
              'Tabitha': {'skills': ['Forgettable']}, 'Agitha': {'skills': ['Precognition']},
              'Nastasha': {'skills': ['Getaway']}, 'Elaine': {'skills': ['Spellbreaker']},
              'Iris': {'skills': ['Pragmatist']}, 'Tate': {'skills': ['Golden Lance']},
-             'Sasori': {'skills': ['Far Shot'], 'learned': ['Precision']},
+             'Sasori': {'int': 14, 'skills': ['Far Shot'], 'learned': ['Precision'], 'spells': ['Radiance']},
              'Anabele': {'skills': ['Second Wind']}, 'Terry': {'skills': ['Cornered']},
              'Landbert': {'skills': ['Pompous']},
              'Zinnia': {'skills': ['Eager']}, 'Klaus': {'skills': ['Unbreakable']},
@@ -95,6 +95,16 @@ OVERRIDES = {'Hale': {'mp': 30, 'learned': ['Blood Magic'], 'skills': ['Remote C
              'Borivoj': {'skills': ['Battle Turner']},
              'Chrysanta': {'skills': ['Seal Ward', 'Physical Immunity']},
              'Denning': {'skills': ['Magic Seal']}, 'Kishuna': {'skills': ['Magic Seal']}}
+
+# Starting inventories changed from the hack's (2026-10-30): {name: (item -> replacement,
+# items added first, items added last)}. Staves go first, as the casters' weapon.
+INVENTORY = {'Sasori': ({'Prism Blade': 'Silver Knife'}, [], []),
+             'Agitha': ({}, ['Quarterstaff'], ['Ether']), 'Anabele': ({}, ['Quarterstaff'], ['Ether']),
+             'Terry': ({}, ['Quarterstaff'], []), 'Ted': ({}, [], ['Ether'])}
+
+# Units that are casters as well as fighters, lore-wise (2026-10-30): Sasori, a mage
+# as much as an assassin. They convert as both (see unit()).
+HYBRIDS = {'Sasori'}
 
 def engine_class(fe, weapons, has_spells):
     """FE7 class id -> (engine foot class, mount species or None, mounted class override or None)."""
@@ -168,11 +178,14 @@ def unit(char_id, fe_class, level, autolevel, fe_items, name=None, gender=None):
     caster = bool(set(ranks) & {4, 5, 6, 7}) or bool(spells)
     weapons = [TYPES[i] for i in items if i in TYPES]
     foot, species, override = engine_class(fe_class, weapons, bool(spells))
-    st = {'hp': v['hp'], 'str': 1 if caster else v['pow'], 'int': v['pow'] if caster else 0, 'dex': v['skl'],
-          'agi': v['spd'], 'lck': v['lck'], 'def': v['def'], 'mp': max(0, v['res']) + (8 if caster else 0), 'mov': mov}
-    gr = {'hp': growth['hp'], 'str': 0 if caster else growth['pow'], 'int': growth['pow'] if caster else 0,
+    # Pow goes to STR, to INT for casters; a hybrid (HYBRIDS) gets both, and a caster's MP.
+    physical = not caster or name in HYBRIDS
+    magic = caster or name in HYBRIDS
+    st = {'hp': v['hp'], 'str': v['pow'] if physical else 1, 'int': v['pow'] if magic else 0, 'dex': v['skl'],
+          'agi': v['spd'], 'lck': v['lck'], 'def': v['def'], 'mp': max(0, v['res']) + (8 if magic else 0), 'mov': mov}
+    gr = {'hp': growth['hp'], 'str': growth['pow'] if physical else 0, 'int': growth['pow'] if magic else 0,
           'dex': growth['skl'], 'agi': growth['spd'], 'lck': growth['lck'], 'def': growth['def'],
-          'mp': growth['res'] + (10 if caster else 0)}
+          'mp': growth['res'] + (10 if magic else 0)}
     e = {}
     if name: e['name'] = name
     e['class'] = foot
@@ -193,7 +206,8 @@ def unit(char_id, fe_class, level, autolevel, fe_items, name=None, gender=None):
     if name in COLORS: e['colors'] = COLORS[name]
     for k, v in OVERRIDES.get(name, {}).items():
         e[k] = v
-    e['items'] = items
+    swaps, first, last = INVENTORY.get(name, ({}, [], []))
+    e['items'] = first + [swaps.get(i, i) for i in items] + last
     if spells: e['spells'] = spells
     e['growths'] = gr
     # FE7's female class variants (odd ids), and pegasus riders, are female.

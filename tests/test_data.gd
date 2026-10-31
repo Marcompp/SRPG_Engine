@@ -25,6 +25,16 @@ func test_data_loads_like_constants() -> void:
 		for chapter: String in info.chapters:
 			check(Chapters.DATA.has(chapter) and not Levels.DATA.has(chapter),
 				"campaign %s: chapter %s loads, and isn't also a test map's id" % [campaign, chapter])
+		# An army without a Lord (Objectives.has_lord) can't Seize, Escape or be caught.
+		var joiners := []
+		for chapter: String in info.chapters:
+			joiners.append_array(Chapters.DATA[chapter].get("recruits", []))
+			joiners.append_array(Chapters.DATA[chapter].get("event_units", {}).values())
+		if not joiners.any(func(d): return d.get("lord", false)):
+			for chapter: String in info.chapters:
+				var obj := Objectives.of(Chapters.DATA[chapter])
+				check(not ["seize", "escape"].has(obj.type) and not obj.has("caught_by"),
+					"campaign %s has no Lord: chapter %s can't need one" % [campaign, chapter])
 
 
 func test_data_references_exist() -> void:
