@@ -31,7 +31,7 @@ keeps the rest.
 - [~] Camera can be jarring. Long jumps now pan and ease in; review it in the next playtest
 - [~] Weapon breaking needs an indication. There's a big "<weapon> broke!", a sound and a beat to read it; more to come
 - [X] Skip dialogue. S skips a scene and holding X types faster; skipping single lines is still to do (low priority)
-- [ ] The Unit hover window is kind of messy
+- [~] The Unit hover window is kind of messy. Now a fixed layout: bars, the weapon row with status squares, and Atk/Hit/Avo/Crit; review it in the next playtest
 - [ ] The shop functionality in the prep screen needs work
 - [X] Steed exp gain and steed lvl up is very hard to notice. The steed now has its own bar under the rider's EXP bar and its own level-up window; review it in the next playtest
 - [ ] Review magic xp formula 
@@ -42,6 +42,8 @@ keeps the rest.
 - [~] Camera movements during reinforcements seems a bit glitch. With several lines walking in at once, it jumped between them; it follows the first line only now; review it in the next playtest
 - [~] On place reinforcements seem jarring. They fade in now, the camera going to any off screen first; review it in the next playtest
 - [~] The order of events triggering seems funky - the events that trigger after Landbert dies happen after the battle that kills him, and then he actually dies. A death event's flag events now wait for the unit to fade out, and Landbert's death event is just his quote; the gate and the rest are its flag event; review it in the next playtest
+- [ ] Small bug - when marked unit stops being hostile, the danger zone remains forever
+
 
 ## Events
 

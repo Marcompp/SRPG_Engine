@@ -26,12 +26,12 @@ var _fast_forward: Label
 
 ## Everything this shows, in HD units.
 var _hd: UiLayer
-## Unit card: face, side, name, class and level, HP (and MP) bars, then the details.
+## Unit card: face, name, class and level, HP (and MP) bars, then the equipped weapon
+## with the unit's statuses, and its Atk, Hit, Avo and Crit (CARD_NUMBERS).
 var _card: PanelContainer
 var _face: Panel
 var _face_icon: ClassIcon
 var _face_letter: Label
-var _card_side: Label
 var _card_name: Label
 var _card_sub: Label
 var _hp_bar: GildedBar
@@ -39,8 +39,15 @@ var _hp_text: Label
 var _mp_row: HBoxContainer
 var _mp_bar: GildedBar
 var _mp_text: Label
-## Weapon, items, spells, notes and stats.
-var _card_details: Label
+var _weapon_icon: ClassIcon
+var _weapon_name: Label
+var _weapon_uses: Label
+## A square per status (named after it), at the end of the weapon row.
+var _card_statuses: HBoxContainer
+## The value label for each of CARD_NUMBERS.
+var _card_numbers: Array[Label] = []
+## What the unit is carrying, or who's aboard (hidden when there's nothing).
+var _card_notes: Label
 ## Terrain window: the terrain's name and its bonus (or a breakable tile's HP).
 var _terrain: PanelContainer
 var _terrain_name: Label
@@ -107,6 +114,8 @@ var _goal_turn: Label
 ## Gap between HUD windows and the screen edge, in HD units.
 const MARGIN := 28
 const MENU_ROW_HEIGHT := 44
+## The unit card's numbers, as on the info screen's (Combat.base_*).
+const CARD_NUMBERS: Array[String] = ["Atk", "Hit", "Avo", "Crit"]  # i18n
 const MP_FROM := Color8(84, 132, 220)
 const MP_TO := Color8(170, 200, 255)
 const EXP_FROM := Color8(196, 150, 60)
@@ -218,7 +227,6 @@ func _make_card() -> PanelContainer:
 	info.add_theme_constant_override("separation", 2)
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(info)
-	_card_side = _label(info, &"CaptionLabel")
 	_card_name = _label(info, &"NameLabel")
 	_card_sub = _label(info, &"SubLabel")
 	var hp_row := _bar_row(info, "HP")
@@ -229,10 +237,37 @@ func _make_card() -> PanelContainer:
 	_mp_bar.fill_from = MP_FROM
 	_mp_bar.fill_to = MP_TO
 	_mp_text = _mp_row.get_child(2)
-	_card_details = _label(column)
-	_card_details.add_theme_font_size_override("font_size", UiTheme.SIZE_SMALL)
-	_card_details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_card_details.custom_minimum_size.x = 430
+	var rule := ColorRect.new()
+	rule.color = Color(UiTheme.GOLD, 0.35)
+	rule.custom_minimum_size.y = 1
+	column.add_child(rule)
+	var weapon := HBoxContainer.new()
+	weapon.add_theme_constant_override("separation", 10)
+	column.add_child(weapon)
+	_weapon_icon = ClassIcon.new()
+	_weapon_icon.color = UiTheme.GOLD_BRIGHT
+	_weapon_icon.custom_minimum_size = Vector2(24, 24)
+	_weapon_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	weapon.add_child(_weapon_icon)
+	_weapon_name = _label(weapon)
+	_weapon_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_weapon_uses = _label(weapon, &"SubLabel")
+	_weapon_uses.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_card_statuses = HBoxContainer.new()
+	_card_statuses.add_theme_constant_override("separation", 6)
+	weapon.add_child(_card_statuses)
+	var numbers := HBoxContainer.new()
+	numbers.add_theme_constant_override("separation", 0)
+	column.add_child(numbers)
+	for caption in CARD_NUMBERS:
+		var cell := HBoxContainer.new()
+		cell.add_theme_constant_override("separation", 8)
+		cell.custom_minimum_size.x = 108
+		numbers.add_child(cell)
+		_label(cell, &"CaptionLabel", tr(caption)).size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_card_numbers.append(_label(cell))
+	_card_notes = _label(column, &"SubLabel")
+	_card_notes.add_theme_font_size_override("font_size", UiTheme.SIZE_SMALL)
 	return _make_panel(column)
 
 
@@ -492,11 +527,11 @@ func _fill_card(unit: Unit) -> void:
 	_face_icon.pixels = ClassIcon.for_class(unit.unit_class)
 	_face_icon.queue_redraw()
 	_face_letter.text = unit.token_letter() if _face_icon.pixels.is_empty() else ""
-	_card_side.text = tr("Guest") if unit.guest else tr(Factions.NAMES[unit.team])
-	_card_side.add_theme_color_override("font_color", Factions.COLORS[unit.team].lerp(Color.WHITE, 0.5))
 	_card_name.text = unit.unit_name
 	var sub: Array[String] = [unit.unit_class, tr("Lv %d") % unit.level]
-	if unit.team == Unit.Team.PLAYER:
+	if unit.guest:
+		sub.append(tr("Guest"))
+	elif unit.team == Unit.Team.PLAYER:
 		sub.append(tr("EXP %d") % unit.exp_points)
 	_card_sub.text = " · ".join(sub)
 	_hp_bar.ratio = float(unit.hp) / maxi(1, unit.max_hp)
@@ -505,31 +540,35 @@ func _fill_card(unit: Unit) -> void:
 	_mp_bar.ratio = float(unit.mp) / maxi(1, unit.max_mp)
 	_mp_text.text = "%d / %d" % [unit.mp, unit.max_mp]
 
-	var lines: Array[String] = []
-	if not unit.weapon.is_empty():
-		var rng := str(unit.min_range) if unit.min_range == unit.max_range \
-			else "%d-%d" % [unit.min_range, unit.max_range]
-		lines.append(tr("%s (%d)  Rng %s  [%d/%d]") % [unit.weapon.name, unit.weapon.uses, rng,
-			unit.items.size(), Unit.MAX_ITEMS])
-	elif not unit.is_caster():
-		lines.append(tr("No weapon"))
-	var others: Array[String] = []
-	for i in unit.items.size():
-		if not Items.is_weapon(unit.items[i]):
-			others.append(item_label(unit, i))
-	if not others.is_empty():
-		lines.append(tr("Items: %s") % ", ".join(others))
-	if not unit.spells.is_empty():
-		lines.append(tr("Spells: %s") % ", ".join(unit.spells))
-	lines.append_array(unit_notes(unit))
-	var stats := tr("STR %d  DEX %d  AGI %d  LCK %d\nDEF %d  MOV %d") % [
-		unit.combat_str(), unit.combat_dex(), unit.combat_agi(), unit.combat_lck(), unit.combat_def(), unit.mov]
-	if unit.move_type != "foot":
-		stats += " (%s)" % unit.move_type.capitalize()
-	if unit.is_caster():
-		stats += "  " + tr("INT %d") % unit.combat_int()
-	lines.append(stats)
-	_card_details.text = "\n".join(lines)
+	# The weapon row: the equipped weapon, else a caster's first spell.
+	var armed := not unit.weapon.is_empty()
+	_weapon_name.remove_theme_color_override("font_color")
+	if armed:
+		_weapon_icon.pixels = ClassIcon.for_item(unit.weapon)
+		_weapon_name.text = unit.weapon.name
+		_weapon_uses.text = tr("broken") if Weapons.is_broken(unit.weapon) else str(unit.weapon.uses)
+	elif not unit.spells.is_empty():
+		_weapon_icon.pixels = ClassIcon.for_item({"kind": "spellbook"})
+		_weapon_name.text = unit.spells[0]
+		_weapon_uses.text = ""
+	else:
+		_weapon_icon.pixels = []
+		_weapon_name.text = tr("No weapon")
+		_weapon_name.add_theme_color_override("font_color", UiTheme.DIM)
+		_weapon_uses.text = ""
+	_weapon_icon.queue_redraw()
+	for square in _card_statuses.get_children():
+		square.free()
+	for s: String in unit.statuses:
+		_card_statuses.add_child(status_square(s, 26.0))
+	# Avo is the only one that doesn't need a weapon.
+	var values := [Combat.base_attack(unit), Combat.base_hit(unit), Combat.base_avoid(unit), Combat.base_crit(unit)] \
+		if armed else ["--", "--", Combat.base_avoid(unit), "--"]
+	for i in CARD_NUMBERS.size():
+		_card_numbers[i].text = str(values[i])
+	var notes := unit_notes(unit)
+	_card_notes.text = "\n".join(notes)
+	_card_notes.visible = not notes.is_empty()
 
 
 func hide_info() -> void:
@@ -850,22 +889,33 @@ func show_cell_forecast(text: String, cursor_cell: Vector2i) -> void:
 
 
 ## Extra lines for the info panel and stats screen: command skills, buffs, cargo.
+## A status as a square in its map color with its initial (a placeholder until there
+## are icons), named after the status.
+static func status_square(status: String, side: float) -> Panel:
+	var square := Panel.new()
+	square.name = status
+	square.custom_minimum_size = Vector2(side, side)
+	square.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var style := StyleBoxFlat.new()
+	style.bg_color = Statuses.get_data(status).color
+	style.border_color = UiTheme.GOLD
+	style.set_border_width_all(1)
+	square.add_theme_stylebox_override("panel", style)
+	var initial := Label.new()
+	initial.text = status.left(1)
+	initial.add_theme_font_override("font", UiTheme.display(700))
+	initial.add_theme_font_size_override("font_size", roundi(side * 0.6))
+	initial.add_theme_color_override("font_color", Color.BLACK if style.bg_color.get_luminance() > 0.6 else Color.WHITE)
+	initial.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	initial.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	square.add_child(initial)
+	initial.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	return square
+
+
+## The unit card's notes, for what only some units have: inspired, carrying, aboard.
 static func unit_notes(unit: Unit) -> Array[String]:
 	var lines: Array[String] = []
-	for pair in Skills.visible_sources(unit):
-		if Skills.get_data(pair[0]).has("command") or Skills.get_data(pair[0]).has("abilities"):
-			lines.append(TranslationServer.translate("Skill: %s") % pair[0])
-	if not unit.statuses.is_empty():
-		var shown: Array[String] = []
-		for s: String in unit.statuses:
-			var turns: int = unit.statuses[s]
-			if unit.status_stacks.get(s, 1) > 1:
-				shown.append("%s x%d" % [s, unit.status_stacks[s]])
-			elif turns < 0 or Statuses.get_data(s).get("ends", "") == "phase_start":
-				shown.append(s)
-			else:
-				shown.append("%s (%d)" % [s, turns])
-		lines.append(TranslationServer.translate("Status: %s") % ", ".join(shown))
 	if unit.inspire_bonus > 0:
 		lines.append(TranslationServer.translate("Inspired: STR/DEF +%d") % unit.inspire_bonus)
 	if unit.carrying:

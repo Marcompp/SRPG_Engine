@@ -120,8 +120,12 @@ any order once step 2 exists.
    for the HUD windows and moved itself to layer 2, so the old-look full-screen
    views (status, unit list, options, dialogue) still cover the HUD until they
    move. The unit window is a card: a face placeholder (team color with the class
-   icon or initial, until portraits), side caption, name, class · level · EXP, HP
-   and MP bars, then weapon, items, spells, notes and stats in smaller text. The
+   icon or initial, until portraits), name, class · level · EXP (or "Guest"), HP
+   and MP bars; under a rule, the weapon row (icon, name, uses; an unarmed caster's
+   first spell) with a square per status, then Atk, Hit, Avo and Crit, the info
+   screen's numbers (2026-10-31: the old text block was a playtest complaint). Only
+   carrying, aboard and inspired add a line under that. Items, spells, command
+   skills and raw stats are left to the info screen. The
    terrain window is separate (name, then `DEF +1 · AVO +20`, `No bonus (Flying)`
    or a breakable tile's `HP 5/20`) and sits at the other end of the card's side,
    or alone at the bottom (top when the cursor is near the bottom). The action

@@ -17,8 +17,9 @@ func test_inflict_and_immunity() -> void:
 	check_eq(lord.statuses.Poison, 5, "or takes the new one if longer")
 	check(Skills.of(lord).has("Poison"), "its effects work like a skill's")
 	check(Skills.visible_sources(lord).all(func(pair): return pair[0] != "Poison"), "but it isn't on the Skills page")
-	check(BattleUI.unit_notes(lord).has("Status: Poison (5)"), "it's in the info panel")
 	b.cursor.cell = lord.cell
+	b.input.refresh_info()
+	check(b.ui._card_statuses.has_node("Poison"), "it's a square on the unit card")
 	await press(KEY_D)
 	var texts: Array = b.ui.status_screen._entries.map(func(e): return e.text)
 	check(texts.any(func(t: String): return t.begins_with("Poison (5 turns): ")),
