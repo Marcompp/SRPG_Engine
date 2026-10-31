@@ -37,6 +37,15 @@ func test_data_loads_like_constants() -> void:
 					"campaign %s has no Lord: chapter %s can't need one" % [campaign, chapter])
 
 
+func test_bows_hit_fliers_hard() -> void:
+	# Regression: Ragefest's new bows (Steel, Killer, Short, Gaiden) weren't effective
+	# against fliers, so Tabitha took plain damage from archers.
+	for w_name: String in Weapons.DATA:
+		var w: Dictionary = Weapons.DATA[w_name]
+		if w.type == "bow":
+			check(Array(w.get("effective", [])).has("flying"), "%s is effective against fliers" % w_name)
+
+
 func test_data_references_exist() -> void:
 	var skill := func(name: String, where: String) -> void:
 		check(Skills.DATA.has(name), "%s: unknown skill %s" % [where, name])

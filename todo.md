@@ -41,7 +41,7 @@ keeps the rest.
 - [X] Particle effects are moving with the camera. The motes now drift over the map and scroll with it; review it in the next playtest
 - [X] Ranges don't react to mana - ie: a healer shows that they can heal even if they don't have the mana to heal (that's wrong). Spells it can't pay for show no range now; review it in the next playtest
 - [X] Units should always take the cheapest path to their destination (so the player doesn't accidently sabotage their canto). The arrow keeps the cursor's trail only while it's one of the cheapest ways; review it in the next playtest
-- [ ] Hovering over breakable terrain shows 999/20 HP. The max is the map's "tile_hp" now; review it in the next playtest - still wrong
+- [X] Hovering over breakable terrain shows 999/20 HP. The max is the map's "tile_hp" now; review it in the next playtest
 - [X] Camera movements during reinforcements seems a bit glitch. With several lines walking in at once, it jumped between them; it follows the first line only now; review it in the next playtest 
 - [X] On place reinforcements seem jarring. They fade in now, the camera going to any off screen first; review it in the next playtest - Ok
 - [X] The order of events triggering seems funky - the events that trigger after Landbert dies happen after the battle that kills him, and then he actually dies. A death event's flag events now wait for the unit to fade out, and Landbert's death event is just his quote; the gate and the rest are its flag event; review it in the next playtest
@@ -49,7 +49,7 @@ keeps the rest.
 
 - [ ] When selecting an action / a target, the attack/heal/etc range should display on the map
 
-- [ ] When attacking an archer with Tabitha at range, the bow's effectiveness isn't working on her?
+- [X] When attacking an archer with Tabitha at range, the bow's effectiveness isn't working on her? Steel, Killer, Short and Gaiden Bows weren't effective against fliers; all bows are now (a data test checks)
 - [ ] The player army's warping after Landbert's death is meant to be off-screen
 - [ ] NPCs that stay in place and do nothing still take up time during their turns (low priority)
 - [ ] For some reason, mounted units have the skills of their unmounted counterparts
