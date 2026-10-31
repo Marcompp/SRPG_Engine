@@ -259,6 +259,16 @@ func test_family_lines() -> void:
 	marksman.promote("Marksman")
 	check_eq(marksman.mount_options("Warg"), ["Alpha", "Beastmaster"], "a Marksman on a warg picks from the Packrunner's line")
 	check_eq(marksman.mount_options("Bear"), ["Beastmaster"], "but bears give no Alphas")
+	# Camels: staff users, fast on sand and dunes.
+	check_eq(Mounts.ride_problem({"class": "Cleric", "race": "Human", "gender": "male"}, "Camel"), "", "staff users ride camels...")
+	check(Mounts.ride_problem({"class": "Swordsman", "race": "Human", "gender": "male"}, "Camel") != "", "...others don't")
+	var pilgrim := unit_named("Lord")
+	pilgrim.set_class("Mage")
+	pilgrim.mount_up(Mounts.generate("Camel"))
+	check(pilgrim.unit_class == "Pilgrim" and pilgrim.move_type == "camel", "a Mage on a camel is a Pilgrim")
+	check_eq(Classes.promotions("Pilgrim"), ["Magus", "Faris"], "with its own promotions")
+	check(BattleMap.TERRAIN["D"].cost.camel < BattleMap.TERRAIN["D"].cost["*"]
+		and BattleMap.TERRAIN["S"].cost.camel < BattleMap.TERRAIN["S"].cost.drake, "camels outpace foot and drakes in the desert")
 
 
 func test_prep_asks_for_a_branch() -> void:

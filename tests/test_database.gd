@@ -50,16 +50,16 @@ func test_class_table_checks_out() -> void:
 
 func test_rename_is_exact() -> void:
 	var db := ClassDatabase.new()
-	var result := db.rename("Wayfarer", "Pilgrim", true)
+	var result := db.rename("Wayfarer", "Nomad", true)
 	check_eq(result.errors, [], "no errors")
 	var texts: Dictionary = result.texts
 	check_eq(texts.keys().map(func(p: String) -> String: return p.get_file()).filter(func(f: String) -> bool:
 		return f != "renames.cfg"), ["map_sprites.cfg", "mount_families.cfg", "classes.cfg"], "only the files that use the class")
-	check(texts["res://data/mount_families.cfg"].contains("\"staff\": \"Pilgrim\"}"), "the Horse line")
+	check(texts["res://data/mount_families.cfg"].contains("\"staff\": \"Nomad\"}"), "the Horse line")
 	var classes := CfgDocument.new()
 	classes.parse(texts[ClassDatabase.CLASSES_FILE])
-	check(classes.has_section("Pilgrim") and not classes.has_section("Wayfarer"), "the class is renamed")
-	check_eq(classes.section_names().find("Pilgrim"), Classes.DATA.keys().find("Wayfarer"), "in its place")
+	check(classes.has_section("Nomad") and not classes.has_section("Wayfarer"), "the class is renamed")
+	check_eq(classes.section_names().find("Nomad"), Classes.DATA.keys().find("Wayfarer"), "in its place")
 	var before := FileAccess.get_file_as_string(ClassDatabase.CLASSES_FILE).split("
 ")
 	var after: PackedStringArray = texts[ClassDatabase.CLASSES_FILE].split("
@@ -68,11 +68,11 @@ func test_rename_is_exact() -> void:
 	for i in mini(before.size(), after.size()):
 		if before[i] != after[i]:
 			changed.append(after[i])
-	check_eq(changed, ["[Pilgrim]"],
+	check_eq(changed, ["[Nomad]"],
 		"nothing else in classes.cfg changes")
-	check(texts[ClassDatabase.SPRITES_FILE].contains("\"Pilgrim\": [4, 3]"), "its sprite")
+	check(texts[ClassDatabase.SPRITES_FILE].contains("\"Nomad\": [4, 3]"), "its sprite")
 	var renames: Dictionary = ClassDatabase.parsed(texts[ClassDatabase.RENAMES_FILE]).classes
-	check(renames.get("Wayfarer") == "Pilgrim" and renames.get("Battlemage") == "Pilgrim" and not renames.has("Pilgrim"),
+	check(renames.get("Wayfarer") == "Nomad" and renames.get("Battlemage") == "Nomad" and not renames.has("Nomad"),
 		"saves follow, older renames lead to the new name, and an old name that's a class again stops being renamed")
 	check(not db.dirty and db.doc.has_section("Wayfarer"), "a dry run changes nothing")
 	# Rosters: classes change, unit names don't.

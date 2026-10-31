@@ -229,6 +229,7 @@ are to move to the variant later. Beasts and Wargs have Forester as a family ski
 | Gryphon | Flying | flying | Promoted; sword users (?) | ? | Stormer (name tbd) (Sword + Axe?) |
 | Elephant | Heavy | horse + heavy (like Cataphract) | Promoted; bow users | No | Mahout (Bow) |
 | Drake | Reptile | `drake` (see Clashes) | Axe users | Yes | Drakerider → Dragoon / Scaleknight |
+| Camel (added 2026-10-31) | Horse | `camel`: sand and dunes 0.7, otherwise as a horse | Staff users | Yes | Pilgrim → Magus (Staff + Bow) / Faris (Staff + Sword) |
 | Beast | – | ? (Forester) | Promoted; bow users | No | Beastmaster (Spear + Bow) |
 | Warg | – | ? (Forester) | Tier 1 bow users | No | Packrunner → Alpha (Bow + Axe?) / Beastmaster |
 | Fish (maybe) | Aquatic | aquatic | Aquatic races and peoples (Sea Elves, Tritons, coastal and river humans) | ? | ? |

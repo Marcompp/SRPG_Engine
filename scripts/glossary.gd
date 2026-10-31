@@ -33,6 +33,7 @@ const MOVE_TYPES := {  # i18n
 	"heavy": "Heavy armor: slow in hills, mountains and water, but sure-footed on ice. Weak to Hammers.",
 	"horse": "Mounted on horseback: fast on open ground, slowed by forests, sand and indoors. Weak to Pikes. Can Rescue allies; can't Shove or be Shoved.",
 	"drake": "Riding a drake: hills, mountains and sand are easy going; forests, snow, water and indoors are as slow as on a horse.",
+	"camel": "Riding a camel: sand and dunes are as fast as a path; everywhere else, as slow as a horse. Weak to Pikes. Can Rescue allies; can't Shove or be Shoved.",
 	"mermaid": "Aquatic: moves freely through water, slowly on land.",
 	"ship": "Seafaring: sails water; land is very slow going. Weak to Woodcutters.",
 	"flying": "Flying: 1 MOV over any terrain except walls (1.5 indoors), but no terrain bonuses. Weak to bows. Can Rescue allies; can't Shove or be Shoved.",

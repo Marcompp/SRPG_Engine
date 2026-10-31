@@ -12,10 +12,11 @@ const DIRS: Array[Vector2i] = [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector
 
 ## Movement types (a class's "move"): what the unit is: foot (most units), heavy
 ## (armor), horse, drake (mounted on a drake: easy on hills, mountains and sand, as
-## slow as a horse in forests), mermaid (aquatic), ship (seafaring), flying, spirit. A unit's race
+## slow as a horse in forests), camel (very fast on sand and dunes, otherwise a horse),
+## mermaid (aquatic), ship (seafaring), flying, spirit. A unit's race
 ## can override its class's move type (see Races). Terrain specialties (Swimming,
 ## Climbing, Forester) are skills with "terrain_ratios" (see Skills, unit_cost()).
-const MOVE_TYPES: Array[String] = ["foot", "heavy", "horse", "drake", "mermaid", "ship", "flying", "spirit"]
+const MOVE_TYPES: Array[String] = ["foot", "heavy", "horse", "drake", "camel", "mermaid", "ship", "flying", "spirit"]
 ## Move types that get no DEF/AVO from terrain (they pass over it).
 const NO_TERRAIN_BONUS: Array[String] = ["flying", "spirit"]
 const IMPASSABLE := -1.0

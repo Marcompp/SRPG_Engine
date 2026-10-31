@@ -24,6 +24,7 @@ const MOVE_TYPE_BADGES := {
 	"rogue_swim_climb": Color("3f8f6a"),
 	"heavy": Color("505860"),
 	"drake": Color("b06030"),
+	"camel": Color("d8b060"),
 	"spirit": Color("c070ff"),
 }
 ## Corner pip on units under an Inspire buff.

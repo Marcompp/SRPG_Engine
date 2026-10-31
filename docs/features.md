@@ -91,7 +91,7 @@ Design: [classes.md](classes.md). Data: `data/classes.cfg`.
 - **Class decides** weapon types, movement type, innate skills, Lv 10 skill and Lv 20 mastery.
 - **Groups**: foot (Swordsman, Footman, Axeman, Archer), rogue (Rogue, Corsair, Brute, Tracker), armor (Guard, Sentry), magic (Mage, Cleric, Occultist), special (Performer, Flagbearer), ships (Galley).
 - **Tier 2** promotions with branching trees (Swordmaster, Hoplite, Gladiator, Berserker, Huntsman, Marksman, Paviser, Assassin, Phantom, Swashbuckler, Mariner, Juggernaut, Vanguard, Sorcerer, Wizard, Chaplain, Warlock).
-- **Mounted classes** a unit becomes on a mount (Gallant, Jouster, Charger, Outrider, Wayfarer, Flier, Drakerider, Packrunner and their promotions; Reaper, Stormer, Mahout for promoted riders only).
+- **Mounted classes** a unit becomes on a mount (Gallant, Jouster, Charger, Outrider, Wayfarer, Flier, Drakerider, Pilgrim, Packrunner and their promotions; Reaper, Stormer, Mahout for promoted riders only).
 - **Lv 20 masteries** for every promoted and special class.
 - **Class renames** recorded in `data/renames.cfg` so old saves still load.
 - **Placeholder class icons** (7x7) on tokens of classes without a sprite.
@@ -152,7 +152,7 @@ Design: [status_effects.md](status_effects.md). Data: `data/statuses.cfg`.
 
 Design: [mounts.md](mounts.md), roadmap: [mounts_roadmap.md](mounts_roadmap.md).
 
-- **Families and species**: Horse, Pegasus, Drake, Thestral, Gryphon/Hippogryph, Elephant, Bear, Warg; species are variants of a family.
+- **Families and species**: Horse, Pegasus, Drake, Camel, Thestral, Gryphon/Hippogryph, Elephant, Bear, Warg; species are variants of a family.
 - **Rider rules** per family: refused/required tags, tier, gender.
 - **Combined stats**: rider / 2 + mount for most stats; HP and MP stay the rider's; MOV is the species'.
 - **Mounts are characters**: their own levels (cap 10), growths, EXP formula, their own EXP bar under the rider's and level-up window, gender, colors and skills.
@@ -166,7 +166,7 @@ Design: [mounts.md](mounts.md), roadmap: [mounts_roadmap.md](mounts_roadmap.md).
 
 Costs: `data/terrain.cfg` (table in the README).
 
-- **Movement types**: foot, heavy, horse, drake, mermaid, ship, flying, spirit; fractional costs.
+- **Movement types**: foot, heavy, horse, drake, camel, mermaid, ship, flying, spirit; fractional costs.
 - **Terrain specialties** multiply their terrain's cost (Forester, Climbing, Swimming, Trail Crosser); Pathfinder makes everything cost 1.
 - **Terrain**: plain, path, house, fort, sand, dune, forest, thicket, hill, mountain, river, lake, sea, waterfall, snow, ice, floor, carpet, wall, pillar, abyss, fence, bridge.
 - **Fliers and spirits** get no terrain bonuses; spirits pass through walls.

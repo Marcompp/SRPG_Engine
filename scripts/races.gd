@@ -27,7 +27,7 @@ const FOOT_MOVES: Array[String] = ["foot"]
 
 ## Movement types by priority: the class (or the mount, for a mounted unit) and the
 ## unit's body skills each propose one, and the highest wins (see winning_move).
-const MOVE_PRIORITY := {"spirit": 5, "ship": 4, "horse": 3, "drake": 3, "flying": 2, "heavy": 1, "foot": 0,
+const MOVE_PRIORITY := {"spirit": 5, "ship": 4, "horse": 3, "drake": 3, "camel": 3, "flying": 2, "heavy": 1, "foot": 0,
 	"mermaid": 0}
 
 const DEFAULT_GENDER_RATIO := {"male": 50, "female": 50}

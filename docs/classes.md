@@ -377,6 +377,13 @@ names (a Jouster, then called Cavalry, on a pegasus used to show as "Flier").
 **Drake** (axe users): Drakerider (Axe; rides for Axeman, Brute) → Dragoon (Axe, Spear)
 or Scaleknight (Sword, Axe; counts as heavy).
 
+**Camel** (staff users; added 2026-10-31): Pilgrim (Staff; rides for Mage, Cleric,
+Occultist) → Magus (Staff, Bow) or Faris (Staff, Sword). The Magus is the scholarly
+caster, both of its weapons at range; the Faris is the holy warrior, a healer who
+fights up front (the Spellknight's weapons, but leaning Cleric rather than Sorcerer).
+Camels move as a `camel`: sand and dunes cost 0.7, like a path; everywhere else, as a
+horse. Weak to Pikes, like horses (the Horse tag). Mounted classes have no skills beyond Canto yet.
+
 **Beast** (wargs and bears): Packrunner (Bow; rides for Archer, Tracker) → Alpha (Bow,
 Axe) or Beastmaster (Spear, Bow). Forester (from the mount), no Canto. Bears take promoted riders
 only and give Beastmasters only (the Bear variant's own line).
@@ -448,6 +455,7 @@ classes):
 | | Harbinger; armored, axes and staves | current |
 | Flier (Pegasus) | Whitewing (Spear, Sword), Skysinger (Spear, Staff) | current |
 | Drakerider (Drake) | Dragoon (Axe, Spear), Scaleknight (Sword, Axe; heavy) | current |
+| Pilgrim (Camel) | Magus (Staff, Bow), Faris (Staff, Sword) | current |
 | Packrunner (Beast) | Alpha (Bow, Axe), Beastmaster (Spear, Bow) | current |
 
 ## Planned and missing
