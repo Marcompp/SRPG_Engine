@@ -34,11 +34,10 @@ extends Control
 ## 16:9 screen) centered on the frame of a UiLayer; built from PrepUi and UnitGrid.
 
 const BATTLE_SCENE := "res://scenes/main.tscn"
-const LEVEL_SELECT_SCENE := "res://scenes/level_select.tscn"
 const SIZE := Vector2(1280, 720)
 ## Entries are ids, translated where shown.
 const MENU: Array[String] = ["Pick Units", "Items", "Shop", "Stable", "Promote", "Status", "Check Map", "Fight!",  # i18n
-	"Level Select"]
+	"Quit"]
 ## What each menu entry is for (the footer).
 const MENU_HELP := {  # i18n
 	"Pick Units": "Choose who fights. {lord} always deploys.",  # (PICK_HELP_NO_LORD without one)
@@ -49,7 +48,7 @@ const MENU_HELP := {  # i18n
 	"Status": "Every unit's full details.",
 	"Check Map": "Look over the map and change where units start.",
 	"Fight!": "Start the chapter.",
-	"Level Select": "Leave the campaign for the level select.",
+	"Quit": "Leave for the campaign menu.",
 }
 ## Pick Units' help for an army with no Lord (Objectives.has_lord).
 const PICK_HELP_NO_LORD := "Choose who fights."  # i18n
@@ -327,9 +326,9 @@ func _accept() -> void:
 					_go_to_map(true)
 				"Fight!":
 					_go_to_map(false)
-				"Level Select":
+				"Quit":
 					Campaign.active = false
-					get_tree().change_scene_to_file(LEVEL_SELECT_SCENE)
+					get_tree().change_scene_to_file(MenuScreen.CAMPAIGN_SCENE)
 		"pick":
 			_toggle_pick(_army_names()[index])
 		"items_unit":

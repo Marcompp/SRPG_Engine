@@ -60,7 +60,7 @@ Later on 2026-10-17 the world went 16:9 for PC screens: 640x360, an exact intege
 at 720p, 1080p, 1440p and 4K, with `aspect="expand"` so other window shapes (16:10
 laptops, ultrawide) show more map instead of bars. `UiLayer.root` follows the viewport
 (1280x720 units at 16:9); HUD windows, the phase banner and the dialogue box anchor to
-it. Full-screen menus (status, unit list, options, level select, prep) keep their
+it. Full-screen menus (status, unit list, options, the title screen and its menus, prep) keep their
 960x640 layouts in `UiLayer.frame`, centered, with a `backdrop()` reaching past it;
 laying them out for the wider screen is still to do, except the status screen (below)
 and the prep screen ([prep_screen.md](prep_screen.md)).

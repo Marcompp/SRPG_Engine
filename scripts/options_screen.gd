@@ -3,7 +3,7 @@ extends Control
 ## Options menu (see Settings), in the Gilded Night look (docs/ui_theme.md): the
 ## options sorted into tabs (Settings.TABS), flipped with Q/E (the triggers on a pad);
 ## Up/Down picks a row, Left/Right changes it, Z or X closes and saves. Used by both the
-## battle and the level select. Laid out in the frame of a UiLayer (960x640 units).
+## battle and the title screen. Laid out in the frame of a UiLayer (960x640 units).
 
 const DIM := UiTheme.DIM
 const SELECTED := UiTheme.GOLD_BRIGHT
@@ -16,7 +16,7 @@ const TOP := 150.0
 const ROW_H := 50.0
 
 ## The dark veil behind the screen: see-through over the battle map, opaque over a busy
-## screen (the level select sets 1). Set before the screen enters the tree.
+## screen (the title screen sets 1). Set before the screen enters the tree.
 var veil_alpha := 0.9
 var tab := 0
 ## The selected row, within the tab.

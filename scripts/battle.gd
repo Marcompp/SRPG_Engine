@@ -53,8 +53,6 @@ var actions: BattleActions
 var phases: BattlePhases
 var events: BattleEvents
 
-const LEVEL_SELECT_SCENE := "res://scenes/level_select.tscn"
-
 
 # --- Setup --------------------------------------------------------------------
 

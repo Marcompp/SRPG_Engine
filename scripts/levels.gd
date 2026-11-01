@@ -1,6 +1,6 @@
 class_name Levels
 extends RefCounted
-## Playable maps: terrain layout plus both rosters. The level select screen sets
+## Playable maps: terrain layout plus both rosters. The level select (or a campaign) sets
 ## `selected` and the battle scene loads it. The default is the first level,
 ## which the test suite relies on.
 ##
@@ -8,7 +8,7 @@ extends RefCounted
 ## Every unit needs a "class" (see Classes), which sets its movement and weapons.
 
 static var selected := "river_crossing"
-## Set by the level select to resume the suspended battle instead of starting fresh.
+## Set by the title screen to resume the suspended battle instead of starting fresh.
 static var resume := false
 
 static var ORDER := GameData.strings("levels/index", "", "order")

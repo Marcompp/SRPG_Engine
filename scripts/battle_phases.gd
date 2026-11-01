@@ -51,7 +51,7 @@ func start_player_phase() -> void:
 	battle.refresh_threat()
 	# Turn rewind can come back here.
 	battle.turn_history.append(SaveGame.capture(battle, false))
-	# Auto save: the turn can be resumed from here (level select > Resume).
+	# Auto save: the turn can be resumed from here (title screen > Resume).
 	if Settings.value("auto_save"):
 		SaveGame.write_suspend(battle)
 	battle.state = Battle.State.IDLE
@@ -255,7 +255,7 @@ func check_game_over(turn_over := false) -> bool:
 	if Campaign.active:
 		var last := Campaign.chapter >= Chapters.ORDER.size() - 1
 		hint = (tr("Z: continue") if not last else tr("Z: finish the campaign")) if won \
-			else tr("Z: retry the chapter   X: level select")
+			else tr("Z: retry the chapter   X: campaign menu")
 	_show_end(won, hint)
 	return true
 
@@ -295,18 +295,18 @@ func continue_campaign() -> void:
 		Campaign.load_save()
 	if Campaign.is_complete():
 		Campaign.active = false
-		get_tree().change_scene_to_file(Battle.LEVEL_SELECT_SCENE)
+		get_tree().change_scene_to_file(MenuScreen.CAMPAIGN_SCENE)
 	else:
 		get_tree().change_scene_to_file(PREP_SCENE)
 
 
 # --- Suspend / resume (see SaveGame) ------------------------------------------
 
-## Map menu > Suspend: save the battle and go back to the level select, which then
+## Map menu > Suspend: save the battle and go back to the title screen, which then
 ## offers to resume it.
 func suspend() -> void:
 	SaveGame.write_suspend(battle)
-	get_tree().change_scene_to_file(Battle.LEVEL_SELECT_SCENE)
+	get_tree().change_scene_to_file(MenuScreen.TITLE_SCENE)
 
 
 ## Rebuilds a suspended battle and picks the player phase up where it stopped.

@@ -265,8 +265,9 @@ func accept() -> void:
 					input.browse()
 		"quit":
 			if battle.ui.menu_choice() == "Quit":
+				var scene := MenuScreen.CAMPAIGN_SCENE if Campaign.active else MenuScreen.LEVEL_SELECT_SCENE
 				Campaign.active = false
-				input.get_tree().change_scene_to_file(Battle.LEVEL_SELECT_SCENE)
+				input.get_tree().change_scene_to_file(scene)
 			else:
 				input.browse()
 		"map":
@@ -292,11 +293,12 @@ func accept() -> void:
 						options.append("Back to Prep")  # i18n
 						ask = tr("Restart this map from turn 1, or go back to the preparations?")
 					open("restart", options, ask)
-				"Level Select":
+				"Quit":
 					var options: Array[String] = ["Cancel", "Quit"]  # i18n
 					var note := tr("You can resume from the start of this turn.") if Settings.value("auto_save") \
 						else tr("Progress on this map is lost.")
-					open("quit", options, tr("Quit to the level select?") + "\n" + note)
+					var question := tr("Quit to the campaign menu?") if Campaign.active else tr("Quit to the level select?")
+					open("quit", options, question + "\n" + note)
 		"formation":
 			match battle.ui.menu_choice():
 				"Fight!":

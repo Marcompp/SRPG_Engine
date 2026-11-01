@@ -244,7 +244,7 @@ Design: [events.md](events.md); format in `scripts/event_script.gd`.
 
 ## 17. Campaigns
 
-- **Several campaigns** in `data/campaigns/<id>/`, each with its own save; New and Continue on the level select.
+- **Several campaigns** in `data/campaigns/<id>/`, each with its own save; New Game, Continue and Restart on the title screen's Campaign menu.
 - **Carried over**: levels, EXP, items, promotions, mounts, gold.
 - **Defeat** retries the chapter from before it.
 - **Campaign rules**: `death` = permadeath, retreat or wounded.
@@ -295,8 +295,8 @@ Design: [permadeath.md](permadeath.md).
 
 ## 23. Screens and menus
 
-- **Level select** with Options, Resume, campaign New/Continue.
-- **Map menu**: Units, Objective, Options, Rewind, Suspend, Restart, Level Select, End Turn. Menus grey out entries that can't be picked.
+- **Title screen**: Campaign, Level Select (the test maps), Options, Credits, Quit, and Resume after a suspend.
+- **Map menu**: Units, Objective, Options, Rewind, Suspend, Restart, Quit, End Turn. Menus grey out entries that can't be picked.
 - **Units list**: sortable table, jump to a unit, open its status.
 - **Status screen** (GBA-style): Stats (bars that show combat changes, combat numbers, a dynamic second column), Items (with weapon types and triangle), Skills (with sources), Mount, Bio, and in battle Map (the whole map as it stands, the unit ringed). **Detail mode** (D) navigates spatially and explains anything highlighted (`scripts/glossary.gd`).
 - **Info panels**: unit card, terrain window, forecast.
@@ -305,7 +305,7 @@ Design: [permadeath.md](permadeath.md).
 
 ## 24. Saving, suspend and rewind
 
-- **Suspend** saves the battle and returns to the level select.
+- **Suspend** saves the battle and returns to the title screen.
 - **Auto save** at the start of every player phase.
 - **Turn rewind** to the start of any earlier player phase (uses per map from Options). The menu previews each turn's board; the current turn is greyed out until something has happened in it.
 - **Campaign saves** per campaign; old saves migrate (single-campaign save, class/species renames).

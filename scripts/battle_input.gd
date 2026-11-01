@@ -221,11 +221,11 @@ func _unhandled_input(event: InputEvent) -> void:
 					battle.phases.continue_campaign()
 				elif cancel:
 					Campaign.active = false
-					get_tree().change_scene_to_file(Battle.LEVEL_SELECT_SCENE)
+					get_tree().change_scene_to_file(MenuScreen.CAMPAIGN_SCENE)
 			elif accept:
 				get_tree().reload_current_scene()
 			elif cancel:
-				get_tree().change_scene_to_file(Battle.LEVEL_SELECT_SCENE)
+				get_tree().change_scene_to_file(MenuScreen.LEVEL_SELECT_SCENE)
 
 
 ## Menu sounds for a key press. On the map, the cursor sounds only when it moves
@@ -315,7 +315,7 @@ func jump_to_next_unit() -> void:
 
 func open_map_menu() -> void:
 	battle.ui.hide_info()
-	var options: Array[String] = ["Units", "Objective", "Options", "Suspend", "Restart", "Level Select", "End Turn"]  # i18n
+	var options: Array[String] = ["Units", "Objective", "Options", "Suspend", "Restart", "Quit", "End Turn"]  # i18n
 	if battle.phases.can_rewind():
 		options.insert(3, "Rewind")  # i18n
 	menus.open("map", options)

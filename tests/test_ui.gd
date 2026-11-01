@@ -336,21 +336,21 @@ func test_suspend_round_trip() -> void:
 	SaveGame.delete_suspend()
 
 
-func test_level_select_offers_resume() -> void:
+func test_title_screen_offers_resume() -> void:
 	SaveGame.write_suspend(b)
-	var select: Node = load("res://scenes/level_select.tscn").instantiate()
-	root.add_child(select)
+	var title: Node = load(MenuScreen.TITLE_SCENE).instantiate()
+	root.add_child(title)
 	await process_frame
-	check(select.choices[0].resume, "a Resume entry comes first")
-	check_eq(select.choices[0].label, "Resume: River Crossing, Turn 1", "it names the map and turn")
-	check_eq(select.index, 0, "and is preselected")
-	select.queue_free()
+	check_eq(title.choices[0].id, "resume", "a Resume entry comes first")
+	check_eq(title.choices[0].label, "Resume: River Crossing, Turn 1", "it names the map and turn")
+	check_eq(title.index, 0, "and is preselected")
+	title.queue_free()
 	SaveGame.delete_suspend()
-	select = load("res://scenes/level_select.tscn").instantiate()
-	root.add_child(select)
+	title = load(MenuScreen.TITLE_SCENE).instantiate()
+	root.add_child(title)
 	await process_frame
-	check(not select.choices[0].get("resume", false), "no suspend, no Resume entry")
-	select.queue_free()
+	check(title.choices[0].id != "resume", "no suspend, no Resume entry")
+	title.queue_free()
 
 
 func test_suspend_discarded_when_map_ends() -> void:
@@ -592,12 +592,56 @@ func test_option_text_speed() -> void:
 	reset_settings()
 
 
-func test_level_select_has_options() -> void:
-	var select: Node = load("res://scenes/level_select.tscn").instantiate()
+func test_title_screen_entries() -> void:
+	SaveGame.delete_suspend()
+	var title: Node = load(MenuScreen.TITLE_SCENE).instantiate()
+	root.add_child(title)
+	await process_frame
+	check_eq(title.choices.map(func(c): return c.id), ["campaign", "level_select", "options", "credits", "quit"],
+		"Campaign, Level Select, Options, Credits, Quit")
+	# Options and Credits open over the title; Z or X closes them.
+	title.index = 2
+	_menu_press(title, KEY_Z)
+	check(title._options.visible, "Options opens the options screen")
+	_menu_press(title, KEY_X)
+	check(not title._options.visible, "and X closes it")
+	title.index = 3
+	_menu_press(title, KEY_Z)
+	check(title._credits.visible, "Credits opens the credits")
+	check(title._credits._text.get_child_count() > 0, "listing data/credits.cfg")
+	_menu_press(title, KEY_X)
+	check(not title._credits.visible, "and X closes them")
+	# Quit asks first, Cancel selected.
+	title.index = 4
+	_menu_press(title, KEY_Z)
+	check(title.is_asking(), "Quit asks for confirmation")
+	check_eq(title._confirm_list.selected().id, "Cancel", "Cancel is selected first")
+	_menu_press(title, KEY_Z)
+	check(not title.is_asking() and title.is_inside_tree(), "Cancel stays on the title")
+	_menu_press(title, KEY_Z)
+	_menu_press(title, KEY_X)
+	check(not title.is_asking(), "X cancels too")
+	title.queue_free()
+
+
+func test_level_select_lists_test_maps() -> void:
+	Levels.selected = Levels.ORDER[2]
+	var select: Node = load(MenuScreen.LEVEL_SELECT_SCENE).instantiate()
 	root.add_child(select)
 	await process_frame
-	check(select.choices[-1].get("options", false), "Options is the last entry")
+	check_eq(select.choices.map(func(c): return c.level), Array(Levels.ORDER), "every test map, nothing else")
+	check_eq(select.index, 2, "starting on the last one played")
 	select.queue_free()
+	Levels.selected = "river_crossing"
+
+
+## Sends a key press to a MenuScreen.
+func _menu_press(screen: MenuScreen, code: Key) -> void:
+	var e := InputEventKey.new()
+	e.physical_keycode = code
+	e.keycode = code
+	e.pressed = true
+	screen._unhandled_input(e)
 
 
 func test_auto_save() -> void:
@@ -614,7 +658,7 @@ func test_auto_save() -> void:
 	# The quit prompt says what's kept.
 	b.cursor.cell = Vector2i(7, 9)
 	await press(KEY_Z)
-	await pick("Level Select")
+	await pick("Quit")
 	check(b.ui._menu_title.contains("resume from the start of this turn"), "quit prompt mentions the auto save")
 	SaveGame.delete_suspend()
 

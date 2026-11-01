@@ -743,11 +743,11 @@ func test_marked_enemy_freed() -> void:
 	check_eq(b.map.marked_cells, b.enemy_threat(sold), "overlay shows only the survivor's threat")
 
 
-func test_quit_to_level_select_asks_first() -> void:
+func test_quit_asks_first() -> void:
 	b.cursor.cell = Vector2i(5, 5)
 	await press(KEY_Z)
-	await pick("Level Select")
-	check_eq(b.input.menus.context, "quit", "Level Select asks for confirmation")
+	await pick("Quit")
+	check_eq(b.input.menus.context, "quit", "Quit asks for confirmation")
 	check_eq(b.ui.menu_choice(), "Cancel", "Cancel is selected first")
 	await press(KEY_Z)
 	check_eq(b.state, b.State.IDLE, "Cancel returns to the map")
@@ -818,12 +818,47 @@ func test_campaigns_select_and_save_apart() -> void:
 	Campaign.delete_save()
 
 
-func test_level_select_lists_campaigns() -> void:
-	Campaign.select(Chapters.CAMPAIGNS.keys()[0])
+func test_campaign_select() -> void:
+	SaveGame.delete_suspend()
+	var first: String = Chapters.CAMPAIGNS.keys()[0]
+	Campaign.select(first)
 	Campaign.delete_save()
-	var screen = load("res://scripts/level_select.gd").new()
+	var screen: CampaignSelect = load(MenuScreen.CAMPAIGN_SCENE).instantiate()
+	root.add_child(screen)
+	await process_frame
+	check_eq(screen.choices.map(func(c): return c.campaign_id), Chapters.CAMPAIGNS.keys(), "an entry per campaign")
+	check_eq(screen.choices[0].detail, "New", "a campaign without a save is new")
+	# Z on one lists what can be done with it: a new one can only start.
+	screen.index = 0
+	screen._choose(screen.choices[0])
+	check_eq(screen.choices.map(func(c): return c.id), ["new"], "no save: New Game only")
+	screen._back()
+	check_eq(screen.campaign_id, "", "X goes back to the campaigns")
+	check_eq(screen.index, 0, "on the same one")
+	# With a save: Continue, and Restart asks first.
+	Campaign.select(first)
+	Campaign.start_new()
+	Campaign.chapter = 1
+	Campaign.save()
 	screen._build_choices()
-	var news: Array = screen.choices.filter(func(c): return c.get("campaign", "") == "new")
-	check_eq(news.size(), Chapters.CAMPAIGNS.size(), "a New entry per campaign")
-	check(news.all(func(c): return Chapters.CAMPAIGNS.has(c.campaign_id)), "each naming its campaign")
-	screen.free()
+	screen.refresh()
+	check_eq(screen.choices[0].detail, "Chapter 2/%d" % Chapters.ORDER.size(), "a save shows its chapter")
+	screen._choose(screen.choices[0])
+	check_eq(screen.choices.map(func(c): return c.id), ["continue", "restart"], "with a save: Continue, Restart")
+	screen.index = 1
+	screen._choose(screen.choices[1])
+	check(screen.is_asking(), "Restart asks first")
+	screen._answer("Cancel")
+	Campaign.load_save()
+	check_eq(Campaign.chapter, 1, "Cancel keeps the progress")
+	# A suspended chapter of this campaign can be resumed from here.
+	Campaign.active = true
+	Levels.selected = Chapters.ORDER[1]
+	SaveGame.write_suspend(b)
+	Campaign.active = false
+	Levels.selected = "river_crossing"
+	screen._build_choices()
+	check_eq(screen.choices.map(func(c): return c.id), ["resume", "continue", "restart"], "Resume comes first")
+	screen.queue_free()
+	SaveGame.delete_suspend()
+	Campaign.delete_save()

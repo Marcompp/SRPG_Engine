@@ -2,7 +2,7 @@ class_name Chapters
 extends RefCounted
 ## Campaigns and their chapters (see Campaign). Each campaign is a folder in
 ## data/campaigns/ (listed by its index.cfg): campaign.cfg, with
-##   name, description: shown on the level select.
+##   name, description: shown on the Campaign menu.
 ##   chapters:        chapter ids, in play order (files in its chapters/ folder).
 ##   start_gold:      the army's funds when it starts (default Campaign.START_GOLD).
 ## A chapter is played by the campaign's one persistent army. Same format as Levels,

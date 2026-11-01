@@ -1,7 +1,7 @@
 class_name SaveGame
 extends RefCounted
 ## Suspend data: one battle in progress, saved mid player phase and resumed from
-## the level select. Units are saved generically (every script variable), so new
+## the title screen. Units are saved generically (every script variable), so new
 ## Unit fields are saved without touching this file. Exceptions:
 ##   - computed properties (getters over other fields) are listed in Unit.SAVE_SKIP;
 ##   - references to other units (carrying, passengers...) are saved as unit ids.
