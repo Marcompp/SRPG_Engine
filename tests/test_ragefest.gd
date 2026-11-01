@@ -49,7 +49,8 @@ func test_siege_plays() -> void:
 	await b.actions._remove_dead_and_award([landbert] as Array[Unit], [])
 	check(not gate_on_fade.get("open", true), "his quote, his fade, then the gate")
 	check_eq(b.map.terrain_key(Vector2i(10, 13)), "_", "the gate opens")
-	for m in [["Dahlia", Vector2i(9, 8)], ["Iris", Vector2i(8, 7)], ["Zinnia", Vector2i(7, 8)], ["Wade", Vector2i(8, 9)]]:
+	for m in [["Dahlia", Vector2i(9, 8)], ["Iris", Vector2i(8, 7)], ["Zinnia", Vector2i(7, 8)], ["Wade", Vector2i(8, 9)],
+			["Tabitha", Vector2i(10, 7)]]:
 		check_eq(unit_named(m[0]).cell, m[1], "%s came in through the gate" % m[0])
 	check(unit_named("Elma") != null and unit_named("Klaus") != null, "Elma and Klaus join")
 	check(unit_named("Agitha") != null, "Agitha warped in")

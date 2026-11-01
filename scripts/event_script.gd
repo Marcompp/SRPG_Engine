@@ -56,11 +56,12 @@ extends RefCounted
 ##                                     (an entry's "from" does the same)
 ##   @spawn group cafe_ambush          every unit in the level's "groups" entry
 ##   Spawn options after "|": "from (x, y)", "warp" (appears with the warp effect),
-##   "announce" (the "Reinforcements!" banner, if anyone arrived). A unit that appears
-##   where it stands is blocked by a unit on that cell (standing on the stairs stops
-##   it); one walking in from elsewhere starts and ends on the nearest free cells.
-##   Units walking in from different cells walk together; from the same cell, one
-##   after another.
+##   "announce" (the "Reinforcements!" banner, if anyone arrived), "no camera" (the
+##   view stays where it is). A unit that appears where it stands is blocked by a unit
+##   on that cell (standing on the stairs stops it); one walking in from elsewhere
+##   starts and ends on the nearest free cells. Units walking in from different cells
+##   walk together; from the same cell, each starts once the one before has stepped off
+##   it, so they stream in together.
 ##   @guest Landbert                   a unit fights on the player's side for this map
 ##                                     only (it doesn't join the army)
 ##   @rest Klaus                       an army unit sits out the chapters after this one
@@ -87,6 +88,7 @@ extends RefCounted
 ##   @face Thief, Lord                 a unit turns toward another (or a cell, "(3, 4)",
 ##                                     or a way: left, right, up, down) for the scene
 ##   @camera (10, 4)                   pan the view
+##   @camera Elma                      ...to where a unit stands
 ##   @wait 0.5                         pause, in seconds
 ##   @flag bridge_held                 set a flag (true; see "if"/"unless")
 ##   @set alarm = 3                    give a flag a value (a number, "text", true or
@@ -143,7 +145,7 @@ extends RefCounted
 ## "script": [command arrays], "line"}. Commands are arrays: ["say", speaker, text],
 ## ["narrate", text], ["move", unit, cell, camera follows], ["place", unit, cell],
 ## ["warp", unit, cell], ["spawn", name, cell or null, options], ["spawn_group", group,
-## options] (options: {"from": cell, "warp": true, "announce": true}), ["remove", unit, warp, follow],
+## options] (options: {"from": cell, "warp": true, "announce": true, "no camera": true}), ["remove", unit, warp, follow],
 ## ["clear", "side" / "group" / "all", side (Unit.Team) / group id / "", [kept names],
 ## warp], ["guest", unit], ["rest", unit, chapters (-1: until @unrest)], ["unrest", unit],
 ## ["recruit", unit], ["give", unit, item], ["status", unit, status, turns (0: its
@@ -586,12 +588,12 @@ static func _command(line: String, n: int, errors: Array) -> Array:
 			var options := {}
 			for o in parts.slice(1):
 				o = o.strip_edges()
-				if o == "warp" or o == "announce":
+				if o == "warp" or o == "announce" or o == "no camera":
 					options[o] = true
 				elif o.begins_with("from ") and _cell(o) != null:
 					options.from = _cell(o)
 				else:
-					errors.append("line %d: @spawn: unknown option \"%s\" (from (x, y), warp, announce)" % [n, o])
+					errors.append("line %d: @spawn: unknown option \"%s\" (from (x, y), warp, announce, no camera)" % [n, o])
 					return []
 			if options.has("from") and options.has("warp"):
 				errors.append("line %d: @spawn: a unit either walks in (from) or warps in, not both" % n)
@@ -625,10 +627,10 @@ static func _command(line: String, n: int, errors: Array) -> Array:
 			return ["face", parts[0].strip_edges(), toward if toward != null else parts[1].strip_edges()]
 		"camera":
 			var cell: Variant = _cell(rest)
-			if cell == null:
-				errors.append("line %d: @camera needs a cell, like \"@camera (3, 4)\"" % n)
+			if cell == null and (rest == "" or rest.contains("(")):
+				errors.append("line %d: @camera needs a cell or a unit, like \"@camera (3, 4)\" or \"@camera Elma\"" % n)
 				return []
-			return ["camera", cell]
+			return ["camera", cell if cell != null else rest]
 		"wait":
 			if not rest.is_valid_float():
 				errors.append("line %d: @wait needs seconds" % n)

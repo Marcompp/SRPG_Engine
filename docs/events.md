@@ -71,7 +71,7 @@ the screen instead, with the portraits hanging below it (as in GBA). The box hid
 while the view moves. After the scene, the cursor goes back where it was, except at the
 start of the player phase: there it goes on to where the phase starts (the Lord, with
 Autocursor), so the view doesn't go back to the last enemy first. `@camera` still pans
-anywhere.
+anywhere: to a cell, or to where a unit stands (`@camera Elma`).
 
 There's no portrait art yet, so a placeholder is drawn the way the stats screen
 does it (team color and the unit's initial). Units will be able to name a
@@ -214,7 +214,10 @@ Sasori: For the low, low price of 3000G I will fight for you.
   A named unit stays `@spawn Name (x, y)` (or just `@spawn Name`, on its entry's
   `cell`), from `event_units`, which also takes `from`; `| from (x, y)` sets it in
   the script. Units walking in from different cells walk together; from the same
-  cell, one after another.
+  cell, each starts once the one before has stepped off it, so they stream in
+  together (2026-11-01; before, each waited for the one before to arrive).
+  `| no camera`: the view stays where it is. An army unit that fell, or is on the
+  map already, isn't spawned again.
 - **Blocked spawns** (decided 2026-10-28): a unit that appears where it stands (no
   `from`) is blocked by a unit on its cell, so standing on the stairs stops it, as in
   FE. One walking in from elsewhere is never blocked: it starts on the nearest free

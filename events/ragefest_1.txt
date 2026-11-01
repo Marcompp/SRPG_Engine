@@ -476,16 +476,9 @@ Iris: Now's our chance, let's retreat into the castle!
 @remove Tabitha | no camera
 @tiles gate_open
 @music rf_somber
-@place Dahlia (10, 12)
-@move Dahlia (9, 8)
-@place Iris (10, 12)
-@move Iris (8, 7)
-@place Zinnia (10, 12)
-@move Zinnia (7, 8)
-@place Wade (10, 12)
-@move Wade (8, 9)
-@place Tabitha (10, 12)
-@move Tabitha (10, 7)
+# The hack's Dooor group: the view on Elma, they come in through the gate together.
+@camera Elma
+@spawn group dooor | no camera
 @enter Iris, right
 @enter Elma, left
 @enter Klaus, far_left

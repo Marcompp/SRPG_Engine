@@ -468,6 +468,8 @@ const FOCUS_COMMANDS: Array[String] = ["say", "move", "remove", "recruit", "give
 ## above the dialogue box, panning only if it isn't there already.
 func _focus_for(c: Array) -> void:
 	var cell := Vector2i(-1, -1)
+	if (c[0] == "spawn" or c[0] == "spawn_group") and _options(c).get("no camera", false):
+		return
 	if c[0] == "spawn" or c[0] == "spawn_group":
 		var entries := _spawn_entries(c)
 		if not entries.is_empty():
@@ -717,9 +719,15 @@ func _run_command(c: Array) -> void:
 			_faced.append(u)
 			u.queue_redraw()
 		"camera":
-			battle.cursor.cell = c[1]
+			var to: Variant = c[1]
+			if to is String:
+				var u := find_unit(to)
+				if u == null:
+					return
+				to = u.cell
+			battle.cursor.cell = to
 			if skipping:
-				battle.camera.snap(c[1])
+				battle.camera.snap(to)
 				battle.cursor.snap()
 			else:
 				await battle.camera.settle()
@@ -802,6 +810,9 @@ func _spawn(entries: Array, options: Dictionary) -> int:
 		# An army unit taken off the map comes back as it is (see _take_off).
 		var u := off_map_unit(data.name)
 		var back := u != null
+		# An army unit that fell, or is on the map already, isn't made again.
+		if not back and data.get("team", "enemy") == "player" 				and (battle.fallen_names.has(data.name) or find_unit(data.name) != null):
+			continue
 		if not back:
 			var team: Unit.Team = maxi(Factions.from_key(data.get("team", "enemy")), 0) as Unit.Team
 			u = Unit.create(data.name, team, data.cell, data)
@@ -831,10 +842,11 @@ func _spawn(entries: Array, options: Dictionary) -> int:
 			taken.append(cell)
 			walk_ins.get_or_add(from, []).append([u, cell])
 		arrived += 1
-	await _fade_in(appearing)
+	var camera: bool = not options.get("no camera", false)
+	await _fade_in(appearing, camera)
 	_walking += walk_ins.size()
 	for from: Vector2i in walk_ins:
-		_walk_in(walk_ins[from], from, from == walk_ins.keys()[0])
+		_walk_in(walk_ins[from], from, camera and from == walk_ins.keys()[0])
 	if _walking > 0:
 		await _walked
 	battle.refresh_threat()
@@ -842,14 +854,15 @@ func _spawn(entries: Array, options: Dictionary) -> int:
 
 
 ## Units appearing on their cells fade in: those on screen together, then the camera
-## goes to the next one off screen, and so on.
-func _fade_in(appearing: Array[Unit]) -> void:
+## goes to the next one off screen, and so on (without `camera`, all at once, wherever
+## they are).
+func _fade_in(appearing: Array[Unit], camera := true) -> void:
 	var left := appearing.duplicate()
 	while not left.is_empty():
-		if not _on_screen(left[0].cell):
+		if camera and not _on_screen(left[0].cell):
 			battle.cursor.cell = left[0].cell
 			await battle.camera.settle()
-		var now := left.filter(func(u: Unit) -> bool: return _on_screen(u.cell))
+		var now := left.filter(func(u: Unit) -> bool: return not camera or _on_screen(u.cell))
 		if now.is_empty():
 			now = [left[0]]
 		var tw := create_tween().set_parallel()
@@ -866,19 +879,31 @@ func _on_screen(cell: Vector2i) -> bool:
 	return cell.x >= o.x and cell.y >= o.y and cell.x < o.x + v.x and cell.y < o.y + v.y
 
 
-## One line of walk-ins from `from`: each appears there once the one before has left
-## (or on the nearest free cell, if someone else stands there) and walks to its cell,
-## the camera following it if `follow` (only one line at a time leads the camera).
+## One line of walk-ins from `from`: each appears there once the one before has stepped
+## off it (or on the nearest free cell, if someone else stands there) and walks to its
+## cell, so the line streams in together, the camera following it if `follow` (only one
+## line at a time leads the camera).
 func _walk_in(line: Array, from: Vector2i, follow: bool) -> void:
+	var walking := {}
 	for pair in line:
 		var u: Unit = pair[0]
 		var start := free_cell(u, from)
 		u.set_cell(start if start != Vector2i(-1, -1) else pair[1])
+		var at := u.cell
 		_arrive(u)
 		if not follow:
 			battle.unfollowed.append(u)
-		await _walk(u, pair[1], follow)
-		battle.unfollowed.erase(u)
+		walking[u] = true
+		var walk := func() -> void:
+			await _walk(u, pair[1], follow)
+			battle.unfollowed.erase(u)
+			walking.erase(u)
+		walk.call()
+		# The next one appears once this one is off the start cell.
+		while walking.has(u) and at != pair[1] and Vector2i((u.position / BattleMap.TILE).round()) == at:
+			await get_tree().process_frame
+	while not walking.is_empty():
+		await get_tree().process_frame
 	_walking -= 1
 	if _walking == 0:
 		_walked.emit()

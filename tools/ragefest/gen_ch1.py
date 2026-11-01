@@ -39,7 +39,7 @@ for label in ['Crux', 'Hire', 'Teller', 'Longheal', 'Nast', 'Falcon', 'Brot1']:
 groups = {}
 for label in ['Bad', 'Wad', 'Pegn', 'Pal', 'Trai1', 'Walb', 'Explore', 'Uncloth', 'Remn', 'Crim', 'Brot2', 'Shev', 'Gaid',
               'Corr', 'Cava', 'Dour', 'Ref', 'Ref2', 'Star', 'Uper', 'Supe', 'Fina', 'Trai2', 'Ambs', 'Chas', 'Witc1',
-              'Witc2', 'Forsha']:
+              'Witc2', 'Forsha', 'Dooor']:
     # The witch warps in where she stands.
     groups[label.lower()] = [strip(e, 'from') for e in E(label)] if label.startswith('Witc') else E(label)
 

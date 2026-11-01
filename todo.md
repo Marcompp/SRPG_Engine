@@ -20,47 +20,29 @@ keeps the rest.
 ## Playtest feedback (the demo)
 
 **Demo content**
-- [~] The prologue's Royal Guard behaves unpredictably. A watchman now spends the phase he wakes in waking up (no move, no catch); review it in the next playtest
-- [X] With such a small cast, Sir Plinth as a second swordsman is a bit lame. Now a promoted Gladiator (spears and axes, Solo Fighter); review it in the next playtest
 - [X] I think some reinforcements near the end of Ragefest Ch1 are missing
-- [X] Some npcs behave weirdly - IE: Sheeva's pegasus squad just stayed near the start of the map for no reason. Charging units went for the nearest foe as the crow flies, and stood still when it was behind walls; they now go for the nearest one they can get to; review it in the next playtest
-- [~] A bunch of screen fade outs are blatantly missing/not working: IE: after the 24th turn, when the map gets cleared out. The house visits now fade in and out of their backgrounds as in the hack, the ending holds black while the map changes, and a background left up at a scene's end fades out; review it in the next playtest
-- [~] In part 2 of Ragefest, Zinnia doesn't attack? The hack's Pursue AI had been ported as the engine's "pursuer" (which never attacks); it's a charge now; review it in the next playtest
-- [X] Terry should start with 9 Str
-- [X] Anabele should have Heal instead of Mend, plus a skill that doubles her healing. She starts with the learned skill Healer (healing spells restore twice the HP); review it in the next playtest
-- [X] Enemies in ragefest never try breaking walls for some reason. The hack's BreakWall units are wall breakers now (AI `breach`: they go for the nearest breakable wall, never a door); everyone else breaks a wall when it's a shorter way to a foe, and thieves open doors as they would chests; review it in the next playtest
+- [ ] I'm pretty sure the timing of Agitha's join event is wrong - it's meant to happen at the start of the turn, when the conditions are met, not immediatelly after conditions are met
 
 **Engine**
-- [~] Camera can be jarring. Long jumps now pan and ease in. The Autocursor whiplash came from turn-start events: a scene put the cursor back where the last enemy acted, then the Autocursor sent it on to the Lord. The phase's scenes now end with the cursor on the Lord; review it in the next playtest
 - [~] Weapon breaking needs an indication. There's a big "<weapon> broke!", a sound and a beat to read it; more to come
 - [X] Skip dialogue. S skips a scene and holding X types faster; skipping single lines is still to do (low priority)
-- [X] The Unit hover window is kind of messy. Now a fixed layout: bars, the weapon row with status squares, and Atk/Hit/Avo/Crit; review it in the next playtest
 - [ ] The shop functionality in the prep screen needs work
-- [X] Steed exp gain and steed lvl up is very hard to notice. The steed now has its own bar under the rider's EXP bar and its own level-up window; review it in the next playtest
-- [X] Review magic xp formula. Spells' EXP weighs their base MP cost, x(MP + 4) / 8, never below x1; status spells that take count as dealing damage; heals and cures 11 times that
-- [X] Particle effects are moving with the camera. The motes now drift over the map and scroll with it; review it in the next playtest
-- [X] Ranges don't react to mana - ie: a healer shows that they can heal even if they don't have the mana to heal (that's wrong). Spells it can't pay for show no range now; review it in the next playtest
-- [X] Units should always take the cheapest path to their destination (so the player doesn't accidently sabotage their canto). The arrow keeps the cursor's trail only while it's one of the cheapest ways; review it in the next playtest
-- [X] Hovering over doors in Ragefest shows 999/20 HP. The max is the map's "tile_hp" now; review it in the next playtest - fixed, then broke again. A @stage scene, a rewind and Resume rebuilt the map without the map's "tile_hp"; they keep it now
-- [X] Camera movements during reinforcements seems a bit glitch. With several lines walking in at once, it jumped between them; it follows the first line only now; review it in the next playtest 
 - [X] On place reinforcements seem jarring. They fade in now, the camera going to any off screen first; review it in the next playtest - Ok
-- [X] The order of events triggering seems funky - the events that trigger after Landbert dies happen after the battle that kills him, and then he actually dies. A death event's flag events now wait for the unit to fade out, and Landbert's death event is just his quote; the gate and the rest are its flag event; review it in the next playtest
 - [X] Small bug - when marked unit stops being hostile, the danger zone remains forever. Marks drop when a unit stops being a threat (the Royal Guard after @peace)
 
-- [X] When selecting an action / a target, the attack/heal/etc range should display on the map. Attack, Break, Magic and racial attacks in the unit menu, the weapon and spell lists, and targeting show the reach from where the unit stands (other commands show none for now); review it in the next playtest
 
 - [X] When attacking an archer with Tabitha at range, the bow's effectiveness isn't working on her? Steel, Killer, Short and Gaiden Bows weren't effective against fliers; all bows are now (a data test checks)
-- [X] The player army's warping after Landbert's death is meant to be off-screen. As in the hack, the five leave the field out of view (`@remove ... | no camera`), then come in through the opened gate; review it in the next playtest
+- [X] The player army's warping after Landbert's death is meant to be off-screen. As in the hack, the five leave the field out of view, then come in through the opened gate together (the hack's Dooor group, `@spawn ... | no camera`) while the view holds on Elma; review it in the next playtest
 - [X] NPCs that stay in place and do nothing still take up time during their turns (low priority). The camera pans and pauses only for a unit about to do something
 - [X] For some reason, mounted units have the skills of their unmounted counterparts. A leftover from the first mounts design; mounted units now have only the mounted class's skills (plus mount, race, personal, learned)
 - [X] There are some enemy footmen who teleport when they move. The AI's planning time (100-300 ms in a crowd) went into the walk's first frame; walks now start two frames later. Planning is about twice as fast now (Ch1's crowd: ~2.4 s to ~1.1 s a phase); attack scoring is most of what's left, and skipping units without auras in Skills.battle_mods would cut it further
 - [X] Danger zones don't update during the enemy turn. They follow each AI unit's turn now
 - [X] They also don't update after battle but before canto. Fixed: refreshed as the action ends, before canto
-
-- [X] Fix stat display in info page. A stat past its cap runs on past its bar's outline, which stays the cap's length; past the room before the second column (32 points) it fades out; review it in the next playtest
-- [X] Swap Ragefest mountains to hills
-- [X] Change of mind: when a unit is moved by event/spawned (non-blocked) to a tile it cannot reach, it goes to the nearest tile it CAN reach, instead of teleporting, as is the current fallback . Done (2026-11-01)
-
+- [ ] Sometimes the placeholder sprites appear before the real map sprites load
+- [ ] Unnarmed parade gets really, really laggy, specially when hovering a player unit
+- [ ] The choice UI is bad
+- [ ] THe in-map shopping screen needs a lot of work
+ 
 ## Events
 
 Final goal: nothing about a map or chapter is hardcoded. A robust event system defines it

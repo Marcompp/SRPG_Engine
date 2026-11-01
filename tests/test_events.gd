@@ -299,6 +299,8 @@ func test_unit_commands_parsing() -> void:
 @rest Klaus, 2
 @unrest Klaus
 @remove Iris | no camera
+@spawn group dooor | no camera
+@camera Elma
 """)
 	check_eq(r.errors, [], "unit commands parse")
 	var e: Dictionary = r.events[0]
@@ -307,7 +309,8 @@ func test_unit_commands_parsing() -> void:
 		["place", "Thief", Vector2i(5, 6)], ["warp", "Bandit King", Vector2i(1, 2)], ["spawn", "Raider", null, {}],
 		["spawn", "Raider", Vector2i(12, 3), {"from": Vector2i(12, 0), "announce": true}],
 		["spawn_group", "cafe_ambush", {"warp": true}], ["guest", "Landbert"], ["rest", "Klaus", -1],
-		["rest", "Klaus", 2], ["unrest", "Klaus"], ["remove", "Iris", false, false]], "commands")
+		["rest", "Klaus", 2], ["unrest", "Klaus"], ["remove", "Iris", false, false],
+		["spawn_group", "dooor", {"no camera": true}], ["camera", "Elma"]], "commands")
 	r = EventScript.parse("== start ==\n@spawn Raider (1, 1) | from (0, 0) | warp\n@spawn Raider | sideways\n@place Thief\n" +
 		"@move Thief (1, 1) | quietly\n@rest Klaus, 0\n@spawn group\n== talk Iris & ==")
 	check_eq(r.errors.size(), 7, "bad unit commands are errors: %s" % [r.errors])
@@ -321,6 +324,10 @@ func test_unit_commands_run() -> void:
 	ev.groups = {"stairs": [brute.merged({"name": "Up", "cell": Vector2i(5, 6), "from": Vector2i(3, 6)}),
 		brute.merged({"name": "Down", "cell": Vector2i(5, 6), "from": Vector2i(3, 6)}),
 		brute.merged({"name": "Side", "cell": Vector2i(4, 6), "from": Vector2i(6, 2)})]}
+	# @camera to a unit: the view goes where it stands.
+	b.cursor.cell = Vector2i.ZERO
+	await ev._exec([["camera", "Lord"]])  # inside a scene (run() puts the cursor back after)
+	check_eq(b.cursor.cell, lord.cell, "@camera Lord pans to the Lord")
 	# Appearing where it stands: someone on the cell blocks it.
 	var lord_cell := lord.cell
 	lord.set_cell(Vector2i(4, 2))
