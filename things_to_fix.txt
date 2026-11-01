@@ -15,7 +15,7 @@
 (X) Detail navigation in the info page needs to be improved
 ( ) Some things in the info page need to be reorganised
 
-( ) Flaky test: test_ai_phases (tests/test_factions.gd) sometimes reads a unit freed during the AI phases
+(X) Flaky test: test_ai_phases (tests/test_factions.gd) sometimes reads a unit freed during the AI phases (the neutral could be killed: red and purple are hostile to neutrals; it gets 99 HP like the rest)
 
 
 

@@ -50,8 +50,10 @@ func test_ai_phases() -> void:
 	var purple := _spawn(Unit.Team.OTHER, Vector2i(11, 7))
 	var neutral := _spawn(Unit.Team.NEUTRAL, Vector2i(13, 9))
 	var neutral_cell := neutral.cell
-	for u in [ally, red, purple]:
-		u.max_hp = 99  # they all live through the phases, whatever the rolls
+	# They all live through the phases, whatever the rolls (red and purple may attack
+	# the neutral, which never acts itself).
+	for u in [ally, red, purple, neutral]:
+		u.max_hp = 99
 		u.hp = 99
 	b.phases.end_player_phase()
 	while b.state != b.State.IDLE and b.state != b.State.GAME_OVER:
