@@ -996,6 +996,32 @@ func test_item_submenu_equip_and_discard() -> void:
 	check(b.input.move_committed, "but the move can't be taken back")
 
 
+func test_slow_plan_doesnt_skip_the_walk() -> void:
+	# Regression: the AI's planning time went into the walk's first frame, so units in
+	# a crowd seemed to teleport most of their path.
+	Battle.speed_boost = 1.0  # this test checks the real game speed
+	await process_frame
+	var lord := unit_named("Lord")
+	clear_board([lord])
+	lord.set_cell(Vector2i(2, 2))
+	var path: Array[Vector2i] = [Vector2i(2, 2), Vector2i(3, 2), Vector2i(4, 2), Vector2i(5, 2), Vector2i(6, 2)]
+	var start := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - start < 200:
+		pass  # a slow plan
+	var done := [false]
+	var walk := func() -> void:
+		await lord.move_along(path)
+		done[0] = true
+	walk.call()
+	var biggest := 0.0
+	var last := lord.position
+	while not done[0]:
+		await process_frame
+		biggest = maxf(biggest, last.distance_to(lord.position))
+		last = lord.position
+	check(biggest < BattleMap.TILE, "it walks tile by tile (biggest step %.1f px)" % biggest)
+
+
 func test_units_keep_facing_after_moving_and_fighting() -> void:
 	var lord := unit_named("Lord")
 	var brig := unit_named("Brigand", Unit.Team.ENEMY)

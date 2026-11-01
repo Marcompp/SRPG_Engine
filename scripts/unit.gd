@@ -803,6 +803,11 @@ func move_along(path: Array[Vector2i]) -> void:
 		position = Vector2(cell * BattleMap.TILE)
 		return
 	moving = true
+	# Planning a move can take a while (the AI weighing a crowded map), and the next
+	# frame's delta carries that time: a tween started now would skip most of the path.
+	# Start it the frame after that one.
+	for i in 2:
+		await get_tree().process_frame
 	var tw := create_tween()
 	var step := step_sound(move_type)
 	for i in range(1, path.size()):

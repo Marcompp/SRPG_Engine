@@ -52,8 +52,8 @@ keeps the rest.
 - [X] When attacking an archer with Tabitha at range, the bow's effectiveness isn't working on her? Steel, Killer, Short and Gaiden Bows weren't effective against fliers; all bows are now (a data test checks)
 - [ ] The player army's warping after Landbert's death is meant to be off-screen
 - [ ] NPCs that stay in place and do nothing still take up time during their turns (low priority)
-- [ ] For some reason, mounted units have the skills of their unmounted counterparts
-- [ ] There are some enemy footmen who teleport when they move
+- [X] For some reason, mounted units have the skills of their unmounted counterparts. A leftover from the first mounts design; mounted units now have only the mounted class's skills (plus mount, race, personal, learned)
+- [X] There are some enemy footmen who teleport when they move. The AI's planning time (100-300 ms in a crowd) went into the walk's first frame; walks now start two frames later. The planning itself is still slow
 - [X] Danger zones don't update during the enemy turn. They follow each AI unit's turn now
 - [X] They also don't update after battle but before canto. Fixed: refreshed as the action ends, before canto
 
@@ -117,6 +117,7 @@ Nothing open right now; new gaps go here as campaigns find them.
 - [ ] Outside the map, when the map is smaller than the screen: a thick, smooth, blurry fog
   of war in a 2D-HD style
 - [ ] Properly display stats going above caps
+- [ ] Skill info page: make it be distributed in two cols
 
 ## Art
 
