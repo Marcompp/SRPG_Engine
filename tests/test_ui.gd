@@ -776,6 +776,11 @@ func test_ui_theme() -> void:
 	var bar := GildedBar.new()
 	bar.ratio = 1.5
 	check_eq(bar.ratio, 1.0, "a bar can't overfill")
+	bar.max_ratio = 1.6
+	bar.ratio = 1.35
+	check_eq(bar.ratio, 1.35, "unless it may run past its track (a stat past its cap)")
+	bar.ratio = 3.0
+	check_eq(bar.ratio, 1.6, "up to max_ratio")
 	bar.free()
 
 
@@ -892,6 +897,14 @@ Lord: Hello.
 	check(Glossary.tag("horse").contains("Effective against it"), "and the type's help names what's effective against it")
 	var changed := screen._page.get_children().filter(func(n): return n is GildedBar and n.change != 0.0)
 	check(not changed.is_empty(), "the mount's effect shows on the stat bars")
+	b.ui.hide_status()
+	# A stat past its cap runs on past the bar's outline (which stays the cap's length).
+	lord.strength = lord.stat_cap("str") + 7
+	b.ui.show_status(lord)
+	var past: Array = screen._page.get_children().filter(func(n): return n is GildedBar and n.ratio > 1.0)
+	check(past.size() == 1, "a stat past its cap runs past its bar's outline")
+	if past.size() == 1:
+		check_eq(past[0].size.x, lord.stat_cap("str") * StatusScreen.BAR_PER_POINT, "the outline stays the cap's length")
 	b.ui.hide_status()
 	# Ships: the capacity, then a line per seat.
 	Levels.selected = "coastal_raid"

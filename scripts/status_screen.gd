@@ -42,9 +42,12 @@ const PAGE_ORIGIN := Vector2(36, 86)
 const PAGE_WIDTH := 784.0
 ## A 96x80 portrait at 3x.
 const PORTRAIT := Vector2(288, 240)
-## Stat bars, like GBA's, are as long as the stat's cap: this many units per point.
+## Stat bars, like GBA's, are as long as the stat's cap: this many units per point. A
+## stat past its cap runs on past the bar's outline, up to BAR_ROOM from its start
+## (where the second column begins), fading out if it goes further.
 const BAR_PER_POINT := 10.0
 const BAR_MAX := 300.0
+const BAR_ROOM := 320.0
 ## Where the second column of a two-column page starts, and its values inside it.
 const COLUMN_2 := 470.0
 const VALUE_X := 110.0
@@ -421,8 +424,7 @@ func _render_stats() -> void:
 		if change != 0:
 			var mod := _label(_page, "%+d" % change, Vector2(98, row_y + 3), &"SubLabel")
 			mod.add_theme_color_override("font_color", RAISED if change > 0 else LOWERED)
-		var fill := _bar(_page, Vector2(150, row_y + 13), minf(most * BAR_PER_POINT, BAR_MAX), float(own) / most,
-			CAPPED if capped else BAR_FROM, CAPPED_TO if capped else BAR_TO)
+		var fill := _stat_bar(Vector2(150, row_y + 13), most, own, capped)
 		fill.change = float(change) / most
 		fill.glow = capped
 		if capped:
@@ -738,8 +740,7 @@ func _render_mount() -> void:
 		if capped:
 			value_label.add_theme_color_override("font_color", CAPPED)
 		_entry(value_label, tr("Added to the rider's %s / 2 while riding. Cap: %d.") % [tr(STAT_ROWS[i][1]), most])
-		var fill := _bar(_page, Vector2(110, row_y + 13), minf(most * BAR_PER_POINT, BAR_MAX), float(value) / most,
-			CAPPED if capped else BAR_FROM, CAPPED_TO if capped else BAR_TO)
+		var fill := _stat_bar(Vector2(110, row_y + 13), most, value, capped)
 		fill.glow = capped
 		if capped:
 			_glow.append(value_label)
@@ -980,6 +981,15 @@ func _label(parent: Node, text: String, pos: Vector2, variation := &"") -> Label
 	label.theme_type_variation = variation
 	parent.add_child(label)
 	return label
+
+
+## A stat's bar: an outline as long as `cap`, filled to `value`, which may run past it.
+func _stat_bar(pos: Vector2, cap: int, value: int, capped: bool) -> GildedBar:
+	var width := minf(cap * BAR_PER_POINT, BAR_MAX)
+	var fill := _bar(_page, pos, width, 0.0, CAPPED if capped else BAR_FROM, CAPPED_TO if capped else BAR_TO)
+	fill.max_ratio = BAR_ROOM / width
+	fill.ratio = float(value) / cap
+	return fill
 
 
 ## A gilded bar; returned so it can glow.

@@ -300,7 +300,7 @@ Design: [permadeath.md](permadeath.md).
 - **Title screen**: Campaign, Level Select (the test maps), Options, Credits, Quit, and Resume after a suspend.
 - **Map menu**: Units, Objective, Options, Rewind, Suspend, Restart, Quit, End Turn. Menus grey out entries that can't be picked.
 - **Units list**: sortable table, jump to a unit, open its status.
-- **Status screen** (GBA-style): Stats (bars that show combat changes, combat numbers, a dynamic second column), Items (with weapon types and triangle), Skills (with sources), Mount, Bio, and in battle Map (the whole map as it stands, the unit ringed). **Detail mode** (D) navigates spatially and explains anything highlighted (`scripts/glossary.gd`).
+- **Status screen** (GBA-style): Stats (bars as long as each cap that show combat changes and run on past the cap for stats over it, combat numbers, a dynamic second column), Items (with weapon types and triangle), Skills (with sources), Mount, Bio, and in battle Map (the whole map as it stands, the unit ringed). **Detail mode** (D) navigates spatially and explains anything highlighted (`scripts/glossary.gd`).
 - **Info panels**: unit card, terrain window, forecast.
 - **Minimap** (`scripts/minimap.gd`) of a level's setup, a battle in progress or a rewind snapshot, with a legend: in the prep screen, the Objective screen, the status screen and Rewind.
 - **Victory/Defeat** screens.

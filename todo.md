@@ -57,7 +57,7 @@ keeps the rest.
 - [X] Danger zones don't update during the enemy turn. They follow each AI unit's turn now
 - [X] They also don't update after battle but before canto. Fixed: refreshed as the action ends, before canto
 
-- [ ] Fix stat display in info page
+- [X] Fix stat display in info page. A stat past its cap runs on past its bar's outline, which stays the cap's length; past the room before the second column (32 points) it fades out; review it in the next playtest
 - [X] Swap Ragefest mountains to hills
 - [X] Change of mind: when a unit is moved by event/spawned (non-blocked) to a tile it cannot reach, it goes to the nearest tile it CAN reach, instead of teleporting, as is the current fallback . Done (2026-11-01)
 
@@ -118,7 +118,7 @@ Nothing open right now; new gaps go here as campaigns find them.
 - [ ] Fix the map icons attached to units
 - [ ] Outside the map, when the map is smaller than the screen: a thick, smooth, blurry fog
   of war in a 2D-HD style
-- [ ] Properly display stats going above caps
+- [X] Properly display stats going above caps (see the info page item above)
 - [ ] Skill info page: make it be distributed in two cols
 
 ## Art
