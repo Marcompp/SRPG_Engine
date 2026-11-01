@@ -118,10 +118,10 @@ its own classes). See [classes.md](classes.md), "Foot and mounted classes".*
 
 A mounted unit remembers its foot class; unmounting returns it there. Rules:
 
-- **Innate skills:** the mounted class's own (Canto) plus its foot class's innate
-  skills, except terrain movement (Forester, Swimming, Climbing), since the mount
-  moves for it. A mounted Rogue keeps Steal and Lockpick; a mounted Performer
-  keeps Dance.
+- **Innate skills:** the mounted class's own (Canto), not the foot class's: a
+  Swordsmaster on a horse is a Chevalier, without the Swordsmaster's Crit. A mounted
+  Rogue can't Steal or Lockpick. (Changed 2026-10-31; it used to keep the foot
+  class's, minus terrain movement.)
 - **Learned (Lv 10) skills** are learned skills, so they stay either way.
 - **Promotion:** a mounted unit promotes through its foot class (Rogue to Assassin),
   and the result is mounted again (Assassin to its mounted class). So promoting then

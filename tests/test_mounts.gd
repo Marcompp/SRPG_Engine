@@ -28,16 +28,19 @@ func test_mounted_classes_and_stats() -> void:
 		"the species decides movement and tags")
 	ride(knight, "Horse", "Footman")
 	check_eq(knight.unit_class, "Jouster", "and on a horse, a Jouster")
-	# Innate skills: the foot class's stay, except terrain movement.
+	# Innate skills: the mounted class's, not the foot class's (a mounted Swordsmaster
+	# is a Chevalier, without the Swordsmaster's Crit).
 	var rogue := unit_named("Archer")
 	rogue.set_class("Rogue")
 	rogue.mount_up(Mounts.generate("Horse", 1, {"skills": ["Loyal"]}))
-	check(Skills.has(rogue, "Steal") and Skills.has(rogue, "Lockpick"), "a mounted Rogue still steals")
-	check(Skills.has(rogue, "Loyal"), "the mount's skills count")
+	check(not Skills.has(rogue, "Steal") and not Skills.has(rogue, "Lockpick"), "a mounted Rogue doesn't steal")
+	check(Skills.has(rogue, "Canto") and Skills.has(rogue, "Loyal"), "the mounted class's and the mount's skills count")
+	rogue.dismount()
+	check(Skills.has(rogue, "Steal"), "back on foot, it steals again")
 	var tracker := Unit.create("Tracker", Unit.Team.PLAYER, Vector2i.ZERO, {"class": "Tracker", "items": [],
 		"hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5, "mov": 5})
 	tracker.mount_up(Mounts.generate("Horse", 1))
-	check(not Skills.has(tracker, "Forester"), "but the horse does the moving")
+	check(not Skills.has(tracker, "Forester"), "and a mounted Tracker isn't a Forester")
 	tracker.free()
 
 

@@ -3,8 +3,8 @@ extends RefCounted
 ## Skills: everything a unit has beyond its stats, from any source. Design and the
 ## planned effect kinds: docs/skills.md.
 ##
-## Sources (see `sources`): personal (roster "skills"), class (Classes "skills"; a
-## mounted unit also keeps its foot class's, minus terrain movement), its mount's,
+## Sources (see `sources`): personal (roster "skills"), class (Classes "skills": a
+## mounted unit has only its mounted class's, not its foot class's), its mount's,
 ## race (Races "skills"), learned (Unit.learned: level-up tables and scrolls, at most
 ## LEARNED_CAP), the equipped weapon's "skills" and held non-weapon items' "skills".
 ##
@@ -151,9 +151,6 @@ const MAP_RULES: Array[String] = ["pass", "pathfinder", "canto"]
 const CANTO_ACTIONS: Array[String] = ["dance", "steal", "open"]
 ## Weapon types and "spell", for "range".
 const RANGE_KINDS: Array[String] = ["sword", "spear", "axe", "bow", "staff", "spell"]
-## Skills that make terrain cheaper (see terrain_ratios): innate to scouts, climbers and
-## swimmers.
-const TERRAIN_SKILLS: Array[String] = ["Forester", "Climbing", "Swimming"]
 
 ## The units on the map, for auras and adjacency conditions (set by Battle; unset,
 ## e.g. in unit-only checks, they're ignored).
@@ -235,12 +232,6 @@ static func _source_lists(u: Unit, equipment: bool) -> Array:
 	var lists := [[u.personal_skills, "Personal"]]  # i18n
 	if Classes.DATA.has(u.unit_class):  # unset while a unit is being built
 		lists.append([Classes.get_data(u.unit_class).get("skills", []), "Class"])  # i18n
-	# Mounted: the foot class's innate skills stay, except terrain movement (the mount
-	# moves for it). The mount's own skills count too.
-	if Classes.DATA.has(u.foot_class()):
-		var kept: Array = Classes.get_data(u.foot_class()).get("skills", []).filter(
-			func(s): return not TERRAIN_SKILLS.has(s))
-		lists.append([kept, "Class"])  # i18n
 	if not u.mount.is_empty():
 		lists.append([u.mount.get("skills", []), u.mount.name])
 		lists.append([Mounts.species_data(u.mount.species).get("skills", []), u.mount.species])
