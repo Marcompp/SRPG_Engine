@@ -12,7 +12,7 @@ DATA = os.path.join(rom.ROOT, 'data', 'campaigns', 'ragefest', 'chapters', 'rage
 SCRIPT = os.path.join(rom.ROOT, 'events', 'ragefest_1.txt')
 
 # FE7 terrain id -> engine key (docs/ragefest_port.md, Terrain). The castle gate is a Gate.
-KEY = {0x01: '.', 0x05: 'H', 0x06: '.', 0x07: '.', 0x08: '.', 0x0A: 'T', 0x0C: 'F', 0x11: 'M', 0x17: '_', 0x1A: 'X',
+KEY = {0x01: '.', 0x05: 'H', 0x06: '.', 0x07: '.', 0x08: '.', 0x0A: 'T', 0x0C: 'F', 0x11: 'h', 0x17: '_', 0x1A: 'X',
        0x1B: 'x', 0x1D: 'I', 0x1E: '+', 0x1F: 'K', 0x21: '_', 0x2D: 's', 0x3F: 'X'}
 layout = [[KEY[t] for t in row] for row in rom.map_terrain(0x04, 0x0C)]
 for gate in [(10, 13), (11, 13)]:

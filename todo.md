@@ -50,7 +50,7 @@ keeps the rest.
 - [ ] When selecting an action / a target, the attack/heal/etc range should display on the map
 
 - [X] When attacking an archer with Tabitha at range, the bow's effectiveness isn't working on her? Steel, Killer, Short and Gaiden Bows weren't effective against fliers; all bows are now (a data test checks)
-- [ ] The player army's warping after Landbert's death is meant to be off-screen
+- [X] The player army's warping after Landbert's death is meant to be off-screen. As in the hack, the five leave the field out of view (`@remove ... | no camera`), then come in through the opened gate; review it in the next playtest
 - [X] NPCs that stay in place and do nothing still take up time during their turns (low priority). The camera pans and pauses only for a unit about to do something
 - [X] For some reason, mounted units have the skills of their unmounted counterparts. A leftover from the first mounts design; mounted units now have only the mounted class's skills (plus mount, race, personal, learned)
 - [X] There are some enemy footmen who teleport when they move. The AI's planning time (100-300 ms in a crowd) went into the walk's first frame; walks now start two frames later. Planning is about twice as fast now (Ch1's crowd: ~2.4 s to ~1.1 s a phase); attack scoring is most of what's left, and skipping units without auras in Skills.battle_mods would cut it further
@@ -58,6 +58,8 @@ keeps the rest.
 - [X] They also don't update after battle but before canto. Fixed: refreshed as the action ends, before canto
 
 - [ ] Fix stat display in info page
+- [X] Swap Ragefest mountains to hills
+- [X] Change of mind: when a unit is moved by event/spawned (non-blocked) to a tile it cannot reach, it goes to the nearest tile it CAN reach, instead of teleporting, as is the current fallback . Done (2026-11-01)
 
 ## Events
 

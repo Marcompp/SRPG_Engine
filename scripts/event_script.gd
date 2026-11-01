@@ -46,7 +46,7 @@ extends RefCounted
 ##   @narrate The river runs high.     text with no speaker
 ##   @move Bandit King (10, 4)         walk a unit to a cell, the camera following (an
 ##                                     occupied cell: the nearest free one; no path:
-##                                     it's put there)
+##                                     it walks to the nearest cell it can get to)
 ##   @move Thief (3, 4) | no camera    ...with the camera staying where it is
 ##   @place Thief (3, 4)               put a unit there at once (or the nearest free cell)
 ##   @warp Thief (3, 4)                ...with the warp effect
@@ -68,6 +68,7 @@ extends RefCounted
 ##   @unrest Klaus                     the chapter is won
 ##   @remove Thief                     take a unit off the map
 ##   @remove Chrysanta | warp          ...with the warp effect
+##   @remove Iris | no camera          ...with the camera staying where it is
 ##   @clear enemy                      take a side off the map (a side by name or
 ##   @clear group cafe_ambush          color), a group's units, or everyone ("all")...
 ##   @clear all | except Iris, Justin  ...but these; "| warp" all at once with the effect.
@@ -142,7 +143,7 @@ extends RefCounted
 ## "script": [command arrays], "line"}. Commands are arrays: ["say", speaker, text],
 ## ["narrate", text], ["move", unit, cell, camera follows], ["place", unit, cell],
 ## ["warp", unit, cell], ["spawn", name, cell or null, options], ["spawn_group", group,
-## options] (options: {"from": cell, "warp": true, "announce": true}), ["remove", unit, warp],
+## options] (options: {"from": cell, "warp": true, "announce": true}), ["remove", unit, warp, follow],
 ## ["clear", "side" / "group" / "all", side (Unit.Team) / group id / "", [kept names],
 ## warp], ["guest", unit], ["rest", unit, chapters (-1: until @unrest)], ["unrest", unit],
 ## ["recruit", unit], ["give", unit, item], ["status", unit, status, turns (0: its
@@ -532,10 +533,10 @@ static func _command(line: String, n: int, errors: Array) -> Array:
 		"remove":
 			var parts := rest.split("|")
 			var options := Array(parts.slice(1)).map(func(o): return o.strip_edges())
-			if parts[0].strip_edges() == "" or options.any(func(o): return o != "warp"):
-				errors.append("line %d: @remove needs a unit name (and optionally \"| warp\")" % n)
+			if parts[0].strip_edges() == "" or options.any(func(o): return o != "warp" and o != "no camera"):
+				errors.append("line %d: @remove needs a unit name (and optionally \"| warp\", \"| no camera\")" % n)
 				return []
-			return ["remove", parts[0].strip_edges(), options.has("warp")]
+			return ["remove", parts[0].strip_edges(), options.has("warp"), not options.has("no camera")]
 		"clear":
 			var parts := rest.split("|")
 			var target := parts[0].strip_edges()

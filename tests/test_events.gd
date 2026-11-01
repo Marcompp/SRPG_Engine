@@ -298,6 +298,7 @@ func test_unit_commands_parsing() -> void:
 @rest Klaus
 @rest Klaus, 2
 @unrest Klaus
+@remove Iris | no camera
 """)
 	check_eq(r.errors, [], "unit commands parse")
 	var e: Dictionary = r.events[0]
@@ -306,7 +307,7 @@ func test_unit_commands_parsing() -> void:
 		["place", "Thief", Vector2i(5, 6)], ["warp", "Bandit King", Vector2i(1, 2)], ["spawn", "Raider", null, {}],
 		["spawn", "Raider", Vector2i(12, 3), {"from": Vector2i(12, 0), "announce": true}],
 		["spawn_group", "cafe_ambush", {"warp": true}], ["guest", "Landbert"], ["rest", "Klaus", -1],
-		["rest", "Klaus", 2], ["unrest", "Klaus"]], "commands")
+		["rest", "Klaus", 2], ["unrest", "Klaus"], ["remove", "Iris", false, false]], "commands")
 	r = EventScript.parse("== start ==\n@spawn Raider (1, 1) | from (0, 0) | warp\n@spawn Raider | sideways\n@place Thief\n" +
 		"@move Thief (1, 1) | quietly\n@rest Klaus, 0\n@spawn group\n== talk Iris & ==")
 	check_eq(r.errors.size(), 7, "bad unit commands are errors: %s" % [r.errors])
@@ -352,6 +353,14 @@ func test_unit_commands_run() -> void:
 	await ev.run([["move", "Up", lord.cell, false]])
 	check_eq(BattleMap.distance(up.cell, lord.cell), 1, "@move next to the unit on its cell")
 	check(b.unfollowed.is_empty(), "the camera follows units again after")
+	# @move somewhere it can't get to: it walks to the nearest cell it can, not onto it.
+	var walled := Vector2i(9, 7)
+	for d in BattleMap.DIRS:
+		b.map.set_terrain(walled + d, "X")
+	b.map.set_terrain(walled, "_")
+	await ev.run([["move", "Up", walled, false]])
+	check(up.cell != walled, "@move doesn't put a unit somewhere walled off")
+	check_eq(BattleMap.distance(up.cell, walled), 2, "it walks to the nearest cell it can reach")
 	await ev.run([["place", "Side", Vector2i(5, 2)], ["warp", "Down", Vector2i(6, 2)]])
 	check(ev.find_unit("Side").cell == Vector2i(5, 2) and down.cell == Vector2i(6, 2), "@place and @warp")
 	check_eq(down.modulate.a, 1.0, "the warp leaves the unit visible")

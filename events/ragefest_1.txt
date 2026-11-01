@@ -467,6 +467,13 @@ Iris: Landbert is down? Meh, he was a douche.
 Iris: Now's our chance, let's retreat into the castle!
 @exit Iris
 @camera (8, 5)
+# As the hack does: the mercenaries leave the field out of view, then come in through
+# the opened gate.
+@remove Iris | no camera
+@remove Dahlia | no camera
+@remove Zinnia | no camera
+@remove Wade | no camera
+@remove Tabitha | no camera
 @tiles gate_open
 @music rf_somber
 @place Dahlia (10, 12)

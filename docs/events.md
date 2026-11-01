@@ -247,7 +247,9 @@ Sasori: For the low, low price of 3000G I will fight for you.
   death event can `@rest` it), without it the campaign's death rule applies.
 - `@move`, `@place` and `@warp` to an occupied cell use the nearest free one.
   `@move` walks there with the camera following (`| no camera`: the view stays
-  put); with no path at all it's put there. `@place Name (x, y)` puts a unit there
+  put); with no path at all it walks to the free cell it can get to nearest the
+  target (2026-11-01; it used to be put on the target). `@remove ... | no camera`
+  takes a unit off without the view going to it. `@place Name (x, y)` puts a unit there
   instantly; `@warp Name (x, y)` and `@spawn ... | warp` do it with the warp effect
   (a fade for now, until step 8).
 - **Resting:** `Campaign.resting` is `{name: {"chapters", "wounded"}}`: `@rest Klaus`

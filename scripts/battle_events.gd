@@ -478,7 +478,7 @@ func _focus_for(c: Array) -> void:
 		cell = c[1][0]
 	elif c[0] == "tiles" and not tile_changes.get(c[1], []).is_empty():
 		cell = tile_changes[c[1]][0].cell
-	elif c[0] == "move" and c.size() > 3 and not c[3]:
+	elif (c[0] == "move" or c[0] == "remove") and c.size() > 3 and not c[3]:
 		return
 	elif FOCUS_COMMANDS.has(c[0]):
 		var u := find_unit(c[1])
@@ -895,22 +895,38 @@ func _arrive(u: Unit) -> void:
 		u.biography.append(Text.entry("Joined the army at {map}.", {"map": battle.actions.map_title()}))
 
 
-## Walks `u` to `cell` (put there at once when skipping, or with no path to it). With
-## `follow`, the camera follows it and stays on it after.
+## Walks `u` to `cell`, or with no path to it, to the free cell it can get to nearest
+## it (put there at once when skipping). With `follow`, the camera follows it and stays
+## on it after.
 func _walk(u: Unit, cell: Vector2i, follow: bool) -> void:
 	if cell == Vector2i(-1, -1):
 		return
+	var reach: Dictionary = battle.map.get_reachable(u, battle.units(), 999.0)
+	if not reach.parents.has(cell):
+		cell = _nearest_reachable(u, cell, reach.cells)
 	var path: Array[Vector2i] = []
-	if not skipping:
-		var reach: Dictionary = battle.map.get_reachable(u, battle.units(), 999.0)
-		if reach.parents.has(cell):
-			path = battle.map.build_path(reach.parents, u.cell, cell)
+	if not skipping and cell != u.cell:
+		path = battle.map.build_path(reach.parents, u.cell, cell)
 	if path.is_empty():
 		u.set_cell(cell)
 	else:
 		await u.move_along(path)
 	if follow:
 		battle.cursor.cell = cell
+
+
+## Of the cells `u` can get to (`cells`, with what it costs), the free one nearest
+## `cell` (the cheapest to get to among equals); where it stands if none is nearer.
+func _nearest_reachable(u: Unit, cell: Vector2i, cells: Dictionary) -> Vector2i:
+	var best := u.cell
+	for c: Vector2i in cells:
+		if c != u.cell and battle.unit_at(c) != null:
+			continue
+		var d := BattleMap.distance(c, cell)
+		var best_d := BattleMap.distance(best, cell)
+		if d < best_d or d == best_d and cells[c] < cells.get(best, INF):
+			best = c
+	return best
 
 
 ## The cell nearest `cell` (itself if it's free) that `u` can stand on, with nobody

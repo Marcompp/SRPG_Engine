@@ -262,7 +262,7 @@ captured Zinnia); Iris is 0x21 (0x2B is a copy).
 | 0x08 Arena | `.` | dropped |
 | 0x0A Fort | `T` | |
 | 0x0C Forest | `F` | |
-| 0x11 Mountain | `M` | |
+| 0x11 Mountain | `h` | a Hill (changed 2026-11-01) |
 | 0x17 Floor | `_` | |
 | 0x1A Wall | `X` | |
 | 0x1B Cracked wall | `x` | |
