@@ -605,7 +605,7 @@ func cast_heal(caster: Unit, target: Unit, spell_name: String) -> void:
 	caster.face_clear()
 	target.face_clear()
 	if gains_exp(caster):
-		await gain_exp(caster, spell.exp)
+		await gain_exp(caster, Experience.spell_exp(Experience.SUPPORT_EXP, spell))
 
 
 # --- Combat -------------------------------------------------------------------
@@ -688,7 +688,7 @@ func do_spell_attack(caster: Unit, target: Unit, spell_name: String) -> void:
 		if counter.hit and target.use_weapon():
 			await _weapon_broke(target)
 		await get_tree().create_timer(0.45).timeout
-	await _finish_exchange(caster, target, dealt)
+	await _finish_exchange(caster, target, dealt, spell)
 
 
 ## Area spell: separate hit roll per enemy in the blast, no counters.
@@ -720,7 +720,7 @@ func cast_area(caster: Unit, center: Vector2i, spell_name: String) -> void:
 	await get_tree().create_timer(0.6).timeout
 	caster.face_clear()
 	battle.map.clear_ranges()
-	# EXP: sum of what each target would give, capped at one level.
+	# EXP: sum of what each target would give, times the spell's factor, capped at one level.
 	var awards: Array = []
 	if gains_exp(caster) and not victims.is_empty():
 		var total := 0
@@ -730,7 +730,7 @@ func cast_area(caster: Unit, center: Vector2i, spell_name: String) -> void:
 		if not caster.mount.is_empty():
 			for v in victims:
 				mount_total += Experience.mount_combat_exp(caster.mount, v, damaged.has(v), v.hp <= 0)
-		awards.append([caster, mini(total, Experience.EXP_PER_LEVEL), mini(mount_total, Experience.EXP_PER_LEVEL)])
+		awards.append([caster, Experience.spell_exp(total, spell), Experience.spell_exp(mount_total, spell) if mount_total > 0 else 0])
 	await _remove_dead_and_award(victims, awards)
 
 
@@ -776,8 +776,10 @@ func _apply_strike(a: Unit, d: Unit, result: Dictionary, dealt: Array[Unit]) -> 
 		d.popup(tr("Miss"), Color.LIGHT_GRAY)
 		d.dodge(a.cell)
 	# After the damage, so a sleep-inducing hit isn't undone by its own damage.
+	# A status that takes counts as dealing damage, for EXP (status spells deal none).
 	if result.hit and result.get("inflict", "") != "" and d.hp > 0:
-		inflict(d, result.inflict)
+		if inflict(d, result.inflict) and not dealt.has(a):
+			dealt.append(a)
 
 
 ## Loyal: the mount takes the fatal blow and falls; the rider stays, on foot, at 1 HP.
@@ -850,8 +852,9 @@ func _record_close_call(d: Unit, a: Unit) -> void:
 		{"foe": foe_label(a), "map": map_title(), "hp": d.hp}))
 
 
-## EXP for both sides of a one-on-one exchange, then deaths.
-func _finish_exchange(attacker: Unit, defender: Unit, dealt: Array[Unit]) -> void:
+## EXP for both sides of a one-on-one exchange, then deaths. `spell`: the attacker's,
+## whose cost weighs its EXP (Experience.spell_factor).
+func _finish_exchange(attacker: Unit, defender: Unit, dealt: Array[Unit], spell := {}) -> void:
 	# The bars finish draining, then the numbers go.
 	while battle.ui.combat_hud.visible and not battle.ui.combat_hud.settled():
 		await get_tree().process_frame
@@ -868,7 +871,11 @@ func _finish_exchange(attacker: Unit, defender: Unit, dealt: Array[Unit]) -> voi
 		if gains_exp(u) and not Factions.friendly(u.team, foe.team) and u.hp > 0:
 			var mount_exp := 0 if u.mount.is_empty() \
 				else Experience.mount_combat_exp(u.mount, foe, dealt.has(u), foe.hp <= 0)
-			awards.append([u, Experience.combat_exp(u, foe, dealt.has(u), foe.hp <= 0), mount_exp])
+			var amount := Experience.combat_exp(u, foe, dealt.has(u), foe.hp <= 0)
+			if u == attacker and not spell.is_empty():
+				amount = Experience.spell_exp(amount, spell)
+				mount_exp = Experience.spell_exp(mount_exp, spell) if mount_exp > 0 else 0
+			awards.append([u, amount, mount_exp])
 	# After-combat skills, also decided before the dead are freed.
 	var after := []
 	for pair in [[attacker, defender], [defender, attacker]]:

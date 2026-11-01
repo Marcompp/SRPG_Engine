@@ -9,6 +9,9 @@ const KILL_BONUS := 20
 const DANCE_EXP := 10
 const INSPIRE_EXP := 10
 const STEAL_EXP := 10
+## EXP for a spell that works without dealing damage (a heal, a cure), before
+## spell_factor.
+const SUPPORT_EXP := 11
 ## Rerolls when a level-up would give no stats at all.
 const EMPTY_LEVEL_REROLLS := 2
 
@@ -49,6 +52,18 @@ static func exp_for_levels(own_level: int, foe_level: int, dealt_damage: bool, k
 	if killed:
 		gained += maxi(0, KILL_BONUS + (foe_level - own_level) * 3)
 	return clampi(gained, 1, EXP_PER_LEVEL)
+
+
+## Spells' EXP grows with their base MP cost (not what the caster pays after Mana
+## Thrift or Blood Magic): (MP + 4) / 8, so a 4 MP spell is x1 and a 10 MP one
+## x1.75. Never below x1: cheap spells earn what a weapon would.
+static func spell_factor(spell: Dictionary) -> float:
+	return maxf(1.0, (spell.get("mp", 0) + 4.0) / 8.0)
+
+
+## `base` EXP for casting `spell`, times spell_factor, capped at one level.
+static func spell_exp(base: int, spell: Dictionary) -> int:
+	return clampi(roundi(base * spell_factor(spell)), 1, EXP_PER_LEVEL)
 
 
 ## Rolls each stat against the unit's growth rates. Returns {growth_key: 1} for stats that rose.

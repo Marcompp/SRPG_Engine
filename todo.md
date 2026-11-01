@@ -37,7 +37,7 @@ keeps the rest.
 - [X] The Unit hover window is kind of messy. Now a fixed layout: bars, the weapon row with status squares, and Atk/Hit/Avo/Crit; review it in the next playtest
 - [ ] The shop functionality in the prep screen needs work
 - [X] Steed exp gain and steed lvl up is very hard to notice. The steed now has its own bar under the rider's EXP bar and its own level-up window; review it in the next playtest
-- [ ] Review magic xp formula 
+- [X] Review magic xp formula. Spells' EXP weighs their base MP cost, x(MP + 4) / 8, never below x1; status spells that take count as dealing damage; heals and cures 11 times that
 - [X] Particle effects are moving with the camera. The motes now drift over the map and scroll with it; review it in the next playtest
 - [X] Ranges don't react to mana - ie: a healer shows that they can heal even if they don't have the mana to heal (that's wrong). Spells it can't pay for show no range now; review it in the next playtest
 - [X] Units should always take the cheapest path to their destination (so the player doesn't accidently sabotage their canto). The arrow keeps the cursor's trail only while it's one of the cheapest ways; review it in the next playtest

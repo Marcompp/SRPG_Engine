@@ -26,6 +26,8 @@ const MP_REGEN := 1
 ## drain:    true: heals the caster by the damage it deals (Leech).
 ## range_per_int: the caster's INT times this, rounded down, adds to the max range
 ##           (Far Heal: 0.5, FE7's Physic, which reaches Mag/2).
+## EXP: from the base MP cost (Experience.spell_factor): damage and statuses that take
+##      as an attack, heals and cures Experience.SUPPORT_EXP.
 ## halve_hp: true: takes half the target's HP (rounded down, so never its last)
 ##           instead of its power, and never crits (Equinox).
 static var DATA := GameData.entries("spells")

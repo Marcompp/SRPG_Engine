@@ -76,6 +76,7 @@ For numbers and tables (terrain costs, class lists, race tags, AI settings) see
 ## 3. Units: stats, growth and identity
 
 - **Stats**: HP, MP, STR, INT, DEX, AGI, LCK, DEF, MOV; caps and growths come from class and race.
+- **Spell EXP** weighs the spell's base MP cost, x(MP + 4) / 8 and never below x1: damage spells and status spells (a status that takes counts as damage) on the combat formula, heals and cures 11.
 - **EXP and level-ups** with growth rates; an FE-style EXP bar fills for player units; a level-up window pairs the stats (HP/MP, STR/INT, DEX/LCK, AGI/DEF) and reveals gains column by column, with sounds.
 - **Promotion** from Lv 15 in the prep screen, keeping the level, with a class-dependent stat bonus.
 - **Gender** (male, female, none): set in the roster or rolled from the race's ratio; shown on the Bio page; rules can check it (Pegasus riders).

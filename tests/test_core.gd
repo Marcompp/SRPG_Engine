@@ -143,6 +143,24 @@ func test_heal_spell() -> void:
 	check(cleric.has_acted, "casting ends the turn")
 
 
+## Spell EXP grows with the base MP cost, never below a weapon's; a status that takes
+## counts as dealing damage.
+func test_spell_exp_weighted_by_cost() -> void:
+	check_eq(Experience.spell_factor(Spells.get_spell("Fire")), 1.0, "a 3 MP spell: x1 (never below)")
+	check_eq(Experience.spell_factor(Spells.get_spell("Heal")), 1.0, "4 MP: x1")
+	check_eq(Experience.spell_factor(Spells.get_spell("Stone")), 1.75, "10 MP: x1.75")
+	check_eq(Experience.spell_exp(Experience.SUPPORT_EXP, Spells.get_spell("Mend")), 14, "Mend: 11 x 1.25")
+	check_eq(Experience.spell_exp(Experience.SUPPORT_EXP, Spells.get_spell("Far Heal")), 15, "Far Heal: 11 x 1.375")
+	check_eq(Experience.spell_exp(80, Spells.get_spell("Stone")), Experience.EXP_PER_LEVEL, "capped at one level")
+	var mage := unit_named("Mage")
+	var sold := unit_named("Soldier", Unit.Team.ENEMY)
+	clear_board([mage, sold])
+	var dealt: Array[Unit] = []
+	b.actions._apply_strike(mage, sold, {"hit": true, "no_damage": true, "dmg": 0, "crit": false, "inflict": "Sleep"}, dealt)
+	check(dealt.has(mage), "a status that takes counts as dealing damage")
+	Statuses.cure(sold)
+
+
 ## The action menu, the weapon and spell lists and targeting show the action's range
 ## from where the unit stands (GBA-style), the target shaded on top.
 func test_action_ranges() -> void:
