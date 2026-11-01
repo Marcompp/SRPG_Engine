@@ -142,6 +142,17 @@ static func start_new() -> void:
 	save()
 
 
+## Debug (title screen > Campaign > Chapter Select): a new run that starts at chapter
+## `index`, with every recruit and mount up to it as they joined. Nothing the earlier
+## chapters would have given (levels, items, gold, flags) carries over.
+static func start_at(index: int) -> void:
+	start_new()
+	for i in range(1, index + 1):
+		chapter = i
+		add_recruits()
+	save()
+
+
 static func save() -> void:
 	var file := FileAccess.open(save_path(), FileAccess.WRITE)
 	file.store_var({"version": SAVE_VERSION, "campaign": id, "chapter": chapter, "gold": gold, "army": army, "convoy": convoy,

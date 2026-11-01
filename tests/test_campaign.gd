@@ -831,7 +831,7 @@ func test_campaign_select() -> void:
 	# Z on one lists what can be done with it: a new one can only start.
 	screen.index = 0
 	screen._choose(screen.choices[0])
-	check_eq(screen.choices.map(func(c): return c.id), ["new"], "no save: New Game only")
+	check_eq(screen.choices.map(func(c): return c.id), ["new", "chapters"], "no save: New Game (and the debug Chapter Select)")
 	screen._back()
 	check_eq(screen.campaign_id, "", "X goes back to the campaigns")
 	check_eq(screen.index, 0, "on the same one")
@@ -844,13 +844,21 @@ func test_campaign_select() -> void:
 	screen.refresh()
 	check_eq(screen.choices[0].detail, "Chapter 2/%d" % Chapters.ORDER.size(), "a save shows its chapter")
 	screen._choose(screen.choices[0])
-	check_eq(screen.choices.map(func(c): return c.id), ["continue", "restart"], "with a save: Continue, Restart")
+	check_eq(screen.choices.map(func(c): return c.id), ["continue", "restart", "chapters"], "with a save: Continue, Restart")
 	screen.index = 1
 	screen._choose(screen.choices[1])
 	check(screen.is_asking(), "Restart asks first")
 	screen._answer("Cancel")
 	Campaign.load_save()
 	check_eq(Campaign.chapter, 1, "Cancel keeps the progress")
+	# Chapter Select lists the chapters; over a save, starting one asks first.
+	screen._choose(screen.choices[2])
+	check_eq(screen.choices.map(func(c): return c.chapter), range(Chapters.ORDER.size()), "Chapter Select: every chapter")
+	screen._choose(screen.choices[3])
+	check(screen.is_asking(), "starting a chapter over a save asks first")
+	screen._answer("Cancel")
+	screen._back()
+	check_eq(screen.list.selected().get("id", ""), "chapters", "X goes back to the actions, on Chapter Select")
 	# A suspended chapter of this campaign can be resumed from here.
 	Campaign.active = true
 	Levels.selected = Chapters.ORDER[1]
@@ -858,7 +866,21 @@ func test_campaign_select() -> void:
 	Campaign.active = false
 	Levels.selected = "river_crossing"
 	screen._build_choices()
-	check_eq(screen.choices.map(func(c): return c.id), ["resume", "continue", "restart"], "Resume comes first")
+	check_eq(screen.choices.map(func(c): return c.id), ["resume", "continue", "restart", "chapters"], "Resume comes first")
 	screen.queue_free()
 	SaveGame.delete_suspend()
+	Campaign.delete_save()
+
+
+func test_start_at_chapter() -> void:
+	Campaign.select(Chapters.CAMPAIGNS.keys()[0])
+	Campaign.start_at(2)
+	check_eq(Campaign.chapter, 2, "the run starts at the chapter")
+	var expected := []
+	for i in 3:
+		for data in Levels.get_level(Chapters.ORDER[i]).get("recruits", []):
+			expected.append(data.name)
+	check_eq(Campaign.army.map(func(u): return u.unit_name), expected, "with every recruit up to it")
+	Campaign.load_save()
+	check_eq(Campaign.chapter, 2, "and saves")
 	Campaign.delete_save()

@@ -4,7 +4,7 @@ A tactical RPG prototype in the style of the GBA Fire Emblem games, built with G
 
 ## Running
 
-Open the folder in Godot 4.4 and press F5. The game starts on a title screen: **Campaign** (pick a campaign, then Continue it, start a New Game or Restart it; a suspended chapter of it can be resumed there too), **Level Select** (the test maps, each on its own), **Options**, **Credits** (from `data/credits.cfg`) and **Quit** (asks first). After a suspend, a **Resume** entry at the top picks the battle back up. In a battle, Z on an empty tile (or a unit that already acted) opens the map menu:
+Open the folder in Godot 4.4 and press F5. The game starts on a title screen: **Campaign** (pick a campaign, then Continue it, start a New Game or Restart it; a suspended chapter of it can be resumed there too; debug builds add **Chapter Select**, a new run from any chapter with everyone who has joined by then), **Level Select** (the test maps, each on its own), **Options**, **Credits** (from `data/credits.cfg`) and **Quit** (asks first). After a suspend, a **Resume** entry at the top picks the battle back up. In a battle, Z on an empty tile (or a unit that already acted) opens the map menu:
 
 | Entry | What it does |
 |---|---|

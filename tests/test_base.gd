@@ -122,10 +122,7 @@ func reset_settings() -> void:
 ## Starts campaign chapter `index` with a fresh campaign whose army has every
 ## recruit up to it, deployed by default.
 func start_chapter(index: int) -> void:
-	Campaign.start_new()
-	for i in range(1, index + 1):
-		Campaign.chapter = i
-		Campaign.add_recruits()
+	Campaign.start_at(index)
 	Campaign.active = true
 	Campaign.deployed = Campaign.default_deployment()
 	Levels.selected = Chapters.ORDER[index]

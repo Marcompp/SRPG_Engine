@@ -3,10 +3,13 @@ extends MenuScreen
 ## Title screen > Campaign: every campaign (Chapters.CAMPAIGNS) with how far its save
 ## has got. Z on one lists what can be done with it: Resume its suspended chapter,
 ## Continue from the preparations of its next chapter, and New Game (Restart when it
-## has a save, which asks first). X goes back a step.
+## has a save, which asks first). Debug builds add Chapter Select, which lists its
+## chapters and starts a new run at any of them (Campaign.start_at). X goes back a step.
 
 ## The campaign whose actions are listed ("" while listing campaigns).
 var campaign_id := ""
+## True while listing campaign_id's chapters (Chapter Select).
+var picking_chapter := false
 
 
 func _init() -> void:
@@ -19,6 +22,8 @@ func _build_choices() -> void:
 	choices.clear()
 	if campaign_id == "":
 		_list_campaigns()
+	elif picking_chapter:
+		_list_chapters()
 	else:
 		_list_actions()
 
@@ -60,6 +65,22 @@ func _list_actions() -> void:
 	else:
 		choices.append({"id": "restart", "label": tr("Restart"), "description": tr("Every chapter cleared. Start it again from chapter 1.")
 			if Campaign.is_complete() else tr("Start again from chapter 1. Your progress in it is lost.")})
+	if OS.is_debug_build():
+		choices.append({"id": "chapters", "label": tr("Chapter Select"), "detail": tr("Debug"),
+			"description": tr("Start a new run at any chapter, with everyone who has joined by then at their starting levels.")})
+	index = 0
+
+
+## Chapter Select: each of campaign_id's chapters.
+func _list_chapters() -> void:
+	heading.text = tr("Chapter Select")
+	var about := tr("Start a new run here, with everyone who has joined by then at their starting levels.")
+	if Campaign.has_save():
+		about += " " + tr("Overwrites your progress in it.")
+	for i in Chapters.ORDER.size():
+		var chapter: Dictionary = Levels.get_level(Chapters.ORDER[i])
+		choices.append({"chapter": i, "label": tr(chapter.name), "detail": "%d/%d" % [i + 1, Chapters.ORDER.size()],
+			"description": about})
 	index = 0
 
 
@@ -68,6 +89,15 @@ func _choose(choice: Dictionary) -> void:
 		campaign_id = choice.campaign_id
 		_build_choices()
 		refresh()
+		return
+	if picking_chapter:
+		if not Campaign.has_save():
+			_start_new(choice.chapter)
+			return
+		ask(tr("Start %s at %s? Your progress in it is lost.") % [tr(Campaign.info().name), choice.label],
+			["Cancel", "Start"], func(option: String) -> void:  # i18n
+				if option == "Start":
+					_start_new(choice.chapter))
 		return
 	match choice.id:
 		"resume":
@@ -80,6 +110,10 @@ func _choose(choice: Dictionary) -> void:
 			get_tree().change_scene_to_file(PREP_SCENE)
 		"new":
 			_start_new()
+		"chapters":
+			picking_chapter = true
+			_build_choices()
+			refresh()
 		"restart":
 			ask(tr("Restart %s? Your progress in it is lost.") % tr(Campaign.info().name), ["Cancel", "Restart"],  # i18n
 				func(option: String) -> void:
@@ -87,12 +121,16 @@ func _choose(choice: Dictionary) -> void:
 						_start_new())
 
 
-func _start_new() -> void:
+## A new run of campaign_id from chapter `at` (Chapter Select) or the first.
+func _start_new(at := 0) -> void:
 	# A suspended chapter of the old run can't be resumed into the new one.
 	var suspended := SaveGame.read_suspend()
 	if suspended.get("campaign", false) and suspended.get("campaign_id", "") == campaign_id:
 		SaveGame.delete_suspend()
-	Campaign.start_new()
+	if at == 0:
+		Campaign.start_new()
+	else:
+		Campaign.start_at(at)
 	get_tree().change_scene_to_file(PREP_SCENE)
 
 
@@ -100,6 +138,12 @@ func _back() -> void:
 	Sound.play("cancel")
 	if campaign_id == "":
 		get_tree().change_scene_to_file(TITLE_SCENE)
+		return
+	if picking_chapter:
+		picking_chapter = false
+		_build_choices()
+		index = choices.find_custom(func(c: Dictionary) -> bool: return c.id == "chapters")
+		refresh()
 		return
 	var was := campaign_id
 	campaign_id = ""
