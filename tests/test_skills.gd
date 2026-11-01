@@ -936,6 +936,15 @@ func test_spell_and_command_skills() -> void:
 	cleric.personal_skills.assign(["Mana Thrift"])
 	check_eq(Spells.cost(cleric, "Heal"), 2, "Mana Thrift: 2")
 	check(Spells.cost(cleric, "Restore") * 2 >= Spells.get_spell("Restore").mp, "rounded up")
+	# Healer: healing spells restore twice the HP, still capped by the HP missing.
+	var heal := Spells.get_spell("Heal")
+	lord.hp = 1
+	var plain_heal := Spells.heal_amount(cleric, heal, lord)
+	cleric.learned.assign(["Healer"])
+	check_eq(Spells.heal_amount(cleric, heal, lord), mini(plain_heal * 2, lord.max_hp - 1), "Healer: twice the HP")
+	lord.hp = lord.max_hp - 3
+	check_eq(Spells.heal_amount(cleric, heal, lord), 3, "capped by the HP missing")
+	lord.hp = lord.max_hp
 	cleric.free()
 	# Hex: +15 Hit with spells that inflict a status.
 	var sleep := Spells.get_spell("Sleep")

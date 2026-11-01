@@ -25,6 +25,8 @@ extends RefCounted
 ##             Martyrdom).
 ## spell_cost: multiplies its spells' MP costs, rounded up (the lowest counts; see
 ##             Spells.cost).
+## heal_factor: multiplies the HP its healing spells restore (Healer: 2; the highest
+##             counts; see Spells.heal_amount).
 ## inspire_range: how far its Inspire reaches (1: adjacent; the highest counts).
 ## miss_crit:  in a fight, each strike it misses gives its next one this much Crit
 ##             (stacking until a strike lands; Fury).
@@ -142,7 +144,7 @@ const CONDITIONS: Array[String] = ["initiating", "defending", "phase", "hp_below
 const UNIT_CONDITIONS: Array[String] = ["hp_below", "hp_above", "mounted", "carrying", "turn"]
 const EFFECT_KEYS: Array[String] = ["description", "stats", "command", "turn_start", "exp", "immune", "battle",
 	"rules", "proc", "after_combat", "map", "aura", "growths", "terrain_ratios", "range", "range_factor", "weight_relief", "triangle", "hp_per_mp", "crit_factor", "crit_per_missing_mp", "precision", "effective",
-	"status_spell_hit", "spell_cost", "inspire_range", "rally_status", "miss_crit", "auto_weapon", "bonus_action",
+	"status_spell_hit", "spell_cost", "heal_factor", "inspire_range", "rally_status", "miss_crit", "auto_weapon", "bonus_action",
 	"abilities", "if", "rides", "aura_immune", "weapon_immunity", "crit_immune", "no_effective",
 	"hidden", "move", "tags", "foot_mov", "handling", "canto_after", "overlooked", "per_gold", "damage_mp", "sturdy", "oblivious", "per_foe"]
 const AFTER_EFFECTS: Array[String] = ["heal", "refresh", "damage_foe", "damage_near_foe", "inflict", "gain_status"]
@@ -450,6 +452,14 @@ static func spell_cost_factor(u: Unit) -> float:
 	var factor := 1.0
 	for skill in of(u):
 		factor = minf(factor, get_data(skill).get("spell_cost", 1.0))
+	return factor
+
+
+## What `u`'s healing spells' HP is multiplied by (Healer; 1 without).
+static func heal_factor(u: Unit) -> float:
+	var factor := 1.0
+	for skill in of(u):
+		factor = maxf(factor, get_data(skill).get("heal_factor", 1.0))
 	return factor
 
 

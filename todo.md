@@ -26,8 +26,8 @@ keeps the rest.
 - [X] Some npcs behave weirdly - IE: Sheeva's pegasus squad just stayed near the start of the map for no reason. Charging units went for the nearest foe as the crow flies, and stood still when it was behind walls; they now go for the nearest one they can get to; review it in the next playtest
 - [~] A bunch of screen fade outs are blatantly missing/not working: IE: after the 24th turn, when the map gets cleared out. The house visits now fade in and out of their backgrounds as in the hack, the ending holds black while the map changes, and a background left up at a scene's end fades out; review it in the next playtest
 - [~] In part 2 of Ragefest, Zinnia doesn't attack? The hack's Pursue AI had been ported as the engine's "pursuer" (which never attacks); it's a charge now; review it in the next playtest
-- [ ] Terry should start with 9 Str
-- [ ] Anabele should have Heal instead of Mend, plus a skill that doubles her healing
+- [X] Terry should start with 9 Str
+- [X] Anabele should have Heal instead of Mend, plus a skill that doubles her healing. She starts with the learned skill Healer (healing spells restore twice the HP); review it in the next playtest
 - [ ] Enemies in ragefest never try breaking walls for some reason
 
 **Engine**

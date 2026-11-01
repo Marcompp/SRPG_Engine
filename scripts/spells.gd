@@ -42,11 +42,13 @@ static func is_support(spell_name: String) -> bool:
 	return get_spell(spell_name).target == "ally"
 
 
-## HP restored by a healing spell: INT + power, capped by the target's missing HP.
+## HP restored by a healing spell: INT + power, times the caster's Skills.heal_factor
+## (Healer), capped by the target's missing HP.
 static func heal_amount(caster: Unit, spell: Dictionary, target: Unit) -> int:
 	if spell.get("cures", false):
 		return 0
-	return mini(caster.combat_int() + spell.power, target.max_hp - target.hp)
+	var amount := floori((caster.combat_int() + spell.power) * Skills.heal_factor(caster))
+	return mini(amount, target.max_hp - target.hp)
 
 
 static func can_afford(caster: Unit, spell_name: String) -> bool:

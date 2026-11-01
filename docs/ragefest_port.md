@@ -44,7 +44,9 @@ those lines to Dahlia.
   Regalia, Elaine's Vigil). Named units keep their engine class's skills; Hale, a
   former Occultist, starts with its Blood Magic learned (`"learned"`). A few values the
   conversion gets wrong are set by hand
-  (`OVERRIDES` in tools/ragefest/port.py: Hale's MP).
+  (`OVERRIDES` in tools/ragefest/port.py: Hale's MP). Changed from the hack after the
+  playtest (2026-11-01): Terry starts with 9 STR, and Anabele with Heal instead of Mend
+  and the learned skill Healer (healing spells restore twice the HP).
 - **Items:** what the engine lacks (steel weapons, reavers, Killer Bow, Longbow,
   Light Brand, Wo Dao, the tomes and staves) is added to the shared catalog
   (data/weapons.cfg, spells.cfg, items.cfg) under engine names. Tomes and staves

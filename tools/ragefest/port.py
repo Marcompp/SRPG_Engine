@@ -78,7 +78,8 @@ STEEDS = {
     'Elaine': {'name': 'Vigil', 'gender': 'male', 'colors': {'fur': 'grey', 'mane': 'white', 'eye': 'brown', 'hoof': 'grey'}},
 }
 # Changes to a character's converted entry, by engine name: what the conversion gets
-# wrong (Hale, a sorcerer, has FE7 Res 0, a -6 personal base, so 8 MP), the skills
+# wrong (Hale, a sorcerer, has FE7 Res 0, a -6 personal base, so 8 MP), changes from the
+# hack (2026-11-01: Terry's STR 9; Anabele's Heal, not Mend, with Healer), the skills
 # standing in for the hack's own mechanics (docs/events.md, Skills), and the cast's
 # personal skills (docs/ragefest_port.md).
 OVERRIDES = {'Hale': {'mp': 30, 'learned': ['Blood Magic'], 'skills': ['Remote Casting']},
@@ -87,7 +88,8 @@ OVERRIDES = {'Hale': {'mp': 30, 'learned': ['Blood Magic'], 'skills': ['Remote C
              'Nastasha': {'skills': ['Getaway']}, 'Elaine': {'skills': ['Spellbreaker']},
              'Iris': {'skills': ['Pragmatist']}, 'Tate': {'skills': ['Golden Lance']},
              'Sasori': {'int': 14, 'skills': ['Far Shot'], 'learned': ['Precision'], 'spells': ['Radiance']},
-             'Anabele': {'skills': ['Second Wind']}, 'Terry': {'skills': ['Cornered']},
+             'Anabele': {'skills': ['Second Wind'], 'learned': ['Healer'], 'spells': ['Heal']},
+             'Terry': {'str': 9, 'skills': ['Cornered']},
              'Landbert': {'skills': ['Pompous']},
              'Zinnia': {'skills': ['Eager']}, 'Klaus': {'skills': ['Unbreakable']},
              'Elma': {'skills': ['Reckless Devotion']},
@@ -208,7 +210,7 @@ def unit(char_id, fe_class, level, autolevel, fe_items, name=None, gender=None):
         e[k] = v
     swaps, first, last = INVENTORY.get(name, ({}, [], []))
     e['items'] = first + [swaps.get(i, i) for i in items] + last
-    if spells: e['spells'] = spells
+    if spells: e.setdefault('spells', spells)
     e['growths'] = gr
     # FE7's female class variants (odd ids), and pegasus riders, are female.
     if gender or species == 'Pegasus' or fe_class & 1 and fe_class not in (0x13, 0x1D, 0x2D, 0x31):
