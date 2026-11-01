@@ -68,7 +68,9 @@ that unit. The view scrolls only if the unit is off screen or behind the dialogu
 box and portraits, and then it puts the unit in the room above them. The view never
 scrolls past the map's edges: for a unit on the last rows, the box goes to the top of
 the screen instead, with the portraits hanging below it (as in GBA). The box hides
-while the view moves. After the scene, the cursor goes back where it was. `@camera` still pans
+while the view moves. After the scene, the cursor goes back where it was, except at the
+start of the player phase: there it goes on to where the phase starts (the Lord, with
+Autocursor), so the view doesn't go back to the last enemy first. `@camera` still pans
 anywhere.
 
 There's no portrait art yet, so a placeholder is drawn the way the stats screen

@@ -31,7 +31,7 @@ keeps the rest.
 - [ ] Enemies in ragefest never try breaking walls for some reason
 
 **Engine**
-- [ ] Camera can be jarring. Long jumps now pan and ease in; review it in the next playtest - Autocursor at the staart of the turn still jarring
+- [~] Camera can be jarring. Long jumps now pan and ease in. The Autocursor whiplash came from turn-start events: a scene put the cursor back where the last enemy acted, then the Autocursor sent it on to the Lord. The phase's scenes now end with the cursor on the Lord; review it in the next playtest
 - [~] Weapon breaking needs an indication. There's a big "<weapon> broke!", a sound and a beat to read it; more to come
 - [X] Skip dialogue. S skips a scene and holding X types faster; skipping single lines is still to do (low priority)
 - [X] The Unit hover window is kind of messy. Now a fixed layout: bars, the weapon row with status squares, and Atk/Hit/Avo/Crit; review it in the next playtest

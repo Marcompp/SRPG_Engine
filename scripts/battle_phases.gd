@@ -37,20 +37,17 @@ func start_player_phase() -> void:
 	await tick_statuses(Unit.Team.PLAYER)
 	if check_game_over():
 		return
+	# The phase's events end with the cursor on its starting cell, not back where the
+	# last enemy acted (which made the view whip there and on to the Lord).
+	battle.events.return_cell = _start_cell()
 	await battle.events.on_turn(battle.turn, "player")
+	battle.events.return_cell = Vector2i(-1, -1)
 	if check_game_over():
 		return
 	await run_berserk(Unit.Team.PLAYER)
 	if check_game_over():
 		return
-	# Autocursor: start on the Lord (or the first unit). Off, back where the cursor was
-	# when the last player phase ended (the first turn still starts on the Lord).
-	var players := battle.units_of(Unit.Team.PLAYER)
-	if not Settings.value("autocursor") and _end_turn_cell.x >= 0:
-		battle.cursor.cell = _end_turn_cell
-	elif not players.is_empty():
-		var lords := players.filter(func(u: Unit) -> bool: return u.is_lord)
-		battle.cursor.cell = (lords[0] if not lords.is_empty() else players[0]).cell
+	battle.cursor.cell = _start_cell()
 	battle.refresh_threat()
 	# Turn rewind can come back here.
 	battle.turn_history.append(SaveGame.capture(battle, false))
@@ -59,6 +56,19 @@ func start_player_phase() -> void:
 		SaveGame.write_suspend(battle)
 	battle.state = Battle.State.IDLE
 	battle.input.refresh_info()
+
+
+## Where the cursor starts the player phase. Autocursor: on the Lord (or the first
+## unit). Off, back where the cursor was when the last player phase ended (the first
+## turn still starts on the Lord).
+func _start_cell() -> Vector2i:
+	var players := battle.units_of(Unit.Team.PLAYER)
+	if not Settings.value("autocursor") and _end_turn_cell.x >= 0:
+		return _end_turn_cell
+	if players.is_empty():
+		return battle.cursor.cell
+	var lords := players.filter(func(u: Unit) -> bool: return u.is_lord)
+	return (lords[0] if not lords.is_empty() else players[0]).cell
 
 
 ## Inspire lasts until the start of the inspired side's next phase, and so do statuses

@@ -38,6 +38,10 @@ var flags := {}
 var campaign_flags := {}
 ## The last @choice answer in the running scene (the "choice" condition).
 var choice := ""
+## Where the cursor goes when a scene ends, instead of back where it was: the start of
+## the player phase sets it to the Autocursor's cell, so the view goes from the scene
+## straight there. (-1, -1): back where it was.
+var return_cell := Vector2i(-1, -1)
 ## Set by @stop: the rest of the scene (and the scenes it @runs) doesn't run.
 var _stopping := false
 ## How deep @run has nested scenes (a guard against a scene running itself forever).
@@ -350,8 +354,9 @@ func run(script: Array) -> void:
 			await _scene(next.script)
 			next = _next_flag_event()
 		_in_flag_events = false
-	# Back to where the player was looking (the camera pans back with it).
-	battle.cursor.cell = cursor_was
+	# Back to where the player was looking (the camera pans back with it), or on to
+	# return_cell.
+	battle.cursor.cell = return_cell if return_cell.x >= 0 else cursor_was
 	skipping = false
 	_in_scene = false
 	battle.state = previous
