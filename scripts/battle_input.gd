@@ -385,6 +385,37 @@ func show_unit_ranges(u: Unit, unit_reach: Dictionary) -> void:
 		outside.call(battle.map.get_attack_cells(cells, battle.status_ranges(u))))
 
 
+## An action's ranges from where `u` stands (the action menu and targeting): attack
+## (red), support (green) and status spell (yellow) reaches, with `target` shaded on top.
+func show_action_ranges(u: Unit, ranges: Dictionary, target := Vector2i(-1, -1)) -> void:
+	var here := {u.cell: 0}
+	var map := battle.map
+	var cells := func(kind: String) -> Array:
+		var r: Array[Vector2i] = []
+		r.assign(ranges.get(kind, []))
+		return map.get_attack_cells(here, r)
+	map.area_cells = [target] if target != Vector2i(-1, -1) else []
+	map.show_ranges([], cells.call("attack"), cells.call("support"), cells.call("status"))
+
+
+## {"attack", "support", "status"} reaches of weapon `w`.
+func weapon_reach(u: Unit, w: Dictionary) -> Dictionary:
+	var r: Array[Vector2i] = [Vector2i(w.min_rng, w.max_rng + Skills.range_bonus(u, w.type))]
+	return {"attack": r}
+
+
+## {"attack", "support", "status"} reaches of spells `spell_names` (as hovering a unit
+## shows them: an area spell reaches its cast range plus its radius).
+func spell_reach(u: Unit, spell_names: Array) -> Dictionary:
+	var result := {"attack": [] as Array[Vector2i], "support": [] as Array[Vector2i], "status": [] as Array[Vector2i]}
+	for s: String in spell_names:
+		var kind := "support" if Spells.is_support(s) else ("status" if Spells.get_spell(s).get("status_only", false) else "attack")
+		var r := Spells.reach_ranges(s, u)
+		if not result[kind].has(r):
+			result[kind].append(r)
+	return result
+
+
 ## Starts picking where the selected unit moves (SELECTED), from where it stands.
 func _start_path() -> void:
 	arrow = [selected.cell]

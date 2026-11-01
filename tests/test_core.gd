@@ -143,6 +143,54 @@ func test_heal_spell() -> void:
 	check(cleric.has_acted, "casting ends the turn")
 
 
+## The action menu, the weapon and spell lists and targeting show the action's range
+## from where the unit stands (GBA-style), the target shaded on top.
+func test_action_ranges() -> void:
+	var cleric := unit_named("Cleric")
+	var lord := unit_named("Lord")
+	var sold := unit_named("Soldier", Unit.Team.ENEMY)
+	clear_board([cleric, lord, sold])
+	cleric.set_cell(Vector2i(4, 2))
+	lord.set_cell(Vector2i(5, 2))
+	sold.set_cell(Vector2i(6, 2))
+	lord.hp = 6
+	var map: BattleMap = b.map
+	b.cursor.cell = cleric.cell
+	await press(KEY_Z)
+	await press(KEY_Z)
+	while b.ui.menu_choice() != "Magic":
+		await press(KEY_DOWN)
+	check(map.support_cells.has(Vector2i(5, 2)) and map.support_cells.has(Vector2i(4, 1)), "Magic: Heal's reach in green")
+	check(map.move_cells.is_empty(), "no move range")
+	await press(KEY_DOWN)
+	if b.ui.menu_choice() != "Attack" and b.ui.menu_choice() != "Break":
+		check(map.support_cells.is_empty() and map.attack_cells.is_empty(), "other entries show no range (%s)" % b.ui.menu_choice())
+	await pick("Magic")
+	check(map.support_cells.has(Vector2i(5, 2)), "the spell list: the highlighted spell's reach")
+	await press(KEY_Z)
+	check_eq(b.state, b.State.TARGETING, "picking a target")
+	check(map.support_cells.has(Vector2i(4, 3)) and map.area_cells == [Vector2i(5, 2)], "the reach stays, the target on top")
+	await press(KEY_X)
+	await press(KEY_X)
+	await press(KEY_X)
+	await press(KEY_X)
+	# A weapon: an Iron Sword reaches 1 tile.
+	lord.items.assign([Items.make("Iron Sword")])
+	lord.equip(0)
+	b.cursor.cell = lord.cell
+	await press(KEY_Z)
+	await press(KEY_Z)
+	while b.ui.menu_choice() != "Attack":
+		await press(KEY_DOWN)
+	check(map.attack_cells.has(Vector2i(5, 1)) and not map.attack_cells.has(Vector2i(5, 0)), "Attack: the weapons' reach in red")
+	await pick("Attack")
+	check(map.attack_cells.has(Vector2i(6, 2)), "the weapon list: the highlighted weapon's reach")
+	await press(KEY_Z)
+	check(map.attack_cells.has(Vector2i(4, 2)) and map.area_cells == [Vector2i(6, 2)], "targeting: the reach, the foe on top")
+	await press(KEY_Z)
+	check(map.area_cells.is_empty(), "attacking clears the target's shading")
+
+
 func test_fire_forecast_and_counter() -> void:
 	var mage := unit_named("Mage")
 	var sold := unit_named("Soldier", Unit.Team.ENEMY)

@@ -290,6 +290,7 @@ Design: [permadeath.md](permadeath.md).
 - **Danger zone** (C), updated after moving but before acting; asleep or petrified enemies drop out; sleepers show their wake radius.
 - **Per-enemy marks**: Z on an enemy overlays its threat.
 - **Hover ranges**: move (blue), attack (red), status spells (yellow), healing (green); cells with friendly units show blue.
+- **Action ranges**, as in GBA FE: in the unit menu, Attack and Break show the weapons' reach from where the unit stands, Magic its spells', a racial attack its own; the weapon and spell lists show the highlighted one's; while picking a target the reach stays, the target shaded on top.
 - **Map markers**: red ! (foe effective against you), gold ! (foe can crit you 20%+), green ! (you're effective against it), speech bubble (can Talk), crown (boss), coin (carries gold or stealables).
 - **Status dots** on units; tile HP on hover.
 

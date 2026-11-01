@@ -65,6 +65,9 @@ var _spell_label: Label
 ## A map preview beside the menu, for the highlighted entry (the rewind menu's turns):
 ## (index) -> [caption, Minimap board]. Unset: no preview.
 var menu_board := Callable()
+## Called with the highlighted entry's index whenever it changes (and when the menu
+## opens): the battle menus show that action's range on the map.
+var menu_highlight := Callable()
 var _board_panel: PanelContainer
 var _board_caption: Label
 var _board_map: Minimap
@@ -625,6 +628,7 @@ func hide_menu() -> void:
 	_menu.visible = false
 	hide_items()
 	menu_board = Callable()
+	menu_highlight = Callable()
 	_board_panel.visible = false
 
 
@@ -744,6 +748,8 @@ func _refresh_menu() -> void:
 		_refresh_items()
 	if _menu.visible or menu_board.is_valid():
 		_refresh_board()
+	if menu_highlight.is_valid():
+		menu_highlight.call(menu_index)
 
 
 var _plain: StyleBoxEmpty

@@ -39,7 +39,11 @@ func _init(owner: BattleInput) -> void:
 
 ## `disabled`: entries shown greyed out, which can't be picked (index -> why).
 func open(menu: String, options: Array[String], title := "", disabled := {}) -> void:
+	# Leaving a menu that showed ranges for one that doesn't: the map clears.
+	if RANGE_MENUS.has(context) and not RANGE_MENUS.has(menu):
+		battle.map.clear_ranges()
 	context = menu
+	battle.ui.menu_highlight = _preview_range if RANGE_MENUS.has(menu) and selected else Callable()
 	var at := selected.cell if selected else battle.cursor.cell
 	if menu not in ["items", "item", "discard"]:
 		battle.ui.hide_items()
@@ -53,6 +57,34 @@ func open(menu: String, options: Array[String], title := "", disabled := {}) -> 
 	elif menu in ["item", "discard"]:
 		battle.ui.show_items(selected, at, item_index)
 	battle.state = Battle.State.MENU
+
+
+## Menus that show the highlighted action's range on the map (show_action_ranges).
+const RANGE_MENUS: Array[String] = ["unit", "attack", "break", "magic"]
+
+
+## The highlighted entry's range, as GBA Fire Emblem shows it: Attack and Break the
+## unit's weapons, Magic its spells, a racial attack its own; in the weapon and spell
+## lists, the highlighted one's. Other entries show none.
+func _preview_range(index: int) -> void:
+	var ranges := {}
+	match context:
+		"unit":
+			var option: String = battle.ui.menu_options[index]
+			if option in ["Attack", "Break"]:
+				ranges = {"attack": selected.weapon_ranges()}
+			elif option == "Magic":
+				ranges = input.spell_reach(selected, battle.actions.castable_spells(selected))
+			elif Skills.abilities(selected).has(option):
+				ranges = input.spell_reach(selected, [option])
+		"attack", "break":
+			ranges = input.weapon_reach(selected, selected.items[weapon_choices[index]])
+		"magic":
+			ranges = input.spell_reach(selected, [spell_choices[index]])
+	if ranges.is_empty():
+		battle.map.clear_ranges()
+	else:
+		input.show_action_ranges(selected, ranges)
 
 
 func open_unit_menu() -> void:

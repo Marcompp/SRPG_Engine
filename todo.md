@@ -47,7 +47,7 @@ keeps the rest.
 - [X] The order of events triggering seems funky - the events that trigger after Landbert dies happen after the battle that kills him, and then he actually dies. A death event's flag events now wait for the unit to fade out, and Landbert's death event is just his quote; the gate and the rest are its flag event; review it in the next playtest
 - [X] Small bug - when marked unit stops being hostile, the danger zone remains forever. Marks drop when a unit stops being a threat (the Royal Guard after @peace)
 
-- [ ] When selecting an action / a target, the attack/heal/etc range should display on the map
+- [X] When selecting an action / a target, the attack/heal/etc range should display on the map. Attack, Break, Magic and racial attacks in the unit menu, the weapon and spell lists, and targeting show the reach from where the unit stands (other commands show none for now); review it in the next playtest
 
 - [X] When attacking an archer with Tabitha at range, the bow's effectiveness isn't working on her? Steel, Killer, Short and Gaiden Bows weren't effective against fliers; all bows are now (a data test checks)
 - [X] The player army's warping after Landbert's death is meant to be off-screen. As in the hack, the five leave the field out of view (`@remove ... | no camera`), then come in through the opened gate; review it in the next playtest

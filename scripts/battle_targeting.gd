@@ -104,6 +104,7 @@ func accept() -> void:
 		input.menus.open_steal_menu(targets[index])
 		return
 	battle.state = Battle.State.BUSY
+	battle.map.clear_ranges()
 	input.last_action = mode
 	var actions := battle.actions
 	match mode:
@@ -172,7 +173,10 @@ func show_target() -> void:
 	if mode in ["break", "door"]:
 		var cell := cells[index]
 		battle.cursor.cell = cell
-		battle.map.show_area([], [cell])
+		if mode == "break":
+			input.show_action_ranges(selected, input.weapon_reach(selected, selected.weapon), cell)
+		else:
+			battle.map.show_area([], [cell])
 		var tile_name: String = battle.map.terrain_at(cell).name
 		if mode == "door":
 			battle.ui.show_cell_forecast(tr("Open Door"), battle.cursor.cell)
@@ -196,6 +200,10 @@ func show_target() -> void:
 		return
 	var target := targets[index]
 	battle.cursor.cell = target.cell
+	if mode == "attack":
+		input.show_action_ranges(selected, input.weapon_reach(selected, selected.weapon), target.cell)
+	elif mode in ["spell", "ability"]:
+		input.show_action_ranges(selected, input.spell_reach(selected, [active_spell]), target.cell)
 	if mode == "rescue":
 		battle.map.show_area([], [target.cell])
 		battle.ui.show_rescue_forecast(target, battle.cursor.cell)
