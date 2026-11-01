@@ -959,6 +959,7 @@ func _stage_on(id: String) -> void:
 	for u in units:
 		battle.units_root.remove_child(u)
 	_stage = {"units": units, "grid": map.grid.duplicate(), "tile_hp": map.tile_hp.duplicate(),
+		"tile_hp_overrides": map.tile_hp_overrides,
 		"objects": map.objects.duplicate(true), "objective": Objectives.of(Levels.get_level(Levels.selected)),
 		"fallen_names": battle.fallen_names.duplicate(), "campaign_deaths": battle.campaign_deaths.duplicate(true),
 		"marked": battle.marked.duplicate(), "lent": battle.lent.duplicate(), "event_units": event_units,
@@ -981,7 +982,7 @@ func _stage_off() -> void:
 		battle.units_root.remove_child(u)
 		u.queue_free()
 	var map := battle.map
-	map.load_layout(_stage.grid)
+	map.load_layout(_stage.grid, _stage.tile_hp_overrides)
 	map.tile_hp = _stage.tile_hp
 	map.load_objects([], _stage.objective)
 	map.objects = _stage.objects

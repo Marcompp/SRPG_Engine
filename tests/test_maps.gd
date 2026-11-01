@@ -168,6 +168,24 @@ func test_enemies_break_and_open_obstacles() -> void:
 	check_eq(b.map.terrain_key(Vector2i(3, 4)), "_", "and opens it")
 	check(not brig.items.any(func(it): return it.name == "Chest Key"), "using up its key")
 	check_eq(b.map.tile_hp.get(Vector2i(6, 2)), 20, "the wall is left alone")
+	# A wall breaker goes for the wall even when the way to its foe is open.
+	b.map.set_terrain(Vector2i(3, 4), "+")
+	brig.has_acted = false
+	brig.ai = AIProfiles.resolve({"breach": true})
+	lord.set_cell(Vector2i(14, 9))
+	brig.set_cell(Vector2i(8, 1))  # the cracked wall is the nearest breakable tile
+	await EnemyAI.take_turn(brig, b)
+	check_eq(b.map.tile_hp.get(Vector2i(6, 2)), 7, "breach: it walks up to the cracked wall and hits it")
+	check_eq(b.map.tile_hp.get(Vector2i(3, 4)), 20, "but never a door")
+	# A thief opens doors as it would chests.
+	b.map.set_terrain(Vector2i(6, 2), "x")
+	b.map.object_at(Vector2i(1, 3)).state = "looted"
+	brig.has_acted = false
+	brig.ai = AIProfiles.resolve({"preset": "thief"})
+	brig.items.append(Items.make("Chest Key"))
+	brig.set_cell(Vector2i(3, 7))
+	await EnemyAI.take_turn(brig, b)
+	check_eq(b.map.terrain_key(Vector2i(3, 4)), "_", "a thief opens a door with no chest behind it")
 
 
 func test_hidden_gender() -> void:

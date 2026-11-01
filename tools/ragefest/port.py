@@ -220,7 +220,7 @@ def unit(char_id, fe_class, level, autolevel, fe_items, name=None, gender=None):
 # The hack's AI macros (Events/RageDefinitions.txt). Its Pursue, [0x00,0x02,0x02,0x00],
 # goes after foes and attacks them: the engine's charge (its "pursuer" never attacks).
 AI = {'NoAI': {}, 'AttackInRange': {'preset': 'ambusher'}, 'BossAI': {'preset': 'boss'}, 'Pursue': {},
-      'BreakWall': {}, 'StealChests': {'preset': 'thief'}}
+      'BreakWall': {'breach': True}, 'StealChests': {'preset': 'thief'}}
 
 UNIT_RE = re.compile(r'^UNIT (\S+) (\S+) (\S+) Level\((\d+),(\w+),(\w+)\) \[(\d+),(\d+)\] \[(\d+),(\d+)\] \[([^\]]*)\]\s*(.*)$')
 
@@ -254,9 +254,6 @@ def entry(g, team_map={'Ally': 'player', 'NPC': 'ally', 'Enemy': 'enemy'}):
         e['ai'] = dict(AI[ai])
     elif ai.startswith('[0x03,0x0C'):
         e['ai'] = {'preset': 'turret'}
-    # Only the hack's BreakWall units break walls and doors.
-    if ai != 'BreakWall' and e['team'] != 'player':
-        e.setdefault('ai', {})['breaks'] = False
     e['cell'] = (int(tx), int(ty))
     if (int(x), int(y)) != (int(tx), int(ty)):
         e['from'] = (int(x), int(y))

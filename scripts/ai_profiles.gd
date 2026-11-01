@@ -31,12 +31,16 @@ extends RefCounted
 ## retreat_until:   HP fraction at which it returns to normal
 ## retreat_to:      "healer_or_tile", "healer", "tile" (healing terrain) or "away" (from players)
 ## retreat_attacks: whether it still attacks while retreating
-## loot:            heads for the nearest intact village or chest; burns the village or
-##                  takes the chest's item when it gets there (then `move` as usual)
 ## talk:            walks up to a unit it has a Talk event with (either named first) and
 ##                  starts it, when it can get next to them this turn (Sir Hollow)
+## loot:            heads for the nearest intact village or chest, or closed door it can
+##                  open; burns the village, takes the chest's item or opens the door when
+##                  it gets there (then `move` as usual)
 ## breaks:          when moving, opens doors (if it can open chests) and breaks
 ##                  breakable tiles that block a shorter way to its goal
+## breach:          a wall breaker: when it has no one to attack, heads for the nearest
+##                  breakable tile it can break (not a door) and breaks it, opening new
+##                  ways in for the rest (then `move` as usual once none are left)
 
 const DEFAULTS := {
 	"move": "charge",
@@ -57,6 +61,7 @@ const DEFAULTS := {
 	"retreat_attacks": false,
 	"loot": false,
 	"breaks": true,
+	"breach": false,
 	"talk": false,
 }
 

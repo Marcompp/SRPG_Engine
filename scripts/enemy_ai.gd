@@ -228,6 +228,8 @@ static func take_turn(enemy: Unit, battle: Battle) -> void:
 	var plan := _best_attack(enemy, battle, allowed) if enemy.ai.attack else {}
 	if not plan.is_empty():
 		await _execute_attack(enemy, battle, plan, reach.parents)
+	elif enemy.ai.get("breach", false) and await _try_breach(enemy, battle, reach):
+		pass
 	else:
 		match mode:
 			"charge":
@@ -479,6 +481,30 @@ static func _obstacle_costs(u: Unit, battle: Battle) -> Dictionary:
 	return costs
 
 
+## AI "breach": heads for the nearest breakable tile it can break that isn't a door
+## (the way there by terrain cost, other obstacles counted, not the tile's own) and
+## breaks it once in reach. False when there's none (it moves as usual).
+static func _try_breach(u: Unit, battle: Battle, reach: Dictionary) -> bool:
+	if _best_tile_weapon(u).damage <= 0:
+		return false
+	var map: BattleMap = battle.map
+	var obstacles := _obstacle_costs(u, battle)
+	var field := map.cost_field(u.cell, u, obstacles)
+	var wall := Vector2i(-1, -1)
+	var nearest := INF
+	for cell in map.tile_hp:
+		if map.is_door(cell) or not field.has(cell):
+			continue
+		var way: float = field[cell] - obstacles.get(cell, 0.0)
+		if way < nearest:
+			wall = cell
+			nearest = way
+	if wall == Vector2i(-1, -1):
+		return false
+	await _move_toward(u, battle, reach, wall)
+	return true
+
+
 ## The weapon that hits tiles hardest: {"index", "damage"} (index -1 if unarmed).
 static func _best_tile_weapon(u: Unit) -> Dictionary:
 	var best := {"index": -1, "damage": 0}
@@ -578,14 +604,20 @@ static func _retreat_cell(u: Unit, battle: Battle, reach: Dictionary) -> Vector2
 	return best
 
 
-## Looters head for the nearest intact village or chest and loot it on arrival.
-## Returns false when there's nothing left to loot (the unit then moves as usual).
+## Looters head for the nearest intact village or chest, or closed door, and loot or
+## open it on arrival. Returns false when there's nothing left to loot (the unit then
+## moves as usual).
 static func _try_loot(enemy: Unit, battle: Battle, reach: Dictionary) -> bool:
 	var map: BattleMap = battle.map
-	# Villages need the Loot skill; chests, Loot or a way to open them (Lockpick, a key).
+	# Villages need the Loot skill; chests, Loot or a way to open them (Lockpick, a key);
+	# doors, a way to open them.
 	var chests: bool = battle.actions.can_loot(enemy) or battle.actions.can_open_chest(enemy)
 	var targets: Array = map.lootable_objects().filter(func(o: Dictionary) -> bool:
 		return battle.actions.can_loot(enemy) if o.type == "village" else chests)
+	if battle.actions.can_open_chest(enemy):
+		for cell in map.tile_hp:
+			if map.is_door(cell):
+				targets.append({"type": "door", "cell": cell})
 	if targets.is_empty():
 		return false
 	var field: Dictionary = {}
@@ -607,6 +639,7 @@ static func _try_loot(enemy: Unit, battle: Battle, reach: Dictionary) -> bool:
 	if enemy.cell == target.cell:
 		await battle.actions.loot(enemy, target)
 	else:
+		# Opens the door once next to it (or clears the way to the target).
 		await _clear_obstacle(enemy, battle, field)
 	return true
 

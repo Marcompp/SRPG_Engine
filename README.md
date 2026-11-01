@@ -266,7 +266,9 @@ Each enemy roster entry in a map (`data/levels/`, a campaign's `chapters/`) can 
 | `caution` | Weight on expected counter damage (0 = reckless) |
 | `retreat_below` / `retreat_until` / `retreat_to` / `retreat_attacks` | Retreat at low HP to a healer, a healing tile, or away from players |
 | `talk` | `true`: walks up to a unit it has a Talk event with (named either way) and starts it, when it can get next to them this turn (Sir Hollow) |
-| `breaks` | Default `true`: when moving, opens doors (if it could open a chest) and breaks breakable tiles that block a shorter way to its goal |
+| `breaks` | Default `true`: when moving, opens doors (if it could open a chest) and breaks breakable tiles that block a shorter way to its goal. A tile is weighed by the turns breaking it takes, so a very tough one (Ragefest's 999 HP doors) is never worth it |
+| `breach` | `true`: a wall breaker. With no one to attack, it heads for the nearest breakable tile it can break (not a door) and breaks it, opening new ways in |
+| `loot` | `true`: heads for the nearest intact village or chest, or closed door it can open, and loots or opens it |
 
 Presets: `charger` (default), `ambusher`, `boss`, `turret`, `sentry`, `sleeper`, `reinforcement`, `coward`, `thief`, `pursuer` (follows the Lord, never attacks, breaks nothing: the Royal Guard).
 

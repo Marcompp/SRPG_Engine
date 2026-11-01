@@ -71,6 +71,11 @@ those lines to Dahlia.
 - **Sasori is a hybrid** (2026-10-30, `HYBRIDS` in port.py): a mage as much as an assassin,
   so his Pow becomes both STR and INT (growth 15 each), with a caster's MP (+8, growth +10);
   his INT is set to 14 (`OVERRIDES`), under his STR of 17.
+- **Breaking walls** (2026-11-01, `AI` in port.py): the hack's BreakWall units are wall
+  breakers (AI `breach`): they go for the cracked wall and break it, opening a new way in.
+  Everyone else breaks a wall only when it's a shorter way to a foe, and leaves the 999 HP
+  doors alone (they'd take about a hundred turns). Its StealChests thieves open doors as
+  they would chests.
 - **New item names:** proposed with their stats in this plan, for review.
 
 ## Personal skills (2026-10-29)

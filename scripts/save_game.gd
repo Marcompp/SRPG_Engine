@@ -80,7 +80,7 @@ static func capture(battle: Battle, with_history := true) -> Dictionary:
 ## Rebuilds the battle from capture() data: terrain, then every unit (two passes, so
 ## references between units resolve), then battle-level state.
 static func restore(battle: Battle, data: Dictionary) -> void:
-	battle.map.load_layout(data.grid)
+	battle.map.load_layout(data.grid, Levels.get_level(data.level).get("tile_hp", {}))
 	battle.map.tile_hp = data.get("tile_hp", battle.map.tile_hp)
 	battle.map.load_objects(data.objects, Objectives.of(Levels.get_level(data.level)))
 	battle.turn = data.turn

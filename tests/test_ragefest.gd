@@ -24,6 +24,10 @@ func test_siege_plays() -> void:
 	check_eq(ev.find_unit("Landbert").cell, Vector2i(4, 12), "Landbert went inside")
 	check_eq(b.map.terrain_key(Vector2i(10, 13)), "G", "the gate is shut")
 	check_eq(b.map.tile_hp.get(Vector2i(5, 10)), 999, "the castle's doors hardly break")
+	check_eq(b.map.max_tile_hp(Vector2i(5, 10)), 999, "a door shows 999/999")
+	check_eq(b.map.max_tile_hp(Vector2i(15, 11)), 20, "the cracked wall 20/20")
+	var breakers: Array = ev.groups.walb.filter(func(e): return e.get("ai", {}).get("breach", false))
+	check_eq(breakers.size(), 4, "the hack's BreakWall squad are wall breakers")
 	# Turn 2: Hellman's army, Wade, and Landbert under the player's orders.
 	await ev.on_turn(2, "player")
 	check(ev.find_unit("Hellman") != null and ev.find_unit("Hellman").team == Unit.Team.ENEMY, "Hellman's army arrived")
@@ -62,8 +66,16 @@ func test_siege_plays() -> void:
 	var cells: Array = b.units().map(func(u): return u.cell)
 	await ev.on_end("victory")
 	check(not ev.staging() and b.map.cols == 18, "the ending's stages are over")
+	check_eq(b.map.max_tile_hp(Vector2i(1, 21)), 999, "the doors still show 999 HP at most after a stage")
 	check_eq(b.units().map(func(u): return u.cell), cells, "and the map's units are back")
 	check_eq(ev.rest_changes.get("Klaus"), 1, "Klaus sits out the next chapter")
+	# A rewind or Resume rebuilds the map: the doors keep their 999 HP at most.
+	var snapshot := SaveGame.capture(b, false)
+	for u in b.units_root.get_children():
+		b.units_root.remove_child(u)
+		u.queue_free()
+	SaveGame.restore(b, snapshot)
+	check_eq(b.map.max_tile_hp(Vector2i(1, 21)), 999, "and after a rewind or Resume")
 
 
 func test_rescue_plays() -> void:
