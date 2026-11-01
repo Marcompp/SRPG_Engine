@@ -30,6 +30,38 @@ func test_ai_hold_attacks_only_from_its_tile() -> void:
 	check(fighter.was_attacked, "attacks an adjacent target")
 
 
+func test_ai_idle_turn_takes_no_time() -> void:
+	# Units that end up doing nothing used to pan the camera and pause anyway.
+	var merc := unit_named("Mercenary", Unit.Team.ENEMY)
+	var fighter := unit_named("Fighter")
+	isolate([merc, fighter])
+	merc.set_cell(Vector2i(8, 6))
+	fighter.set_cell(Vector2i(12, 6))
+	b.cursor.cell = Vector2i(0, 0)
+	var frame := Engine.get_process_frames()
+	await EnemyAI.take_turn(merc, b)
+	check_eq(Engine.get_process_frames(), frame, "a boss with nobody in reach is done at once")
+	check_eq(b.cursor.cell, Vector2i(0, 0), "without bringing the camera over")
+	merc.has_acted = false
+	fighter.set_cell(Vector2i(9, 6))
+	await EnemyAI.take_turn(merc, b)
+	check(fighter.was_attacked and b.cursor.cell != Vector2i(0, 0), "one that attacks still gets the camera")
+
+
+func test_skill_cache_is_scoped() -> void:
+	var fighter := unit_named("Fighter")
+	var uncached := Skills.of(fighter)
+	var inside: Array = Skills.cached(func() -> Array:
+		var first := Skills.of(fighter)
+		return [first, Skills.of(fighter)])
+	check_eq(inside[0], uncached, "the same skills inside cached()")
+	check(is_same(inside[0], inside[1]), "worked out once")
+	fighter.statuses["Poison"] = 2
+	check(Skills.cached(func() -> bool: return Skills.has(fighter, "Poison")),
+		"forgotten once cached() ends: the next one sees a new status")
+	fighter.statuses.erase("Poison")
+
+
 func test_ai_in_range_waits_until_reachable() -> void:
 	var brig := unit_named("Brigand", Unit.Team.ENEMY)
 	var fighter := unit_named("Fighter")

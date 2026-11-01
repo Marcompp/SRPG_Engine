@@ -403,6 +403,9 @@ func get_attack_cells(move_set: Dictionary, ranges: Array[Vector2i]) -> Array:
 func cost_field(target: Vector2i, mover: Variant = "foot", extra := {}) -> Dictionary:
 	var costs := {target: 0.0}
 	var frontier: Array[Vector2i] = [target]
+	# The mover's cost to enter a cell only depends on the cell's terrain (and a Unit's
+	# costs go through its skills, which are slow to ask a thousand times).
+	var by_terrain := {}
 	while not frontier.is_empty():
 		var best := 0
 		for i in frontier.size():
@@ -412,7 +415,14 @@ func cost_field(target: Vector2i, mover: Variant = "foot", extra := {}) -> Dicti
 		frontier.remove_at(best)
 		for d in DIRS:
 			var nxt := cur + d
-			var step: float = extra.get(nxt, unit_cost(mover, nxt) if mover is Unit else move_cost(nxt, mover))
+			var step: float
+			if extra.has(nxt):
+				step = extra[nxt]
+			else:
+				var key := terrain_key(nxt) if in_bounds(nxt) else ""
+				if not by_terrain.has(key):
+					by_terrain[key] = unit_cost(mover, nxt) if mover is Unit else move_cost(nxt, mover)
+				step = by_terrain[key]
 			if step < 0:
 				continue
 			var total: float = costs[cur] + step

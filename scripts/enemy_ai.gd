@@ -187,17 +187,14 @@ static func take_turn(enemy: Unit, battle: Battle) -> void:
 	var players: Array[Unit] = battle.foes_of(enemy)
 	if players.is_empty() and current_move(enemy) != "follow" and not enemy.ai.talk:
 		return
-
-	battle.cursor.cell = enemy.cell
-	battle.camera.follow(enemy.cell)
-	await battle.camera.settle()
-	await battle.get_tree().create_timer(0.2).timeout
+	_panned_to = null
 
 	update_wake(enemy, battle)
 	if is_waking(enemy):
 		_finish(enemy)
 		return
 	if update_retreat(enemy):
+		await _pan(enemy, battle)
 		enemy.popup(TranslationServer.translate("Retreat!"), Color.LIGHT_GRAY)
 
 	var reach: Dictionary = map.get_reachable(enemy, battle.units())
@@ -218,6 +215,8 @@ static func take_turn(enemy: Unit, battle: Battle) -> void:
 
 	if enemy.retreating:
 		var dest := _retreat_cell(enemy, battle, reach)
+		if dest != enemy.cell:
+			await _pan(enemy, battle)
 		await enemy.move_along(map.build_path(reach.parents, enemy.cell, dest))
 		if enemy.ai.retreat_attacks:
 			var parting_shot := _best_attack(enemy, battle, {enemy.cell: 0})
@@ -245,6 +244,23 @@ static func take_turn(enemy: Unit, battle: Battle) -> void:
 					await _move_toward(enemy, battle, reach, quarry.cell)
 			# "hold" and "in_range" stay put.
 	_finish(enemy)
+
+
+## Brings the camera to `u` and gives a beat to see who's moving, once per turn: before
+## the first thing it does that shows. A unit that ends up doing nothing (holding, or
+## with nowhere better to stand) takes no time.
+static func _pan(u: Unit, battle: Battle) -> void:
+	if _panned_to == u:
+		return
+	_panned_to = u
+	battle.cursor.cell = u.cell
+	battle.camera.follow(u.cell)
+	await battle.camera.settle()
+	await battle.get_tree().create_timer(0.2).timeout
+
+
+## Who _pan() last brought the camera to this turn.
+static var _panned_to: Unit
 
 
 ## The unit a "follow" unit heads for: the one named by its `target`, else the
@@ -299,10 +315,12 @@ static func _best_attack(enemy: Unit, battle: Battle, cells: Dictionary, foes: A
 	if foes.is_empty() and not enemy.ai.spare.is_empty():
 		players.assign(players.filter(func(p: Unit) -> bool: return not enemy.ai.spare.has(p.unit_name)))
 	var noticed := _noticed(players)
-	var best := _best_attack_on(enemy, battle, cells, noticed)
-	if best.is_empty() and noticed.size() < players.size():
-		best = _best_attack_on(enemy, battle, cells, players)
-	return best
+	# Scoring weighs hundreds of fights, each asking every unit's skills many times.
+	return Skills.cached(func() -> Dictionary:
+		var best := _best_attack_on(enemy, battle, cells, noticed)
+		if best.is_empty() and noticed.size() < players.size():
+			best = _best_attack_on(enemy, battle, cells, players)
+		return best)
 
 
 ## The foes in `foes` that aren't overlooked (Skills "overlooked"), or all of them if
@@ -386,6 +404,7 @@ static func _best_attack_on(enemy: Unit, battle: Battle, cells: Dictionary, play
 
 static func _execute_attack(enemy: Unit, battle: Battle, plan: Dictionary, parents: Dictionary) -> void:
 	var map: BattleMap = battle.map
+	await _pan(enemy, battle)
 	if plan.spell == "":
 		enemy.equip(enemy.items.find(plan.weapon))
 	await enemy.move_along(map.build_path(parents, enemy.cell, plan.cell))
@@ -432,7 +451,9 @@ static func _move_toward(enemy: Unit, battle: Battle, reach: Dictionary, target:
 	var map: BattleMap = battle.map
 	var field := map.cost_field(target, enemy, _obstacle_costs(enemy, battle))
 	var dest := _closest_cell(field, reach.cells, enemy.cell)
-	await enemy.move_along(map.build_path(reach.parents, enemy.cell, dest))
+	if dest != enemy.cell:
+		await _pan(enemy, battle)
+		await enemy.move_along(map.build_path(reach.parents, enemy.cell, dest))
 	await _clear_obstacle(enemy, battle, field)
 
 
@@ -487,6 +508,7 @@ static func _clear_obstacle(u: Unit, battle: Battle, field: Dictionary) -> bool:
 				best = cell
 				opens = true
 	if opens:
+		await _pan(u, battle)
 		battle.cursor.cell = best
 		await battle.actions.do_open_door(u, best)
 		return true
@@ -499,6 +521,7 @@ static func _clear_obstacle(u: Unit, battle: Battle, field: Dictionary) -> bool:
 			best = cell
 	if best == Vector2i(-1, -1):
 		return false
+	await _pan(u, battle)
 	battle.cursor.cell = best
 	await battle.actions.do_break(u, best)
 	return true
@@ -577,6 +600,7 @@ static func _try_loot(enemy: Unit, battle: Battle, reach: Dictionary) -> bool:
 			field = f
 	if target.is_empty():
 		return false
+	await _pan(enemy, battle)
 	if enemy.cell != target.cell:
 		var dest := _closest_cell(field, reach.cells, enemy.cell)
 		await enemy.move_along(map.build_path(reach.parents, enemy.cell, dest))
@@ -599,6 +623,7 @@ static func _try_talk(u: Unit, battle: Battle, cells: Dictionary, parents: Dicti
 				partner = other
 	if partner == null:
 		return false
+	await _pan(u, battle)
 	if best_cell != u.cell:
 		await u.move_along(battle.map.build_path(parents, u.cell, best_cell))
 	if battle.events.talk_partners(u).has(partner):
@@ -640,6 +665,7 @@ static func _try_heal(caster: Unit, battle: Battle, reach: Dictionary) -> bool:
 				best_amount = amount
 	if not best_target:
 		return false
+	await _pan(caster, battle)
 	var map: BattleMap = battle.map
 	await caster.move_along(map.build_path(reach.parents, caster.cell, best_cell))
 	battle.cursor.cell = best_target.cell

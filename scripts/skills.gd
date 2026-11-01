@@ -258,14 +258,37 @@ static func rides(u: Unit) -> Dictionary:
 
 
 ## Every skill `u` has, in sources() order (without working out the sources: it's
-## called a lot).
+## called a lot). Inside cached() it's worked out once per unit and weapon.
 static func of(u: Unit) -> Array[String]:
+	var key := ""
+	if _cache_depth > 0:
+		key = "%d|%s" % [u.get_instance_id(), u.weapon.get("name", "")]
+		if _cache.has(key):
+			return _cache[key]
 	var result: Array[String] = []
 	for pair in _source_lists(u, true):
 		for skill: String in pair[0]:
 			if not result.has(skill):
 				result.append(skill)
+	if _cache_depth > 0:
+		_cache[key] = result
 	return result
+
+
+## Runs `work` with of() cached: for planning that weighs many fights (the AI) and
+## changes nothing but equipped weapons and cells while it does. Nothing that adds or
+## removes a skill (a status, an item, a mount) may happen inside.
+static func cached(work: Callable) -> Variant:
+	_cache_depth += 1
+	var result: Variant = work.call()
+	_cache_depth -= 1
+	if _cache_depth == 0:
+		_cache.clear()
+	return result
+
+
+static var _cache_depth := 0
+static var _cache := {}
 
 
 static func has(u: Unit, skill: String) -> bool:
