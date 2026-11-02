@@ -564,7 +564,6 @@ func test_option_autocursor() -> void:
 	check_eq(b.events.return_cell, Vector2i(-1, -1), "later scenes go back where they were")
 
 
-
 func test_option_text_speed() -> void:
 	var box: DialogueBox = b.ui.dialogue
 	DialogueBox.auto_advance = false

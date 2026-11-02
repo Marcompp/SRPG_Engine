@@ -198,7 +198,7 @@ A unit's look names a ramp for each role, by the role's `set_by` key
 
 | Roles | Painted from | Set by |
 |---|---|---|
-| faction 1-3, trim | its side's color | the side |
+| faction 1-3, trim, contrast | its side's color | the side |
 | skin, hair, eye_l, eye_r, wings | its colors (`Unit.colors`) | the roster, or rolled from its race's pools (5% odd eyes; wings only for races with a `wings` pool) |
 | fur, mane, steed_eye, hoof | its mount's colors (the record's `colors`) | the roster's `mount`, or rolled from the species' pools |
 | shaft, edge | its equipped weapon's `colors` | the weapon's data (`data/weapons.cfg`) |
@@ -249,7 +249,10 @@ before any merges:
 | 119-123 | fixed blues | never (removed 2026-10-28: their pixels became faction 1) |
 | 124-255 | free: head details, racial fur, feathers... | |
 
-Added later, at the end of the palette: wings (6 shades, character; 2026-10-28).
+Added later, at the end of the palette: wings (6 shades, character; 2026-10-28);
+contrast (4 shades, faction; 2026-11-01): small details that stand out against the
+faction's colors, like brooches and the underside of capes. Red for the player (blue)
+side, green for the enemy (red); the other sides' are placeholders.
 
 ## Steps
 
