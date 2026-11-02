@@ -12,12 +12,14 @@ extends RefCounted
 ##   HP and MP stay the rider's own; MOV is the species'.
 ## In the campaign, mounts live in the stable (Campaign.stable) or on their rider.
 
+## The default level cap (see level_cap). Mount EXP and roster mounts' levels keep
+## its ratio to Experience.LEVEL_CAP: one mount level per two rider levels.
 const LEVEL_CAP := 10
 const EXP_PER_LEVEL := 100
 ## Mount stats (no HP/MP: those stay the rider's own).
 const STATS: Array[String] = ["str", "int", "dex", "agi", "lck", "def"]
-## Every stat caps at this unless the species says otherwise (a rider's stat caps
-## at 20, so rider / 2 + mount tops out at 20 too).
+## Every stat caps at this unless the campaign ("mount_cap") or the species says
+## otherwise (a rider's stat caps at 20, so rider / 2 + mount tops out at 20 too).
 const DEFAULT_CAP := 10
 ## A mount's colors (its record's "colors").
 const COLOR_KEYS: Array[String] = ["fur", "mane", "eye", "hoof"]
@@ -33,8 +35,9 @@ const COLOR_KEYS: Array[String] = ["fur", "mane", "eye", "hoof"]
 ## skills:      innate skills every mount of it has (Canto...); added and removed like tags.
 ## mov:         MOV while riding it.
 ## base, growths, caps: the family's stats at level 1, % per level and caps per stat
-##              (default DEFAULT_CAP). A variant adjusts them: base_change,
-##              growth_change, cap_change ({stat: +/-}).
+##              (default: the campaign's mount cap, see cap). A variant adjusts them:
+##              base_change, growth_change, cap_change ({stat: +/-}; on a stat
+##              without a family cap, it moves the campaign's).
 ## exp_rate:    multiplier on the EXP the mount earns (see Experience.mount_combat_exp;
 ##              for non-combat EXP like Dance, the fixed amount times this).
 ## line:        weapon type -> the mounted class a rider wielding it becomes (see
@@ -92,12 +95,24 @@ static func merge(families: Dictionary, variants: Dictionary) -> Dictionary:
 			match key:
 				"tags", "skills":
 					data[key] = _with_changes(data.get(key, []), v[key])
-				"base_change", "growth_change", "cap_change":
-					var stats_key: String = {"base_change": "base", "growth_change": "growths", "cap_change": "caps"}[key]
+				"base_change", "growth_change":
+					var stats_key: String = {"base_change": "base", "growth_change": "growths"}[key]
 					var stats: Dictionary = data.get(stats_key, {})
 					for stat: String in v[key]:
-						stats[stat] = stats.get(stat, DEFAULT_CAP if stats_key == "caps" else 0) + v[key][stat]
+						stats[stat] = stats.get(stat, 0) + v[key][stat]
 					data[stats_key] = stats
+				"cap_change":
+					# On a family cap, a new cap; otherwise kept as a change to the
+					# campaign's mount cap (see cap).
+					var caps: Dictionary = data.get("caps", {})
+					var rest := {}
+					for stat: String in v.cap_change:
+						if caps.has(stat):
+							caps[stat] += v.cap_change[stat]
+						else:
+							rest[stat] = v.cap_change[stat]
+					data["caps"] = caps
+					data["cap_change"] = rest
 				"riders":
 					data["riders"] = data.get("riders", {}).merged(v.riders, true)
 				_:
@@ -121,8 +136,33 @@ static func _with_changes(base: Array, changes: Array) -> Array:
 	return result
 
 
+## A species' cap for `stat`: its own, or the campaign's mount cap changed by its
+## cap_change.
 static func cap(species: String, stat: String) -> int:
-	return species_data(species).get("caps", {}).get(stat, DEFAULT_CAP)
+	var data := species_data(species)
+	if data.get("caps", {}).has(stat):
+		return data.caps[stat]
+	var default: Variant = Campaign.rule("mount_cap")
+	if default == null:
+		default = DEFAULT_CAP if Campaign.rule("stat_caps") == "uniform" else Campaign.GBA_MOUNT_CAP
+	return default + data.get("cap_change", {}).get(stat, 0)
+
+
+## The highest level a mount reaches: the campaign's "mount_level_cap".
+static func level_cap() -> int:
+	var cap_rule: Variant = Campaign.rule("mount_level_cap")
+	if cap_rule != null:
+		return cap_rule
+	return LEVEL_CAP if Campaign.rule("promotion") == "keep" else 2 * LEVEL_CAP
+
+
+## A roster mount's default level: half its rider's, counted as mount EXP counts it
+## (Experience.mount_combat_exp), so a promoted rider's mount is older under "reset".
+static func default_level(rider: Unit) -> int:
+	var lv := rider.internal_level()
+	if Campaign.rule("promotion") != "keep":
+		lv -= Campaign.rule("level_caps").trainee
+	return clampi(lv * LEVEL_CAP / Experience.LEVEL_CAP, 1, level_cap())
 
 
 ## A mount of `species` at `level`, with average stats for that level (base plus
@@ -131,7 +171,7 @@ static func cap(species: String, stat: String) -> int:
 ## "colors" (any of COLOR_KEYS; the rest are rolled).
 static func generate(species: String, level := 1, extra := {}) -> Dictionary:
 	var data := species_data(species)
-	level = clampi(level, 1, LEVEL_CAP)
+	level = clampi(level, 1, level_cap())
 	var stats := {}
 	for s in STATS:
 		stats[s] = mini(data.base[s] + floori(data.growths[s] * (level - 1) / 100.0), cap(species, s))
@@ -250,10 +290,10 @@ static func ride_problem(rider: Dictionary, species: String) -> String:
 ## Gives a mount EXP; returns the stat gains of each level gained ([{stat: 1}...]).
 static func gain_exp(mount: Dictionary, amount: int) -> Array:
 	var level_ups := []
-	if mount.level >= LEVEL_CAP:
+	if mount.level >= level_cap():
 		return level_ups
 	mount.exp += amount
-	while mount.exp >= EXP_PER_LEVEL and mount.level < LEVEL_CAP:
+	while mount.exp >= EXP_PER_LEVEL and mount.level < level_cap():
 		mount.exp -= EXP_PER_LEVEL
 		mount.level += 1
 		var gains := {}
@@ -262,6 +302,6 @@ static func gain_exp(mount: Dictionary, amount: int) -> Array:
 				mount.stats[s] += 1
 				gains[s] = 1
 		level_ups.append(gains)
-	if mount.level >= LEVEL_CAP:
+	if mount.level >= level_cap():
 		mount.exp = 0
 	return level_ups

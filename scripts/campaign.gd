@@ -28,6 +28,11 @@ extends RefCounted
 ##                     "class".
 ##   mp_cap:           MP's cap in every class, the same way; null: class_stats.cfg's
 ##                     default with "uniform", GBA_MP_CAP with "class".
+##   mount_cap:        mounts' stat cap, unless their species sets one; null:
+##                     Mounts.DEFAULT_CAP with "uniform", GBA_MOUNT_CAP with "class"
+##                     (a rider's 26 / 2 + 12: mounted units top out around 25).
+##   mount_level_cap:  mounts' level cap; null: Mounts.LEVEL_CAP when promotion keeps
+##                     the level, twice that otherwise (riders level for longer).
 ##   level_caps:       {tier: highest level}.
 ##   promotion_levels: the level a unit needs to promote: "trainee" into tier 1, "skip"
 ##                     from a trainee class straight into tier 2, "tier1" into tier 2.
@@ -44,6 +49,7 @@ extends RefCounted
 ##                     (prep's Stable); null: 10 with "awakening", none otherwise.
 ## Dictionary rules merge over their defaults: a campaign lists only what it changes.
 const RULES := {"death": "permadeath", "stat_caps": "uniform", "uniform_cap": 20, "luck_cap": null, "mp_cap": null,
+	"mount_cap": null, "mount_level_cap": null,
 	"level_caps": {"trainee": Experience.LEVEL_CAP, "tier1": Experience.LEVEL_CAP, "tier2": Experience.LEVEL_CAP,
 		"special": Experience.LEVEL_CAP},
 	"promotion_levels": {"trainee": 5, "skip": 15, "tier1": 15}, "learn_levels": {},
@@ -55,6 +61,8 @@ const RULE_VALUES := {"death": ["permadeath", "retreat", "wounded"], "stat_caps"
 ## mp_cap.
 const GBA_LUCK_CAP := 30
 const GBA_MP_CAP := 60
+## Mounts' stat cap with "class" stat caps, unless the campaign sets mount_cap.
+const GBA_MOUNT_CAP := 12
 
 ## Biography line for each way a unit can fall (Battle.campaign_deaths "how").
 const DEATH_TEXTS := {  # i18n

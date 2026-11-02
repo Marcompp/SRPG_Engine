@@ -57,7 +57,17 @@ Effective stat while mounted = rider's stat / 2 + mount's stat.
 
 - Rider and mount both gain EXP from battle, at different rates. Each species can
   have its own rate (a rare drake can level slower than a common horse).
-- Mounts have a low level cap.
+- Mounts have a low level cap: 10, or 20 when promotion resets riders' levels (they
+  level for longer); a campaign can set its own, and its own mount stat cap.
+- Ceiling (agreed 2026-11-02): with GBA-style class caps, mounted units should top
+  out around 25, not 30: a rider's 26 / 2 + a mount cap of 12 (the default with
+  class caps). Mounted classes have rider caps (data/classes.cfg; agreed
+  2026-11-02): even numbers only (a rider's stat is halved), 20 to 26, with a few
+  exceptions (Mahout STR and DEF 30, Cataphract and Scaleknight DEF 28, Sagittary
+  DEX 28, Whitewing AGI 28). Heavy classes lead their family; all else equal,
+  Elephant >> Drake >= Beast > Camel >= Horse > fliers, though the mounts' own
+  growths carry most of that. Stats above a class's caps are held, not lost, and
+  come back on foot.
 - Battle is the main way to level a mount. Items can level mounts on the bench, as
   a catch-up for newly captured ones.
 

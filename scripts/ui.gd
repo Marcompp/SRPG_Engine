@@ -1002,7 +1002,7 @@ func hide_forecast() -> void:
 func show_exp(unit: Unit, points := -1, mount_points := -1) -> void:
 	hide_info()
 	var rider := unit.level < unit.level_cap()
-	var mounted: bool = not unit.mount.is_empty() and unit.mount.level < Mounts.LEVEL_CAP
+	var mounted: bool = not unit.mount.is_empty() and unit.mount.level < Mounts.level_cap()
 	for c in _exp_row:
 		c.visible = rider
 	for c in _mount_exp_row:

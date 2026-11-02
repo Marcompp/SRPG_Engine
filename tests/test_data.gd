@@ -135,7 +135,7 @@ func test_data_references_exist() -> void:
 	for species: String in Mounts.SPECIES:
 		var sp: Dictionary = Mounts.species_data(species)
 		for key: String in sp:
-			check(key in ["family", "move", "tags", "skills", "mov", "exp_rate", "base", "growths", "caps", "line",
+			check(key in ["family", "move", "tags", "skills", "mov", "exp_rate", "base", "growths", "caps", "cap_change", "line",
 				"riders", "gender_ratio", "colors", "description"], "mount species %s: unknown key %s" % [species, key])
 		for g: String in sp.get("gender_ratio", {}):
 			check(Unit.GENDERS.has(g), "mount species %s: unknown gender %s" % [species, g])
@@ -157,6 +157,8 @@ func test_data_references_exist() -> void:
 		for stat: String in caps:
 			check(stat in ["str", "int", "dex", "agi", "def"] and caps[stat] >= 20 and caps[stat] <= 30,
 				"class %s: a %s cap of 20 to 30" % [id, stat])
+			# A rider's stats are halved: an odd cap would waste its last point.
+			check(not Classes.is_mounted(id) or caps[stat] % 2 == 0, "mounted class %s: an even %s cap" % [id, stat])
 	for old: String in Classes.RENAMED:
 		check(not Classes.DATA.has(old), "renames: %s is a class again" % old)
 		check(Classes.DATA.has(Classes.current_id(old)), "renames: %s leads to a class" % old)

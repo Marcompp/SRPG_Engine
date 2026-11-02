@@ -719,8 +719,8 @@ func _render_mount() -> void:
 	_entry(_label(_page, "%s, %s" % [tr(m.species), tr(m.gender.capitalize())], Vector2(0, 36), &"SubLabel"),
 		"%s: %s" % [m.species, tr(data.description)])
 	_entry(_label(_page, tr("Lv %d") % m.level, Vector2(0, 76)),
-		tr("Mount level (cap %d). Mounts level up on their own from their rider's fights.") % Mounts.LEVEL_CAP)
-	var exp_text := "--" if m.level >= Mounts.LEVEL_CAP else str(m.exp)
+		tr("Mount level (cap %d). Mounts level up on their own from their rider's fights.") % Mounts.level_cap())
+	var exp_text := "--" if m.level >= Mounts.level_cap() else str(m.exp)
 	_entry(_label(_page, tr("Exp %s") % exp_text, Vector2(90, 76)),
 		tr("%d EXP per level; this species earns x%s.") % [Mounts.EXP_PER_LEVEL, str(data.exp_rate)])
 	var picture := _render_mount_picture()

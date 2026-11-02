@@ -1122,7 +1122,7 @@ func gains_exp(u: Unit) -> bool:
 
 
 func earns_exp(u: Unit) -> bool:
-	return u.level < u.level_cap() or (not u.mount.is_empty() and u.mount.level < Mounts.LEVEL_CAP)
+	return u.level < u.level_cap() or (not u.mount.is_empty() and u.mount.level < Mounts.level_cap())
 
 
 ## `mount_amount`: what its mount earns, worked out separately (see
@@ -1132,7 +1132,7 @@ func gain_exp(u: Unit, amount: int, mount_amount := -1) -> void:
 		mount_amount = roundi(amount * Mounts.species_data(u.mount.species).exp_rate)
 	amount = roundi(amount * Skills.exp_multiplier(u))
 	var rider := u.level < u.level_cap()
-	var mounted: bool = not u.mount.is_empty() and u.mount.level < Mounts.LEVEL_CAP and mount_amount > 0
+	var mounted: bool = not u.mount.is_empty() and u.mount.level < Mounts.level_cap() and mount_amount > 0
 	if not rider and not mounted:
 		return
 	if not rider:

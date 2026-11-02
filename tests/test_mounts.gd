@@ -274,6 +274,37 @@ func test_promotion_rules() -> void:
 	Campaign.overrides = {}
 
 
+func test_mount_rules_and_held_stats() -> void:
+	await start_chapter(0)
+	# Mounts' level cap: 10 when riders keep their level, 20 when they level for longer.
+	check_eq(Mounts.level_cap(), Mounts.LEVEL_CAP, "keep: mounts cap at Lv 10")
+	Campaign.overrides = {"promotion": "reset"}
+	check_eq(Mounts.level_cap(), 2 * Mounts.LEVEL_CAP, "reset: Lv 20")
+	Campaign.overrides = {"stat_caps": "class"}
+	check_eq([Mounts.cap("Horse", "agi"), Campaign.GBA_MOUNT_CAP], [12, 12], "class caps: mounts cap at 12")
+	Campaign.overrides = {"mount_level_cap": 15, "mount_cap": 11}
+	check_eq([Mounts.level_cap(), Mounts.cap("Horse", "agi")], [15, 11], "the campaign's mount level and stat caps")
+	Campaign.overrides = {}
+	# A variant's cap change moves a family cap, or else the campaign's.
+	var merged := Mounts.merge({"Fam": {"caps": {"def": 12}}}, {"Var": {"family": "Fam", "cap_change": {"def": 1, "agi": 2}}})
+	check_eq([merged.Var.caps, merged.Var.cap_change], [{"def": 13}, {"agi": 2}], "cap changes, by what they change")
+	# Roster mounts default to half their rider's level.
+	var lord := unit_named("Lord")
+	lord.level = 10
+	check_eq(Mounts.default_level(lord), 5, "half the rider's level")
+	# Stats above a new class's caps are held, and come back in a class with room.
+	Campaign.overrides = {"stat_caps": "class"}
+	lord.set_class("Swordmaster")
+	lord.agility = 30
+	lord.set_class("Juggernaut")
+	lord.class_changed("Swordmaster", false)
+	check_eq([lord.agility, lord.held_stats.get("agi", 0)], [23, 7], "a Juggernaut holds AGI past its cap of 23")
+	lord.set_class("Swordmaster")
+	lord.class_changed("Juggernaut", false)
+	check_eq([lord.agility, lord.held_stats.has("agi")], [30, false], "and gets it all back as a Swordmaster")
+	Campaign.overrides = {}
+
+
 func test_family_lines() -> void:
 	check_eq(Mounts.ride_problem({"class": "Axeman", "race": "Human", "gender": "male"}, "Drake"), "", "axe users ride drakes...")
 	check(Mounts.ride_problem({"class": "Footman", "race": "Human", "gender": "male"}, "Drake") != "", "...others don't")

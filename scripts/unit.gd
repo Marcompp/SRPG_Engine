@@ -201,6 +201,9 @@ var total_level := 0
 var level_offset := 0
 ## "per_class" promotion: {class: {"level", "exp"}}, where it left each class.
 var class_levels := {}
+## {stat key: points}: what it had above its class's caps when it changed into it
+## (see fit_caps), given back when a class with room for them comes.
+var held_stats := {}
 ## Growth rates in percent, keyed like Experience.STATS ("hp", "str", ...).
 var growths := {}
 ## Max HP from the roster, level-ups and promotion; `max_hp` adds skill bonuses.
@@ -369,12 +372,12 @@ static func create(p_name: String, p_team: Team, p_cell: Vector2i, stats: Dictio
 		assert(not marked.is_empty(), "%s drops %s, which it doesn't carry" % [p_name, item_name])
 		if not marked.is_empty():
 			marked[0].drops = true
-	# Roster "mount": {"species", optional "level" (default: half the rider's), "name",
+	# Roster "mount": {"species", optional "level" (default: Mounts.default_level), "name",
 	# "gender", "skills", "stats", "colors", and "class": which of its promoted
 	# classes a promoted unit rides as (default: the first)}: it starts riding it.
 	if stats.has("mount"):
 		var m: Dictionary = stats.mount
-		u.mount_up(Mounts.generate(m.species, m.get("level", maxi(1, u.level / 2)), m), m.get("class", ""))
+		u.mount_up(Mounts.generate(m.species, m.get("level", Mounts.default_level(u)), m), m.get("class", ""))
 	# Roster "learned": skills it starts with already learned (as if from a level-up or
 	# a scroll). Starting above level 1, it also knows what its learn tables teach by now.
 	for skill: String in stats.get("learned", []):
@@ -634,6 +637,23 @@ func internal_level() -> int:
 	return total_level + level_offset
 
 
+## Fits its stats to its class's caps after a class change: what's above a cap is
+## held (held_stats), and what was held comes back as far as the caps allow. So a
+## mounted class with lower caps doesn't take what the unit grew on foot.
+func fit_caps() -> void:
+	for key: String in Experience.STATS:
+		var prop: String = Experience.STATS[key]
+		var total: int = get(prop) + held_stats.get(key, 0)
+		var value := mini(total, stat_cap(key))
+		set(prop, value)
+		if total > value:
+			held_stats[key] = total - value
+		else:
+			held_stats.erase(key)
+	hp = mini(hp, max_hp)
+	mp = mini(mp, max_mp)
+
+
 ## What its level becomes after a change from `old_class` into its current one, by
 ## the campaign's "promotion" rule: kept, back to 1 (with "reset", on a promotion
 ## only), or the level it had in this class ("per_class"). `forced` (the mount lost
@@ -641,6 +661,7 @@ func internal_level() -> int:
 func class_changed(old_class: String, promoted: bool, forced := false) -> void:
 	if old_class == unit_class:
 		return
+	fit_caps()
 	match Campaign.rule("promotion"):
 		"reset":
 			if promoted:

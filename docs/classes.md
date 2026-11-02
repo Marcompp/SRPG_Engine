@@ -199,7 +199,7 @@ screen and glossary text, and the translation template.
   intelligence: physical classes have it by character (Flagbearer, Performer 25),
   and casters can have STR. Anchors: Marksman DEX 30, Swordmaster AGI 30, Juggernaut
   DEF 30, Berserker STR 30, Phantom STR 20, Assassin DEF 20. Tier 1, trainee
-  classes and the Galley and Wraith keep 20s.
+  classes and the Galley and Wraith keep 20s. Mounted classes: see docs/mounts.md.
 - Merchant (not built yet), when it is: STR 25, INT 25, DEX 25, AGI 23, DEF 23.
 - Promotion bonuses are per class (`data/promotion_bonuses.cfg`).
 - Class growths: not decided.
