@@ -26,6 +26,8 @@ extends RefCounted
 ##   luck_cap:         LCK's cap in every class (with "class", a class's own LCK cap
 ##                     still wins); null: uniform_cap with "uniform", GBA_LUCK_CAP with
 ##                     "class".
+##   mp_cap:           MP's cap in every class, the same way; null: class_stats.cfg's
+##                     default with "uniform", GBA_MP_CAP with "class".
 ##   level_caps:       {tier: highest level}.
 ##   promotion_levels: the level a unit needs to promote: "trainee" into tier 1, "skip"
 ##                     from a trainee class straight into tier 2, "tier1" into tier 2.
@@ -41,7 +43,7 @@ extends RefCounted
 ##   reclass_level:    the level a unit needs to change class by riding or getting off
 ##                     (prep's Stable); null: 10 with "awakening", none otherwise.
 ## Dictionary rules merge over their defaults: a campaign lists only what it changes.
-const RULES := {"death": "permadeath", "stat_caps": "uniform", "uniform_cap": 20, "luck_cap": null,
+const RULES := {"death": "permadeath", "stat_caps": "uniform", "uniform_cap": 20, "luck_cap": null, "mp_cap": null,
 	"level_caps": {"trainee": Experience.LEVEL_CAP, "tier1": Experience.LEVEL_CAP, "tier2": Experience.LEVEL_CAP,
 		"special": Experience.LEVEL_CAP},
 	"promotion_levels": {"trainee": 5, "skip": 15, "tier1": 15}, "learn_levels": {},
@@ -49,8 +51,10 @@ const RULES := {"death": "permadeath", "stat_caps": "uniform", "uniform_cap": 20
 ## The values each rule can take (checked by the data tests), for those with a list.
 const RULE_VALUES := {"death": ["permadeath", "retreat", "wounded"], "stat_caps": ["uniform", "class"],
 	"promotion": ["keep", "reset", "awakening", "per_class"]}
-## LCK's cap with "class" stat caps, unless the campaign sets luck_cap.
+## LCK's and MP's caps with "class" stat caps, unless the campaign sets luck_cap or
+## mp_cap.
 const GBA_LUCK_CAP := 30
+const GBA_MP_CAP := 60
 
 ## Biography line for each way a unit can fall (Battle.campaign_deaths "how").
 const DEATH_TEXTS := {  # i18n

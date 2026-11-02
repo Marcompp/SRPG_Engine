@@ -876,10 +876,14 @@ func test_campaign_stat_and_level_rules() -> void:
 	check(lord.stat_cap("str") == 25 and lord.stat_cap("lck") == 25 and lord.stat_cap("hp") == 80,
 		"a uniform cap of 25 moves every stat but HP and MP")
 	# Caps by class: LCK goes up to 30 unless the campaign says otherwise.
+	check_eq(lord.stat_cap("mp"), 40, "uniform caps: MP 40")
 	Campaign.overrides = {"stat_caps": "class"}
-	check(lord.stat_cap("str") == 20 and lord.stat_cap("lck") == Campaign.GBA_LUCK_CAP, "class caps: LCK 30")
-	Campaign.overrides = {"stat_caps": "class", "luck_cap": 40}
-	check_eq(lord.stat_cap("lck"), 40, "the campaign's luck cap")
+	check(lord.stat_cap("lck") == Campaign.GBA_LUCK_CAP and lord.stat_cap("mp") == Campaign.GBA_MP_CAP,
+		"class caps: LCK 30, MP 60")
+	check_eq([Classes.caps("Swordmaster").agi, Classes.caps("Swordmaster").str, Classes.caps("Phantom").str],
+		[30, 24, 20], "each class its own caps, 20 where it sets none")
+	Campaign.overrides = {"stat_caps": "class", "luck_cap": 40, "mp_cap": 50}
+	check_eq([lord.stat_cap("lck"), lord.stat_cap("mp")], [40, 50], "the campaign's luck and MP caps")
 	# Tiers, and what a campaign changes by tier.
 	check_eq([Classes.tier("Gent"), Classes.tier("Swordsman"), Classes.tier("Swordmaster"), Classes.tier("Performer")],
 		["trainee", "tier1", "tier2", "special"], "the four tiers")

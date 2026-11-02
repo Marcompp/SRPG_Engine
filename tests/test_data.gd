@@ -47,7 +47,8 @@ func _check_campaign_levels(campaign: String) -> void:
 	var promotion: Dictionary = Campaign.rule("promotion_levels", campaign)
 	var moves: Dictionary = Campaign.rule("learn_levels", campaign)
 	var luck: Variant = Campaign.rule("luck_cap", campaign)
-	check(Campaign.rule("uniform_cap", campaign) is int and (luck == null or luck is int),
+	var mp: Variant = Campaign.rule("mp_cap", campaign)
+	check(Campaign.rule("uniform_cap", campaign) is int and (luck == null or luck is int) and (mp == null or mp is int),
 		"campaign %s: stat caps are numbers" % campaign)
 	for key: String in caps.keys() + moves.keys():
 		check(Classes.TIERS.has(key), "campaign %s: unknown tier %s" % [campaign, key])
@@ -150,6 +151,12 @@ func test_data_references_exist() -> void:
 				"capacity", "promoted", "trainee", "promotes_to", "skips_to", "caps"], "class %s: unknown key %s" % [id, key])
 		for p: String in Classes.promotions(id):
 			check(Classes.DATA.has(p), "class %s: promotes to unknown class %s" % [id, p])
+		# Class caps (docs/classes.md): STR, INT, DEX, AGI and DEF, from 20 to 30; HP, MP
+		# and LCK are the campaign's.
+		var caps: Dictionary = c.get("caps", {})
+		for stat: String in caps:
+			check(stat in ["str", "int", "dex", "agi", "def"] and caps[stat] >= 20 and caps[stat] <= 30,
+				"class %s: a %s cap of 20 to 30" % [id, stat])
 	for old: String in Classes.RENAMED:
 		check(not Classes.DATA.has(old), "renames: %s is a class again" % old)
 		check(Classes.DATA.has(Classes.current_id(old)), "renames: %s leads to a class" % old)

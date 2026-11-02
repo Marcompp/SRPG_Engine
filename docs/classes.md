@@ -188,8 +188,19 @@ screen and glossary text, and the translation template.
 
 ## Stats
 
-- Every class uses the default caps for now, but a class can set its own (`caps`,
-  partial). Promoted classes may get different caps later.
+- Caps depend on the campaign (`Campaign.RULES`): uniform (Thracia: every stat but
+  HP and MP at 20, MP 40) or by class (GBA: HP 80, MP 60 and LCK 30 for every class,
+  the rest per class). A class's `caps` lists only what differs from 20.
+- Class caps (agreed 2026-11-02, foot promoted and special classes; mounted classes
+  to decide): STR, INT, DEX, AGI and DEF, each from 20 to 30 (a few may break 30
+  later). Not balanced by totals. Trends: special classes and the rogue family get
+  the lowest or most lopsided caps; heavy classes the highest, then weapon specialists
+  (one weapon type), with the bow-locked Marksman favored most. INT is also
+  intelligence: physical classes have it by character (Flagbearer, Performer 25),
+  and casters can have STR. Anchors: Marksman DEX 30, Swordmaster AGI 30, Juggernaut
+  DEF 30, Berserker STR 30, Phantom STR 20, Assassin DEF 20. Tier 1, trainee
+  classes and the Galley and Wraith keep 20s.
+- Merchant (not built yet), when it is: STR 25, INT 25, DEX 25, AGI 23, DEF 23.
 - Promotion bonuses are per class (`data/promotion_bonuses.cfg`).
 - Class growths: not decided.
 

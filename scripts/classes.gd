@@ -122,14 +122,17 @@ static func promotion_bonus(class_id: String) -> Dictionary:
 static func caps(class_id: String) -> Dictionary:
 	var result: Dictionary = DEFAULT_CAPS.duplicate()
 	var luck: Variant = Campaign.rule("luck_cap")
+	var mp: Variant = Campaign.rule("mp_cap")
 	if Campaign.rule("stat_caps") == "uniform":
 		var cap: int = Campaign.rule("uniform_cap")
 		for key: String in result:
 			if key != "hp" and key != "mp":
 				result[key] = cap
 		result.lck = cap if luck == null else luck
+		result.mp = result.mp if mp == null else mp
 		return result
 	result.lck = Campaign.GBA_LUCK_CAP if luck == null else luck
+	result.mp = Campaign.GBA_MP_CAP if mp == null else mp
 	result.merge(get_data(class_id).get("caps", {}), true)
 	return result
 

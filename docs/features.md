@@ -248,7 +248,7 @@ Design: [events.md](events.md); format in `scripts/event_script.gd`.
 - **Several campaigns** in `data/campaigns/<id>/`, each with its own save; New Game, Continue and Restart on the title screen's Campaign menu.
 - **Carried over**: levels, EXP, items, promotions, mounts, gold.
 - **Defeat** retries the chapter from before it.
-- **Campaign rules**: `death` = permadeath, retreat or wounded; stat caps uniform (Thracia, `uniform_cap`) or by class (GBA), with a `luck_cap`; level caps, promotion levels (into tier 1, skipping to tier 2, into tier 2) and class skill levels per tier (trainee, tier 1, tier 2, special); `promotion` = keep the level, reset it on promotion (GBA), reset it on any class change, riding included (Awakening, from a `reclass_level`), or a level per class. EXP goes by an internal level that counts the tiers below (or every level a unit has had), and personal learn tables by total levels.
+- **Campaign rules**: `death` = permadeath, retreat or wounded; stat caps uniform (Thracia, `uniform_cap`) or by class (GBA: foot promoted and special classes have their own, 20 to 30), with a `luck_cap` and an `mp_cap`; level caps, promotion levels (into tier 1, skipping to tier 2, into tier 2) and class skill levels per tier (trainee, tier 1, tier 2, special); `promotion` = keep the level, reset it on promotion (GBA), reset it on any class change, riding included (Awakening, from a `reclass_level`), or a level per class. EXP goes by an internal level that counts the tiers below (or every level a unit has had), and personal learn tables by total levels.
 - **Chapter data**: objective, rewards, shop stock, deploy cells (some locked to a unit), guests, given mounts, events.
 - **Restart** mid-battle from turn 1, or back to the prep screen.
 
