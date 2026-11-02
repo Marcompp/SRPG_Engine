@@ -505,6 +505,84 @@ func test_option_level_up_auto() -> void:
 	reset_settings()
 
 
+## The Lord's sword breaks on its last use, against a Brigand next to it.
+func _break_lords_sword() -> Unit:
+	var lord := unit_named("Lord")
+	var brig := unit_named("Brigand", Unit.Team.ENEMY)
+	clear_board([lord, brig])
+	lord.set_cell(Vector2i(5, 2))
+	brig.set_cell(Vector2i(6, 2))
+	lord.items[0].uses = 1
+	lord.dexterity = 100
+	return lord
+
+
+func test_notice_waits_for_confirm() -> void:
+	var lord := _break_lords_sword()
+	b.ui.notices_wait = true
+	var done := [false]
+	var run := func():
+		await b.actions.do_combat(lord, unit_named("Brigand", Unit.Team.ENEMY))
+		done[0] = true
+	run.call()
+	while not b.ui._notice.visible:
+		await process_frame
+	check_eq(b.ui._notice_text.text, "Iron Sword broke!", "the notice says which weapon broke")
+	check(b.ui._notice_icon.visible and not b.ui._notice_icon.pixels.is_empty(), "with the weapon's icon")
+	await create_timer(2.0).timeout
+	check(b.ui._notice.visible and not done[0], "it holds the fight until Z")
+	var e := InputEventKey.new()
+	e.physical_keycode = KEY_Z
+	e.keycode = KEY_Z
+	e.pressed = true
+	b.ui._unhandled_input(e)
+	await process_frame
+	check(not b.ui._notice.visible, "Z closes it")
+	while not done[0]:
+		await process_frame
+
+
+func test_notices_queue() -> void:
+	b.ui.notice_closed.connect(func(): pass)
+	b.ui.show_notice("First")
+	b.ui.show_notice("Second")
+	check_eq(b.ui._notice_text.text, "First", "the first notice shows")
+	await b.ui.notice_closed
+	await process_frame
+	check(b.ui._notice.visible and b.ui._notice_text.text == "Second", "then the second, in its turn")
+	await b.ui.notice_closed
+
+
+func test_option_notices_off() -> void:
+	Settings.set_value("notices", "off")
+	var lord := _break_lords_sword()
+	b.ui.notices_wait = true  # it would wait, if it showed
+	var shown := [false]
+	b.ui.notice_closed.connect(func(): shown[0] = true)
+	var said := [""]
+	lord.child_entered_tree.connect(func(n): if n is Label and n.text.ends_with("broke!"): said[0] = n.text)
+	await b.actions.do_combat(lord, unit_named("Brigand", Unit.Team.ENEMY))
+	check(not shown[0], "Off: no notice box")
+	check_eq(said[0], "Iron Sword broke!", "the popup over the unit says it instead")
+	reset_settings()
+
+
+func test_enemy_news_stays_a_popup() -> void:
+	var brig := unit_named("Brigand", Unit.Team.ENEMY)
+	check(not b.actions.shows_notice(brig), "another side's broken weapon or loot isn't a notice")
+	check(b.actions.shows_notice(unit_named("Lord")), "the player's is")
+
+
+func test_chest_item_notice() -> void:
+	var lord := unit_named("Lord")
+	var shown: Array[String] = []
+	b.ui.notice_closed.connect(func(): shown.append(b.ui._notice_text.text))
+	var before := lord.items.size()
+	await b.actions.receive_item(lord, "Potion")
+	check_eq(lord.items.size(), before + 1, "the item is given")
+	check_eq(shown, ["Got Potion"] as Array[String], "and announced in a notice")
+
+
 func test_objective_window() -> void:
 	b.cursor.cell = Vector2i(2, 5)
 	b.input.refresh_info()

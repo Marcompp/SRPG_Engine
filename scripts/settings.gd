@@ -30,6 +30,10 @@ const OPTIONS := [  # i18n
 		"choices": [[true, "On"], [false, "Off"]]},
 	{"key": "level_up_wait", "tab": "Game", "label": "Level-up window",
 		"choices": [[true, "Wait for Z"], [false, "Auto (2 s)"]]},
+	# Weapons breaking, items got or sent to the convoy: a box that holds the game, or
+	# the floating popup over the unit (UI.show_notice, BattleActions.announce).
+	{"key": "notices", "tab": "Game", "label": "Notices",
+		"choices": [["wait", "Wait for Z"], ["auto", "Auto (1.5 s)"], ["off", "Off"]]},
 	{"key": "auto_save", "tab": "Game", "label": "Auto save",
 		"choices": [[true, "Each turn"], [false, "Off"]]},
 	{"key": "rewinds", "tab": "Game", "label": "Turn rewinds",

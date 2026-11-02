@@ -127,7 +127,7 @@ func do_visit(u: Unit) -> void:
 	village.state = "visited"
 	battle.map.queue_redraw()
 	if village.has("item"):
-		u.popup(give_item(u, village.item), Color.GOLD)
+		await receive_item(u, village.item)
 	battle.add_gold(village.get("gold", 0), u)
 	await get_tree().create_timer(0.7).timeout
 
@@ -164,7 +164,7 @@ func do_open(u: Unit) -> void:
 	chest.state = "opened"
 	battle.map.queue_redraw()
 	if chest.has("item"):
-		u.popup(give_item(u, chest.item), Color.GOLD)
+		await receive_item(u, chest.item)
 	battle.add_gold(chest.get("gold", 0), u)
 	await get_tree().create_timer(0.7).timeout
 
@@ -177,6 +177,28 @@ func _spend_key(u: Unit) -> void:
 	u.items[key].uses -= 1
 	if u.items[key].uses <= 0:
 		u.items.remove_at(key)
+
+
+## Whether news about `u` goes in the notice box (UI.show_notice) rather than a
+## popup over it: the player's own units, with the "notices" option on, outside a
+## skipped scene or an event's @stage.
+func shows_notice(u: Unit) -> bool:
+	return u.team == Unit.Team.PLAYER and Settings.value("notices") != "off" 		and not battle.events.skipping and not battle.events.staging()
+
+
+## Tells the player about something that changed for `u` (an item got, a weapon
+## broken): the notice box, with `icon` (ClassIcon rows), when shows_notice(u), else a
+## popup over `u` in `color`.
+func announce(u: Unit, text: String, color: Color, icon: Array = []) -> void:
+	if shows_notice(u):
+		await battle.ui.show_notice(text, icon)
+	else:
+		u.popup(text, color)
+
+
+## give_item, announced.
+func receive_item(u: Unit, item_name: String) -> void:
+	await announce(u, give_item(u, item_name), Color.GOLD, ClassIcon.for_item(Items.make(item_name)))
 
 
 ## Puts a new item in `u`'s inventory, or the convoy when it's full (campaign only).
@@ -332,10 +354,10 @@ func do_steal(u: Unit, foe: Unit, index: int) -> void:
 	await u.lunge(foe.cell)
 	if u.items.size() < Unit.MAX_ITEMS:
 		u.items.append(item)
-		u.popup(tr("Stole {item}").format({"item": item.name}), Color.GOLD)
+		await announce(u, tr("Stole {item}").format({"item": item.name}), Color.GOLD, ClassIcon.for_item(item))
 	else:
 		Campaign.convoy.append(item)
-		u.popup(tr("{item} to convoy").format({"item": item.name}), Color.GOLD)
+		await announce(u, tr("{item} to convoy").format({"item": item.name}), Color.GOLD, ClassIcon.for_item(item))
 	await get_tree().create_timer(0.5).timeout
 	u.face_clear()
 	foe.face_clear()
@@ -710,11 +732,16 @@ func do_combat(attacker: Unit, defender: Unit, script := []) -> void:
 	await _finish_exchange(attacker, defender, dealt)
 
 
-## `u`'s weapon just used up its last use: a big "<weapon> broke!" over the damage
-## popups, the break sound, and a beat to read it.
+## `u`'s weapon just used up its last use: the break sound and the notice box, or (for
+## other sides, or with notices off) a big "<weapon> broke!" over the damage popups
+## and a beat to read it.
 func _weapon_broke(u: Unit) -> void:
-	u.popup(tr("%s broke!") % tr(u.weapon.name), Color.ORANGE_RED, 12.0, true)
+	var text := tr("%s broke!") % tr(u.weapon.name)
 	Sound.play("break")
+	if shows_notice(u):
+		await battle.ui.show_notice(text, ClassIcon.for_item(u.weapon))
+		return
+	u.popup(text, Color.ORANGE_RED, 12.0, true)
 	await get_tree().create_timer(0.5).timeout
 
 
@@ -1101,14 +1128,15 @@ func _remove_dead_and_award(involved: Array[Unit], awards: Array, how := "Fell")
 func _take_drop(u: Unit, item: Dictionary) -> void:
 	item.erase("drops")
 	Sound.play("item")
+	var icon := ClassIcon.for_item(item)
 	if u.items.size() < Unit.MAX_ITEMS:
 		u.items.append(item)
-		u.popup(tr("Got {item}").format({"item": item.name}), Color.GOLD)
+		await announce(u, tr("Got {item}").format({"item": item.name}), Color.GOLD, icon)
 	elif Campaign.active:
 		Campaign.convoy.append(item)
-		u.popup(tr("{item} to convoy").format({"item": item.name}), Color.GOLD)
+		await announce(u, tr("{item} to convoy").format({"item": item.name}), Color.GOLD, icon)
 	else:
-		u.popup(tr("No room: {item}").format({"item": item.name}), Color.LIGHT_GRAY)
+		await announce(u, tr("No room: {item}").format({"item": item.name}), Color.LIGHT_GRAY, icon)
 	await get_tree().create_timer(0.5).timeout
 
 

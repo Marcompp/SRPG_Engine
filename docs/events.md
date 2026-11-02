@@ -49,6 +49,7 @@ is alive, a minimum turn.
 | wait | Pause |
 | flag / set / unset | Sets a flag, gives it a value, or clears it (map or campaign flags, see v2) |
 | banner | Shows a banner like "Reinforcements!" |
+| notice | Shows the notice box ("The gate is open."): until Z, or briefly under the Notices option's Auto. Shown even with Notices off, since it's the script's own news |
 | music | Switches to a track (or silence) until the next phase starts |
 | sound | Plays a sound effect |
 

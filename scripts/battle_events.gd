@@ -680,7 +680,7 @@ func _run_command(c: Array) -> void:
 		"give":
 			var u := find_unit(c[1])
 			if u:
-				u.popup(battle.actions.give_item(u, c[2]), Color.GOLD)
+				await battle.actions.receive_item(u, c[2])
 		"status":
 			var u := find_unit(c[1])
 			if u:
@@ -762,6 +762,11 @@ func _run_command(c: Array) -> void:
 			if not skipping:
 				battle.ui.dialogue.hide_box()
 				await battle.ui.show_banner(tr(c[1]), Color("4a3a8a"))
+		"notice":
+			# The script's own news, so shown whatever the "notices" option says.
+			if not skipping:
+				battle.ui.dialogue.hide_box()
+				await battle.ui.show_notice(tr(c[1]))
 
 
 # --- Units ------------------------------------------------------------------------------

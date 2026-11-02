@@ -23,7 +23,9 @@ keeps the rest.
 - [ ] I'm pretty sure the timing of Agitha's join event is wrong - it's meant to happen at the start of the turn, when the conditions are met, not immediately after conditions are met
 
 **Engine**
-- [~] Weapon breaking needs an indication. There's a big "<weapon> broke!", a sound and a beat to read it; more to come
+- [x] Weapon breaking needs an indication: the notice box ("Iron Sword broke!", until Z; the Notices option can turn it off)
+- [ ] Notices, next: jingles (the map music dips while one plays; needs the sound files), forage finds,
+  skills learned, weapon ranks, recruits
 - [ ] Skipping single lines of dialogue (low priority). S skips a scene and holding X types faster
 - [ ] Sometimes the placeholder sprites appear before the real map sprites load
 - [ ] Unarmed Parade gets really, really laggy, especially when hovering a player unit
@@ -32,6 +34,7 @@ keeps the rest.
 - [ ] The in-map shopping screen needs a lot of work
 - [ ] (low priority) AI planning: attack scoring is most of what's left; skipping units without
   auras in Skills.battle_mods would cut it further
+- [ ] Back to prep shows up as an option, even in chapters with no prep screen
 
 ## Events
 

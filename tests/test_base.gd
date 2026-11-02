@@ -39,6 +39,7 @@ func _fresh_battle(ready_state := Battle.State.IDLE) -> void:
 	b = load(MAIN_SCENE).instantiate()
 	# Nobody presses Z in tests: level-ups time out instead (see test_level_up_waits_for_confirm).
 	b.get_node("UI").level_up_waits = false
+	b.get_node("UI").notices_wait = false  # ...and so do notices (see test_notice_waits_for_confirm)
 	DialogueBox.auto_advance = true  # event dialogue continues on its own
 	root.add_child(b)
 	while b.state != ready_state:

@@ -6,8 +6,8 @@ extends SceneTree
 ## the first argument of tr(), TranslationServer.translate() and Text.entry(), the
 ## two of tr_n() and TranslationServer.translate_plural(), and every string value on
 ## a statement marked with a "# i18n" comment (dictionary keys and lowercase ids like
-## "game_speed" are left out); from events/*.txt: dialogue, speakers, @narrate and
-## @banner text.
+## "game_speed" are left out); from events/*.txt: dialogue, speakers, @narrate,
+## @banner and @notice text.
 
 const SCRIPTS_DIR := "res://scripts/"
 const EVENTS_DIR := "res://events/"
@@ -95,7 +95,7 @@ static func scan_events(source: String) -> Array:
 			"say":
 				result.append({"text": c[1], "line": i + 1, "note": "speaker (a unit's name is not translated)"})
 				result.append({"text": c[2], "line": i + 1})
-			"narrate", "banner":
+			"narrate", "banner", "notice":
 				result.append({"text": c[1], "line": i + 1})
 	return result
 

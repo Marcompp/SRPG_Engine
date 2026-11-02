@@ -71,7 +71,8 @@ For numbers and tables (terrain costs, class lists, race tags, AI settings) see
 - **Racial attacks**: e.g. the Dragon's Fire Breath (fire, range 1-2, STR + 6 vs DEF, no MP, its own menu entry).
 - **Combat window** during a fight (GBA's numbers without the animation): a window per fighter with name, weapon, an HP bar that drains as hits land, and HIT, DMG and CRT; the player's side on the right, the striker's window lit.
 - **Units face each other** for the exchange, and keep facing the way they last turned. Picking a target turns the unit toward it, and whoever is stolen from, danced for, healed or traded with turns back.
-- **Hit feedback**: a "No damage" popup and sound, a big "<weapon> broke!", wall damage popping up over the wall.
+- **Hit feedback**: a "No damage" popup and sound, wall damage popping up over the wall.
+- **Notices**: a centered box that holds the game until Z ("Iron Sword broke!", "Got Potion", "Stole Ether", "Potion to convoy"), with the item's icon. For the player's own units only: other sides' news stays a popup over the unit. Item drops, chests, villages, steals and `@give` use it; the Notices option makes it close on its own, or turns it off (back to popups; the broken weapon then gets a big "<weapon> broke!").
 
 ## 3. Units: stats, growth and identity
 
@@ -316,7 +317,7 @@ Design: [permadeath.md](permadeath.md).
 
 Tabs (Game, Map, Display, Sound), flipped with Q/E; saved to `user://settings.cfg`.
 
-- Game speed, fast-forward speed, text speed, danger zone at start, objective window, autocursor, auto-end turn, end turn warning, level-up window, auto save, turn rewinds, zoom, atmosphere, music volume, effects volume.
+- Game speed, fast-forward speed, text speed, danger zone at start, objective window, autocursor, auto-end turn, end turn warning, level-up window, notices (wait for Z, auto, off), auto save, turn rewinds, zoom, atmosphere, music volume, effects volume.
 
 ## 26. Controls and input QoL
 

@@ -159,14 +159,14 @@ extends RefCounted
 ## attacker, defender, [[unit, "hit" / "miss" / "crit", damage (-1: real)], ...], weapon ("": as
 ## equipped)], ["enter" / "shift", speaker, slot (DialogueBox.SLOTS index)], ["exit",
 ## speaker], ["background", name ("": off)], ["fade", "out" / "in", seconds], ["shake",
-## seconds], ["stage", map id ("": off)], ["cast", unit, cell], ["banner", text], ["music", track ("": stop)], ["sound", effect]. A level's "events" entry can
+## seconds], ["stage", map id ("": off)], ["cast", unit, cell], ["banner", text], ["notice", text], ["music", track ("": stop)], ["sound", effect]. A level's "events" entry can
 ## hold events in that same shape (with "script" written as command arrays) for
 ## anything the text can't express; one with no "id" gets "events[<index>]".
 
 const TRIGGERS: Array[String] = ["start", "turn", "talk", "battle", "death", "wake", "area", "visit", "victory",
 	"defeat", "caught", "flag", "scene", "intro", "outro"]
 const COMMANDS: Array[String] = ["say", "narrate", "move", "spawn", "remove", "recruit", "give", "status",
-	"cure", "hostile", "peace", "side", "face", "camera", "wait", "flag", "set", "unset", "banner", "music", "sound",
+	"cure", "hostile", "peace", "side", "face", "camera", "wait", "flag", "set", "unset", "banner", "notice", "music", "sound",
 	"if", "choice", "run", "stop", "place", "warp", "spawn_group", "guest", "rest", "unrest", "gold", "tiles",
 	"terrain", "win", "lose", "theme", "fight", "enter", "shift", "exit", "background", "fade", "shake", "stage",
 	"cast", "clear"]
@@ -565,7 +565,7 @@ static func _command(line: String, n: int, errors: Array) -> Array:
 			if target == "all":
 				return ["clear", "all", "", kept, warp]
 			return ["clear", "side", Factions.from_key(target), kept, warp]
-		"narrate", "banner", "recruit":
+		"narrate", "banner", "notice", "recruit":
 			if rest == "":
 				errors.append("line %d: @%s needs an argument" % [n, word])
 				return []

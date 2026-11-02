@@ -22,6 +22,10 @@ var backdrop: SceneBackdrop
 ## The camera, for placing panels away from the cursor (the battle sets it).
 var camera: BattleCamera
 signal level_up_confirmed
+## False in tests: notices close on their own, as under the "notices" option's Auto.
+var notices_wait := true
+signal notice_confirmed
+signal notice_closed
 var _fast_forward: Label
 
 ## Everything this shows, in HD units.
@@ -98,6 +102,9 @@ var _mount_exp_text: Label
 ## The frame the EXP tick last sounded on (both bars filling tick once).
 var _exp_ticked := -1
 var _banner: GildedBanner
+var _notice: PanelContainer
+var _notice_icon: ClassIcon
+var _notice_text: Label
 ## GBA-style unit info screen.
 var status_screen: StatusScreen
 ## Sortable table of every unit (map menu > Units).
@@ -131,6 +138,8 @@ const EXP_FILL_PER_POINT := 0.016
 const EXP_MIN_FILL := 0.2
 ## Seconds between each stat's gain appearing in the level-up window.
 const STAT_REVEAL_STEP := 0.16
+## Seconds a notice stays up when it doesn't wait for Z.
+const NOTICE_SECONDS := 1.5
 ## The level-up window's stats, in pairs across: each row matches a body stat with a
 ## magic or fortune one. Gains appear down the left column, then the right.
 const LEVEL_UP_LAYOUT := [["hp", "mp"], ["str", "int"], ["dex", "lck"], ["agi", "def"]]
@@ -152,6 +161,7 @@ func _ready() -> void:
 	_spell_label = Label.new()
 	_spell_forecast = _make_panel(_spell_label)
 	_level_up = _make_level_up()
+	_notice = _make_notice()
 	_exp = _make_exp()
 	_objective = _make_objective()
 	combat_hud = CombatHud.new()
@@ -386,6 +396,18 @@ func _make_level_up() -> PanelContainer:
 	var hint := _label(box, &"SubLabel", tr("Z: continue"))
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	return _make_panel(box)
+
+
+## The notice box: an item's icon (if any) and a line, centered on the screen.
+func _make_notice() -> PanelContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	_notice_icon = ClassIcon.new()
+	_notice_icon.custom_minimum_size = Vector2(32, 32)
+	_notice_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(_notice_icon)
+	_notice_text = _label(row, &"TitleLabel")
+	return _make_panel(row)
 
 
 ## One stat's name, value and gain cells in the level-up grid.
@@ -1128,6 +1150,26 @@ func _show_level_up(title: String, before: Dictionary, gains: Dictionary, layout
 	_level_up.visible = false
 
 
+## Shows `text` (translated) in the notice box, with `icon` (ClassIcon rows; [] for
+## none), until Z, or for NOTICE_SECONDS when the "notices" option is Auto (or Off: the
+## callers that honor Off don't call this then). One at a time: a second waits its turn.
+func show_notice(text: String, icon: Array = []) -> void:
+	while _notice.visible:
+		await notice_closed
+	hide_info()
+	_notice_text.text = text
+	_notice_icon.pixels = icon
+	_notice_icon.visible = not icon.is_empty()
+	_notice_icon.queue_redraw()
+	_center(_notice)
+	if notices_wait and Settings.value("notices") == "wait":
+		await notice_confirmed
+	else:
+		await get_tree().create_timer(NOTICE_SECONDS).timeout
+	_notice.visible = false
+	notice_closed.emit()
+
+
 ## A quick bounce on a label that just changed.
 func _pop(label: Label) -> void:
 	label.pivot_offset = label.size / 2.0
@@ -1136,8 +1178,14 @@ func _pop(label: Label) -> void:
 
 
 ## Confirm closes the level-up window (or, while it's still revealing the gains, shows
-## them all). The battle ignores input while it's busy, so the window handles this itself.
+## them all) and the notice box. The battle ignores input while it's busy, so they
+## handle this themselves.
 func _unhandled_input(event: InputEvent) -> void:
+	if _notice.visible and (event.is_action_pressed("confirm") or event.is_action_pressed("cancel")):
+		get_viewport().set_input_as_handled()
+		Sound.play("confirm")
+		notice_confirmed.emit()
+		return
 	if _level_up.visible and event.is_action_pressed("confirm"):
 		get_viewport().set_input_as_handled()
 		if _revealing:
