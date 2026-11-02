@@ -83,7 +83,8 @@ func clear_inspire(team: Unit.Team) -> void:
 
 
 ## Healing tiles (e.g. Forts), regeneration (Trolls) and allies' Prayer restore a
-## share of max HP to `team`'s units at the start of that team's phase.
+## share of max HP to `team`'s units at the start of that team's phase; Skysong adds
+## HP equal to a stat.
 func heal_on_tiles(team: Unit.Team) -> void:
 	var healed := false
 	for u in battle.units_of(team):
@@ -91,8 +92,9 @@ func heal_on_tiles(team: Unit.Team) -> void:
 		for ally in battle.units_of(team):
 			if ally != u and BattleMap.distance(ally.cell, u.cell) == 1:
 				rate += Skills.ally_turn_heal(ally)
-		if rate > 0.0 and u.hp < u.max_hp:
-			var amount := mini(ceili(u.max_hp * rate), u.max_hp - u.hp)
+		var flat := Skills.turn_heal_flat(u)
+		if (rate > 0.0 or flat > 0) and u.hp < u.max_hp:
+			var amount := mini(ceili(u.max_hp * rate) + flat, u.max_hp - u.hp)
 			u.heal(amount)
 			u.popup("+%d" % amount, Color.PALE_GREEN)
 			healed = true

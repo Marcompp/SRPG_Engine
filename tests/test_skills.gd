@@ -1429,3 +1429,155 @@ func test_shared_blessing_and_gallop() -> void:
 	await pick("Use")
 	check(b.input.canto_move, "a Canto move")
 	check_eq(b.input.move_budget, float(lord.mov), "Gallop: with its full MOV")
+
+
+func test_other_mounted_family_skills() -> void:
+	var pair := await _duel()
+	var lord: Unit = pair[0]
+	var brig: Unit = pair[1]
+	for entry in [["Packrunner", 10, "Pack Hunter"], ["Alpha", 20, "Feast"], ["Whitewing", 20, "Skydance"],
+			["Skysinger", 20, "Heavenly Casting"], ["Dragoon", 20, "Rend"], ["Scaleknight", 20, "Tail Slam"],
+			["Magus", 20, "Mana Burn"], ["Faris", 20, "Divine Protection"], ["Stormer", 20, "Raking Talons"],
+			["Reaper", 20, "Death's Toll"]]:
+		check_eq(Classes.get_data(entry[0]).learn.get(entry[1], ""), entry[2], "%s: Lv %d %s" % entry)
+	for entry in [["Alpha", "Pragmatist"], ["Whitewing", "From Above"], ["Skysinger", "Skysong"],
+			["Dragoon", "Wyrmbane"], ["Scaleknight", "Ironscale"], ["Magus", "Mana Flow"], ["Faris", "Sacred Blade"],
+			["Stormer", "Dogfighter"], ["Reaper", "Reap"]]:
+		check(Classes.get_data(entry[0]).skills.has(entry[1]), "%s: %s" % entry)
+	# Pack Hunter: +10 Hit and Avo with an ally next to it.
+	lord.learned.assign(["Pack Hunter"])
+	check_eq(Skills.battle_mods(lord, brig, b.map, true).hit, 0, "Pack Hunter: nothing alone")
+	var ally := Unit.create("Ally", Unit.Team.PLAYER, lord.cell + Vector2i(0, 1), {"class": "Footman",
+		"items": ["Iron Spear"], "hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 0, "def": 3, "mov": 5})
+	b.units_root.add_child(ally)
+	var mods := Skills.battle_mods(lord, brig, b.map, true)
+	check(mods.hit == 10 and mods.avo == 10, "+10 Hit and Avo with an ally next to it")
+	ally.queue_free()
+	await process_frame
+	lord.learned.clear()
+	# From Above: no terrain DEF or Avo for its target.
+	b.map.set_terrain(brig.cell, "F")
+	var covered_dmg := Combat.damage(lord, brig, b.map)
+	var covered_hit := Combat.hit_margin(lord, brig, b.map)
+	lord.learned.assign(["From Above"])
+	check_eq(Combat.damage(lord, brig, b.map), covered_dmg + b.map.terrain_def(brig.cell), "From Above: no forest DEF")
+	check_eq(Combat.hit_margin(lord, brig, b.map), covered_hit + b.map.terrain_avoid(brig.cell), "nor forest Avo")
+	var fire := Spells.get_spell("Fire")
+	lord.learned.clear()
+	var spell_covered := Combat.spell_damage(lord, brig, fire, b.map)
+	lord.learned.assign(["From Above"])
+	check_eq(Combat.spell_damage(lord, brig, fire, b.map), spell_covered + b.map.terrain_def(brig.cell), "spells too")
+	b.map.set_terrain(brig.cell, ".")
+	lord.learned.clear()
+	# Skydance: +30 Avo against foes with less AGI.
+	lord.learned.assign(["Skydance"])
+	lord.agility = 10
+	brig.agility = 15
+	check_eq(Skills.battle_mods(lord, brig, b.map, false).avo, 0, "Skydance: nothing against a faster foe")
+	brig.agility = 2
+	check_eq(Skills.battle_mods(lord, brig, b.map, false).avo, 30, "+30 Avo against a slower one")
+	lord.learned.clear()
+	# Heavenly Casting: no counters to its spells, but its weapon attacks are countered.
+	lord.learned.assign(["Heavenly Casting"])
+	check(Combat.can_counter(lord, brig, b.map), "Heavenly Casting: weapon attacks are countered")
+	check(not Combat.can_counter(lord, brig, b.map, true), "spells aren't")
+	check(not Combat.spell_forecast(lord, brig, fire, b.map).can_counter, "and the forecast says so")
+	lord.learned.clear()
+	# Rend and Ironscale.
+	brig.defense = 8
+	var plain := Combat.damage(lord, brig, b.map)
+	lord.learned.assign(["Rend"])
+	check_eq(Combat.damage(lord, brig, b.map), plain + 2, "Rend: a quarter of 8 DEF ignored")
+	lord.learned.clear()
+	brig.personal_skills.assign(["Ironscale"])
+	check_eq(Combat.damage(lord, brig, b.map), maxi(plain - 2, 0), "Ironscale: 2 less from a weapon strike")
+	brig.personal_skills.clear()
+	brig.defense = 3
+	# Tail Slam: DEF% chance to add half its DEF.
+	lord.defense = 100
+	lord.dexterity = 100
+	brig.personal_skills.assign(["Crit Ward"])
+	lord.learned.assign(["Tail Slam"])
+	check_eq(Combat.strike(lord, brig, b.map).dmg, Combat.damage(lord, brig, b.map) + 50, "Tail Slam: + half its DEF")
+	lord.learned.clear()
+	lord.defense = 5
+	# Divine Protection: LCK% chance to take nothing from a weapon strike.
+	lord.luck = 100
+	lord.learned.assign(["Divine Protection"])
+	var guarded := Combat.strike(brig, lord, b.map)
+	check(not guarded.hit or guarded.dmg == 0, "Divine Protection: no damage")
+	lord.learned.clear()
+	# Death's Toll: DEX/4% chance to kill outright.
+	lord.dexterity = 400
+	lord.learned.assign(["Death's Toll"])
+	check_eq(Combat.strike(lord, brig, b.map).dmg, brig.hp, "Death's Toll: the hit kills")
+	brig.is_boss = true
+	check(Combat.strike(lord, brig, b.map).dmg < brig.hp, "but not a boss")
+	brig.is_boss = false
+	lord.learned.clear()
+	lord.dexterity = 100
+	brig.personal_skills.clear()
+	# Feast: DEX% chance to heal by the damage dealt.
+	lord.learned.assign(["Feast"])
+	lord.hp = 1
+	var feast := Combat.strike(lord, brig, b.map)
+	check(feast.heal > 0, "Feast: heals on a hit")
+	lord.hp = lord.max_hp
+	lord.learned.clear()
+	# Sacred Blade: its weapon counts as Light, so the undead are weak to it.
+	brig.tags.append("undead")
+	check(not Combat.is_weak(brig, lord.weapon, lord), "a plain sword: no weakness")
+	lord.learned.assign(["Sacred Blade"])
+	check(Combat.is_weak(brig, lord.weapon, lord), "Sacred Blade: the undead are weak to it")
+	check_eq(Combat.multiplier(lord.weapon, brig, lord), Combat.WEAK_MULTIPLIER, "might x2")
+	brig.tags.erase("undead")
+	lord.learned.clear()
+	# Dogfighter and Reap.
+	lord.learned.assign(["Dogfighter", "Reap"])
+	check_eq(Skills.battle_mods(lord, brig, b.map, true).hit, 0, "Dogfighter: nothing against a ground foe")
+	brig.tags.append("flying")
+	check_eq(Skills.battle_mods(lord, brig, b.map, true).hit, 15, "+15 Hit against a flier")
+	brig.tags.erase("flying")
+	brig.hp = floori(brig.max_hp / 2.0)
+	check_eq(Skills.battle_mods(lord, brig, b.map, true).crit, 15, "Reap: +15 Crit at half HP")
+	brig.hp = brig.max_hp
+	lord.learned.clear()
+	# Raking Talons: when it attacks and doesn't double, each strike hits twice.
+	lord.agility = 0
+	brig.agility = 0
+	brig.strength = 20  # no weight burden, so nobody doubles
+	lord.strength = 20
+	lord.learned.assign(["Raking Talons"])
+	var order := Combat.strike_order(lord, brig, b.map)
+	check_eq(order.filter(func(p): return p[0] == lord).size(), 2, "Raking Talons: two hits on one strike")
+	check(Combat.forecast(lord, brig, b.map).atk.brave, "the forecast shows it")
+	check_eq(Combat.strike_order(brig, lord, b.map).filter(func(p): return p[0] == lord).size(), 1,
+		"not when it's the one attacked")
+	lord.agility = 30
+	check_eq(Combat.strike_order(lord, brig, b.map).filter(func(p): return p[0] == lord).size(), 2,
+		"nor when it doubles (two strikes, once each)")
+	lord.learned.clear()
+	# Mana Burn: MP from the target for half the damage dealt.
+	lord.base_max_mp = 20
+	lord.mp = 0
+	brig.base_max_mp = 20
+	brig.mp = 20
+	brig.base_max_hp = 99
+	brig.hp = 99
+	lord.learned.assign(["Mana Burn"])
+	var dealt: Array[Unit] = []
+	var burn_hit := {"hit": true, "crit": false, "dmg": 10, "heal": 0, "procs": []}
+	b.actions._apply_strike(lord, brig, burn_hit, dealt)
+	check(lord.mp == 5 and brig.mp == 15, "Mana Burn: 5 MP from a 10-damage hit")
+	lord.learned.clear()
+
+
+func test_skysong() -> void:
+	var lord := unit_named("Lord")
+	lord.personal_skills.assign(["Skysong"])
+	lord.intelligence = 4
+	lord.hp = 1
+	await b.phases.heal_on_tiles(Unit.Team.PLAYER)
+	check_eq(lord.hp, 1 + lord.combat_int() + ceili(lord.max_hp * b.map.terrain_heal(lord.cell)),
+		"Skysong: HP equal to its INT at the start of its phase")
+	lord.personal_skills.clear()

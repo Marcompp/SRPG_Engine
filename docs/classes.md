@@ -473,6 +473,7 @@ name a kind of ground the horse handles well.
 | Flier | Canto | **Aloft**: +15 Avo over water, mountains, fences (cracked ones too), fallen trunks and the abyss |
 | Pilgrim | Canto | **Mirage**: +15 Avo on sand and dunes |
 | Drakerider | Canto | **Low Profile**: +15 Avo against bows (pygmy drakes ride close to the ground) |
+| Packrunner | Forester (from the mount) | **Pack Hunter**: +10 Hit and Avo with an ally next to it |
 | Chevalier | Canto, **Escort**: no DEX/AGI halving while carrying | **Gallop**: Canto with full MOV |
 | Ravager | Canto, Loot | **Cutthroat**: +20 Crit against a foe that can't counter it (out of range, no weapon, asleep...) |
 | Hussar | Canto, **Forced March**: Waiting without having acted (moving is fine) gives +2 MOV until the end of its next turn | **Full Tilt**: +2 Crit per tile moved this turn |
@@ -483,6 +484,60 @@ name a kind of ground the horse handles well.
 | Paladin | Canto, **Shared Blessing**: healing an ally with a spell heals itself by as much | **Holy Strike** *(for now)*: its weapon strikes target the lower of the foe's DEF and magic defense |
 
 Deadeye (+Crit at range) is wanted in the engine, but not for the Sagittary.
+
+Other families (built 2026-11-02):
+
+| Class | Innate | Lv 20 |
+|---|---|---|
+| Alpha | Forester (mount), **Pragmatist**: +10 Hit and Crit against foes at half HP or less | **Feast** (Sol renamed; kept for now, the user is unconvinced): DEX% chance to heal by the damage dealt |
+| Whitewing | Canto, **From Above**: its weapon strikes and spells ignore the target's terrain DEF and Avo | **Skydance** *(name for now)*: +30 Avo against foes with less AGI (may be too strong; to see in play) |
+| Skysinger | Canto, **Skysong** (FE's Imbue): recovers HP equal to its INT at the start of its turn | **Heavenly Casting** *(name for now)*: foes can't counter its spells |
+| Dragoon | Canto, **Wyrmbane**: +5 Atk against reptiles and dragons | **Rend**: its weapon strikes ignore a quarter of the foe's DEF |
+| Scaleknight | Canto, **Ironscale**: 2 less damage from each weapon strike | **Tail Slam**: DEF% chance that a weapon strike adds half its DEF |
+| Magus | Canto, **Mana Flow**: +1 MP at the start of each turn | **Mana Burn**: each hit it lands (weapon or spell) takes MP from the target, half the damage, and gives it that MP |
+| Faris | Canto, **Sacred Blade**: its weapon strikes count as Light (the undead are weak to it) | **Divine Protection** *(for now)*: LCK% chance to take no damage from a weapon strike |
+| Stormer | Canto, **Dogfighter**: +15 Hit and Avo against fliers | **Raking Talons**: when it initiates against a foe it doesn't double, each strike hits twice (like a brave weapon) |
+| Reaper | Canto, **Reap**: +15 Crit against foes at half HP or less | **Death's Toll**: DEX/4% chance that a hit kills outright (not bosses); the original Lethality, beside the Assassin's crit-based one |
+
+Open: the Beastmaster (waits for capture and taming) and the Mahout (waits for a
+couple of missing mechanics; Howdah, carrying 2 allies like a ship's hold, has merit,
+Siege Tower, them attacking from inside, overcomplicates it). Thestrals are fully
+corporeal in this setting. No statuses as a mastery's payoff.
+
+Earmarked: **Snatch** (Rescue a foe that isn't a boss and drop it elsewhere): very
+cool, but not as a mastery. Mount skills rather than class skills: Basking (10% HP at
+the start of its turn on open ground), maybe Overflight (Pass).
+
+Turned down along the way: Pack Tactics (an ally's attack drawing a follow-up strike:
+not an effect for this engine), Takedown (fine, but too many +Crit masteries), Sky
+Dancer (underwhelming), Dogfighter as the Whitewing's mastery (most fliers it meets are
+other Whitewings), Evasive Maneuvers and Slipstream (Whitewing), Storm Song (a Skysinger
+comes from a physical class, so no advanced spells), Plainsong, spell-only From Above
+and Updraft (Skysinger), Jump, High Jump and Lancet (explore beyond Final Fantasy's
+Dragoon), Bonebreaker and Sunder (Dragoon), Basking and Dragonhide (the Scaleknight
+leans on physical defense; Dragonhide, half spell damage, was too strong next to the
+Juggernaut's Warding), Scholar (the Magus is promoted, with few levels left), Remote
+Casting (far too strong for any class), Insight, Arcane Arrows, Studied Weakness and
+Exploit (the Magus is about magic and MP), Dune Fighter, Pure of Heart, Horse Fright
+(camel riders carry the Horse tag too), Absolution (the Faris isn't a healer),
+Sandstorm (masteries shouldn't be that conditional), Radiance and Holy Fervor (Faris),
+Horsebane, Storm Feathers and Skybane (Stormer), Unseen, Death's Grip, Phantom Flight
+and Inevitable (Reaper), Towering (Mahout, too weak). Faris: "stat stick" is relative
+to the Paladin; it's still a mounted class, with lower stats than foot classes.
+
+Identities for the other families' promoted classes (from the user, 2026-11-02):
+- **Alpha:** the pack leader, the family's front-line brawler.
+- **Beastmaster:** the mount and taming utility class, for acquiring mounts beyond
+  what the game gives. Its skills wait until capture and taming are designed.
+- **Whitewing:** the quintessential flying class, an agile aerial duelist.
+- **Skysinger:** the only flying mage class (not just a healer).
+- **Dragoon:** the more offensive evolution of the Drakerider, inspired by Final
+  Fantasy's Dragoon.
+- **Scaleknight:** a very tanky class.
+- **Magus:** the scholarly caster, both of its weapons at range.
+- **Faris:** more of a stat stick than the Paladin.
+- **Stormer:** slower than the pegasus classes, but stronger and tankier.
+- **Reaper:** death on black wings. **Mahout:** a slow, living siege platform.
 
 Identities for the promoted horse classes (from the user):
 - **Hussar:** shock troops, for cavalry charges and dynamic entries. Idea: a

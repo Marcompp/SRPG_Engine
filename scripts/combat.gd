@@ -140,8 +140,18 @@ static func speed(u: Unit, foe: Unit, map: BattleMap, initiator: Unit, spell_fig
 static func avoid(u: Unit, foe: Unit, map: BattleMap, initiator: Unit, spell_fight := false) -> int:
 	if Statuses.has_flag(u, "no_avoid"):
 		return 0
-	return speed(u, foe, map, initiator, spell_fight) * 2 + u.combat_lck() + map.unit_terrain_avoid(u) \
+	return speed(u, foe, map, initiator, spell_fight) * 2 + u.combat_lck() + terrain_avoid(u, foe, map) \
 		+ mods(u, foe, map, initiator, spell_fight).avo
+
+
+## Terrain Avo and DEF `u` gets against `foe`: none against a foe that ignores terrain
+## (From Above).
+static func terrain_avoid(u: Unit, foe: Unit, map: BattleMap) -> int:
+	return 0 if foe != null and Skills.flag(foe, "ignore_terrain") else map.unit_terrain_avoid(u)
+
+
+static func terrain_def(u: Unit, foe: Unit, map: BattleMap) -> int:
+	return 0 if foe != null and Skills.flag(foe, "ignore_terrain") else map.unit_terrain_def(u)
 
 
 ## `pierce`: fraction of the defender's DEF ignored (Luna-style procs).
@@ -164,23 +174,26 @@ static func damage(attacker: Unit, defender: Unit, map: BattleMap, initiator: Un
 	var def_mods := mods(defender, attacker, map, init, spell_fight)
 	var physical_def: int = defender.combat_def() + def_mods.def
 	var magic_def: int = magic_defense(defender) + def_mods.res
-	var def: int = (magic_def if magic else physical_def) + map.unit_terrain_def(defender)
+	var def: int = (magic_def if magic else physical_def) + terrain_def(defender, attacker, map)
 	if Skills.flag(attacker, "lower_defense"):
-		def = mini(physical_def, magic_def) + map.unit_terrain_def(defender)
-	def -= floori(maxi(def, 0) * pierce)
+		def = mini(physical_def, magic_def) + terrain_def(defender, attacker, map)
+	def -= floori(maxi(def, 0) * maxf(pierce, Skills.highest_float(attacker, "pierce")))
 	var dmg := maxi(0, atk - def)
 	if resists(defender, attacker.weapon, attacker):
 		dmg = floori(dmg / 2.0)
-	return dmg
+	return maxi(0, dmg - Skills.total(defender, "strike_reduction"))
 
 
-## Damage sources a weapon or spell counts as, for weaknesses and resistances.
-static func sources(attack: Dictionary) -> Array[String]:
+## Damage sources a weapon or spell counts as, for weaknesses and resistances; a
+## weapon in `user`'s hands also counts as its skills' elements (Sacred Blade).
+static func sources(attack: Dictionary, user: Unit = null) -> Array[String]:
 	var result: Array[String] = []
 	if Items.is_weapon(attack):
 		result.append(attack.type)
 		if attack.get("silver", false):
 			result.append("silver")
+		if user:
+			result.append_array(Skills.weapon_elements(user))
 	if attack.has("element"):
 		result.append(attack.element)
 	return result
@@ -204,15 +217,15 @@ static func is_effective(weapon: Dictionary, target: Unit, user: Unit = null) ->
 
 
 ## Whether `target`'s tags are weak to the weapon or spell `attack`.
-static func is_weak(target: Unit, attack: Dictionary) -> bool:
-	return _trait_matches(target, attack, "weak")
+static func is_weak(target: Unit, attack: Dictionary, user: Unit = null) -> bool:
+	return _trait_matches(target, attack, "weak", user)
 
 
 ## Might (or spell power) multiplier: x3 effective, x2 weak, else x1.
 static func multiplier(attack: Dictionary, target: Unit, user: Unit = null) -> int:
 	if is_effective(attack, target, user):
 		return EFFECTIVE_MULTIPLIER
-	if is_weak(target, attack):
+	if is_weak(target, attack, user):
 		return WEAK_MULTIPLIER
 	return 1
 
@@ -224,11 +237,11 @@ static func resists(target: Unit, attack: Dictionary, user: Unit = null) -> bool
 		return false
 	if target.tags.has("spirit") and Items.is_weapon(attack) and not attack.get("silver", false):
 		return true
-	return _trait_matches(target, attack, "resist")
+	return _trait_matches(target, attack, "resist", user)
 
 
-static func _trait_matches(target: Unit, attack: Dictionary, kind: String) -> bool:
-	var from := sources(attack)
+static func _trait_matches(target: Unit, attack: Dictionary, kind: String, user: Unit = null) -> bool:
+	var from := sources(attack, user)
 	for tag in target.tags:
 		for source: String in TAG_TRAITS.get(tag, {}).get(kind, []):
 			if from.has(source):
@@ -271,8 +284,8 @@ static func doubles(a: Unit, b: Unit, map: BattleMap = null, initiator: Unit = n
 
 ## Whether `defender` strikes back: in its weapon's range (any range with
 ## "counter_any"), unless the attacker has "no_counter".
-static func can_counter(attacker: Unit, defender: Unit, map: BattleMap = null) -> bool:
-	if defender.weapon.is_empty() or Skills.rules(attacker, defender, map, true).has("no_counter") \
+static func can_counter(attacker: Unit, defender: Unit, map: BattleMap = null, spell_fight := false) -> bool:
+	if defender.weapon.is_empty() or Skills.rules(attacker, defender, map, true, spell_fight).has("no_counter") \
 			or Statuses.restricts(defender, "act"):
 		return false
 	if Skills.rules(defender, attacker, map, false).has("counter_any"):
@@ -321,13 +334,23 @@ static func strike_order(attacker: Unit, defender: Unit, map: BattleMap = null) 
 		order.append(a)
 	if left_d > 0:
 		order.append(d)
-	# A brave weapon strikes twice each time.
+	# A brave weapon strikes twice each time (so does Raking Talons).
+	var twice := {attacker: strikes_twice(attacker, defender, map, attacker),
+		defender: strikes_twice(defender, attacker, map, attacker)}
 	var result := []
 	for pair in order:
 		result.append(pair)
-		if pair[0].weapon.get("brave", false):
+		if twice[pair[0]]:
 			result.append(pair)
 	return result
+
+
+## Whether each of `u`'s strikes on `foe` hits twice: a brave weapon, or "twin_strikes"
+## when it initiated and doesn't double (Raking Talons).
+static func strikes_twice(u: Unit, foe: Unit, map: BattleMap, initiator: Unit) -> bool:
+	if u.weapon.get("brave", false):
+		return true
+	return u == initiator and Skills.flag(u, "twin_strikes") and not doubles(u, foe, map, initiator)
 
 
 ## GBA "true hit": average of two rolls, so high rates hit more often than shown
@@ -375,6 +398,8 @@ static func strike(attacker: Unit, defender: Unit, map: BattleMap, initiator: Un
 		dmg += effect.value
 	elif kind == "other_stat":
 		dmg += floori(attacker.combat_int() * effect.value)
+	elif kind == "stat_damage":
+		dmg += floori(Skills.stat_value(attacker, effect.stat) * effect.value)
 	dmg *= CRIT_MULTIPLIER if result.crit else 1
 	if kind == "lethal":
 		dmg = maxi(dmg, defender.hp)
@@ -408,7 +433,7 @@ static func side_stats(attacker: Unit, defender: Unit, map: BattleMap, initiator
 		"hit": hit_chance(attacker, defender, map, init, spell_fight),
 		"crit": crit_chance(attacker, defender, map, init, spell_fight),
 		"double": doubles(attacker, defender, map, init),
-		"brave": attacker.weapon.get("brave", false),
+		"brave": strikes_twice(attacker, defender, map, init),
 		"triangle": triangle(attacker, defender),
 		"multiplier": 1 if attacker.weapon.is_empty() else multiplier(attacker.weapon, defender, attacker),
 		"resisted": not attacker.weapon.is_empty() and resists(defender, attacker.weapon, attacker),
@@ -444,7 +469,7 @@ static func spell_damage(caster: Unit, target: Unit, spell: Dictionary, map: Bat
 	var physical: bool = spell.get("physical", false)
 	var atk: int = (caster.combat_str() if physical else caster.combat_int()) + power \
 		+ mods(caster, target, map, caster, true).atk
-	var res: int = (target.combat_def() if physical else magic_defense(target)) + map.unit_terrain_def(target) \
+	var res: int = (target.combat_def() if physical else magic_defense(target)) + terrain_def(target, caster, map) \
 		+ mods(target, caster, map, caster, true)["def" if physical else "res"]
 	var dmg := maxi(0, atk - res)
 	if resists(target, spell, caster):
@@ -508,7 +533,7 @@ static func spell_strike(caster: Unit, target: Unit, spell: Dictionary, map: Bat
 
 ## Forecast for a single-target spell; the target counters with its weapon (once).
 static func spell_forecast(caster: Unit, target: Unit, spell: Dictionary, map: BattleMap) -> Dictionary:
-	var counter: bool = not spell.get("status_only", false) and can_counter(caster, target, map)
+	var counter: bool = not spell.get("status_only", false) and can_counter(caster, target, map, true)
 	var def_side := side_stats(target, caster, map, caster, true)
 	def_side.double = false
 	def_side.triangle = 0

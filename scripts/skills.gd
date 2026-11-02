@@ -42,7 +42,7 @@ extends RefCounted
 ## command:    adds a unit menu command: "dance", "inspire", "steal".
 ## turn_start: at the start of its side's phase: {"heal": fraction of max HP, "mp": MP,
 ##             "mp_fraction": fraction of max MP, "heal_allies": fraction of max HP for
-##             adjacent allies}.
+##             adjacent allies, "heal_stat": a stat, HP equal to it (Skysong: "int")}.
 ## rest:       when it Waits without having acted (moving and trading are fine): {"heal":
 ##             fraction of max HP, "mp_fraction": fraction of max MP, "forage": {"terrain":
 ##             [keys], "items": {item: weight}}, "status": a status it gets} (Hale and
@@ -80,7 +80,8 @@ extends RefCounted
 ##             "damage_bonus" (+value damage), "lethal" (kill), "reduce" (cut damage
 ##             taken by `value`), "survive" (a lethal hit leaves 1 HP), "other_stat"
 ##             (+`value` of the stat it isn't attacking with: INT on a weapon strike,
-##             STR on a spell; Duality, which also rolls on spells). At most one
+##             STR on a spell; Duality, which also rolls on spells), "stat_damage"
+##             (+`value` of the stat named by "stat": Tail Slam). At most one
 ##             attack and one defense proc per strike: the first that rolls, in
 ##             skill order. Weapon strikes only. Not in the forecast; the AI ignores them.
 ## after_combat: once a fight it took part in is over, if it's still standing:
@@ -123,6 +124,18 @@ extends RefCounted
 ##             or spell) can bring it below 1 HP (Unbreakable: 0.5).
 ## growths:    growth rate bonuses on level-up: {"all": 10, "str": 5}.
 ## no_carry_penalty: true: carrying a unit doesn't halve its DEX and AGI (Escort).
+## ignore_terrain: true: its weapon strikes and spells ignore the target's terrain DEF
+##             and Avo (From Above).
+## pierce:     fraction of the foe's DEF its weapon strikes always ignore (Rend: 0.25);
+##             a Luna-style proc that ignores more wins.
+## strike_reduction: damage taken from each weapon strike goes down by this much, never
+##             below 0 (Ironscale: 2).
+## mana_burn:  each hit it lands (weapon or spell) takes MP from the target, this
+##             fraction of the damage dealt, and gives it that MP (Mana Burn: 0.5).
+## weapon_element: an element its weapon strikes count as, for weaknesses and
+##             resistances (Sacred Blade: "light").
+## twin_strikes: true: when it initiates and doesn't double, each of its strikes hits
+##             twice, as with a brave weapon (Raking Talons).
 ## lower_defense: true: its weapon strikes hit the lower of the foe's DEF and magic
 ##             defense (Holy Strike; see Combat.damage).
 ## effective_tiles: true: its weapons are effective against breakable tiles (Battering;
@@ -142,6 +155,8 @@ extends RefCounted
 ##             next to the unit: Lady's Man), "killed": true (after_combat: the foe
 ##             died), "mounted": true/false, "carrying": true/false (carrying a
 ##             unit: Reckless Devotion), "turn": a turn number or [first, last] (Eager),
+##             "casting": true (it attacks with a spell: Heavenly Casting),
+##             "foe_slower": true (the foe has less AGI: Skydance),
 ##             "foe_mounted": true (the foe rides a mount: Brace), "foe_cant_counter":
 ##             true (it attacks, and the foe can't strike back: Cutthroat),
 ##             "foe_casting": true (the foe attacks it
@@ -166,11 +181,12 @@ const LEARNED_CAP := 5
 const BATTLE_KEYS: Array[String] = ["atk", "def", "res", "hit", "avo", "crit", "crit_avo", "as"]
 const RULES: Array[String] = ["vantage", "desperation", "quick_riposte", "wary_fighter", "no_counter",
 	"counter_any"]
-const PROC_EFFECTS: Array[String] = ["pierce", "drain", "damage_bonus", "lethal", "reduce", "survive", "other_stat"]
+const PROC_EFFECTS: Array[String] = ["pierce", "drain", "damage_bonus", "lethal", "reduce", "survive", "other_stat",
+	"stat_damage"]
 const CONDITIONS: Array[String] = ["initiating", "defending", "phase", "hp_below", "hp_above", "range",
 	"weapon_type", "foe_weapon_type", "foe_tag", "terrain", "foe_terrain_bonus", "adjacent_ally", "no_adjacent_ally",
 	"adjacent_gender", "killed", "mounted", "foe_casting", "first_defense", "foe_hp_below", "carrying", "turn",
-	"foe_promoted", "foe_mounted", "foe_cant_counter"]
+	"foe_promoted", "foe_mounted", "foe_cant_counter", "casting", "foe_slower"]
 ## Conditions on the unit alone, with no fight: the ones "stats" heed.
 const UNIT_CONDITIONS: Array[String] = ["hp_below", "hp_above", "mounted", "carrying", "turn"]
 const EFFECT_KEYS: Array[String] = ["description", "stats", "command", "turn_start", "exp", "immune", "battle",
@@ -179,7 +195,8 @@ const EFFECT_KEYS: Array[String] = ["description", "stats", "command", "turn_sta
 	"abilities", "if", "rides", "aura_immune", "weapon_immunity", "crit_immune", "no_effective",
 	"hidden", "move", "tags", "foot_mov", "handling", "canto_after", "overlooked", "per_gold", "damage_mp", "sturdy", "oblivious", "per_foe",
 	"rest", "per_tile_moved", "foe_battle", "no_carry_penalty", "lower_defense", "effective_tiles", "shared_heal",
-	"weapon_mp", "ranged_bonus"]
+	"weapon_mp", "ranged_bonus", "ignore_terrain", "pierce", "strike_reduction", "mana_burn", "weapon_element",
+	"twin_strikes"]
 const AFTER_EFFECTS: Array[String] = ["heal", "refresh", "damage_foe", "damage_near_foe", "inflict", "gain_status"]
 const MAP_RULES: Array[String] = ["pass", "pathfinder", "canto", "gallop"]
 ## Actions "canto_after" can name.
@@ -392,6 +409,26 @@ static func turn_heal(u: Unit) -> float:
 	for skill in of(u):
 		total += get_data(skill).get("turn_start", {}).get("heal", 0.0)
 	return total
+
+
+## HP recovered at the start of its phase from "heal_stat" (Skysong: its INT).
+static func turn_heal_flat(u: Unit) -> int:
+	var total := 0
+	for skill in of(u):
+		var stat: String = get_data(skill).get("turn_start", {}).get("heal_stat", "")
+		if stat != "":
+			total += stat_value(u, stat)
+	return total
+
+
+## Elements `u`'s weapon strikes count as (Sacred Blade).
+static func weapon_elements(u: Unit) -> Array[String]:
+	var result: Array[String] = []
+	for skill in of(u):
+		var element: String = get_data(skill).get("weapon_element", "")
+		if element != "" and not result.has(element):
+			result.append(element)
+	return result
 
 
 ## Fraction of max HP `u` gives adjacent allies at the start of their phase (Prayer).
@@ -717,6 +754,12 @@ static func conditions_met(skill: String, u: Unit, foe: Unit, map: BattleMap, in
 			"foe_cant_counter":
 				if (initiating and not Combat.can_counter(u, foe, map)) != bool(v):
 					return false
+			"casting":
+				if (spell_fight and initiating) != bool(v):
+					return false
+			"foe_slower":
+				if (foe.combat_agi() < u.combat_agi()) != bool(v):
+					return false
 	return true
 
 
@@ -848,12 +891,13 @@ static func flag(u: Unit, key: String) -> bool:
 	return false
 
 
-## Combat rules (RULES) `u`'s skills give it against `foe`.
-static func rules(u: Unit, foe: Unit, map: BattleMap, initiating: bool) -> Array[String]:
+## Combat rules (RULES) `u`'s skills give it against `foe`. `spell_fight`: the
+## initiator attacks with a spell (Heavenly Casting).
+static func rules(u: Unit, foe: Unit, map: BattleMap, initiating: bool, spell_fight := false) -> Array[String]:
 	var result: Array[String] = []
 	for skill in of(u):
 		var list: Array = get_data(skill).get("rules", [])
-		if not list.is_empty() and conditions_met(skill, u, foe, map, initiating):
+		if not list.is_empty() and conditions_met(skill, u, foe, map, initiating, false, spell_fight):
 			for r: String in list:
 				if not result.has(r):
 					result.append(r)
@@ -870,6 +914,28 @@ static func procs(u: Unit, foe: Unit, map: BattleMap, initiating: bool, on: Stri
 	return result
 
 
+## Stats proc rates, "stat_damage" and "heal_stat" can name.
+const PROC_STATS: Array[String] = ["str", "int", "dex", "agi", "lck", "def", "lv"]
+
+
+## `u`'s combat value of `stat` (one of PROC_STATS).
+static func stat_value(u: Unit, stat: String) -> int:
+	match stat:
+		"str":
+			return u.combat_str()
+		"int":
+			return u.combat_int()
+		"dex":
+			return u.combat_dex()
+		"agi":
+			return u.combat_agi()
+		"lck":
+			return u.combat_lck()
+		"def":
+			return u.combat_def()
+	return u.level
+
+
 ## A proc's activation chance for `u`, in percent.
 static func proc_rate(u: Unit, skill: String) -> int:
 	var rate: Variant = get_data(skill).proc.rate
@@ -877,10 +943,8 @@ static func proc_rate(u: Unit, skill: String) -> int:
 		return int(rate)
 	var m := RegEx.create_from_string("^(\\w+)(?:([*/])(\\d+))?$").search(rate)
 	assert(m != null, "bad proc rate: " + rate)
-	var stats := {"str": u.combat_str(), "int": u.combat_int(), "dex": u.combat_dex(), "agi": u.combat_agi(),
-		"lck": u.combat_lck(), "def": u.combat_def(), "lv": u.level}
-	assert(stats.has(m.get_string(1)), "bad proc rate stat: " + rate)
-	var value: float = stats[m.get_string(1)]
+	assert(PROC_STATS.has(m.get_string(1)), "bad proc rate stat: " + rate)
+	var value: float = stat_value(u, m.get_string(1))
 	match m.get_string(2):
 		"*":
 			value *= m.get_string(3).to_int()
@@ -1054,11 +1118,15 @@ static func problems_in(skill: String, d: Dictionary) -> Array[String]:
 		if not Items.CONSUMABLES.has(item) and not Weapons.DATA.has(item):
 			problems.append("%s: forages unknown item %s" % [skill, item])
 	for key: String in d.get("turn_start", {}):
-		if not key in ["heal", "mp", "mp_fraction", "heal_allies"]:
+		if not key in ["heal", "mp", "mp_fraction", "heal_allies", "heal_stat"]:
 			problems.append("%s: unknown turn_start key %s" % [skill, key])
+	if d.get("turn_start", {}).has("heal_stat") and not PROC_STATS.has(d.turn_start.heal_stat):
+		problems.append("%s: unknown heal_stat %s" % [skill, d.turn_start.heal_stat])
 	if d.has("proc"):
 		if not PROC_EFFECTS.has(d.proc.get("effect", "")):
 			problems.append("%s: unknown proc effect" % skill)
 		if not d.proc.get("on", "") in ["attack", "defend", "crit"]:
 			problems.append("%s: proc needs on: attack/defend" % skill)
+		if d.proc.get("effect", "") == "stat_damage" and not PROC_STATS.has(d.proc.get("stat", "")):
+			problems.append("%s: stat_damage needs a stat" % skill)
 	return problems

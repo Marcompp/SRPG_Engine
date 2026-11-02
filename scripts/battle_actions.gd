@@ -736,7 +736,7 @@ func do_spell_attack(caster: Unit, target: Unit, spell_name: String) -> void:
 	await caster.lunge(target.cell, result.crit)
 	_apply_strike(caster, target, result, dealt)
 	await get_tree().create_timer(0.45).timeout
-	if target.hp > 0 and not spell.get("status_only", false) and Combat.can_counter(caster, target, battle.map):
+	if target.hp > 0 and not spell.get("status_only", false) and Combat.can_counter(caster, target, battle.map, true):
 		var counter := Combat.strike(target, caster, battle.map, caster, 0, "", -1, true)
 		counter["counter"] = true
 		battle.ui.combat_hud.striking(target)
@@ -805,9 +805,16 @@ func _apply_strike(a: Unit, d: Unit, result: Dictionary, dealt: Array[Unit]) -> 
 	if result.hit and result.get("no_damage", false):
 		pass
 	elif result.hit:
+		var dealt_hp := mini(result.dmg, d.hp)
 		if not result.get("spell", false):
-			weapon_damage[a] = weapon_damage.get(a, 0) + mini(result.dmg, d.hp)
+			weapon_damage[a] = weapon_damage.get(a, 0) + dealt_hp
 		d.take_damage(result.dmg)
+		# Mana Burn: MP from the target, for a share of the damage.
+		var burn := mini(floori(dealt_hp * Skills.highest_float(a, "mana_burn")), d.mp)
+		if burn > 0:
+			d.mp -= burn
+			a.regen_mp(burn)
+			a.popup("+%d MP" % burn, Color.LIGHT_SKY_BLUE, 10.0)
 		if result.dmg > 0 and not dealt.has(a):
 			dealt.append(a)
 		if result.dmg == 0:

@@ -169,12 +169,12 @@ Innate skills come with the class (a promoted class lists its own full set); Lv 
 | | Charger | Axe | horse | Canto | Battering | Cataphract (Axe, Spear; Canto, Brace; Lv 20 Barding; also counts as heavy), Ravager (Bow, Axe; Canto, Loot; Lv 20 Cutthroat), Harbinger (Axe, Staff; Canto, Dread; Lv 20 Lifetaker; also counts as heavy) |
 | | Outrider | Bow | horse | Canto | Rough Rider | Hussar (Bow, Spear; Canto, Forced March; Lv 20 Full Tilt), Ravager, Sagittary |
 | | Wayfarer | Staff | horse | Canto | Luck +4 | Spellknight (Staff, Sword; Canto, Syphon; Lv 20 Duality), Paladin, Harbinger |
-| Pegasus | Flier | Spear | flying | Canto | Aloft | Whitewing (Spear, Sword; Canto), Skysinger (Spear, Staff; Canto) |
-| Drake | Drakerider | Axe | drake | Canto | Low Profile | Dragoon (Axe, Spear; Canto), Scaleknight (Sword, Axe; Canto; also counts as heavy) |
-| Camel | Pilgrim | Staff | camel | Canto | Mirage | Magus (Staff, Bow; Canto), Faris (Staff, Sword; Canto) |
-| Beast | Packrunner | Bow | foot | (Forester, from the mount) | | Alpha (Bow, Axe), Beastmaster (Spear, Bow) |
-| Promoted riders only | Reaper (Thestral) | Axe | flying | Canto | | |
-| | Stormer (Gryphon) | Sword, Axe | flying | Canto | | |
+| Pegasus | Flier | Spear | flying | Canto | Aloft | Whitewing (Spear, Sword; Canto, From Above; Lv 20 Skydance), Skysinger (Spear, Staff; Canto, Skysong; Lv 20 Heavenly Casting) |
+| Drake | Drakerider | Axe | drake | Canto | Low Profile | Dragoon (Axe, Spear; Canto, Wyrmbane; Lv 20 Rend), Scaleknight (Sword, Axe; Canto, Ironscale; Lv 20 Tail Slam; also counts as heavy) |
+| Camel | Pilgrim | Staff | camel | Canto | Mirage | Magus (Staff, Bow; Canto, Mana Flow; Lv 20 Mana Burn), Faris (Staff, Sword; Canto, Sacred Blade; Lv 20 Divine Protection) |
+| Beast | Packrunner | Bow | foot | (Forester, from the mount) | Pack Hunter | Alpha (Bow, Axe; Pragmatist; Lv 20 Feast), Beastmaster (Spear, Bow) |
+| Promoted riders only | Reaper (Thestral) | Axe | flying | Canto, Reap | Lv 20 Death's Toll | |
+| | Stormer (Gryphon) | Sword, Axe | flying | Canto, Dogfighter | Lv 20 Raking Talons | |
 | | Mahout (Elephant) | Bow | horse | | | |
 | Ship | Galley | Bow | ship | (Board/Unload, holds 2) | | |
 | Special | Performer | Sword | foot | Dance | Footwork | |

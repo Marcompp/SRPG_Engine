@@ -64,6 +64,7 @@ effect has a **kind**, saying when it applies, and optional **conditions**.
 | `foe_battle` | Battle modifiers for whoever fights it (Oblivious foes ignore them) | Dread (-10 Hit, Crit and Crit avoid) |
 | `ranged_bonus` | Max range on its own phase for attacks that reach 2 or more; the danger zone counts it, counters don't | Longshot (+1) |
 | `no_carry_penalty`, `lower_defense`, `effective_tiles`, `shared_heal`, `weapon_mp` | Rescue without the DEX/AGI halving; weapon strikes against the lower of DEF and magic defense; triple might against breakable tiles; healing an ally heals itself too; MP per HP its weapons take off in a fight | Escort, Holy Strike, Battering, Shared Blessing, Syphon |
+| `ignore_terrain`, `pierce`, `strike_reduction`, `mana_burn`, `weapon_element`, `twin_strikes` | Its attacks ignore the target's terrain; a share of DEF its strikes always ignore; less damage from each weapon strike; MP taken from whoever it hits; an element its weapon strikes count as; each strike twice when it initiates and doesn't double | From Above, Rend, Ironscale, Mana Burn, Sacred Blade, Raking Talons |
 | `damage_mp` | MP recovered per HP lost, whatever hurt it | Second Wind (1 MP per HP) |
 | `sturdy` | Above a fraction of max HP, no single strike (weapon or spell) brings it below 1 HP | Unbreakable (above half) |
 | `oblivious` | Foes' skills and auras give them no combat bonuses against it (penalties still count); hostile auras skip it; restrictions (Magic Seal) still apply | Oblivious |
@@ -97,6 +98,8 @@ Shared by every kind, so new skills rarely need code. All listed conditions must
 - `mounted`: true / false; the only condition `terrain_ratios` checks (Trail Crosser)
 - `foe_mounted`: the foe rides a mount (Brace)
 - `foe_cant_counter`: it attacks, and the foe can't strike back (Cutthroat)
+- `casting`: it attacks with a spell (Heavenly Casting)
+- `foe_slower`: the foe has less AGI (Skydance)
 - `carrying`: carrying a unit (Reckless Devotion)
 - `turn`: a turn number or [first, last] (Eager)
 - `stats` heed only the conditions on the unit alone: `hp_below`, `hp_above`, `mounted`, `carrying`, `turn`
@@ -114,7 +117,8 @@ A small fixed set covers most of FE: `pierce` (ignore a fraction of DEF: Luna),
 `drain` (heal a fraction of damage dealt: Sol), `reduce` (cut damage taken by a
 fraction: Pavise/Aegis), `extra_strikes` (Astra), `lethal` (instant kill), `survive`
 (survive a lethal hit at 1 HP: Miracle), `damage_bonus` (+X damage), `other_stat` (+part of
-the stat it isn't attacking with: Duality, the one proc that also rolls on spells).
+the stat it isn't attacking with: Duality, the one proc that also rolls on spells),
+`stat_damage` (+part of a named stat: Tail Slam, half its DEF).
 
 ### Escape hatch
 
