@@ -119,7 +119,7 @@ func test_data_references_exist() -> void:
 		var c: Dictionary = Classes.DATA[id]
 		for key: String in c:
 			check(key in ["icon", "weapons", "move", "tags", "abilities", "skills", "learn", "learn_spells",
-				"capacity", "promoted", "promotes_to", "caps"], "class %s: unknown key %s" % [id, key])
+				"capacity", "promoted", "trainee", "promotes_to", "skips_to", "caps"], "class %s: unknown key %s" % [id, key])
 		for p: String in Classes.promotions(id):
 			check(Classes.DATA.has(p), "class %s: promotes to unknown class %s" % [id, p])
 	for old: String in Classes.RENAMED:

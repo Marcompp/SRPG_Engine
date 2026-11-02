@@ -52,6 +52,7 @@ effect has a **kind**, saying when it applies, and optional **conditions**.
 | `miss_crit`, `auto_weapon`, `bonus_action` | In and around a fight: Crit after misses, switching weapons when attacked, a second Dance or cast | Fury, Master at Arms, Encore and Double Cast (player units only for now) |
 | `rally_status` | When it Inspires: cures its targets (but lingering statuses and buffs) and gives them a status | Hold the Line (Unbroken) |
 | `turn_start` | Start of the unit's phase | Renewal (heal %), MP regen, Imbue |
+| `rest` | When it Waits without having acted (moving and trading are fine; an enemy that only moves counts too): heal %, MP %, a forage (an item found on an unspent tile of a terrain, which is then spent for the map) | Hale and Hearty, Meditation, Forage |
 | `command` | Adds an entry to the unit menu | Dance, Inspire, Steal, Rally |
 | `map` | Movement and positioning | Pass (move through enemies), Pathfinder (all terrain costs 1), Canto (move again after acting) |
 | `canto_after` | Canto, but only after some actions (dance, steal, open) | Footwork (after Dancing), Getaway (after Stealing or opening a chest) |
@@ -62,7 +63,7 @@ effect has a **kind**, saying when it applies, and optional **conditions**.
 | `damage_mp` | MP recovered per HP lost, whatever hurt it | Second Wind (1 MP per HP) |
 | `sturdy` | Above a fraction of max HP, no single strike (weapon or spell) brings it below 1 HP | Unbreakable (above half) |
 | `oblivious` | Foes' skills and auras give them no combat bonuses against it (penalties still count); hostile auras skip it; restrictions (Magic Seal) still apply | Oblivious |
-| `crit_factor`, `crit_per_missing_mp`, `precision` | When Crit is computed: multiply the final chance, add Crit per missing MP, add the hit chance over 100 | Killing Machine (x2), Spellburn, Precision |
+| `crit_factor`, `crit_per_missing_mp`, `precision`, `crit_per_foe_hp` | When Crit is computed: multiply the final chance, add Crit per missing MP, add the hit chance over 100, add Crit per HP the target has left | Killing Machine (x2), Spellburn, Precision, Cleave (half the target's HP) |
 | `effective` | Tags its weapons and spells are effective against | Exorcism (undead) |
 | `status_spell_hit`, `spell_cost`, `inspire_range` | Spells and commands: Hit with status spells, spell cost, Inspire's reach | Hex, Martyrdom (+50 at half HP), Mana Thrift (half), Muster (2 tiles) |
 | `hp_per_mp` | When paying for a spell: MP it lacks, paid in HP instead | Blood Magic (1 HP per MP, never the last HP) |
@@ -79,6 +80,7 @@ Shared by every kind, so new skills rarely need code. All listed conditions must
 - `phase`: "player" / "enemy"
 - `hp_below` / `hp_above`: fraction of max HP
 - `foe_hp_below`: the foe's HP, likewise (Pragmatist)
+- `foe_promoted`: the foe's class is a promoted one (Underdog)
 - `range`: e.g. [1, 1] for melee only
 - `weapon_type`: "sword", "bow"... (own equipped weapon)
 - `foe_tag`: the opponent has a tag ("flying", "horse", "spirit"...)

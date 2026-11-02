@@ -5,6 +5,8 @@ extends Node
 ## AI, including combat resolution and EXP.
 
 var battle: Battle
+## Tiles foraged this battle (Skills "rest"): spent for the rest of the map.
+var foraged := {}
 ## Player units that already got a close-call biography entry this battle.
 var _close_calls := {}
 ## Who struck the killing blow, by the fallen unit's instance id (for its death record).
@@ -186,6 +188,47 @@ func give_item(u: Unit, item_name: String) -> String:
 		Campaign.convoy.append(Items.make(item_name))
 		return tr("{item} to convoy").format({"item": item_name})
 	return tr("No room: {item}").format({"item": item_name})
+
+
+## `u` Waits without having acted: its skills' "rest" effects (see Skills). A forage
+## finds an item on an unspent tile of its terrain, which is then spent.
+func rest(u: Unit) -> void:
+	var r := Skills.rest(u)
+	var said: Array[String] = []
+	var heal := mini(ceili(u.max_hp * r.heal), u.max_hp - u.hp)
+	if heal > 0:
+		u.heal(heal)
+		said.append("+%d HP" % heal)
+	var mp := mini(ceili(u.max_mp * r.mp_fraction), u.max_mp - u.mp)
+	if mp > 0:
+		u.regen_mp(mp)
+		said.append("+%d MP" % mp)
+	for forage: Dictionary in r.forage:
+		if foraged.has(u.cell) or not forage.terrain.has(battle.map.terrain_key(u.cell)):
+			continue
+		foraged[u.cell] = true
+		var item := _weighted_pick(forage.items)
+		if u.team == Unit.Team.PLAYER:
+			said.append(give_item(u, item))
+		elif u.items.size() < Unit.MAX_ITEMS:
+			u.items.append(Items.make(item))
+			said.append(tr("Found {item}").format({"item": item}))
+		break
+	for i in said.size():
+		u.popup(said[i], Color.PALE_GREEN, 10.0 * (said.size() - 1 - i))
+
+
+## A key of `weights` ({key: weight}), at random by weight.
+static func _weighted_pick(weights: Dictionary) -> String:
+	var total := 0.0
+	for w in weights.values():
+		total += w
+	var roll := randf() * total
+	for key: String in weights:
+		roll -= weights[key]
+		if roll < 0.0:
+			return key
+	return weights.keys()[-1]
 
 
 ## An enemy on a village burns it (its reward is lost); on a chest, takes the item

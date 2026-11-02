@@ -32,9 +32,11 @@ var _icon: OptionButton
 var _move: OptionButton
 var _weapons: HFlowContainer
 var _promoted: CheckBox
+var _trainee: CheckBox
 ## Read-only: what the mount lines say about the class (they're the mounts' data).
 var _mount_info: Label
 var _promotes: HFlowContainer
+var _skips: HFlowContainer
 var _skills: LineEdit
 var _learn: LineEdit
 var _tags: LineEdit
@@ -145,12 +147,18 @@ func _build() -> void:
 	_promoted = CheckBox.new()
 	_promoted.text = "Promoted (second tier)"
 	_promoted.toggled.connect(func(on: bool): _set_field("promoted", on))
-	_row("Tier").add_child(_promoted)
+	var tier_row := _row("Tier")
+	tier_row.add_child(_promoted)
+	_trainee = CheckBox.new()
+	_trainee.text = "Trainee (tier 0)"
+	_trainee.toggled.connect(func(on: bool): _set_field("trainee", on))
+	tier_row.add_child(_trainee)
 	_mount_info = Label.new()
 	_mount_info.autowrap_mode = TextServer.AUTOWRAP_WORD
 	_mount_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_row("Mounts").add_child(_mount_info)
 	_promotes = _checks(_row("Promotes to"))
+	_skips = _checks(_row("Skips to (Lv %d)" % Classes.PROMOTION_LEVEL))
 	_skills = _text(_row("Innate skills"), LIST_HINT, func(t): _set_field("skills", _split(t)))
 	_learn = _text(_row("Learned"), "level: skill, ...", _set_learn)
 	_tags = _text(_row("Extra tags"), LIST_HINT + " (e.g. heavy)", func(t): _set_field("tags", _split(t)))
@@ -305,6 +313,8 @@ func _fill_form() -> void:
 	for w in ClassDatabase.weapon_types():
 		_check(_weapons, w, func(_on): _set_field("weapons", _checked(_weapons)), c.get("weapons", []).has(w))
 	_promoted.button_pressed = c.get("promoted", false)
+	var trainee: bool = c.get("trainee", false)
+	_trainee.button_pressed = trainee
 	# Who rides what is the mounts' data (data/mount_families.cfg, mount_species.cfg).
 	var all_lines := ClassDatabase.lines()
 	var mounted := db.is_mounted(current, all_lines)
@@ -319,13 +329,22 @@ func _fill_form() -> void:
 				info.append("on %s: %s (%s)%s" % [owner, target, w, later])
 	_mount_info.text = "\n".join(info) if not info.is_empty() else \
 		("A promotion of a mounted class." if mounted else "No mount line matches its weapons.")
-	# Promotions: promoted classes, mounted like it (and whatever it lists already).
+	# Promotions: promoted classes, mounted like it; a trainee's, tier 1 foot classes
+	# and the promoted ones it skips to (and whatever it lists already).
 	_clear(_promotes)
+	_clear(_skips)
 	var listed: Array = c.get("promotes_to", [])
+	var skips: Array = c.get("skips_to", [])
 	for id in db.ids():
 		var p := db.get_entry(id)
-		if listed.has(id) or (p.get("promoted", false) and db.is_mounted(id, all_lines) == mounted and not c.get("promoted", false)):
+		var promoted: bool = p.get("promoted", false)
+		var foot := not db.is_mounted(id, all_lines)
+		var fits := (not promoted and foot and not p.get("trainee", false)) if trainee \
+			else (promoted and not foot == mounted and not c.get("promoted", false))
+		if listed.has(id) or fits:
 			_check(_promotes, id, func(_on): _set_field("promotes_to", _checked(_promotes)), listed.has(id))
+		if skips.has(id) or (trainee and promoted and foot):
+			_check(_skips, id, func(_on): _set_field("skips_to", _checked(_skips)), skips.has(id))
 	_skills.text = ", ".join(c.get("skills", []))
 	var learn: Dictionary = c.get("learn", {})
 	_learn.text = ", ".join(learn.keys().map(func(lv): return "%s: %s" % [lv, learn[lv]]))

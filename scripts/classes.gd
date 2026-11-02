@@ -30,9 +30,13 @@ extends RefCounted
 ##              good on reaching that level in it (they count toward Skills.LEARNED_CAP).
 ## capacity:    passengers a ship can hold.
 ## promoted:    second-tier class.
+## trainee:     tier 0: a civilian or trainee class. Its promotes_to are tier 1 foot
+##              classes (from TRAINEE_PROMOTION_LEVEL), its skips_to promoted ones
+##              (from PROMOTION_LEVEL, skipping tier 1). Its units ride nothing.
 ## promotes_to: classes this one can promote into: foot classes into foot classes,
 ##              mounted into mounted ones. Promotion happens in the
 ##              battle prep screen and keeps the unit's level.
+## skips_to:    trainee classes only: see trainee.
 
 static var DATA := GameData.entries("classes")
 
@@ -51,8 +55,25 @@ static var DEFAULT_CAPS := GameData.section("class_stats", "default_caps")
 ## The bonus comes once, with the class it promotes into: the other configuration's
 ## class, picked later, gives none.
 const PROMOTION_LEVEL := 15
+## A trainee class promotes into tier 1 from here, and skips to tier 2 from
+## PROMOTION_LEVEL. Late, it misses the tier 1 class's Lv 10 skill.
+const TRAINEE_PROMOTION_LEVEL := 5
 static var DEFAULT_PROMOTION_BONUS := GameData.section("class_stats", "default_promotion_bonus")
 static var PROMOTION_BONUS := GameData.entries("promotion_bonuses")
+
+
+static func is_trainee(class_id: String) -> bool:
+	return DATA.get(class_id, {}).get("trainee", false)
+
+
+## The level a unit needs to promote into `target`: tier 1 classes are a trainee's.
+static func promotion_level(target: String) -> int:
+	return PROMOTION_LEVEL if get_data(target).get("promoted", false) else TRAINEE_PROMOTION_LEVEL
+
+
+## The lowest level `class_id` can promote at (PROMOTION_LEVEL if it doesn't).
+static func first_promotion_level(class_id: String) -> int:
+	return TRAINEE_PROMOTION_LEVEL if is_trainee(class_id) else PROMOTION_LEVEL
 
 
 static func promotion_bonus(class_id: String) -> Dictionary:
@@ -97,7 +118,8 @@ static func is_mounted(class_id: String) -> bool:
 	return _mounted.has(class_id)
 
 
-## Tier 1 classes that promote into `class_id`, in file order.
+## Classes that promote into `class_id`, in file order: tier 1 ones for a promoted
+## class, trainee ones for a tier 1 class (skips_to doesn't count).
 static func bases_of(class_id: String) -> Array:
 	return DATA.keys().filter(func(id: String) -> bool: return promotions(id).has(class_id))
 
@@ -122,6 +144,8 @@ static func foot_options(base: String, branches: Dictionary) -> Array:
 ## A family it has picked a class for gives that one, if this species' line allows it.
 ## Several are options (prep asks); none: it can't ride it.
 static func mount_options(base: String, branches: Dictionary, overrides: Dictionary, species: String) -> Array:
+	if is_trainee(base):
+		return []
 	var family := Mounts.family(species)
 	var line: Dictionary = Mounts.species_data(species).get("line", {})
 	var promoted := not branches.is_empty()
@@ -148,12 +172,14 @@ static func mount_options(base: String, branches: Dictionary, overrides: Diction
 
 
 ## What a unit in `current` (with tier 1 foot class `base` and `branches` as above)
-## can promote into: its current class's promotions, foot or mounted. Special classes
-## don't promote, and riding doesn't change that.
-static func promotion_options(base: String, branches: Dictionary, current: String) -> Array:
+## can promote into: its current class's promotions, foot or mounted, and a trainee's
+## skips_to. Special classes don't promote, and riding doesn't change that. `level`
+## (-1: any) leaves out those it isn't high enough for (see promotion_level).
+static func promotion_options(base: String, branches: Dictionary, current: String, level := -1) -> Array:
 	if not branches.is_empty() or promotions(base).is_empty():
 		return []
-	return promotions(current)
+	var result: Array = promotions(current) + DATA.get(current, {}).get("skips_to", [])
+	return result.filter(func(c: String) -> bool: return level < 0 or level >= promotion_level(c))
 
 
 ## STR/DEF bonus an Inspire from a unit of this level gives: +1, then +1 more every 5 levels.

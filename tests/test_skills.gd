@@ -925,6 +925,58 @@ func test_crit_skills() -> void:
 	lord.mp = 0
 
 
+## The trainee classes' skills: Underdog, and resting on Wait (Hale and Hearty,
+## Meditation, Forage).
+func test_trainee_skills() -> void:
+	var pair := await _duel()
+	var lord: Unit = pair[0]
+	var brig: Unit = pair[1]
+	lord.dexterity = 0
+	lord.luck = 0
+	lord.personal_skills.assign(["Underdog"])
+	var against_tier1: int = Combat.crit_chance(lord, brig, b.map)
+	lord.personal_skills.clear()
+	check_eq(Combat.crit_chance(lord, brig, b.map), against_tier1, "Underdog: nothing against a tier 1 foe")
+	brig.set_class("Berserker")
+	var base: int = Combat.crit_chance(lord, brig, b.map)
+	lord.personal_skills.assign(["Underdog"])
+	check_eq(Combat.crit_chance(lord, brig, b.map), mini(base + 40, 100), "Underdog: +40 Crit against a promoted one")
+	# Cleave: +Crit equal to half the target's current HP.
+	lord.personal_skills.clear()
+	lord.dexterity = 20  # Crit above 0 before the bonus, so none of it is clamped away
+	brig.max_hp = 30
+	for foe_hp in [30, 7]:
+		brig.hp = foe_hp
+		base = Combat.crit_chance(lord, brig, b.map)
+		lord.personal_skills.assign(["Cleave"])
+		check_eq(Combat.crit_chance(lord, brig, b.map), mini(base + foe_hp / 2, 100), "Cleave: +%d Crit against %d HP" % [foe_hp / 2, foe_hp])
+		lord.personal_skills.clear()
+	# Waiting without acting rests.
+	lord.personal_skills.assign(["Hale and Hearty", "Meditation"])
+	lord.hp = 1
+	lord.max_mp = 20
+	lord.mp = 0
+	var auto_end: bool = Settings.value("auto_end_turn")
+	Settings.set_value("auto_end_turn", false)  # the Berserker would end it
+	await open_menu_in_place(lord)
+	await pick("Wait")
+	Settings.set_value("auto_end_turn", auto_end)
+	check_eq(lord.hp, 1 + ceili(lord.max_hp * 0.2), "Hale and Hearty: +20% HP on Wait")
+	check_eq(lord.mp, 6, "Meditation: +30% MP on Wait")
+	# Forage: an item on a forest tile, once a map.
+	lord.personal_skills.assign(["Forage"])
+	b.map.set_terrain(lord.cell, "F")
+	lord.items.clear()
+	b.actions.rest(lord)
+	check_eq(lord.items.size(), 1, "Forage: found something in the forest")
+	check(lord.items[0].name in ["Potion", "Antitoxin", "Ether"], "from its list (%s)" % lord.items[0].name)
+	b.actions.rest(lord)
+	check_eq(lord.items.size(), 1, "the tile is spent")
+	lord.personal_skills.clear()
+	lord.max_mp = 0
+	lord.mp = 0
+
+
 func test_spell_and_command_skills() -> void:
 	var pair := await _duel()
 	var lord: Unit = pair[0]

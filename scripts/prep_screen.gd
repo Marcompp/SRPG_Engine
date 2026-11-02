@@ -21,7 +21,8 @@ extends Control
 ##               picks a rider (riding reclasses the unit; see Mounts). D: rename. A
 ##               promoted unit switching for the first time picks its class for the
 ##               other configuration then, for good (see Classes).
-##   Promote:    units at Classes.PROMOTION_LEVEL+ change into a promoted class.
+##   Promote:    units at Classes.PROMOTION_LEVEL+ change into a promoted class;
+##               trainees, into tier 1 from Classes.TRAINEE_PROMOTION_LEVEL.
 ##   Status:     the status screen for any army unit.
 ##   Check Map:  the chapter's map, to look around and swap the deployed units'
 ##               starting cells (see BattleFormation.start); Fight! from there too.
@@ -394,7 +395,8 @@ func _accept() -> void:
 				current_unit = unit_name
 				_enter("promote_class")
 			else:
-				message = tr("{unit} can promote at Lv {lv}.").format({"unit": unit_name, "lv": Classes.PROMOTION_LEVEL})
+				message = tr("{unit} can promote at Lv {lv}.").format({"unit": unit_name,
+					"lv": Classes.first_promotion_level(Campaign.army_unit(unit_name).unit_class)})
 		"promote_class":
 			var options := Campaign.promotion_options(Campaign.army_unit(current_unit))
 			var gains := Campaign.promote(current_unit, options[index])
@@ -1179,7 +1181,7 @@ func _render_unit_detail(u: Unit, problem := "") -> void:
 			state = tr("Can become: %s") % ", ".join(Campaign.promotion_options(d).map(func(c): return tr(c)))
 			state_color = PrepUi.GOOD
 		else:
-			state = tr("Promotes at Lv %d") % Classes.PROMOTION_LEVEL
+			state = tr("Promotes at Lv %d") % Classes.first_promotion_level(d.unit_class)
 	if state != "":
 		var s := PrepUi.wrapped(_view, state, Vector2(tx, top + 94), w - 162, &"", 17)
 		s.add_theme_color_override("font_color", state_color)

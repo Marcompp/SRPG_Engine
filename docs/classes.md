@@ -340,6 +340,63 @@ learned skills enhance it.
 
 Open: whether they can mount.
 
+## Trainees and civilians (tier 0)
+
+Added 2026-11-01. Civilians first: cutscene characters, NPCs and villagers to protect,
+and the odd trainee unit. Sprites in `art/map_sprites/trainees.ase`.
+
+- **Names say who the person is**, never a combat role (the exception to the naming
+  rule above): the weapon is incidental. Gendered names are fine where the sprite
+  is (the Lass's skirt, the Lady's dress).
+- **Promotion:** into tier 1 from Lv 5 (`Classes.TRAINEE_PROMOTION_LEVEL`), or from
+  Lv 15 straight into one of its own tier 2 classes (`skips_to`), which may lie
+  outside its tier 1 classes' trees. Skipping gives both promotion bonuses (the
+  tier 1 class's and the tier 2's), and its base class becomes its tier 1 class
+  that leads there (or the first that does). Promoting into tier 1 late misses that
+  class's Lv 10 skill: that's the trade-off.
+- **They ride nothing.**
+- **Skills** (2026-11-01): no innate ones. A Lv 10 skill that a unit promoting
+  early trades for its tier 1 class's, and a Lv 20 mastery meant to be stronger than
+  average: the kind of skill worth staying a trainee for, so that a Swordmaster or
+  Assassin carrying it instead of its own mastery is a reward. A unit that stays to
+  Lv 20 and then promotes never reaches Lv 20 in its tier 2 class, so it trades that
+  class's mastery for the trainee's. Learned skills are kept for good.
+
+| Class | Lv 10 | Lv 20 |
+|---|---|---|
+| Forager | **Forage**: Waiting in a forest finds a Potion, Antitoxin or Ether (each tile once a map) | open (Bounty, a better Forage, was too weak) |
+| Lass | Flee | **Underdog**: +40 Crit against foes in promoted classes |
+| Rascal | Cornered | Unbreakable |
+| Urchin | Forgettable (weak; kept for now) | **Scamper**: Canto on foot (for now) |
+| Lady | Pristine | Healer |
+| Farmhand | **Hale and Hearty** (name wip): Waiting without acting restores 20% HP | open |
+| Woodcutter | Woodsplitter | **Cleave**: +Crit equal to half the target's current HP (rechecked each strike, so a follow-up after a hit gets less) |
+| Gent | open | Dazzle |
+| Elder | **Meditation**: Waiting without acting restores 30% MP | open (needs to be far better than Precognition) |
+
+Turned down: Bounty, Steal (Urchin: too weak, and an Urchin can still become an
+Assassin), Battle Turner (Farmhand), Pompous (big downside, so not for a class),
+Well-Heeled (a personal skill), Poise (too weak), Precognition (Elder), Tireless and
+Dig In (Farmhand), Lore and Gathered Power (Elder), Cleave as "hits a second foe", and Atk from the foe's HP (no class skill grants Atk directly).
+Waiting means the Wait command with nothing else done that turn (moving and trading
+are fine); an enemy that only moves rests too.
+
+| Class | Weapon | Sprite | Tier 1 (Lv 5) | Tier 2 (Lv 15) |
+|---|---|---|---|---|
+| Forager | Bow | hooded youth | Archer, Tracker | Marksman, Huntsman |
+| Lass | Spear | girl in a skirt | Footman, Guard | Mariner, Hoplite |
+| Rascal | Axe | boy | Axeman, Brute | Gladiator, Vanguard |
+| Urchin | Sword | street kid | Rogue, Corsair | Assassin, Swordmaster |
+| Lady | Staff | woman in a dress | Mage, Cleric | Chaplain, Wizard |
+| Farmhand | Spear | farmer with a pitchfork | Footman, Guard | Mariner, Paviser |
+| Woodcutter | Axe | | Axeman, Brute | Huntsman, Vanguard |
+| Gent | Sword | man with a cane | Swordsman, Corsair | Swashbuckler, Phantom |
+| Elder | Staff | | Cleric, Occultist | Wizard, Warlock |
+
+Open: Forager is a placeholder name; the second tier 2 picks marked "?" in the first
+draft (Hoplite, Vanguard, Swordmaster, Paviser); a bow civilian for the empty sprite
+cell; whether the Gent's second tier 1 is Corsair or Rogue.
+
 ## Mounted classes
 
 Mounted utility by default, but not the stats or utility of foot units. Each mount
@@ -466,7 +523,6 @@ classes):
   fight in it.
 - **A mounted armored class:** Cataphract (built). Open: can Guard and Sentry mount (today
   armor can't)?
-- **Trainee (tier 0) classes:** maybe.
 - **The full promotion tree**, if split promotions happen.
 
 ## Retired

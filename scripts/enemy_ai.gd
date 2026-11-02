@@ -245,6 +245,8 @@ static func take_turn(enemy: Unit, battle: Battle) -> void:
 				if quarry:
 					await _move_toward(enemy, battle, reach, quarry.cell)
 			# "hold" and "in_range" stay put.
+		# It only moved (or stood still): it rests, as a player unit that Waits.
+		battle.actions.rest(enemy)
 	_finish(enemy)
 
 

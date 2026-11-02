@@ -514,14 +514,25 @@ func dismount(pick := "") -> Dictionary:
 
 
 ## Classes it can promote into: its current class's, foot or mounted (see
-## Classes.promotion_options).
-func promotion_options() -> Array:
-	return Classes.promotion_options(base_class, branches, unit_class)
+## Classes.promotion_options). `level` as there.
+func promotion_options(level := -1) -> Array:
+	return Classes.promotion_options(base_class, branches, unit_class, level)
 
 
 ## Promotes into `new_class` (one of promotion_options): its class in this
 ## configuration from now on. The level is kept; the bonus is Campaign.promote's.
+## A trainee becomes a tier 1 unit; one skipping to tier 2 takes as its base class
+## the tier 1 class of its own that leads there, if any.
 func promote(new_class: String) -> void:
+	if Classes.is_trainee(unit_class):
+		if Classes.get_data(new_class).get("promoted", false):
+			for tier1: String in Classes.promotions(unit_class):
+				if Classes.promotions(tier1).has(new_class):
+					base_class = tier1
+					break
+		else:
+			set_class(new_class)
+			return
 	branches[configuration()] = new_class
 	set_class(new_class)
 

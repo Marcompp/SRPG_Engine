@@ -106,6 +106,14 @@ static func skill_crit(u: Unit) -> int:
 	return Skills.highest(u, "crit_per_missing_mp", 0) * (u.max_mp - u.mp)
 
 
+## Crit from the target's current HP (Cleave), so a follow-up after a hit gets less.
+static func foe_hp_crit(u: Unit, foe: Unit) -> int:
+	var per_hp := 0.0
+	for skill in Skills.of(u):
+		per_hp = maxf(per_hp, Skills.get_data(skill).get("crit_per_foe_hp", 0.0))
+	return floori(per_hp * foe.hp)
+
+
 ## The final Crit chance from `crit` (after the foe's crit avoid): skills that
 ## multiply it (Killing Machine), then capped.
 static func final_crit(u: Unit, crit: int) -> int:
@@ -244,7 +252,7 @@ static func crit_chance(attacker: Unit, defender: Unit, map: BattleMap = null, i
 	if attacker.weapon.is_empty():
 		return 0
 	var init := initiator if initiator else attacker
-	var crit: int = base_crit(attacker) + mods(attacker, defender, map, init, spell_fight).crit
+	var crit: int = base_crit(attacker) + foe_hp_crit(attacker, defender) + mods(attacker, defender, map, init, spell_fight).crit
 	if map:
 		crit += precision_crit(attacker, hit_margin(attacker, defender, map, init, spell_fight))
 	var dodge: int = defender.combat_lck() + mods(defender, attacker, map, init, spell_fight).crit_avo
@@ -453,7 +461,7 @@ static func spell_hit_margin(caster: Unit, target: Unit, spell: Dictionary, map:
 
 static func spell_crit_chance(caster: Unit, target: Unit, spell: Dictionary, map: BattleMap = null) -> int:
 	var crit: int = spell.get("crit", 0) + int(caster.combat_dex() * 0.5) + skill_crit(caster) \
-		+ mods(caster, target, map, caster, true).crit
+		+ foe_hp_crit(caster, target) + mods(caster, target, map, caster, true).crit
 	if map:
 		crit += precision_crit(caster, spell_hit_margin(caster, target, spell, map))
 	if Skills.flag(target, "crit_immune") or spell.get("halve_hp", false):

@@ -251,9 +251,13 @@ func test_class_data_is_consistent() -> void:
 		check(not c.weapons.is_empty(), "%s: wields something" % id)
 		for t in c.weapons:
 			check(Weapons.DATA.values().any(func(w): return w.type == t), "%s: weapon type %s exists" % [id, t])
+		var trainee := Classes.is_trainee(id)
 		for p in Classes.promotions(id):
-			check(Classes.DATA.has(p) and Classes.DATA[p].get("promoted", false),
-				"%s: promotes into a promoted class (%s)" % [id, p])
+			check(Classes.DATA.has(p) and Classes.DATA[p].get("promoted", false) != trainee,
+				"%s: promotes into a %s class (%s)" % [id, "tier 1" if trainee else "promoted", p])
+		for p in c.get("skips_to", []):
+			check(trainee and Classes.DATA.has(p) and Classes.DATA[p].get("promoted", false),
+				"%s: a trainee skipping to a promoted class (%s)" % [id, p])
 	check_eq(Classes.promotions("Guard"), ["Juggernaut", "Vanguard"], "Guard -> Juggernaut or Vanguard")
 	check_eq(Classes.promotions("Sentry"), ["Juggernaut", "Paviser"], "Sentry -> Juggernaut or Paviser")
 	var lord := unit_named("Lord")

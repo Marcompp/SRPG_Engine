@@ -471,23 +471,30 @@ static func finish_chapter(battle: Battle) -> void:
 
 
 static func can_promote(data: Dictionary) -> bool:
-	return data.level >= Classes.PROMOTION_LEVEL and not promotion_options(data).is_empty()
+	return not promotion_options(data).is_empty()
 
 
-## Classes an army unit can promote into: its current class's, foot or mounted (see
-## Classes.promotion_options).
+## Classes an army unit can promote into at its level: its current class's, foot or
+## mounted (see Classes.promotion_options).
 static func promotion_options(data: Dictionary) -> Array:
-	return Classes.promotion_options(data.base_class, data.branches, data.unit_class)
+	return Classes.promotion_options(data.base_class, data.branches, data.unit_class, data.level)
 
 
 ## Promotes an army unit (prep screen): new class, same level, plus the new class's
-## bonus. Returns the gains actually applied (after caps).
+## bonus. A trainee skipping to tier 2 also gets the bonus of the tier 1 class it
+## skipped (its new base class's), as if it had promoted twice. Returns the gains
+## actually applied (after caps).
 static func promote(unit_name: String, new_class: String) -> Dictionary:
 	var i := army.find(army_unit(unit_name))
 	var u := SaveGame.unit_from_dict(army[i])
+	var skipping: bool = Classes.is_trainee(u.unit_class) and Classes.get_data(new_class).get("promoted", false)
 	u.promote(new_class)
 	var gains := {}
-	var bonus := Classes.promotion_bonus(new_class)
+	var bonus := Classes.promotion_bonus(new_class).duplicate()
+	if skipping:
+		var skipped := Classes.promotion_bonus(u.base_class)
+		for key in skipped:
+			bonus[key] = bonus.get(key, 0) + skipped[key]
 	for key in bonus:
 		var prop: String = Experience.STATS[key]
 		var before: int = u.get(prop)

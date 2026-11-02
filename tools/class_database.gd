@@ -28,7 +28,7 @@ const MENTION_FILES: Array[String] = ["res://README.md"]
 const ABILITIES: Array[String] = ["ship"]
 ## Every field a class can have (see Classes), in the order a changed class writes them.
 const FIELDS: Array[String] = ["icon", "weapons", "move", "tags", "abilities", "capacity",
-	"skills", "learn", "promoted", "promotes_to", "caps"]
+	"skills", "learn", "promoted", "trainee", "promotes_to", "skips_to", "caps"]
 
 var doc := CfgDocument.open(CLASSES_FILE)
 ## Changes not saved yet (renames and deletes save at once).
@@ -189,12 +189,25 @@ func problems() -> Array[String]:
 			if not Experience.STATS.has(stat):
 				say.call("unknown stat %s in caps" % stat)
 		var mounted := is_mounted(id, all_lines)
+		var trainee: bool = c.get("trainee", false)
 		for p in c.get("promotes_to", []):
 			var promo := get_entry(p)
 			if not doc.has_section(p):
 				say.call("promotes to unknown class %s" % p)
+			elif trainee:
+				if promo.get("promoted", false) or promo.get("trainee", false) or is_mounted(p, all_lines):
+					say.call("promotes to %s, which isn't a tier 1 foot class" % p)
 			elif not promo.get("promoted", false) or is_mounted(p, all_lines) != mounted:
 				say.call("promotes to %s, which isn't a promoted %s class" % [p, "mounted" if mounted else "foot"])
+		for p in c.get("skips_to", []):
+			if not doc.has_section(p):
+				say.call("skips to unknown class %s" % p)
+			elif not get_entry(p).get("promoted", false) or is_mounted(p, all_lines):
+				say.call("skips to %s, which isn't a promoted foot class" % p)
+		if c.has("skips_to") and not trainee:
+			say.call("only trainee classes skip to tier 2")
+		if trainee and (c.get("promoted", false) or mounted):
+			say.call("a trainee class is unpromoted and on foot")
 		if c.get("promoted", false) and c.has("promotes_to"):
 			say.call("a promoted class doesn't promote again")
 	return result
@@ -209,6 +222,8 @@ func references(id: String) -> Array[String]:
 		var c := get_entry(other)
 		if c.get("promotes_to", []).has(id):
 			result.append("classes.cfg: %s promotes to it" % other)
+		if c.get("skips_to", []).has(id):
+			result.append("classes.cfg: %s skips to it" % other)
 	var all_lines := lines()
 	for owner: String in all_lines:
 		for w: String in all_lines[owner]:
@@ -324,10 +339,11 @@ func rename(old: String, new: String, dry_run := false) -> Dictionary:
 	doc.rename_section(old, new)
 	for id in ids():
 		var c := get_entry(id)
-		if c.get("promotes_to", []).has(old):
-			var list: Array = c.promotes_to
-			list[list.find(old)] = new
-			set_field(id, "promotes_to", list)
+		for field in ["promotes_to", "skips_to"]:
+			if c.get(field, []).has(old):
+				var list: Array = c[field]
+				list[list.find(old)] = new
+				set_field(id, field, list)
 	texts[CLASSES_FILE] = doc.text()
 	if dry_run:
 		doc = real

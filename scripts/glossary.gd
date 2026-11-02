@@ -80,7 +80,11 @@ static func unit_class(unit: Unit) -> String:
 		text += " " + TranslationServer.translate("Riding {mount} ({species}, Lv {level}); on foot: {class}.").format({"mount": unit.mount.name,
 			"species": unit.mount.species, "level": unit.mount.level, "class": " / ".join(unit.foot_options())})
 	var promotions := unit.promotion_options()
-	if not promotions.is_empty():
+	if Classes.is_trainee(unit.unit_class):
+		text += " " + TranslationServer.translate("Promotes to {tier1} from Lv {lv}, or to {tier2} from Lv {late}.").format({
+			"tier1": ", ".join(Classes.promotions(unit.unit_class)), "lv": Classes.TRAINEE_PROMOTION_LEVEL,
+			"tier2": ", ".join(data.get("skips_to", [])), "late": Classes.PROMOTION_LEVEL})
+	elif not promotions.is_empty():
 		text += " " + TranslationServer.translate("Promotes to %s.") % ", ".join(promotions)
 	elif data.get("promoted", false):
 		text += " " + TranslationServer.translate("Promoted class.")

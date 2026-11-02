@@ -361,6 +361,32 @@ func test_promotion() -> void:
 	check(Text.render(promoted.biography[-1]).begins_with("Promoted to Swordmaster"), "logged")
 
 
+func test_trainee_promotion() -> void:
+	Campaign.start_new()
+	var lord: Dictionary = Campaign.army_unit("Lord")
+	lord.merge({"unit_class": "Gent", "base_class": "Gent", "branches": {}, "level": 4}, true)
+	check(not Campaign.can_promote(lord), "a trainee can't promote at Lv 4")
+	lord.level = Classes.TRAINEE_PROMOTION_LEVEL
+	check_eq(Campaign.promotion_options(lord), ["Swordsman", "Corsair"], "into tier 1 at Lv 5")
+	Campaign.promote("Lord", "Swordsman")
+	lord = Campaign.army_unit("Lord")
+	check_eq([lord.unit_class, lord.base_class, lord.branches], ["Swordsman", "Swordsman", {}], "a tier 1 unit now")
+	check(not Campaign.can_promote(lord), "which promotes again at Lv 15")
+	# Staying a trainee until Lv 15 opens its own tier 2 classes too, with both bonuses.
+	lord.merge({"unit_class": "Gent", "base_class": "Gent", "branches": {}, "level": Classes.PROMOTION_LEVEL}, true)
+	check_eq(Campaign.promotion_options(lord), ["Swordsman", "Corsair", "Swashbuckler", "Phantom"], "or skip to tier 2 at Lv 15")
+	var str_before: int = lord.strength
+	var gains := Campaign.promote("Lord", "Swashbuckler")
+	lord = Campaign.army_unit("Lord")
+	check_eq([lord.unit_class, lord.base_class, lord.branches], ["Swashbuckler", "Swordsman", {"foot": "Swashbuckler"}],
+		"skipped, from the tier 1 class of its own that leads there")
+	var expected: int = Classes.promotion_bonus("Swashbuckler").get("str", 0) + Classes.promotion_bonus("Swordsman").get("str", 0)
+	check_eq([lord.strength - str_before, gains.str], [expected, expected], "both bonuses")
+	lord.merge({"unit_class": "Gent", "base_class": "Gent", "branches": {}}, true)
+	Campaign.promote("Lord", "Phantom")
+	check_eq(Campaign.army_unit("Lord").base_class, "Rogue", "no class of its own leads there: the first that does")
+
+
 func test_prep_screen() -> void:
 	Campaign.start_new()
 	var prep: Control = load("res://scenes/prep.tscn").instantiate()

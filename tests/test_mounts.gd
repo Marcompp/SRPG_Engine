@@ -87,6 +87,7 @@ func test_who_can_ride() -> void:
 	check(why.contains("female"), "pegasi say why they refuse: %s" % why)
 	check_eq(Mounts.ride_problem({"class": "Footman", "race": "Human", "gender": "female"}, "Pegasus"), "", "a female Footman can")
 	check_eq(Mounts.ride_problem({"class": "Mage", "race": "Elf", "gender": "male"}, "Horse"), "", "casters can ride")
+	check(Mounts.ride_problem({"class": "Farmhand", "race": "Human", "gender": "female"}, "Pegasus") != "", "trainees ride nothing")
 	# Class lines: every line names a mounted class; mounted classes promote into
 	# mounted classes; a tier 1 target is tier 1 unless the line is for promoted riders.
 	for species: String in Mounts.SPECIES:
@@ -96,8 +97,12 @@ func test_who_can_ride() -> void:
 				"%s: %s riders become %s, which wields it" % [species, weapon, target])
 	for id: String in Classes.DATA:
 		for p: String in Classes.promotions(id):
-			check(Classes.get_data(p).get("promoted", false) and Classes.is_mounted(p) == Classes.is_mounted(id),
-				"%s -> %s: a promoted class, mounted like it" % [id, p])
+			if Classes.is_trainee(id):
+				check(not Classes.get_data(p).get("promoted", false) and not Classes.is_mounted(p),
+					"%s -> %s: a trainee promotes into tier 1 on foot" % [id, p])
+			else:
+				check(Classes.get_data(p).get("promoted", false) and Classes.is_mounted(p) == Classes.is_mounted(id),
+					"%s -> %s: a promoted class, mounted like it" % [id, p])
 
 
 func test_families_and_variants() -> void:

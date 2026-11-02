@@ -392,6 +392,9 @@ func accept() -> void:
 				"Items":
 					open_items_menu()
 				"Wait":
+					# Waiting without having acted is resting (Skills "rest").
+					if input.last_action == "" and selected.bonus_only == "":
+						battle.actions.rest(selected)
 					input.finish_action(true)
 				var choice:
 					if Skills.abilities(selected).has(choice):

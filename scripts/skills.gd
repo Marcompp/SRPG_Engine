@@ -20,6 +20,8 @@ extends RefCounted
 ## crit_factor: multiplies its final Crit chance (Killing Machine: 2; the highest counts).
 ## crit_per_missing_mp: +Crit per MP it's missing (Spellburn), on every attack.
 ## precision:  +Crit per point its hit chance goes over 100, before the cap.
+## crit_per_foe_hp: +Crit per HP the target has left, rounded down (Cleave: 0.5; the
+##             highest counts).
 ## effective:  tags its weapons and spells are effective against: ["undead"].
 ## status_spell_hit: +Hit with spells that inflict a status (its "if" conditions apply:
 ##             Martyrdom).
@@ -41,6 +43,11 @@ extends RefCounted
 ## turn_start: at the start of its side's phase: {"heal": fraction of max HP, "mp": MP,
 ##             "mp_fraction": fraction of max MP, "heal_allies": fraction of max HP for
 ##             adjacent allies}.
+## rest:       when it Waits without having acted (moving and trading are fine): {"heal":
+##             fraction of max HP, "mp_fraction": fraction of max MP, "forage": {"terrain":
+##             [keys], "items": {item: weight}}} (Hale and Hearty, Meditation, Forage). A
+##             forage finds one item, at random by weight, on a tile of that terrain;
+##             the tile is then spent for the rest of the map (see BattleActions.rest).
 ## terrain_ratios: {terrain key: ratio}: multiplies its move type's cost there (see
 ##             BattleMap.unit_cost). Below 1 it's cheaper, never under 1 MOV (Swimming,
 ##             Climbing, Forester); above 1, dearer. Different skills' ratios multiply;
@@ -107,7 +114,8 @@ extends RefCounted
 ## if:         conditions for battle, rules, proc and after_combat effects (all must
 ##             hold; see CONDITIONS): "initiating"/"defending": true, "phase":
 ##             "player"/"enemy", "hp_below"/"hp_above": fraction of max HP
-##             (inclusive), "foe_hp_below": the foe's, likewise (Pragmatist), "range": [min, max], "weapon_type"/"foe_weapon_type"/
+##             (inclusive), "foe_hp_below": the foe's, likewise (Pragmatist), "foe_promoted": true
+##             (the foe's class is a promoted one: Underdog), "range": [min, max], "weapon_type"/"foe_weapon_type"/
 ##             "foe_tag"/"terrain": a value or a list of them, "foe_terrain_bonus": true
 ##             (the foe gets DEF or Avo from its tile), "adjacent_ally"/
 ##             "no_adjacent_ally": true, "adjacent_gender": a gender (an ally of it
@@ -139,14 +147,16 @@ const RULES: Array[String] = ["vantage", "desperation", "quick_riposte", "wary_f
 const PROC_EFFECTS: Array[String] = ["pierce", "drain", "damage_bonus", "lethal", "reduce", "survive"]
 const CONDITIONS: Array[String] = ["initiating", "defending", "phase", "hp_below", "hp_above", "range",
 	"weapon_type", "foe_weapon_type", "foe_tag", "terrain", "foe_terrain_bonus", "adjacent_ally", "no_adjacent_ally",
-	"adjacent_gender", "killed", "mounted", "foe_casting", "first_defense", "foe_hp_below", "carrying", "turn"]
+	"adjacent_gender", "killed", "mounted", "foe_casting", "first_defense", "foe_hp_below", "carrying", "turn",
+	"foe_promoted"]
 ## Conditions on the unit alone, with no fight: the ones "stats" heed.
 const UNIT_CONDITIONS: Array[String] = ["hp_below", "hp_above", "mounted", "carrying", "turn"]
 const EFFECT_KEYS: Array[String] = ["description", "stats", "command", "turn_start", "exp", "immune", "battle",
-	"rules", "proc", "after_combat", "map", "aura", "growths", "terrain_ratios", "range", "range_factor", "weight_relief", "triangle", "hp_per_mp", "crit_factor", "crit_per_missing_mp", "precision", "effective",
+	"rules", "proc", "after_combat", "map", "aura", "growths", "terrain_ratios", "range", "range_factor", "weight_relief", "triangle", "hp_per_mp", "crit_factor", "crit_per_missing_mp", "precision", "crit_per_foe_hp", "effective",
 	"status_spell_hit", "spell_cost", "heal_factor", "inspire_range", "rally_status", "miss_crit", "auto_weapon", "bonus_action",
 	"abilities", "if", "rides", "aura_immune", "weapon_immunity", "crit_immune", "no_effective",
-	"hidden", "move", "tags", "foot_mov", "handling", "canto_after", "overlooked", "per_gold", "damage_mp", "sturdy", "oblivious", "per_foe"]
+	"hidden", "move", "tags", "foot_mov", "handling", "canto_after", "overlooked", "per_gold", "damage_mp", "sturdy", "oblivious", "per_foe",
+	"rest"]
 const AFTER_EFFECTS: Array[String] = ["heal", "refresh", "damage_foe", "damage_near_foe", "inflict", "gain_status"]
 const MAP_RULES: Array[String] = ["pass", "pathfinder", "canto"]
 ## Actions "canto_after" can name.
@@ -500,6 +510,19 @@ static func damage_mp(u: Unit, hp: int) -> int:
 	return floori(hp * ratio)
 
 
+## What Waiting does for `u` (see "rest"): {"heal": fraction of max HP, "mp_fraction":
+## fraction of max MP, "forage": [{"terrain", "items"}...]}, summed over its skills.
+static func rest(u: Unit) -> Dictionary:
+	var result := {"heal": 0.0, "mp_fraction": 0.0, "forage": []}
+	for skill in of(u):
+		var r: Dictionary = get_data(skill).get("rest", {})
+		result.heal += r.get("heal", 0.0)
+		result.mp_fraction += r.get("mp_fraction", 0.0)
+		if r.has("forage"):
+			result.forage.append(r.forage)
+	return result
+
+
 static func turn_mp(u: Unit) -> int:
 	var total := 0
 	var fraction := 0.0
@@ -579,6 +602,9 @@ static func conditions_met(skill: String, u: Unit, foe: Unit, map: BattleMap, in
 					return false
 			"foe_hp_below":
 				if foe.hp > foe.max_hp * float(v):
+					return false
+			"foe_promoted":
+				if Classes.get_data(foe.unit_class).get("promoted", false) != bool(v):
 					return false
 			"carrying", "turn":
 				if not unit_conditions_met(skill, u):
@@ -935,6 +961,12 @@ static func problems_in(skill: String, d: Dictionary) -> Array[String]:
 		problems.append("%s: unknown move type %s" % [skill, d.move])
 	if d.has("handling") and not d.handling in ["carrier", "immovable"]:
 		problems.append("%s: unknown handling %s" % [skill, d.handling])
+	for key: String in d.get("rest", {}):
+		if not key in ["heal", "mp_fraction", "forage"]:
+			problems.append("%s: unknown rest key %s" % [skill, key])
+	for item: String in d.get("rest", {}).get("forage", {}).get("items", {}):
+		if not Items.CONSUMABLES.has(item) and not Weapons.DATA.has(item):
+			problems.append("%s: forages unknown item %s" % [skill, item])
 	for key: String in d.get("turn_start", {}):
 		if not key in ["heal", "mp", "mp_fraction", "heal_allies"]:
 			problems.append("%s: unknown turn_start key %s" % [skill, key])
