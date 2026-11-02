@@ -35,6 +35,8 @@ var hovered: Unit
 ## and what its last move cost.
 var move_budget := 0.0
 var moved_cost := 0.0
+## The selected unit's tiles_moved before this move, so undoing the move restores it.
+var tiles_before_move := 0
 ## True while the selected unit is on its Canto move (picking where to go, or at
 ## the Wait menu after it): it can only wait afterwards.
 var canto_move := false
@@ -381,7 +383,7 @@ func show_unit_ranges(u: Unit, unit_reach: Dictionary) -> void:
 	var outside := func(found: Array) -> Array:
 		return found.filter(func(c: Vector2i) -> bool: return not through.has(c))
 	battle.map.show_ranges(cells.keys() + through, outside.call(battle.map.get_attack_cells(cells, battle.offense_ranges(u))),
-		outside.call(battle.map.get_attack_cells(cells, u.spell_ranges(true))),
+		outside.call(battle.map.get_attack_cells(cells, Skills.as_own_phase(u, u.spell_ranges.bind(true)))),
 		outside.call(battle.map.get_attack_cells(cells, battle.status_ranges(u))))
 
 
@@ -400,7 +402,7 @@ func show_action_ranges(u: Unit, ranges: Dictionary, target := Vector2i(-1, -1))
 
 ## {"attack", "support", "status"} reaches of weapon `w`.
 func weapon_reach(u: Unit, w: Dictionary) -> Dictionary:
-	var r: Array[Vector2i] = [Vector2i(w.min_rng, w.max_rng + Skills.range_bonus(u, w.type))]
+	var r: Array[Vector2i] = [Vector2i(w.min_rng, w.max_rng + Skills.range_bonus(u, w.type, w.max_rng))]
 	return {"attack": r}
 
 
@@ -458,6 +460,7 @@ func move_selected(dest: Vector2i) -> void:
 	var path := arrow if not arrow.is_empty() and arrow[-1] == dest \
 		else battle.map.build_path(reach.parents, selected.cell, dest)
 	moved_cost = path_cost(path)
+	tiles_before_move = selected.tiles_moved
 	await selected.move_along(path)
 	# The danger zone as it would be with the unit here (it blocks enemies' paths
 	# now, and its old cell is free), while it still picks its action.
@@ -481,6 +484,7 @@ func move_selected(dest: Vector2i) -> void:
 ## X at the unit menu: back to where it started its move, picking where to go again.
 func undo_move() -> void:
 	selected.set_cell(origin_cell)
+	selected.tiles_moved = tiles_before_move
 	battle.refresh_threat()
 	if canto_move:
 		_pick_canto_move()
@@ -622,7 +626,8 @@ func start_canto() -> bool:
 	# Not once it has left the map (Escape) or been picked up.
 	if not allowed or selected.escaped or selected.carried_by or battle.phases.check_game_over():
 		return false
-	var left := move_budget - moved_cost
+	# Gallop: the Canto move has its full MOV.
+	var left := float(selected.mov) if rules.has("gallop") else move_budget - moved_cost
 	if battle.map.get_reachable(selected, battle.units(), left).cells.size() <= 1:
 		return false
 	canto_move = true

@@ -27,6 +27,7 @@ func start_player_phase() -> void:
 			u.refreshed = false
 			u.refresh_pending = false
 			u.defended_this_phase = false
+			u.tiles_moved = 0
 	clear_inspire(Unit.Team.PLAYER)
 	for u in battle.units_of(Unit.Team.PLAYER):
 		u.regen_mp(u.mp_regen())
@@ -190,6 +191,7 @@ func ai_phase(side: Unit.Team) -> bool:
 	for u in battle.units_root.get_children():
 		if u is Unit:
 			u.defended_this_phase = false
+			u.tiles_moved = 0
 		if u is Unit and u.team != side:
 			u.has_acted = false
 	start_phase_music(side)

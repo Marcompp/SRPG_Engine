@@ -455,6 +455,82 @@ so only promoted riders wielding that weapon get it.
 | Elephant | Mahout | Bow | Marksman, Assassin, Huntsman |
 | Beast (bears) | Beastmaster | Spear, Bow | Marksman, Assassin, Huntsman; on a warg, Marksman and Huntsman can also pick Alpha, through their tier 1 class |
 
+### Mounted class skill lineup (built 2026-11-02, horse, pegasus, drake and camel tier 1s)
+
+Everything in the table is built. Still open: the pegasus, drake, camel and beast
+promotions, the Packrunner, and the promoted-only mounts (Reaper, Stormer, Mahout).
+Mounted tier 1 skills are meant to be very low impact, so a
+skill that only helps on the unit's own phase is fine there. Horse Lv 10 skills each
+name a kind of ground the horse handles well.
+
+| Class | Innate | Lv 10 / Lv 20 |
+|---|---|---|
+| Jouster | Canto | **Charge**: +3 Hit per tile moved this turn (moves take the shortest path, so tiles moved can't be padded) |
+| Gallant | Canto | **Dressage** *(name tbd)*: a Swimming-style ratio on indoor tiles (floor, carpet, throne, stairs). The 1 MOV floor makes it do next to nothing on foot, as intended |
+| Charger | Canto | **Battering**: effective against breakable tiles (map `tile_hp` overrides still count) |
+| Outrider | Canto | **Rough Rider** *(name tbd)*: about 0.9 on a wide range of rough tiles; the generalist counterpart to Forester and Climbing, and stacks with them |
+| Wayfarer | Canto | Luck +4 |
+| Flier | Canto | **Aloft**: +15 Avo over water, mountains, fences (cracked ones too), fallen trunks and the abyss |
+| Pilgrim | Canto | **Mirage**: +15 Avo on sand and dunes |
+| Drakerider | Canto | **Low Profile**: +15 Avo against bows (pygmy drakes ride close to the ground) |
+| Chevalier | Canto, **Escort**: no DEX/AGI halving while carrying | **Gallop**: Canto with full MOV |
+| Ravager | Canto, Loot | **Cutthroat**: +20 Crit against a foe that can't counter it (out of range, no weapon, asleep...) |
+| Hussar | Canto, **Forced March**: Waiting without having acted (moving is fine) gives +2 MOV until the end of its next turn | **Full Tilt**: +2 Crit per tile moved this turn |
+| Cataphract | Canto, **Brace**: +4 DEF against mounted foes | **Barding** (built: the Warding Charm's skill, renamed from a second "Warding"): effective weapons and spells aren't effective against it |
+| Sagittary | Canto, Far Shot | **Longshot**: on its own phase, ranged attacks (any weapon or spell that reaches 2 or more) get +1 max range, so a 1-2 knife or a spell gains too. It stacks with the Marksman's Bow Range +1: a Marksman that mounts, masters the Sagittary and dismounts reaches +2 on its turn |
+| Spellknight | Canto, **Syphon**: recovers 1 MP for every 2 damage its weapons deal in a fight (MP is also its magic defense) | **Duality** *(Ignis renamed, name tbd)*: DEX% chance that a weapon strike adds half its INT, or a spell half its STR |
+| Harbinger | Canto, **Dread**: foes fighting it get -10 Hit, -10 Crit and -10 Crit avoid | **Lifetaker**, reworked: 50% HP after any kill, on either phase (it was player phase only; no other unit has it) |
+| Paladin | Canto, **Shared Blessing**: healing an ally with a spell heals itself by as much | **Holy Strike** *(for now)*: its weapon strikes target the lower of the foe's DEF and magic defense |
+
+Deadeye (+Crit at range) is wanted in the engine, but not for the Sagittary.
+
+Identities for the promoted horse classes (from the user):
+- **Hussar:** shock troops, for cavalry charges and dynamic entries. Idea: a
+  mastery like Charge that raises Crit.
+- **Cataphract:** the quintessential heavy cavalry, the tankiest horse class, keeping
+  both horse and armor counterplay: less tanky than foot armor, less mobile than the
+  other horse classes, decent at both. Barding could work as a mastery, but it's
+  unexciting.
+- **Ravager:** a Brute on a horse. STR and maybe HP; Loot plus horse movement makes
+  it a rogue-like utility unit.
+- **Paladin:** a holy warrior who heals and fights on horseback.
+- **Spellknight:** the quintessential mounted caster. Nothing that undercuts the
+  high-STR caster as its own identity.
+- **Sagittary:** a sniper on a horse: ranged focus, but below the Marksman.
+- **Harbinger:** the dark lord, the black knight. In play an all-rounder (mounted,
+  heavy, physical and magic at once): a one-man army.
+- "Dynamic entry" (Hussar) means riding in from across the map mid-battle to join or
+  reinforce a front, not the start of the battle.
+
+Drakes (setting): lesser cousins of dragons, about as related as monkeys to humans;
+wingless dragons to look at, animal intelligence, physical powerhouses (claws,
+fangs, spiky scales, horns, tail). They live in mountains, deserts and underground.
+Pygmy drakes (horse-sized, much lower to the ground) are native to the continent's
+mountains, domesticated by mountain peoples, and the Lizals' preferred mount.
+
+Earmarked: **Basking** (10% HP at the start of its turn on open, sunlit ground), too
+strong for a class, but a candidate rare skill drakes can have or learn as mounts.
+
+Turned down: Fire Breath for drakes (drakes don't breathe fire in this setting);
+Far Shot and Harry (Hussar); Trample (Cataphract); Envenom as the Ravager's mastery (too
+weak); Pillage (foes it defeats leave it their items: far too strong, for any player
+unit); Renewal for the Paladin (too strong); Spellbreaker, Seal Ward and Siphon
+(Spellknight; Arcane Edge too, since it undercuts high-STR casters). Crit Ward and
+Barding as innates (unfun on every enemy Cataphract); Medic (Paladin, heal the unit
+it carries) interesting but awkward. Second round (2026-11-01): Crag Rider and Cave-born
+(Drakerider); Breach and First Wave (Hussar); Momentum Guard and Hold Fast (Cataphract:
+no new movement rules); Ransack (Canto already follows Looting and opening, and a
+Charger-raised Ravager has Battering); Mana Flow and Spellstrike (Spellknight, further
+off than Arcane Edge and Siphon); Blight and Undying/Miracle (Harbinger: Miracle is
+unfun on enemies, too dull for a mastery); Miracle (Paladin, lame as a mastery).
+Shared Grace (Paladin) works, but other options are being explored. Third round: Ruthless
+(Ravager: no class skill gives Atk on a condition that can change between phases or
+turns, like surroundings, HP, MP, equipment or whether the foe can counter; fixed traits
+like the foe's class, race or tags are fine), Mark (Sagittary), Battle Turner
+(never a class skill). Fourth round: Suppress (Sagittary: no status effects as its payoff),
+Sniper's Nest (a sniper in cover doesn't fit a mounted class; +1 bow range as the payoff
+could work), Blood Magic and Mana Flow (Harbinger innate).
+
 ## Promotion tree (draft)
 
 Status: **current** = in the game; **idea** = proposed, not decided.
@@ -538,6 +614,6 @@ classes):
 - Can armor mount? (Special classes can; they just don't promote.)
 - Class growths, and per-class caps for promoted classes.
 - The Lv 20 mastery skill and the "class you're in teaches" rule (proposed).
-- Mounted classes' learned skills: on the class (now that each family has its own),
-  or species skills learned by the mount itself.
+- ~~Mounted classes' learned skills: on the class, or learned by the mount?~~ Decided
+  2026-11-01: on the class, learned by the rider.
 - The Warlock's own innate skill (it borrows Hex for now).

@@ -164,13 +164,14 @@ Innate skills come with the class (a promoted class lists its own full set); Lv 
 | Mage | Mage | Staff | foot | | Magic +2 | Sorcerer (Staff, Sword; Spell Range +1; Lv 20 Spellburn), Wizard (Staff; Mana Thrift; Lv 20 Double Cast) |
 | | Cleric | Staff | foot | | Max MP +5 | Chaplain (Staff, Spear; Exorcism; Lv 20 Prayer), Wizard |
 | | Occultist | Staff | foot | Hex | Blood Magic | Sorcerer, Warlock (Staff; Hex; Lv 20 Martyrdom) |
-| Horse | Gallant | Sword | horse | Canto | | Chevalier (Sword, Spear; Canto), Spellknight, Sagittary (Sword, Bow; Canto) |
-| | Jouster | Spear | horse | Canto | | Chevalier, Paladin (Spear, Staff; Canto), Hussar |
-| | Charger | Axe | horse | Canto | | Cataphract (Axe, Spear; Canto; also counts as heavy), Ravager (Bow, Axe; Canto), Harbinger (Axe, Staff; Canto; also counts as heavy) |
-| | Outrider | Bow | horse | Canto | | Hussar (Bow, Spear; Canto), Ravager, Sagittary |
-| | Wayfarer | Staff | horse | Canto | | Spellknight (Staff, Sword; Canto), Paladin, Harbinger |
-| Pegasus | Flier | Spear | flying | Canto | | Whitewing (Spear, Sword; Canto), Skysinger (Spear, Staff; Canto) |
-| Drake | Drakerider | Axe | drake | Canto | | Dragoon (Axe, Spear; Canto), Scaleknight (Sword, Axe; Canto; also counts as heavy) |
+| Horse | Gallant | Sword | horse | Canto | Dressage | Chevalier (Sword, Spear; Canto, Escort; Lv 20 Gallop), Spellknight, Sagittary (Sword, Bow; Canto, Far Shot; Lv 20 Longshot) |
+| | Jouster | Spear | horse | Canto | Charge | Chevalier, Paladin (Spear, Staff; Canto, Shared Blessing; Lv 20 Holy Strike), Hussar |
+| | Charger | Axe | horse | Canto | Battering | Cataphract (Axe, Spear; Canto, Brace; Lv 20 Barding; also counts as heavy), Ravager (Bow, Axe; Canto, Loot; Lv 20 Cutthroat), Harbinger (Axe, Staff; Canto, Dread; Lv 20 Lifetaker; also counts as heavy) |
+| | Outrider | Bow | horse | Canto | Rough Rider | Hussar (Bow, Spear; Canto, Forced March; Lv 20 Full Tilt), Ravager, Sagittary |
+| | Wayfarer | Staff | horse | Canto | Luck +4 | Spellknight (Staff, Sword; Canto, Syphon; Lv 20 Duality), Paladin, Harbinger |
+| Pegasus | Flier | Spear | flying | Canto | Aloft | Whitewing (Spear, Sword; Canto), Skysinger (Spear, Staff; Canto) |
+| Drake | Drakerider | Axe | drake | Canto | Low Profile | Dragoon (Axe, Spear; Canto), Scaleknight (Sword, Axe; Canto; also counts as heavy) |
+| Camel | Pilgrim | Staff | camel | Canto | Mirage | Magus (Staff, Bow; Canto), Faris (Staff, Sword; Canto) |
 | Beast | Packrunner | Bow | foot | (Forester, from the mount) | | Alpha (Bow, Axe), Beastmaster (Spear, Bow) |
 | Promoted riders only | Reaper (Thestral) | Axe | flying | Canto | | |
 | | Stormer (Gryphon) | Sword, Axe | flying | Canto | | |

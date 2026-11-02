@@ -66,7 +66,7 @@ static func triangle_weapon(u: Unit, foe: Unit, map: BattleMap = null) -> int:
 		var w := u.items[i]
 		if not Items.is_weapon(w) or not u.can_wield(w):
 			continue
-		if dist < w.min_rng or dist > w.max_rng + Skills.range_bonus(u, w.type):
+		if dist < w.min_rng or dist > w.max_rng + Skills.range_bonus(u, w.type, w.max_rng):
 			continue
 		var score := _triangle_of(w, foe.weapon, dist)
 		if score > best_score:
@@ -147,7 +147,8 @@ static func avoid(u: Unit, foe: Unit, map: BattleMap, initiator: Unit, spell_fig
 ## `pierce`: fraction of the defender's DEF ignored (Luna-style procs).
 ## A "magic_at_range" weapon (the Prism Blade) striking from 2 or more tiles away is a
 ## magic strike: half STR plus Mt, against magic defense (and it isn't a weapon hit
-## for Physical Immunity).
+## for Physical Immunity). A "lower_defense" striker (Holy Strike) hits the lower of
+## the two defenses.
 static func damage(attacker: Unit, defender: Unit, map: BattleMap, initiator: Unit = null, pierce := 0.0,
 		spell_fight := false) -> int:
 	if attacker.weapon.is_empty():
@@ -160,8 +161,12 @@ static func damage(attacker: Unit, defender: Unit, map: BattleMap, initiator: Un
 		+ triangle(attacker, defender) * TRIANGLE_DMG
 	atk += Weapons.mt(attacker.weapon) * (multiplier(attacker.weapon, defender, attacker) - 1)
 	atk += mods(attacker, defender, map, init, spell_fight).atk
-	var def: int = (magic_defense(defender) + mods(defender, attacker, map, init, spell_fight).res if magic
-		else defender.combat_def() + mods(defender, attacker, map, init, spell_fight).def) + map.unit_terrain_def(defender)
+	var def_mods := mods(defender, attacker, map, init, spell_fight)
+	var physical_def: int = defender.combat_def() + def_mods.def
+	var magic_def: int = magic_defense(defender) + def_mods.res
+	var def: int = (magic_def if magic else physical_def) + map.unit_terrain_def(defender)
+	if Skills.flag(attacker, "lower_defense"):
+		def = mini(physical_def, magic_def) + map.unit_terrain_def(defender)
 	def -= floori(maxi(def, 0) * pierce)
 	var dmg := maxi(0, atk - def)
 	if resists(defender, attacker.weapon, attacker):
@@ -368,6 +373,8 @@ static func strike(attacker: Unit, defender: Unit, map: BattleMap, initiator: Un
 	var dmg := damage(attacker, defender, map, init, effect.value if kind == "pierce" else 0.0, spell_fight)
 	if kind == "damage_bonus":
 		dmg += effect.value
+	elif kind == "other_stat":
+		dmg += floori(attacker.combat_int() * effect.value)
 	dmg *= CRIT_MULTIPLIER if result.crit else 1
 	if kind == "lethal":
 		dmg = maxi(dmg, defender.hp)
@@ -480,7 +487,16 @@ static func spell_strike(caster: Unit, target: Unit, spell: Dictionary, map: Bat
 	if result.no_damage:
 		return result
 	result.crit = randi_range(0, 99) < spell_crit_chance(caster, target, spell, map)
-	var held := Skills.sturdy(target, spell_damage(caster, target, spell, map) * (CRIT_MULTIPLIER if result.crit else 1))
+	var dmg := spell_damage(caster, target, spell, map)
+	# Duality ("other_stat"), the one proc spells roll: + part of the stat it isn't using.
+	for skill in Skills.procs(caster, target, map, true, "attack"):
+		var proc: Dictionary = Skills.get_data(skill).proc
+		if proc.effect == "other_stat" and Skills.roll_proc(caster, skill):
+			var other: int = caster.combat_int() if spell.get("physical", false) else caster.combat_str()
+			dmg += floori(other * proc.value)
+			result.procs.append([caster, skill])
+			break
+	var held := Skills.sturdy(target, dmg * (CRIT_MULTIPLIER if result.crit else 1))
 	if held[1] != "":
 		result.procs.append([target, held[1]])
 	result.dmg = held[0]

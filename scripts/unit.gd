@@ -182,6 +182,8 @@ var was_attacked := false
 ## Whether a foe has attacked it since its phase began (any side's phase), for the
 ## "first_defense" skill condition (Precognition). Set once a fight with it is over.
 var defended_this_phase := false
+## Tiles it has moved this phase (Charge, Full Tilt); every phase starts it at 0.
+var tiles_moved := 0
 ## Whether it's currently retreating to heal.
 var retreating := false
 ## Starting cell; the center of a "guard" unit's area.
@@ -258,7 +260,7 @@ var min_range: int:
 		return weapon.get("min_rng", 0)
 var max_range: int:
 	get:
-		return weapon.get("max_rng", 0) + (Skills.range_bonus(self, weapon.type) if not weapon.is_empty() else 0)
+		return weapon.get("max_rng", 0) + (Skills.range_bonus(self, weapon.type, weapon.max_rng) if not weapon.is_empty() else 0)
 var cell := Vector2i.ZERO
 var has_acted := false:
 	set(value):
@@ -385,7 +387,7 @@ static func weapon_reaches(w: Dictionary, dist: int) -> bool:
 
 ## Whether `w` reaches `dist` in this unit's hands (range skills included).
 func reaches(w: Dictionary, dist: int) -> bool:
-	return not w.is_empty() and dist >= w.min_rng and dist <= w.max_rng + Skills.range_bonus(self, w.type)
+	return not w.is_empty() and dist >= w.min_rng and dist <= w.max_rng + Skills.range_bonus(self, w.type, w.max_rng)
 
 
 ## Applies a class (also how promotion will change it; the level is kept). A foot
@@ -667,15 +669,20 @@ func combat_lck() -> int:
 	return ridden(luck, "lck") + Skills.stat_bonus(self, "lck")
 
 
-## DEX and AGI are halved while carrying someone (FE5's rescue penalty).
+## DEX and AGI are halved while carrying someone (FE5's rescue penalty), unless a
+## skill spares it (Escort).
 func combat_dex() -> int:
 	var dex := ridden(dexterity, "dex") + Skills.stat_bonus(self, "dex")
-	return floori(dex / 2.0) if carrying else dex
+	return floori(dex / 2.0) if _carry_penalty() else dex
 
 
 func combat_agi() -> int:
 	var agi := ridden(agility, "agi") + Skills.stat_bonus(self, "agi")
-	return floori(agi / 2.0) if carrying else agi
+	return floori(agi / 2.0) if _carry_penalty() else agi
+
+
+func _carry_penalty() -> bool:
+	return carrying != null and not Skills.flag(self, "no_carry_penalty")
 
 
 func is_caster() -> bool:
@@ -797,7 +804,7 @@ func use_item(index: int) -> void:
 func weapon_ranges() -> Array[Vector2i]:
 	var result: Array[Vector2i] = []
 	for w in weapons():
-		var r := Vector2i(w.min_rng, w.max_rng + Skills.range_bonus(self, w.type))
+		var r := Vector2i(w.min_rng, w.max_rng + Skills.range_bonus(self, w.type, w.max_rng))
 		if not result.has(r):
 			result.append(r)
 	return result
@@ -810,6 +817,7 @@ func set_cell(c: Vector2i) -> void:
 
 func move_along(path: Array[Vector2i]) -> void:
 	cell = path[-1]
+	tiles_moved += path.size() - 1
 	if path.size() <= 1:
 		position = Vector2(cell * BattleMap.TILE)
 		return

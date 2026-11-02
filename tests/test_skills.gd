@@ -877,6 +877,7 @@ func test_class_skill_effects() -> void:
 	var plain := Combat.spell_damage(mage, lord, fire, b.map)
 	lord.personal_skills.assign(["Warding"])
 	check_eq(Combat.spell_damage(mage, lord, fire, b.map), maxi(plain - 5, 0), "Warding: -5 spell damage")
+	check(not Skills.get_data("Warding").get("no_effective", false), "Warding doesn't block effectiveness (that's Barding)")
 	# Footwork: Canto only after Dancing.
 	lord.personal_skills.assign(["Footwork", "Dance"])
 	cleric.set_cell(Vector2i(4, 2))
@@ -1237,3 +1238,194 @@ func test_max_hp_weight_and_crit_skills() -> void:
 	check(not Classes.get_data("Rogue").skills.has("Forester"), "the Tracker owns forests, not the Rogue")
 	check_eq(Classes.get_data("Cleric").learn[10], "Max MP +5", "Cleric Lv 10: Max MP +5")
 	check(Classes.get_data("Vanguard").skills.has("Triangle Adept"), "Vanguard: Triangle Adept")
+
+
+func test_mounted_class_skills() -> void:
+	var pair := await _duel()
+	var lord: Unit = pair[0]
+	var brig: Unit = pair[1]
+	var lord_class := lord.unit_class
+	for entry in [["Jouster", 10, "Charge"], ["Gallant", 10, "Dressage"], ["Charger", 10, "Battering"],
+			["Outrider", 10, "Rough Rider"], ["Wayfarer", 10, "Luck +4"], ["Flier", 10, "Aloft"],
+			["Pilgrim", 10, "Mirage"], ["Drakerider", 10, "Low Profile"], ["Chevalier", 20, "Gallop"],
+			["Hussar", 20, "Full Tilt"], ["Cataphract", 20, "Barding"], ["Ravager", 20, "Cutthroat"],
+			["Paladin", 20, "Holy Strike"], ["Spellknight", 20, "Duality"], ["Sagittary", 20, "Longshot"],
+			["Harbinger", 20, "Lifetaker"]]:
+		check_eq(Classes.get_data(entry[0]).learn.get(entry[1], ""), entry[2], "%s: Lv %d %s" % entry)
+	for entry in [["Chevalier", "Escort"], ["Hussar", "Forced March"], ["Cataphract", "Brace"], ["Ravager", "Loot"],
+			["Paladin", "Shared Blessing"], ["Spellknight", "Syphon"], ["Sagittary", "Far Shot"], ["Harbinger", "Dread"]]:
+		check(Classes.get_data(entry[0]).skills.has(entry[1]), "%s: %s" % entry)
+	# Dressage: indoor tiles cost a horse 1 (1.5 without); on foot, still 1.
+	var floor_cell := Vector2i(5, 4)
+	b.map.set_terrain(floor_cell, "_")
+	ride(lord, "Horse", "Swordsman")
+	check_eq(b.map.unit_cost(lord, floor_cell), 1.5, "a floor costs a horse 1.5")
+	lord.learned.assign(["Dressage"])
+	check_eq(b.map.unit_cost(lord, floor_cell), 1.0, "Dressage: 1")
+	lord.dismount()
+	check_eq(b.map.unit_cost(lord, floor_cell), 1.0, "on foot, nothing changes")
+	b.map.set_terrain(floor_cell, ".")
+	# Rough Rider: 0.9 on rough ground, stacking with other terrain skills.
+	ride(lord, "Horse", "Swordsman")
+	lord.learned.assign(["Rough Rider"])
+	check_eq(b.map.unit_cost(lord, Vector2i(4, 5)), 3.6, "Rough Rider: a forest costs a horse 3.6")
+	lord.learned.assign(["Rough Rider", "Forester"])
+	check_eq(b.map.unit_cost(lord, Vector2i(4, 5)), 2.7, "and stacks with Forester")
+	lord.learned.clear()
+	lord.dismount()
+	lord.set_class(lord_class)
+	# Charge and Full Tilt: per tile moved this phase; a new phase starts at 0.
+	lord.learned.assign(["Charge", "Full Tilt"])
+	lord.tiles_moved = 4
+	var mods := Skills.battle_mods(lord, brig, b.map, true)
+	check(mods.hit == 12 and mods.crit == 8, "Charge +3 Hit, Full Tilt +2 Crit per tile")
+	await lord.move_along([lord.cell, lord.cell + Vector2i(0, 1)] as Array[Vector2i])
+	check_eq(lord.tiles_moved, 5, "moving counts its tiles")
+	b.phases.end_player_phase()
+	while b.state != b.State.IDLE and b.state != b.State.GAME_OVER:
+		await process_frame
+	check_eq(lord.tiles_moved, 0, "a new phase starts the count again")
+	lord.hp = lord.max_hp
+	brig.hp = brig.max_hp
+	lord.set_cell(Vector2i(5, 6))
+	brig.set_cell(Vector2i(6, 6))
+	lord.learned.clear()
+	# Battering: weapon might x3 against breakable tiles.
+	var plain_tile: int = b.actions.tile_damage(lord)
+	lord.learned.assign(["Battering"])
+	check_eq(b.actions.tile_damage(lord), plain_tile + Weapons.mt(lord.weapon) * 2, "Battering: triple might on tiles")
+	lord.learned.clear()
+	# Aloft, Mirage, Low Profile: Avo where they apply.
+	lord.learned.assign(["Aloft", "Mirage", "Low Profile"])
+	check_eq(Skills.battle_mods(lord, brig, b.map, false).avo, 0, "no Avo on plains, against an axe")
+	b.map.set_terrain(lord.cell, "S")
+	check_eq(Skills.battle_mods(lord, brig, b.map, false).avo, 15, "Mirage: +15 on sand")
+	b.map.set_terrain(lord.cell, "L")
+	check_eq(Skills.battle_mods(lord, brig, b.map, false).avo, 15, "Aloft: +15 over a lake")
+	b.map.set_terrain(lord.cell, "O")
+	check_eq(Skills.battle_mods(lord, brig, b.map, false).avo, 15, "and over the abyss")
+	b.map.set_terrain(lord.cell, ".")
+	brig.set_class("Archer")
+	give_weapon(brig, "Iron Bow")
+	check_eq(Skills.battle_mods(lord, brig, b.map, false).avo, 15, "Low Profile: +15 against a bow")
+	brig.set_class("Brute")
+	give_weapon(brig, "Iron Axe")
+	lord.learned.clear()
+	# Escort: no rescue penalty.
+	var dex := lord.combat_dex()
+	lord.carrying = brig
+	check_eq(lord.combat_dex(), floori(dex / 2.0), "carrying halves DEX")
+	lord.learned.assign(["Escort"])
+	check_eq(lord.combat_dex(), dex, "Escort: not with it")
+	lord.carrying = null
+	lord.learned.clear()
+	# Brace: +4 DEF against mounted foes.
+	lord.learned.assign(["Brace"])
+	check_eq(Skills.battle_mods(lord, brig, b.map, false).def, 0, "Brace: nothing against a foot foe")
+	ride(brig, "Horse", "Brute")
+	check_eq(Skills.battle_mods(lord, brig, b.map, false).def, 4, "+4 DEF against a mounted one")
+	brig.dismount()
+	brig.set_class("Brute")
+	lord.learned.clear()
+	# Cutthroat: +20 Crit only when the foe can't strike back.
+	lord.learned.assign(["Cutthroat"])
+	check_eq(Skills.battle_mods(lord, brig, b.map, true).crit, 0, "Cutthroat: nothing when it can counter")
+	var kept := brig.items.duplicate()
+	brig.items.clear()
+	check_eq(Skills.battle_mods(lord, brig, b.map, true).crit, 20, "+20 Crit against an unarmed foe")
+	check_eq(Skills.battle_mods(lord, brig, b.map, false).crit, 0, "never when it's the one attacked")
+	brig.items = kept
+	lord.learned.clear()
+	# Dread: foes fighting it get -10 Hit, Crit and Crit avoid; Oblivious ones don't.
+	lord.learned.assign(["Dread"])
+	var weighed := Skills.battle_mods(brig, lord, b.map, true)
+	check(weighed.hit == -10 and weighed.crit == -10 and weighed.crit_avo == -10, "Dread: -10 Hit, Crit and Crit avoid")
+	brig.personal_skills.assign(["Oblivious"])
+	check_eq(Skills.battle_mods(brig, lord, b.map, true).hit, 0, "not on an Oblivious foe")
+	brig.personal_skills.clear()
+	lord.learned.clear()
+	# Holy Strike: the lower of DEF and magic defense (current MP).
+	brig.defense = 10
+	brig.mp = 0
+	var plain_dmg := Combat.damage(lord, brig, b.map)
+	lord.learned.assign(["Holy Strike"])
+	check_eq(Combat.damage(lord, brig, b.map), plain_dmg + brig.combat_def(), "Holy Strike: against 0 magic defense")
+	lord.learned.clear()
+	brig.defense = 3
+	# Duality: on a proc, weapon strikes add half INT, spells half STR.
+	lord.intelligence = 10
+	lord.strength = 8
+	lord.dexterity = 100
+	brig.personal_skills.assign(["Crit Ward"])
+	lord.learned.assign(["Duality"])
+	var weapon_strike := Combat.strike(lord, brig, b.map)
+	check_eq(weapon_strike.dmg, Combat.damage(lord, brig, b.map) + 5, "Duality: a weapon strike adds half its INT")
+	lord.spells.assign(["Fire"])
+	var fire := Spells.get_spell("Fire")
+	var spell_strike := Combat.spell_strike(lord, brig, fire, b.map)
+	check(spell_strike.hit, "the spell lands")
+	check_eq(spell_strike.dmg, Combat.spell_damage(lord, brig, fire, b.map) + 4, "a spell adds half its STR")
+	lord.spells.clear()
+	lord.learned.clear()
+	brig.personal_skills.clear()
+	# Longshot: +1 max range for ranged attacks on its own phase, not on the foe's.
+	lord.learned.assign(["Longshot"])
+	give_weapon(lord, "Knife")
+	check_eq(lord.max_range, 3, "Longshot: a Knife reaches 3 on its phase")
+	b.phases.phase_side = Unit.Team.ENEMY
+	check_eq(lord.max_range, 2, "but counters at 2")
+	check_eq(Skills.as_own_phase(lord, func() -> int: return lord.max_range), 3, "its threat shows 3")
+	b.phases.phase_side = Unit.Team.PLAYER
+	give_weapon(lord, "Iron Sword")
+	check_eq(lord.max_range, 1, "nothing for a melee weapon")
+	lord.learned.clear()
+	# Lifetaker: on either phase now.
+	lord.learned.assign(["Lifetaker"])
+	check(not Skills.after_combat(lord, brig, b.map, false, true).is_empty(), "Lifetaker: also defending")
+	lord.learned.clear()
+	# Forced March: Waiting gives +2 MOV until the end of its next turn.
+	lord.learned.assign(["Forced March"])
+	var mov := lord.mov
+	b.actions.rest(lord)
+	check(lord.statuses.has("Marching") and lord.mov == mov + 2, "Forced March: +2 MOV")
+	lord.learned.clear()
+	lord.statuses.erase("Marching")
+	# Syphon: 1 MP per 2 damage its weapon dealt in the fight.
+	lord.base_max_mp = 20
+	lord.mp = 0
+	brig.base_max_hp = 99
+	brig.hp = 99
+	lord.learned.assign(["Syphon"])
+	await b.actions.do_combat(lord, brig)
+	check(brig.hp < 99, "the Lord hits")
+	check_eq(lord.mp, mini(floori((99 - brig.hp) / 2.0), 20), "Syphon: MP for half the damage dealt")
+	lord.learned.clear()
+
+
+func test_shared_blessing_and_gallop() -> void:
+	var lord := unit_named("Lord")
+	var cleric := Unit.create("Cleric", Unit.Team.PLAYER, Vector2i(4, 3), {"class": "Cleric", "items": [],
+		"spells": ["Heal"], "hp": 20, "str": 1, "int": 5, "dex": 5, "agi": 5, "lck": 5, "def": 1, "mov": 5, "mp": 20})
+	b.units_root.add_child(cleric)
+	clear_board([lord, cleric])
+	lord.set_cell(Vector2i(4, 2))
+	lord.hp = 1
+	cleric.hp = 10
+	cleric.personal_skills.assign(["Shared Blessing"])
+	var amount := Spells.heal_amount(cleric, Spells.get_spell("Heal"), lord)
+	await b.actions.cast_heal(cleric, lord, "Heal")
+	check_eq(lord.hp, 1 + amount, "the ally is healed")
+	check_eq(cleric.hp, mini(10 + amount, cleric.max_hp), "Shared Blessing: and the caster as much")
+	cleric.queue_free()
+	# Gallop: the Canto move has its full MOV.
+	lord.hp = 5
+	lord.personal_skills.assign(["Canto", "Gallop"])
+	b.cursor.cell = lord.cell
+	await press(KEY_Z)
+	await press(KEY_RIGHT)
+	await press(KEY_Z)  # move 1 tile
+	await pick("Items")
+	await pick("Potion  3")
+	await pick("Use")
+	check(b.input.canto_move, "a Canto move")
+	check_eq(b.input.move_budget, float(lord.mov), "Gallop: with its full MOV")

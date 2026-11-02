@@ -64,6 +64,7 @@ func _ready() -> void:
 	input = _add_part(BattleInput.new(), "Input")
 	actions = _add_part(BattleActions.new(), "Actions")
 	phases = _add_part(BattlePhases.new(), "Phases")
+	Skills.phase_side = func() -> Unit.Team: return phases.phase_side  # Longshot
 	events = _add_part(BattleEvents.new(), "Events")
 	events.load_for(Levels.selected)
 	camera = BattleCamera.new()
@@ -309,8 +310,13 @@ func nearest_free_cell(u: Unit, from: Vector2i, taken: Array[Vector2i] = []) -> 
 
 
 ## Weapon ranges plus damaging spell reach (status-only spells: see status_ranges),
-## for the spells it has the MP for.
+## for the spells it has the MP for. As on its own phase (Longshot): what it reaches
+## when it acts.
 func offense_ranges(u: Unit) -> Array[Vector2i]:
+	return Skills.as_own_phase(u, _offense_ranges.bind(u))
+
+
+func _offense_ranges(u: Unit) -> Array[Vector2i]:
 	var offense := u.weapon_ranges()
 	for s in u.attack_spells():
 		if Spells.is_support(s) or Spells.get_spell(s).get("status_only", false) or not Spells.can_afford(u, s):
@@ -324,6 +330,10 @@ func offense_ranges(u: Unit) -> Array[Vector2i]:
 ## Reach of the unit's status-only spells (Sleep, Silence...): offensive, but no damage.
 ## Only the ones it has the MP for.
 func status_ranges(u: Unit) -> Array[Vector2i]:
+	return Skills.as_own_phase(u, _status_ranges.bind(u))
+
+
+func _status_ranges(u: Unit) -> Array[Vector2i]:
 	var result: Array[Vector2i] = []
 	for s in u.attack_spells():
 		if not Spells.get_spell(s).get("status_only", false) or not Spells.can_afford(u, s):

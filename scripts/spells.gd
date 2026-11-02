@@ -85,7 +85,7 @@ static func reaches(spell_name: String, dist: int, caster: Unit = null) -> bool:
 static func max_range(s: Dictionary, caster: Unit = null) -> int:
 	if caster == null:
 		return s.max_rng
-	return (s.max_rng + Skills.range_bonus(caster, "spell") + floori(caster.combat_int() * s.get("range_per_int", 0.0))) \
+	return (s.max_rng + Skills.range_bonus(caster, "spell", s.max_rng) + floori(caster.combat_int() * s.get("range_per_int", 0.0))) \
 		* Skills.range_factor(caster, "spell")
 
 

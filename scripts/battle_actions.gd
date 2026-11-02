@@ -14,6 +14,8 @@ var _killers := {}
 ## Player units each unit has killed this battle, by the killer's instance id (so a
 ## unit that brings it down has avenged them).
 var _slain_by := {}
+## HP each unit's weapon strikes have taken off foes in the current fight (Syphon).
+var weapon_damage := {}
 
 
 # --- Who can do what ----------------------------------------------------------
@@ -214,6 +216,9 @@ func rest(u: Unit) -> void:
 			u.items.append(Items.make(item))
 			said.append(tr("Found {item}").format({"item": item}))
 		break
+	for status: String in r.statuses:
+		if Statuses.inflict(u, status):
+			said.append(status)
 	for i in said.size():
 		u.popup(said[i], Color.PALE_GREEN, 10.0 * (said.size() - 1 - i))
 
@@ -340,10 +345,14 @@ func do_steal(u: Unit, foe: Unit, index: int) -> void:
 
 # --- Breakable tiles and doors (see BattleMap breakable terrain) --------------
 
-## Damage dealt to a breakable tile: the unit's Attack (STR + weapon might). Always
+## Damage dealt to a breakable tile: the unit's Attack (STR + weapon might), with the
+## might tripled if its skills make it effective against tiles (Battering). Always
 ## hits, never crits, no counter, no EXP.
 func tile_damage(u: Unit) -> int:
-	return Combat.base_attack(u) if not u.weapon.is_empty() else 0
+	if u.weapon.is_empty():
+		return 0
+	var effective := Combat.EFFECTIVE_MULTIPLIER if Skills.flag(u, "effective_tiles") else 1
+	return Combat.base_attack(u) + Weapons.mt(u.weapon) * (effective - 1)
 
 
 ## Breakable tiles `w` can reach from where `u` stands.
@@ -643,6 +652,11 @@ func cast_heal(caster: Unit, target: Unit, spell_name: String) -> void:
 	else:
 		target.heal(amount)
 		target.popup("+%d" % amount, Color.PALE_GREEN)
+		# Shared Blessing: healing an ally heals the caster too.
+		var shared := mini(floori(amount * Skills.highest_float(caster, "shared_heal")), caster.max_hp - caster.hp)
+		if target != caster and shared > 0:
+			caster.heal(shared)
+			caster.popup("+%d" % shared, Color.PALE_GREEN)
 	Sound.play("heal")
 	await get_tree().create_timer(0.5).timeout
 	caster.face_clear()
@@ -791,6 +805,8 @@ func _apply_strike(a: Unit, d: Unit, result: Dictionary, dealt: Array[Unit]) -> 
 	if result.hit and result.get("no_damage", false):
 		pass
 	elif result.hit:
+		if not result.get("spell", false):
+			weapon_damage[a] = weapon_damage.get(a, 0) + mini(result.dmg, d.hp)
 		d.take_damage(result.dmg)
 		if result.dmg > 0 and not dealt.has(a):
 			dealt.append(a)
@@ -927,8 +943,19 @@ func _finish_exchange(attacker: Unit, defender: Unit, dealt: Array[Unit], spell 
 		if u.hp > 0:
 			for effect in Skills.after_combat(u, foe, battle.map, u == attacker, foe.hp <= 0):
 				after.append([u, foe, foe.cell, effect])
+	# Syphon: MP for the damage its weapon dealt in the fight.
+	var syphoned := {}
+	for u: Unit in [attacker, defender]:
+		var mp := mini(floori(weapon_damage.get(u, 0) * Skills.highest_float(u, "weapon_mp")), u.max_mp - u.mp)
+		if u.hp > 0 and mp > 0:
+			syphoned[u] = mp
+	weapon_damage.clear()
 	var involved: Array[Unit] = [attacker, defender]
 	await _remove_dead_and_award(involved, awards)
+	for u in syphoned:
+		if is_instance_valid(u) and u.hp > 0:
+			u.regen_mp(syphoned[u])
+			u.popup("+%d MP" % syphoned[u], Color.LIGHT_SKY_BLUE)
 	for entry in after:
 		await _after_combat(entry[0], entry[1], entry[2], entry[3])
 

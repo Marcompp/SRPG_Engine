@@ -45,15 +45,19 @@ extends RefCounted
 ##             adjacent allies}.
 ## rest:       when it Waits without having acted (moving and trading are fine): {"heal":
 ##             fraction of max HP, "mp_fraction": fraction of max MP, "forage": {"terrain":
-##             [keys], "items": {item: weight}}} (Hale and Hearty, Meditation, Forage). A
-##             forage finds one item, at random by weight, on a tile of that terrain;
-##             the tile is then spent for the rest of the map (see BattleActions.rest).
+##             [keys], "items": {item: weight}}, "status": a status it gets} (Hale and
+##             Hearty, Meditation, Forage, Forced March). A forage finds one item, at
+##             random by weight, on a tile of that terrain; the tile is then spent for
+##             the rest of the map (see BattleActions.rest).
 ## terrain_ratios: {terrain key: ratio}: multiplies its move type's cost there (see
 ##             BattleMap.unit_cost). Below 1 it's cheaper, never under 1 MOV (Swimming,
 ##             Climbing, Forester); above 1, dearer. Different skills' ratios multiply;
 ##             the same skill from two sources (class and mount) counts once. Of its
 ##             "if" conditions only "mounted" applies (Trail Crosser).
 ## range:      max range bonus by weapon type, or "spell" for every spell: {"bow": 1}.
+## ranged_bonus: max range bonus on its own phase for any weapon or spell that already
+##             reaches 2 or more (Longshot). Counters on the foe's phase don't get it;
+##             the danger zone and hovered ranges do (see as_own_phase).
 ## range_factor: multiplies spells' max range, after every bonus: {"spell": 2} (Remote
 ##             Casting; the highest counts). Only "spell" for now.
 ## abilities:  racial attacks it can use (Spells entries with "ability"): each gets
@@ -74,7 +78,9 @@ extends RefCounted
 ##             also "dex/2" or "lck*2"). Effects (see PROC_EFFECTS): "pierce" (ignore
 ##             `value` of the foe's DEF), "drain" (heal `value` of damage dealt),
 ##             "damage_bonus" (+value damage), "lethal" (kill), "reduce" (cut damage
-##             taken by `value`), "survive" (a lethal hit leaves 1 HP). At most one
+##             taken by `value`), "survive" (a lethal hit leaves 1 HP), "other_stat"
+##             (+`value` of the stat it isn't attacking with: INT on a weapon strike,
+##             STR on a spell; Duality, which also rolls on spells). At most one
 ##             attack and one defense proc per strike: the first that rolls, in
 ##             skill order. Weapon strikes only. Not in the forecast; the AI ignores them.
 ## after_combat: once a fight it took part in is over, if it's still standing:
@@ -85,7 +91,7 @@ extends RefCounted
 ##             "gain_status" (it gets the status named by `value` itself: Flow).
 ## map:        movement rules: "pass" (move through enemies), "pathfinder" (every
 ##             passable tile costs 1 MOV), "canto" (move again with the MOV left after
-##             acting; player units).
+##             acting; player units), "gallop" (its Canto has its full MOV: Gallop).
 ## canto_after: Canto, but only after these actions: "dance" (Footwork), "steal",
 ##             "open" (a chest; Getaway).
 ## overlooked: true: the AI attacks it, and heads for it, only when it has nobody else
@@ -97,10 +103,15 @@ extends RefCounted
 ## aura_immune: auras (skill names) that don't affect it: ["Magic Seal"].
 ## weapon_immunity: true: weapon strikes deal it no damage (spells do).
 ## crit_immune: true: nothing crits it (the Iron Rune's Crit Ward).
-## no_effective: true: effective weapons and spells aren't effective on it (Warding).
+## no_effective: true: effective weapons and spells aren't effective on it (Barding: the Warding Charm, Cataphracts).
 ## per_gold:   battle modifiers that grow with the army's gold: {"per": 1000, "max": 5,
 ##             "battle": {"atk": 1}} gives +1 Atk per 1000 gold, at most 5 times (Golden
 ##             Lance). Its "if" conditions apply as for "battle".
+## per_tile_moved: battle modifiers for each tile it has moved this phase
+##             (Unit.tiles_moved): {"battle": {"hit": 3}} (Charge, Full Tilt). Its "if"
+##             conditions apply as for "battle". The AI doesn't plan around it.
+## foe_battle: battle modifiers for the foes fighting it (Dread: {"hit": -10}); its "if"
+##             conditions are checked for the owner. Oblivious foes ignore it.
 ## per_foe:    battle modifiers for each foe (a unit of a side hostile to it) within
 ##             `radius` tiles: {"radius": 3, "battle": {"atk": 1, "def": 1}} (Battle
 ##             Turner). Its "if" conditions apply as for "battle".
@@ -111,6 +122,15 @@ extends RefCounted
 ## sturdy:     while its HP is above this fraction of max HP, no single strike (weapon
 ##             or spell) can bring it below 1 HP (Unbreakable: 0.5).
 ## growths:    growth rate bonuses on level-up: {"all": 10, "str": 5}.
+## no_carry_penalty: true: carrying a unit doesn't halve its DEX and AGI (Escort).
+## lower_defense: true: its weapon strikes hit the lower of the foe's DEF and magic
+##             defense (Holy Strike; see Combat.damage).
+## effective_tiles: true: its weapons are effective against breakable tiles (Battering;
+##             see BattleActions.tile_damage).
+## shared_heal: healing an ally with a spell heals itself by this fraction of what the
+##             ally got (Shared Blessing: 1.0).
+## weapon_mp:  MP recovered per HP its weapon strikes take off foes in a fight (Syphon:
+##             0.5), rounded down, once the fight is over.
 ## if:         conditions for battle, rules, proc and after_combat effects (all must
 ##             hold; see CONDITIONS): "initiating"/"defending": true, "phase":
 ##             "player"/"enemy", "hp_below"/"hp_above": fraction of max HP
@@ -122,6 +142,8 @@ extends RefCounted
 ##             next to the unit: Lady's Man), "killed": true (after_combat: the foe
 ##             died), "mounted": true/false, "carrying": true/false (carrying a
 ##             unit: Reckless Devotion), "turn": a turn number or [first, last] (Eager),
+##             "foe_mounted": true (the foe rides a mount: Brace), "foe_cant_counter":
+##             true (it attacks, and the foe can't strike back: Cutthroat),
 ##             "foe_casting": true (the foe attacks it
 ##             with a spell, counter included: Spellbreaker), "first_defense": true (it's
 ##             defending, and nobody has attacked it yet this phase: Precognition).
@@ -144,11 +166,11 @@ const LEARNED_CAP := 5
 const BATTLE_KEYS: Array[String] = ["atk", "def", "res", "hit", "avo", "crit", "crit_avo", "as"]
 const RULES: Array[String] = ["vantage", "desperation", "quick_riposte", "wary_fighter", "no_counter",
 	"counter_any"]
-const PROC_EFFECTS: Array[String] = ["pierce", "drain", "damage_bonus", "lethal", "reduce", "survive"]
+const PROC_EFFECTS: Array[String] = ["pierce", "drain", "damage_bonus", "lethal", "reduce", "survive", "other_stat"]
 const CONDITIONS: Array[String] = ["initiating", "defending", "phase", "hp_below", "hp_above", "range",
 	"weapon_type", "foe_weapon_type", "foe_tag", "terrain", "foe_terrain_bonus", "adjacent_ally", "no_adjacent_ally",
 	"adjacent_gender", "killed", "mounted", "foe_casting", "first_defense", "foe_hp_below", "carrying", "turn",
-	"foe_promoted"]
+	"foe_promoted", "foe_mounted", "foe_cant_counter"]
 ## Conditions on the unit alone, with no fight: the ones "stats" heed.
 const UNIT_CONDITIONS: Array[String] = ["hp_below", "hp_above", "mounted", "carrying", "turn"]
 const EFFECT_KEYS: Array[String] = ["description", "stats", "command", "turn_start", "exp", "immune", "battle",
@@ -156,9 +178,10 @@ const EFFECT_KEYS: Array[String] = ["description", "stats", "command", "turn_sta
 	"status_spell_hit", "spell_cost", "heal_factor", "inspire_range", "rally_status", "miss_crit", "auto_weapon", "bonus_action",
 	"abilities", "if", "rides", "aura_immune", "weapon_immunity", "crit_immune", "no_effective",
 	"hidden", "move", "tags", "foot_mov", "handling", "canto_after", "overlooked", "per_gold", "damage_mp", "sturdy", "oblivious", "per_foe",
-	"rest"]
+	"rest", "per_tile_moved", "foe_battle", "no_carry_penalty", "lower_defense", "effective_tiles", "shared_heal",
+	"weapon_mp", "ranged_bonus"]
 const AFTER_EFFECTS: Array[String] = ["heal", "refresh", "damage_foe", "damage_near_foe", "inflict", "gain_status"]
-const MAP_RULES: Array[String] = ["pass", "pathfinder", "canto"]
+const MAP_RULES: Array[String] = ["pass", "pathfinder", "canto", "gallop"]
 ## Actions "canto_after" can name.
 const CANTO_ACTIONS: Array[String] = ["dance", "steal", "open"]
 ## Weapon types and "spell", for "range".
@@ -171,6 +194,10 @@ static var field: Callable
 static var funds: Callable
 ## The battle's turn, for the "turn" condition (set by Battle; unset, 0: never met).
 static var battle_turn: Callable
+## The side whose phase it is, for "ranged_bonus" (set by Battle; unset: nobody's).
+static var phase_side: Callable
+## While set (a side), the phase counts as that side's (see as_own_phase).
+static var _assumed_side: Variant = null
 
 static var DATA := GameData.entries("skills")
 ## {restriction: [skills whose aura has it]} (see aura_restricts).
@@ -385,12 +412,34 @@ static func terrain_ratio(u: Unit, key: String) -> float:
 	return ratio
 
 
-## Max range bonus for weapon type `kind` ("bow"...) or "spell".
-static func range_bonus(u: Unit, kind: String) -> int:
+## Max range bonus for weapon type `kind` ("bow"...) or "spell", whose own max range
+## is `base_max` (for "ranged_bonus": a ranged attack on its own phase).
+static func range_bonus(u: Unit, kind: String, base_max := 0) -> int:
 	var total := 0
+	var ranged := base_max >= 2 and is_own_phase(u)
 	for skill in of(u):
 		total += get_data(skill).get("range", {}).get(kind, 0)
+		if ranged:
+			total += get_data(skill).get("ranged_bonus", 0)
 	return total
+
+
+## Whether it's `u`'s side's phase (or as_own_phase assumes so).
+static func is_own_phase(u: Unit) -> bool:
+	var side: Variant = _assumed_side
+	if side == null:
+		side = phase_side.call() if phase_side.is_valid() else null
+	return side != null and side == u.team
+
+
+## Runs `work` as if it were `u`'s phase: its threat and hovered ranges show what it
+## reaches when it acts, not when it counters.
+static func as_own_phase(u: Unit, work: Callable) -> Variant:
+	var before: Variant = _assumed_side
+	_assumed_side = u.team
+	var result: Variant = work.call()
+	_assumed_side = before
+	return result
 
 
 ## What `u`'s max range for `kind` ("spell") is multiplied by, after its bonuses
@@ -419,6 +468,14 @@ static func highest(u: Unit, key: String, fallback: int) -> int:
 	var best := fallback
 	for skill in of(u):
 		best = maxi(best, get_data(skill).get(key, fallback))
+	return best
+
+
+## The highest float `key` among `u`'s skills (0.0 without).
+static func highest_float(u: Unit, key: String) -> float:
+	var best := 0.0
+	for skill in of(u):
+		best = maxf(best, get_data(skill).get(key, 0.0))
 	return best
 
 
@@ -511,15 +568,18 @@ static func damage_mp(u: Unit, hp: int) -> int:
 
 
 ## What Waiting does for `u` (see "rest"): {"heal": fraction of max HP, "mp_fraction":
-## fraction of max MP, "forage": [{"terrain", "items"}...]}, summed over its skills.
+## fraction of max MP, "forage": [{"terrain", "items"}...], "statuses": [names]},
+## summed over its skills.
 static func rest(u: Unit) -> Dictionary:
-	var result := {"heal": 0.0, "mp_fraction": 0.0, "forage": []}
+	var result := {"heal": 0.0, "mp_fraction": 0.0, "forage": [], "statuses": []}
 	for skill in of(u):
 		var r: Dictionary = get_data(skill).get("rest", {})
 		result.heal += r.get("heal", 0.0)
 		result.mp_fraction += r.get("mp_fraction", 0.0)
 		if r.has("forage"):
 			result.forage.append(r.forage)
+		if r.has("status") and not result.statuses.has(r.status):
+			result.statuses.append(r.status)
 	return result
 
 
@@ -651,6 +711,12 @@ static func conditions_met(skill: String, u: Unit, foe: Unit, map: BattleMap, in
 			"mounted":
 				if u.is_mounted() != bool(v):
 					return false
+			"foe_mounted":
+				if foe.is_mounted() != bool(v):
+					return false
+			"foe_cant_counter":
+				if (initiating and not Combat.can_counter(u, foe, map)) != bool(v):
+					return false
 	return true
 
 
@@ -691,7 +757,8 @@ static func battle_mods(u: Unit, foe: Unit, map: BattleMap, initiating: bool, sp
 		var battle: Dictionary = data_for(u, skill).get("battle", {})
 		var per_gold: Dictionary = data_for(u, skill).get("per_gold", {})
 		var per_foe: Dictionary = data_for(u, skill).get("per_foe", {})
-		if (battle.is_empty() and per_gold.is_empty() and per_foe.is_empty()) \
+		var per_tile: Dictionary = data_for(u, skill).get("per_tile_moved", {})
+		if (battle.is_empty() and per_gold.is_empty() and per_foe.is_empty() and per_tile.is_empty()) \
 				or not conditions_met(skill, u, foe, map, initiating, false, spell_fight):
 			continue
 		for key in battle:
@@ -704,7 +771,16 @@ static func battle_mods(u: Unit, foe: Unit, map: BattleMap, initiating: bool, sp
 			var near := foes_within(u, per_foe.radius)
 			for key in per_foe.battle:
 				mods[key] += per_foe.battle[key] * near
+		for key in per_tile.get("battle", {}):
+			mods[key] += per_tile.battle[key] * u.tiles_moved
 	var oblivious := flag(u, "oblivious")
+	# The foe's skills that weigh on whoever fights it (Dread).
+	if foe != null and not oblivious:
+		for skill in of(foe):
+			var weigh: Dictionary = data_for(foe, skill).get("foe_battle", {})
+			if not weigh.is_empty() and conditions_met(skill, foe, u, map, not initiating, false, spell_fight):
+				for key in weigh:
+					mods[key] += weigh[key]
 	for o in field_units():
 		var d := BattleMap.distance(o.cell, u.cell)
 		if o == u or d > BATTLE_AURA_RADIUS or (oblivious and Factions.hostile(o.team, u.team)):
@@ -962,8 +1038,18 @@ static func problems_in(skill: String, d: Dictionary) -> Array[String]:
 	if d.has("handling") and not d.handling in ["carrier", "immovable"]:
 		problems.append("%s: unknown handling %s" % [skill, d.handling])
 	for key: String in d.get("rest", {}):
-		if not key in ["heal", "mp_fraction", "forage"]:
+		if not key in ["heal", "mp_fraction", "forage", "status"]:
 			problems.append("%s: unknown rest key %s" % [skill, key])
+	if d.get("rest", {}).has("status") and not Statuses.DATA.has(d.rest.status):
+		problems.append("%s: rest gives unknown status %s" % [skill, d.rest.status])
+	for key: String in d.get("per_tile_moved", {}).get("battle", {}):
+		if not BATTLE_KEYS.has(key):
+			problems.append("%s: unknown per_tile_moved battle key %s" % [skill, key])
+	if d.has("per_tile_moved") and d.per_tile_moved.get("battle", {}).is_empty():
+		problems.append("%s: per_tile_moved needs battle" % skill)
+	for key: String in d.get("foe_battle", {}):
+		if not BATTLE_KEYS.has(key):
+			problems.append("%s: unknown foe_battle key %s" % [skill, key])
 	for item: String in d.get("rest", {}).get("forage", {}).get("items", {}):
 		if not Items.CONSUMABLES.has(item) and not Weapons.DATA.has(item):
 			problems.append("%s: forages unknown item %s" % [skill, item])
