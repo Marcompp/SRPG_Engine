@@ -18,9 +18,39 @@ extends RefCounted
 ##               gained up to its fall
 ##   wounded:    as retreat, but it sits out the next chapter (`resting`)
 ## A fallen Lord loses the chapter whatever the rule.
-const RULES := {"death": "permadeath"}
-## The values each rule can take (checked by the data tests).
-const RULE_VALUES := {"death": ["permadeath", "retreat", "wounded"]}
+## Stats and levels (tiers as in Classes.tier):
+##   stat_caps:        "uniform" (Thracia: every class caps its stats at uniform_cap; HP
+##                     and MP keep the default caps) or "class" (GBA: each class's own
+##                     caps, over class_stats.cfg's defaults).
+##   uniform_cap:      see stat_caps.
+##   luck_cap:         LCK's cap in every class (with "class", a class's own LCK cap
+##                     still wins); null: uniform_cap with "uniform", GBA_LUCK_CAP with
+##                     "class".
+##   level_caps:       {tier: highest level}.
+##   promotion_levels: the level a unit needs to promote: "trainee" into tier 1, "skip"
+##                     from a trainee class straight into tier 2, "tier1" into tier 2.
+##   learn_levels:     {tier: {level: new level}}: classes of that tier teach their
+##                     "learn" skills at the new level instead (Classes.learn_table).
+##   promotion:        what a class change does to the unit's level (Unit.class_changed;
+##                     EXP goes by Unit.internal_level):
+##                       keep:       nothing
+##                       reset:      a promotion takes it back to Lv 1 (riding doesn't)
+##                       awakening:  every class change does, riding included
+##                       per_class:  it has a level in each class, and gets back the
+##                                   one it left there
+##   reclass_level:    the level a unit needs to change class by riding or getting off
+##                     (prep's Stable); null: 10 with "awakening", none otherwise.
+## Dictionary rules merge over their defaults: a campaign lists only what it changes.
+const RULES := {"death": "permadeath", "stat_caps": "uniform", "uniform_cap": 20, "luck_cap": null,
+	"level_caps": {"trainee": Experience.LEVEL_CAP, "tier1": Experience.LEVEL_CAP, "tier2": Experience.LEVEL_CAP,
+		"special": Experience.LEVEL_CAP},
+	"promotion_levels": {"trainee": 5, "skip": 15, "tier1": 15}, "learn_levels": {},
+	"promotion": "keep", "reclass_level": null}
+## The values each rule can take (checked by the data tests), for those with a list.
+const RULE_VALUES := {"death": ["permadeath", "retreat", "wounded"], "stat_caps": ["uniform", "class"],
+	"promotion": ["keep", "reset", "awakening", "per_class"]}
+## LCK's cap with "class" stat caps, unless the campaign sets luck_cap.
+const GBA_LUCK_CAP := 30
 
 ## Biography line for each way a unit can fall (Battle.campaign_deaths "how").
 const DEATH_TEXTS := {  # i18n
@@ -106,8 +136,16 @@ static var overrides := {}
 
 
 ## A campaign rule (a key of RULES): the selected campaign's value, or the default.
-static func rule(key: String) -> Variant:
-	return overrides.get(key, info().get(key, RULES[key]))
+## A dictionary rule is the default with the campaign's entries over it. `campaign`:
+## another campaign's (overrides left out).
+static func rule(key: String, campaign := "") -> Variant:
+	var value: Variant = Chapters.CAMPAIGNS[campaign].get(key, RULES[key]) if campaign != "" \
+		else overrides.get(key, info().get(key, RULES[key]))
+	if RULES[key] is Dictionary:
+		var merged: Dictionary = RULES[key].duplicate()
+		merged.merge(value, true)
+		return merged
+	return value
 
 
 static func save_path() -> String:
@@ -220,12 +258,35 @@ static func all_mounts() -> Array:
 	return result
 
 
-## Why `unit_name` can't ride `mount`, or "" (see Unit.ride_problem).
-static func ride_problem(unit_name: String, mount: Dictionary) -> String:
+## Why `unit_name` can't ride `mount`, or "" (see Unit.ride_problem); unless
+## `forced` (a story mount), also its level, if riding would change its class (see
+## reclass_problem).
+static func ride_problem(unit_name: String, mount: Dictionary, forced := false) -> String:
 	var u := SaveGame.unit_from_dict(army_unit(unit_name))
 	var problem := u.ride_problem(mount.species)
+	if problem == "" and not forced and not u.mount_options(mount.species).has(u.unit_class):
+		problem = reclass_problem(u)
 	u.free()
 	return problem
+
+
+## Why `unit_name` can't get off its mount, or "": its level (see reclass_problem).
+static func dismount_problem(unit_name: String) -> String:
+	var u := SaveGame.unit_from_dict(army_unit(unit_name))
+	var problem := reclass_problem(u)
+	u.free()
+	return problem
+
+
+## Why `u` can't change class in the stable, or "": below the campaign's
+## "reclass_level".
+static func reclass_problem(u: Unit) -> String:
+	var needed: Variant = rule("reclass_level")
+	if needed == null:
+		needed = 10 if rule("promotion") == "awakening" else 1
+	if u.level >= needed:
+		return ""
+	return TranslationServer.translate("{unit} needs Lv {lv} to change class.").format({"unit": u.unit_name, "lv": needed})
 
 
 ## The classes `unit_name` could ride `mount` as: more than one when there's a choice
@@ -244,12 +305,15 @@ static func dismount_options(unit_name: String) -> Array:
 
 
 ## Puts `unit_name` on a stable mount, as `pick` (one of mount_options; default the
-## first); a mount it was riding goes back to the stable.
-static func assign_mount(unit_name: String, mount: Dictionary, pick := "") -> void:
+## first); a mount it was riding goes back to the stable. Its level follows the
+## campaign's "promotion" rule (Unit.class_changed; `forced`: a story mount).
+static func assign_mount(unit_name: String, mount: Dictionary, pick := "", forced := false) -> void:
 	var i := army.find(army_unit(unit_name))
 	var u := SaveGame.unit_from_dict(army[i])
 	stable.erase(mount)
+	var old_class := u.unit_class
 	var before := u.mount_up(mount, pick)
+	u.class_changed(old_class, false, forced)
 	if not before.is_empty():
 		stable.append(before)
 	army[i] = SaveGame.unit_to_dict(u)
@@ -261,7 +325,9 @@ static func assign_mount(unit_name: String, mount: Dictionary, pick := "") -> vo
 static func unassign_mount(unit_name: String, pick := "") -> void:
 	var i := army.find(army_unit(unit_name))
 	var u := SaveGame.unit_from_dict(army[i])
+	var old_class := u.unit_class
 	stable.append(u.dismount(pick))
+	u.class_changed(old_class, false)
 	army[i] = SaveGame.unit_to_dict(u)
 	u.free()
 
@@ -314,8 +380,8 @@ static func add_recruits() -> void:
 			rider.get_or_add("mount_classes", {})[Mounts.family(data.species)] = data["class"]
 		if data.has("skill") and not rider.get("personal_skills", []).has(data.skill):
 			rider.get_or_add("personal_skills", []).append(data.skill)
-		if ride_problem(rider.unit_name, record) == "":
-			assign_mount(rider.unit_name, record, data.get("class", ""))
+		if ride_problem(rider.unit_name, record, true) == "":
+			assign_mount(rider.unit_name, record, data.get("class", ""), true)
 
 
 static func army_unit(unit_name: String) -> Dictionary:
@@ -480,15 +546,17 @@ static func promotion_options(data: Dictionary) -> Array:
 	return Classes.promotion_options(data.base_class, data.branches, data.unit_class, data.level)
 
 
-## Promotes an army unit (prep screen): new class, same level, plus the new class's
-## bonus. A trainee skipping to tier 2 also gets the bonus of the tier 1 class it
-## skipped (its new base class's), as if it had promoted twice. Returns the gains
-## actually applied (after caps).
+## Promotes an army unit (prep screen): new class, its level as the "promotion" rule
+## says (Unit.class_changed), plus the new class's bonus. A trainee skipping to tier
+## 2 also gets the bonus of the tier 1 class it skipped (its new base class's), as if
+## it had promoted twice. Returns the gains actually applied (after caps).
 static func promote(unit_name: String, new_class: String) -> Dictionary:
 	var i := army.find(army_unit(unit_name))
 	var u := SaveGame.unit_from_dict(army[i])
+	var old_class := u.unit_class
 	var skipping: bool = Classes.is_trainee(u.unit_class) and Classes.get_data(new_class).get("promoted", false)
 	u.promote(new_class)
+	u.class_changed(old_class, true)
 	var gains := {}
 	var bonus := Classes.promotion_bonus(new_class).duplicate()
 	if skipping:

@@ -158,7 +158,7 @@ func _build() -> void:
 	_mount_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_row("Mounts").add_child(_mount_info)
 	_promotes = _checks(_row("Promotes to"))
-	_skips = _checks(_row("Skips to (Lv %d)" % Classes.PROMOTION_LEVEL))
+	_skips = _checks(_row("Skips to"))
 	_skills = _text(_row("Innate skills"), LIST_HINT, func(t): _set_field("skills", _split(t)))
 	_learn = _text(_row("Learned"), "level: skill, ...", _set_learn)
 	_tags = _text(_row("Extra tags"), LIST_HINT + " (e.g. heavy)", func(t): _set_field("tags", _split(t)))

@@ -28,15 +28,19 @@ extends RefCounted
 ##              promoted class lists its own full set; the old class's are dropped.
 ## learn:       {level: skill}: small rewards for sticking with the class, learned for
 ##              good on reaching that level in it (they count toward Skills.LEARNED_CAP).
+##              A campaign can move them (its "learn_levels" rule: see learn_table).
 ## capacity:    passengers a ship can hold.
 ## promoted:    second-tier class.
 ## trainee:     tier 0: a civilian or trainee class. Its promotes_to are tier 1 foot
-##              classes (from TRAINEE_PROMOTION_LEVEL), its skips_to promoted ones
-##              (from PROMOTION_LEVEL, skipping tier 1). Its units ride nothing.
+##              classes, its skips_to promoted ones (skipping tier 1), each from the
+##              campaign's promotion level for it (see promotion_level). Its units
+##              ride nothing.
 ## promotes_to: classes this one can promote into: foot classes into foot classes,
 ##              mounted into mounted ones. Promotion happens in the
 ##              battle prep screen and keeps the unit's level.
 ## skips_to:    trainee classes only: see trainee.
+## caps:        its own stat caps, used when the campaign's stat caps go by class
+##              (Campaign.RULES "stat_caps").
 
 static var DATA := GameData.entries("classes")
 
@@ -44,45 +48,102 @@ static var DATA := GameData.entries("classes")
 static var RENAMED := GameData.section("renames", "classes")
 
 
-## Stat caps (keys as in Experience.STATS). Every class uses these unless it sets
-## its own "caps" (a partial dictionary is fine: unlisted stats keep the default).
+## Stat caps (keys as in Experience.STATS): HP's and MP's for every class; the rest
+## are the base a class's own "caps" go over (a partial dictionary is fine: unlisted
+## stats keep the default) when the campaign's stat caps go by class (see caps).
 static var DEFAULT_CAPS := GameData.section("class_stats", "default_caps")
 
 
-## Promotion (in the campaign's prep screen): a unit at PROMOTION_LEVEL or above can
-## promote into one of its class's "promotes_to" classes. It keeps its level and gains
-## the new class's bonus (keys as in Experience.STATS; capped by the new class's caps).
-## The bonus comes once, with the class it promotes into: the other configuration's
-## class, picked later, gives none.
-const PROMOTION_LEVEL := 15
-## A trainee class promotes into tier 1 from here, and skips to tier 2 from
-## PROMOTION_LEVEL. Late, it misses the tier 1 class's Lv 10 skill.
-const TRAINEE_PROMOTION_LEVEL := 5
+## Promotion (in the campaign's prep screen): a unit at the campaign's promotion level
+## (see promotion_level) can promote into one of its class's "promotes_to" classes. It
+## keeps its level and gains the new class's bonus (keys as in Experience.STATS;
+## capped by the new class's caps). The bonus comes once, with the class it promotes
+## into: the other configuration's class, picked later, gives none.
 static var DEFAULT_PROMOTION_BONUS := GameData.section("class_stats", "default_promotion_bonus")
 static var PROMOTION_BONUS := GameData.entries("promotion_bonuses")
+
+## Tiers, for the campaign rules that go by tier (see tier).
+const TIERS: Array[String] = ["trainee", "tier1", "tier2", "special"]
 
 
 static func is_trainee(class_id: String) -> bool:
 	return DATA.get(class_id, {}).get("trainee", false)
 
 
-## The level a unit needs to promote into `target`: tier 1 classes are a trainee's.
-static func promotion_level(target: String) -> int:
-	return PROMOTION_LEVEL if get_data(target).get("promoted", false) else TRAINEE_PROMOTION_LEVEL
+## "trainee", "tier1", "tier2" (promoted), or "special": neither trainee nor promoted,
+## and it promotes into nothing (Performer, Galley).
+static func tier(class_id: String) -> String:
+	var data := get_data(class_id)
+	if data.get("trainee", false):
+		return "trainee"
+	if data.get("promoted", false):
+		return "tier2"
+	return "tier1" if not promotions(class_id).is_empty() else "special"
 
 
-## The lowest level `class_id` can promote at (PROMOTION_LEVEL if it doesn't).
+## The highest level a unit in `class_id` reaches (the campaign's "level_caps").
+static func level_cap(class_id: String) -> int:
+	return Campaign.rule("level_caps")[tier(class_id)]
+
+
+## The level caps of the tiers below `class_id`'s: the trainee cap for tier 1, it and
+## tier 1's for tier 2; none for trainee and special classes. Promoted units count
+## them for EXP (Unit.internal_level).
+static func lower_tier_levels(class_id: String) -> int:
+	var caps: Dictionary = Campaign.rule("level_caps")
+	match tier(class_id):
+		"tier1":
+			return caps.trainee
+		"tier2":
+			return caps.trainee + caps.tier1
+	return 0
+
+
+## The level a unit in `current` needs to promote into `target` (the campaign's
+## "promotion_levels"): a trainee's into tier 1 or skipping to tier 2, or tier 1's.
+static func promotion_level(current: String, target: String) -> int:
+	var levels: Dictionary = Campaign.rule("promotion_levels")
+	if not is_trainee(current):
+		return levels.tier1
+	return levels.skip if get_data(target).get("promoted", false) else levels.trainee
+
+
+## The lowest level `class_id` can promote at (tier 1's if it doesn't).
 static func first_promotion_level(class_id: String) -> int:
-	return TRAINEE_PROMOTION_LEVEL if is_trainee(class_id) else PROMOTION_LEVEL
+	var levels: Dictionary = Campaign.rule("promotion_levels")
+	return mini(levels.trainee, levels.skip) if is_trainee(class_id) else levels.tier1
 
 
 static func promotion_bonus(class_id: String) -> Dictionary:
 	return PROMOTION_BONUS.get(class_id, DEFAULT_PROMOTION_BONUS)
 
 
+## Its stat caps under the campaign's rules (see Campaign.RULES "stat_caps").
 static func caps(class_id: String) -> Dictionary:
 	var result: Dictionary = DEFAULT_CAPS.duplicate()
+	var luck: Variant = Campaign.rule("luck_cap")
+	if Campaign.rule("stat_caps") == "uniform":
+		var cap: int = Campaign.rule("uniform_cap")
+		for key: String in result:
+			if key != "hp" and key != "mp":
+				result[key] = cap
+		result.lck = cap if luck == null else luck
+		return result
+	result.lck = Campaign.GBA_LUCK_CAP if luck == null else luck
 	result.merge(get_data(class_id).get("caps", {}), true)
+	return result
+
+
+## Its "learn" table, {level: skill}, with the levels the campaign moves for its tier
+## (Campaign.RULES "learn_levels").
+static func learn_table(class_id: String) -> Dictionary:
+	var table: Dictionary = get_data(class_id).get("learn", {})
+	var moves: Dictionary = Campaign.rule("learn_levels").get(tier(class_id), {})
+	if moves.is_empty():
+		return table
+	var result := {}
+	for lv: int in table:
+		result[moves.get(lv, lv)] = table[lv]
 	return result
 
 
@@ -179,7 +240,7 @@ static func promotion_options(base: String, branches: Dictionary, current: Strin
 	if not branches.is_empty() or promotions(base).is_empty():
 		return []
 	var result: Array = promotions(current) + DATA.get(current, {}).get("skips_to", [])
-	return result.filter(func(c: String) -> bool: return level < 0 or level >= promotion_level(c))
+	return result.filter(func(c: String) -> bool: return level < 0 or level >= promotion_level(current, c))
 
 
 ## STR/DEF bonus an Inspire from a unit of this level gives: +1, then +1 more every 5 levels.

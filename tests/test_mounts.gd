@@ -215,7 +215,7 @@ func test_stable_and_mounted_promotion() -> void:
 	check(Campaign.stable.is_empty(), "out of the stable")
 	# A mounted unit promotes along its mounted class's tree.
 	var fighter := Campaign.army_unit("Fighter")
-	fighter.level = Classes.PROMOTION_LEVEL
+	fighter.level = Campaign.rule("promotion_levels").tier1
 	check(Campaign.can_promote(fighter), "can promote")
 	check_eq(Campaign.promotion_options(fighter), ["Cataphract", "Ravager", "Harbinger"], "the Charger's promotions")
 	Campaign.promote("Fighter", "Cataphract")
@@ -236,6 +236,42 @@ func test_stable_and_mounted_promotion() -> void:
 	prep._enter("stable")
 	check_eq(prep._row_count(), 1, "one mount")
 	prep.queue_free()
+
+
+func test_promotion_rules() -> void:
+	await start_chapter(0)
+	var horse: Dictionary = Campaign.army_unit("Rider").mount
+	# Awakening: changing class takes the level back to 1, and needs Lv 10.
+	Campaign.overrides = {"promotion": "awakening"}
+	Campaign.army_unit("Rider").level = 9
+	check(Campaign.dismount_problem("Rider") != "", "awakening: Lv 9 can't get off and change class")
+	Campaign.army_unit("Rider").level = 12
+	Campaign.unassign_mount("Rider")
+	check_eq(Campaign.army_unit("Rider").level, 1, "a new class from Lv 1")
+	check(Campaign.ride_problem("Rider", horse) != "", "and too low to ride again")
+	check_eq(Campaign.ride_problem("Rider", horse, true), "", "unless a story puts it on")
+	# Per-class levels: each class keeps its own.
+	Campaign.overrides = {"promotion": "per_class"}
+	Campaign.army_unit("Rider").merge({"level": 7, "exp_points": 30}, true)
+	Campaign.assign_mount("Rider", horse)
+	check_eq(Campaign.army_unit("Rider").level, 1, "per class: Lv 1 as a new Gallant")
+	Campaign.army_unit("Rider").level = 4
+	Campaign.unassign_mount("Rider")
+	check_eq([Campaign.army_unit("Rider").level, Campaign.army_unit("Rider").exp_points], [7, 30],
+		"back on foot: the Swordsman's Lv 7 and EXP")
+	Campaign.assign_mount("Rider", horse)
+	check_eq(Campaign.army_unit("Rider").level, 4, "and the Gallant's Lv 4 on the horse")
+	# Reset: promoting takes the level back to 1, riding doesn't.
+	Campaign.overrides = {"promotion": "reset"}
+	Campaign.unassign_mount("Rider")
+	check_eq(Campaign.army_unit("Rider").level, 4, "reset: getting off keeps the level")
+	Campaign.army_unit("Fighter").level = Campaign.rule("promotion_levels").tier1
+	Campaign.promote("Fighter", "Berserker")
+	var fighter := SaveGame.unit_from_dict(Campaign.army_unit("Fighter"))
+	check_eq(fighter.level, 1, "a promoted unit starts at Lv 1")
+	check_eq(fighter.internal_level(), 1 + 2 * Experience.LEVEL_CAP, "and counts the trainee and tier 1 caps for EXP")
+	fighter.free()
+	Campaign.overrides = {}
 
 
 func test_family_lines() -> void:

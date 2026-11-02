@@ -188,8 +188,19 @@ var tiles_moved := 0
 var retreating := false
 ## Starting cell; the center of a "guard" unit's area.
 var anchor := Vector2i.ZERO
+## Its level in its current class (see Campaign.RULES "promotion" for what a class
+## change does to it).
 var level := 1
 var exp_points := 0
+## Every level it has had: its starting level plus each level-up since, whatever its
+## class. Personal learn tables go by it. 0: not counted yet (an older save).
+var total_level := 0
+## The tiers below the class it started in (Classes.lower_tier_levels), counted once:
+## with "awakening" or "per_class" promotion its internal level is total_level plus
+## this (see internal_level).
+var level_offset := 0
+## "per_class" promotion: {class: {"level", "exp"}}, where it left each class.
+var class_levels := {}
 ## Growth rates in percent, keyed like Experience.STATS ("hp", "str", ...).
 var growths := {}
 ## Max HP from the roster, level-ups and promotion; `max_hp` adds skill bonuses.
@@ -335,6 +346,7 @@ static func create(p_name: String, p_team: Team, p_cell: Vector2i, stats: Dictio
 	u.ai = AIProfiles.resolve(stats.get("ai", {}))
 	u.anchor = p_cell
 	u.level = stats.get("lv", 1)
+	u.start_counting_levels()
 	u.growths = stats.get("growths", {})
 	u.max_hp = stats.hp
 	u.hp = stats.hp
@@ -369,12 +381,12 @@ static func create(p_name: String, p_team: Team, p_cell: Vector2i, stats: Dictio
 		if not u.learned.has(skill):
 			u.learned.append(skill)
 	for lv in range(1, u.level + 1):
-		for skill in u.skills_learned_at(lv):
+		for skill in u.skills_learned_at(lv, lv):
 			if not u.learned.has(skill) and not Skills.has(u, skill):
 				u.learned.append(skill)
 	u.learned.assign(u.learned.slice(-Skills.LEARNED_CAP))
 	for lv in range(1, u.level + 1):
-		for spell in u.spells_learned_at(lv):
+		for spell in u.spells_learned_at(lv, lv):
 			if not u.spells.has(spell):
 				u.spells.append(spell)
 	u.set_cell(p_cell)
@@ -580,27 +592,79 @@ func has_ability(ability: String) -> bool:
 	return abilities.has(ability)
 
 
-## Skills its class's and its own learn tables teach at `lv`.
-func skills_learned_at(lv: int) -> Array[String]:
+## Skills its class's learn table teaches at class level `lv`, and its own at
+## `total` (see total_level).
+func skills_learned_at(lv: int, total: int) -> Array[String]:
+	return _taught([[Classes.learn_table(unit_class), lv], [learn_table, total]])
+
+
+## Spells its class's and its own spell tables ("learn_spells") teach, as in
+## skills_learned_at.
+func spells_learned_at(lv: int, total: int) -> Array[String]:
+	return _taught([[Classes.get_data(unit_class).get("learn_spells", {}), lv], [spell_table, total]])
+
+
+## What each [table, level] pair teaches, once each.
+func _taught(pairs: Array) -> Array[String]:
 	var result: Array[String] = []
-	for table: Dictionary in [Classes.get_data(unit_class).get("learn", {}), learn_table]:
-		if table.has(lv) and not result.has(table[lv]):
-			result.append(table[lv])
+	for pair: Array in pairs:
+		if pair[0].has(pair[1]) and not result.has(pair[0][pair[1]]):
+			result.append(pair[0][pair[1]])
 	return result
 
 
-## Spells its class's and its own spell tables ("learn_spells") teach at `lv`.
-func spells_learned_at(lv: int) -> Array[String]:
-	var result: Array[String] = []
-	for table: Dictionary in [Classes.get_data(unit_class).get("learn_spells", {}), spell_table]:
-		if table.has(lv) and not result.has(table[lv]):
-			result.append(table[lv])
-	return result
+## Starts total_level and level_offset from its current level and class (a new unit,
+## or one from a save made before they were counted).
+func start_counting_levels() -> void:
+	total_level = level
+	level_offset = Classes.lower_tier_levels(unit_class)
+
+
+## Its level for EXP (Experience.combat_exp), by the campaign's "promotion" rule: its
+## level when promotion keeps it; with "reset", its level plus the tiers below its
+## class (Classes.lower_tier_levels), as GBA's promoted units count 20 more; with
+## "awakening" or "per_class", every level it has had (plus the tiers below the
+## class it started in).
+func internal_level() -> int:
+	match Campaign.rule("promotion"):
+		"keep":
+			return level
+		"reset":
+			return level + Classes.lower_tier_levels(unit_class)
+	return total_level + level_offset
+
+
+## What its level becomes after a change from `old_class` into its current one, by
+## the campaign's "promotion" rule: kept, back to 1 (with "reset", on a promotion
+## only), or the level it had in this class ("per_class"). `forced` (the mount lost
+## under Loyal, a story mount) keeps it under "awakening".
+func class_changed(old_class: String, promoted: bool, forced := false) -> void:
+	if old_class == unit_class:
+		return
+	match Campaign.rule("promotion"):
+		"reset":
+			if promoted:
+				level = 1
+				exp_points = 0
+		"awakening":
+			if not forced:
+				level = 1
+				exp_points = 0
+		"per_class":
+			class_levels[old_class] = {"level": level, "exp": exp_points}
+			var back: Dictionary = class_levels.get(unit_class, {})
+			level = back.get("level", 1)
+			exp_points = back.get("exp", 0)
 
 
 ## Cap for a stat (keys as in Experience.STATS): the class's, changed by the race's.
 func stat_cap(key: String) -> int:
 	return Classes.caps(unit_class)[key] + Races.cap_change(race, key)
+
+
+## The highest level it can reach in its class (see Classes.level_cap).
+func level_cap() -> int:
+	return Classes.level_cap(unit_class)
 
 
 ## Growth rate for a stat (%): its own, plus its race's and skills' changes.

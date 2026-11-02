@@ -209,6 +209,9 @@ static func _apply(u: Unit, data: Dictionary, all: Array[Unit]) -> void:
 		_set_property(u, name, _decode(data[name], all))
 	migrate_mount(u.mount)
 	_migrate_classes(u, data)
+	# Saves from before total levels were counted.
+	if u.total_level == 0:
+		u.start_counting_levels()
 	u.set_cell(u.cell)
 	u.visible = u.carried_by == null and not u.escaped
 	u.queue_redraw()

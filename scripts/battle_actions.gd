@@ -848,9 +848,12 @@ func _apply_strike(a: Unit, d: Unit, result: Dictionary, dealt: Array[Unit]) -> 
 			dealt.append(a)
 
 
-## Loyal: the mount takes the fatal blow and falls; the rider stays, on foot, at 1 HP.
+## Loyal: the mount takes the fatal blow and falls; the rider stays, on foot, at 1 HP
+## (at the level the campaign's "promotion" rule gives it: see Unit.class_changed).
 func _loyal_save(d: Unit) -> void:
+	var old_class := d.unit_class
 	var lost := d.dismount()
+	d.class_changed(old_class, false, true)
 	d.hp = 1
 	d.popup(tr("{mount} fell!").format({"mount": lost.name}), Color.LIGHT_GRAY, 10.0)
 	_note(d, Text.entry("Lost {mount}, their {species}, at {map}.",
@@ -1119,7 +1122,7 @@ func gains_exp(u: Unit) -> bool:
 
 
 func earns_exp(u: Unit) -> bool:
-	return u.level < Experience.LEVEL_CAP or (not u.mount.is_empty() and u.mount.level < Mounts.LEVEL_CAP)
+	return u.level < u.level_cap() or (not u.mount.is_empty() and u.mount.level < Mounts.LEVEL_CAP)
 
 
 ## `mount_amount`: what its mount earns, worked out separately (see
@@ -1128,7 +1131,7 @@ func gain_exp(u: Unit, amount: int, mount_amount := -1) -> void:
 	if mount_amount < 0 and not u.mount.is_empty():
 		mount_amount = roundi(amount * Mounts.species_data(u.mount.species).exp_rate)
 	amount = roundi(amount * Skills.exp_multiplier(u))
-	var rider := u.level < Experience.LEVEL_CAP
+	var rider := u.level < u.level_cap()
 	var mounted: bool = not u.mount.is_empty() and u.mount.level < Mounts.LEVEL_CAP and mount_amount > 0
 	if not rider and not mounted:
 		return
@@ -1155,7 +1158,7 @@ func gain_exp(u: Unit, amount: int, mount_amount := -1) -> void:
 		await _mount_exp(u, mount_amount if mounted else 0, bar)
 		return
 	u.exp_points += amount
-	while u.exp_points >= Experience.EXP_PER_LEVEL and u.level < Experience.LEVEL_CAP:
+	while u.exp_points >= Experience.EXP_PER_LEVEL and u.level < u.level_cap():
 		u.exp_points -= Experience.EXP_PER_LEVEL
 		var gains := Experience.roll_level_up(u)
 		var before := {}
@@ -1169,15 +1172,15 @@ func gain_exp(u: Unit, amount: int, mount_amount := -1) -> void:
 		else:
 			u.popup(tr("Level %d!") % u.level, Color.AQUAMARINE, 10.0)
 			await get_tree().create_timer(0.5).timeout
-		for skill in u.skills_learned_at(u.level):
+		for skill in u.skills_learned_at(u.level, u.total_level):
 			await learn_skill(u, skill)
-		for spell in u.spells_learned_at(u.level):
+		for spell in u.spells_learned_at(u.level, u.total_level):
 			await learn_spell(u, spell)
 		# The rest of the EXP fills the new level's bar from empty.
-		if bar and u.exp_points > 0 and u.level < Experience.LEVEL_CAP:
+		if bar and u.exp_points > 0 and u.level < u.level_cap():
 			battle.ui.show_exp(u, 0, mount_shown)
 			await battle.ui.fill_exp(0, mini(u.exp_points, Experience.EXP_PER_LEVEL))
-	if u.level >= Experience.LEVEL_CAP:
+	if u.level >= u.level_cap():
 		u.exp_points = 0
 	if bar:
 		battle.ui.hide_exp()

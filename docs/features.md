@@ -78,7 +78,7 @@ For numbers and tables (terrain costs, class lists, race tags, AI settings) see
 - **Stats**: HP, MP, STR, INT, DEX, AGI, LCK, DEF, MOV; caps and growths come from class and race.
 - **Spell EXP** weighs the spell's base MP cost, x(MP + 4) / 8 and never below x1: damage spells and status spells (a status that takes counts as damage) on the combat formula, heals and cures 11.
 - **EXP and level-ups** with growth rates; an FE-style EXP bar fills for player units; a level-up window pairs the stats (HP/MP, STR/INT, DEX/LCK, AGI/DEF) and reveals gains column by column, with sounds.
-- **Promotion** from Lv 15 in the prep screen, keeping the level, with a class-dependent stat bonus.
+- **Promotion** from Lv 15 (the campaign can change it) in the prep screen, keeping the level (or not: see the campaign rules), with a class-dependent stat bonus.
 - **Gender** (male, female, none): set in the roster or rolled from the race's ratio; shown on the Bio page; rules can check it (Pegasus riders).
 - **Random names for generics** by race and gender (`data/names.cfg`). *(partial: names only)*
 - **Colors per unit**: skin, hair and each eye (5% odd eyes), from the roster or rolled from race pools.
@@ -248,7 +248,7 @@ Design: [events.md](events.md); format in `scripts/event_script.gd`.
 - **Several campaigns** in `data/campaigns/<id>/`, each with its own save; New Game, Continue and Restart on the title screen's Campaign menu.
 - **Carried over**: levels, EXP, items, promotions, mounts, gold.
 - **Defeat** retries the chapter from before it.
-- **Campaign rules**: `death` = permadeath, retreat or wounded.
+- **Campaign rules**: `death` = permadeath, retreat or wounded; stat caps uniform (Thracia, `uniform_cap`) or by class (GBA), with a `luck_cap`; level caps, promotion levels (into tier 1, skipping to tier 2, into tier 2) and class skill levels per tier (trainee, tier 1, tier 2, special); `promotion` = keep the level, reset it on promotion (GBA), reset it on any class change, riding included (Awakening, from a `reclass_level`), or a level per class. EXP goes by an internal level that counts the tiers below (or every level a unit has had), and personal learn tables by total levels.
 - **Chapter data**: objective, rewards, shop stock, deploy cells (some locked to a unit), guests, given mounts, events.
 - **Restart** mid-battle from turn 1, or back to the prep screen.
 

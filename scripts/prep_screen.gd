@@ -21,8 +21,8 @@ extends Control
 ##               picks a rider (riding reclasses the unit; see Mounts). D: rename. A
 ##               promoted unit switching for the first time picks its class for the
 ##               other configuration then, for good (see Classes).
-##   Promote:    units at Classes.PROMOTION_LEVEL+ change into a promoted class;
-##               trainees, into tier 1 from Classes.TRAINEE_PROMOTION_LEVEL.
+##   Promote:    units at their promotion level (Classes.promotion_level) change class:
+##               tier 1 into a promoted one, trainees into tier 1 (or skip to tier 2).
 ##   Status:     the status screen for any army unit.
 ##   Check Map:  the chapter's map, to look around and swap the deployed units'
 ##               starting cells (see BattleFormation.start); Fight! from there too.
@@ -367,6 +367,10 @@ func _accept() -> void:
 			var mounts := Campaign.all_mounts()
 			if index < mounts.size():
 				if mounts[index].rider != "":
+					var problem := Campaign.dismount_problem(mounts[index].rider)
+					if problem != "":
+						message = problem
+						return
 					current_unit = mounts[index].rider
 					_mount = {}
 					if Campaign.dismount_options(current_unit).size() > 1:
@@ -815,7 +819,7 @@ func _unavailable(i := index) -> String:
 						return tr("The army has no mounts.")
 				"Promote":
 					if _promotable().is_empty():
-						return tr("Nobody is ready to promote (Lv %d).") % Classes.PROMOTION_LEVEL
+						return tr("Nobody is ready to promote (Lv %d).") % Campaign.rule("promotion_levels").tier1
 		"items_cmd":
 			var carries: bool = not Campaign.army_unit(current_unit).items.is_empty()
 			match ITEM_COMMANDS[i]:
@@ -949,7 +953,7 @@ func _render_footer() -> void:
 				"menu":
 					var help: String = PICK_HELP_NO_LORD if MENU[index] == "Pick Units" and _lord_name() == "" \
 						else MENU_HELP[MENU[index]]
-					text = tr(help).format({"lord": _lord_name(), "lv": Classes.PROMOTION_LEVEL})
+					text = tr(help).format({"lord": _lord_name(), "lv": Campaign.rule("promotion_levels").tier1})
 				"items_cmd":
 					text = tr(ITEM_COMMAND_HELP[ITEM_COMMANDS[index]])
 	var foot := PrepUi.label(_view, text, Vector2(40, FOOTER_Y), &"SubLabel", 19)

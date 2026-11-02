@@ -1001,7 +1001,7 @@ func hide_forecast() -> void:
 ## top when the unit is near the bottom), centered. A bar at its level cap is left out.
 func show_exp(unit: Unit, points := -1, mount_points := -1) -> void:
 	hide_info()
-	var rider := unit.level < Experience.LEVEL_CAP
+	var rider := unit.level < unit.level_cap()
 	var mounted: bool = not unit.mount.is_empty() and unit.mount.level < Mounts.LEVEL_CAP
 	for c in _exp_row:
 		c.visible = rider

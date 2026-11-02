@@ -65,7 +65,7 @@ const SPELL_NOTES := {  # i18n
 
 
 static func stat(key: String, unit: Unit) -> String:
-	var text: String = TranslationServer.translate(STATS[key]).format({"regen": Spells.MP_REGEN, "level_cap": Experience.LEVEL_CAP})
+	var text: String = TranslationServer.translate(STATS[key]).format({"regen": Spells.MP_REGEN, "level_cap": unit.level_cap()})
 	if Experience.STATS.has(key):
 		text += " " + TranslationServer.translate("Cap: %d.") % unit.stat_cap(key)
 	return text
@@ -82,8 +82,8 @@ static func unit_class(unit: Unit) -> String:
 	var promotions := unit.promotion_options()
 	if Classes.is_trainee(unit.unit_class):
 		text += " " + TranslationServer.translate("Promotes to {tier1} from Lv {lv}, or to {tier2} from Lv {late}.").format({
-			"tier1": ", ".join(Classes.promotions(unit.unit_class)), "lv": Classes.TRAINEE_PROMOTION_LEVEL,
-			"tier2": ", ".join(data.get("skips_to", [])), "late": Classes.PROMOTION_LEVEL})
+			"tier1": ", ".join(Classes.promotions(unit.unit_class)), "lv": Campaign.rule("promotion_levels").trainee,
+			"tier2": ", ".join(data.get("skips_to", [])), "late": Campaign.rule("promotion_levels").skip})
 	elif not promotions.is_empty():
 		text += " " + TranslationServer.translate("Promotes to %s.") % ", ".join(promotions)
 	elif data.get("promoted", false):

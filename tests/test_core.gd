@@ -869,6 +869,59 @@ func test_status_screen_detail_mode() -> void:
 	await press(KEY_X)
 
 
+func test_campaign_stat_and_level_rules() -> void:
+	var lord := unit_named("Lord")
+	# Uniform caps (the default): one cap for every stat but HP and MP, LCK included.
+	Campaign.overrides = {"uniform_cap": 25}
+	check(lord.stat_cap("str") == 25 and lord.stat_cap("lck") == 25 and lord.stat_cap("hp") == 80,
+		"a uniform cap of 25 moves every stat but HP and MP")
+	# Caps by class: LCK goes up to 30 unless the campaign says otherwise.
+	Campaign.overrides = {"stat_caps": "class"}
+	check(lord.stat_cap("str") == 20 and lord.stat_cap("lck") == Campaign.GBA_LUCK_CAP, "class caps: LCK 30")
+	Campaign.overrides = {"stat_caps": "class", "luck_cap": 40}
+	check_eq(lord.stat_cap("lck"), 40, "the campaign's luck cap")
+	# Tiers, and what a campaign changes by tier.
+	check_eq([Classes.tier("Gent"), Classes.tier("Swordsman"), Classes.tier("Swordmaster"), Classes.tier("Performer")],
+		["trainee", "tier1", "tier2", "special"], "the four tiers")
+	Campaign.overrides = {"level_caps": {"trainee": 30}, "promotion_levels": {"tier1": 10, "skip": 20},
+		"learn_levels": {"tier1": {10: 5}}}
+	check(Classes.level_cap("Gent") == 30 and Classes.level_cap("Swordsman") == Experience.LEVEL_CAP,
+		"a trainee level cap of 30; the others keep theirs")
+	check_eq([Classes.promotion_level("Swordsman", "Swordmaster"), Classes.promotion_level("Gent", "Swordsman"),
+		Classes.promotion_level("Gent", "Swashbuckler")], [10, 5, 20], "tier 1 promotes at 10; trainees at 5, or skip at 20")
+	check_eq(Classes.first_promotion_level("Gent"), 5, "a trainee's first chance")
+	check_eq(Classes.learn_table("Swordsman"), {5: "Speed +2"}, "the Swordsman's Lv 10 skill comes at 5")
+	check_eq(Classes.learn_table("Swordmaster"), {20: "Flow"}, "tier 2's stays")
+	Campaign.overrides = {}
+
+
+func test_total_and_internal_levels() -> void:
+	var lord := unit_named("Lord")
+	var foe := unit_named("Brigand", Unit.Team.ENEMY)
+	var offset := Classes.lower_tier_levels(lord.unit_class)
+	check_eq([lord.total_level, lord.level_offset], [lord.level, offset], "a new unit counts its level and the tiers below")
+	var start := lord.total_level
+	Experience.apply_level_up(lord, {})
+	check_eq(lord.total_level, start + 1, "every level-up counts")
+	check_eq(lord.internal_level(), lord.level, "keep: EXP goes by the level")
+	Campaign.overrides = {"promotion": "reset"}
+	check_eq(lord.internal_level(), lord.level + offset, "reset: plus the tiers below its class")
+	Campaign.overrides = {"promotion": "per_class"}
+	check_eq(lord.internal_level(), start + 1 + offset, "per class: every level it has had")
+	check_eq(Experience.combat_exp(lord, foe, true, false),
+		Experience.exp_for_levels(lord.internal_level(), foe.internal_level(), true, false), "combat EXP uses them")
+	Campaign.overrides = {}
+	# Personal learn tables go by total levels, the class's by the class level.
+	lord.learn_table = {start + 1: "Celerity"}
+	check_eq(lord.skills_learned_at(1, start + 1), ["Celerity"] as Array[String], "a personal skill at its total level")
+	# A save from before total levels: counted from its level.
+	var data := SaveGame.unit_to_dict(lord)
+	data.erase("total_level")
+	var loaded := SaveGame.unit_from_dict(data)
+	check_eq(loaded.total_level, loaded.level, "an older save counts from its level")
+	loaded.free()
+
+
 func test_stat_caps() -> void:
 	var lord := unit_named("Lord")
 	check_eq(lord.stat_cap("str"), 20, "default cap 20")

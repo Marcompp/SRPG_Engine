@@ -19,9 +19,12 @@ func test_data_loads_like_constants() -> void:
 	for campaign: String in Chapters.CAMPAIGNS:
 		var info: Dictionary = Chapters.CAMPAIGNS[campaign]
 		check(info.has("name") and not info.chapters.is_empty(), "campaign %s: a name and chapters" % campaign)
-		for key: String in Campaign.RULES:
-			check(Campaign.RULE_VALUES[key].has(info.get(key, Campaign.RULES[key])),
-				"campaign %s: a known %s rule" % [campaign, key])
+		for key: String in info:
+			check(key in ["name", "description", "chapters", "start_gold"] or Campaign.RULES.has(key),
+				"campaign %s: unknown key %s" % [campaign, key])
+		for key: String in Campaign.RULE_VALUES:
+			check(Campaign.RULE_VALUES[key].has(Campaign.rule(key, campaign)), "campaign %s: a known %s rule" % [campaign, key])
+		_check_campaign_levels(campaign)
 		for chapter: String in info.chapters:
 			check(Chapters.DATA.has(chapter) and not Levels.DATA.has(chapter),
 				"campaign %s: chapter %s loads, and isn't also a test map's id" % [campaign, chapter])
@@ -35,6 +38,31 @@ func test_data_loads_like_constants() -> void:
 				var obj := Objectives.of(Chapters.DATA[chapter])
 				check(not ["seize", "escape"].has(obj.type) and not obj.has("caught_by"),
 					"campaign %s has no Lord: chapter %s can't need one" % [campaign, chapter])
+
+
+## A campaign's stat and level rules (Campaign.RULES): known tiers, and nothing set
+## above the level cap it needs reaching under (a promotion level, a learned skill).
+func _check_campaign_levels(campaign: String) -> void:
+	var caps: Dictionary = Campaign.rule("level_caps", campaign)
+	var promotion: Dictionary = Campaign.rule("promotion_levels", campaign)
+	var moves: Dictionary = Campaign.rule("learn_levels", campaign)
+	var luck: Variant = Campaign.rule("luck_cap", campaign)
+	check(Campaign.rule("uniform_cap", campaign) is int and (luck == null or luck is int),
+		"campaign %s: stat caps are numbers" % campaign)
+	for key: String in caps.keys() + moves.keys():
+		check(Classes.TIERS.has(key), "campaign %s: unknown tier %s" % [campaign, key])
+	check(promotion.keys().all(func(k): return k in ["trainee", "skip", "tier1"]),
+		"campaign %s: promotion levels are trainee, skip and tier1" % campaign)
+	check(promotion.trainee <= caps.trainee and promotion.skip <= caps.trainee and promotion.tier1 <= caps.tier1,
+		"campaign %s: every promotion level is reachable" % campaign)
+	for id: String in Classes.DATA:
+		var tier := Classes.tier(id)
+		var table: Dictionary = Classes.DATA[id].get("learn", {})
+		var levels: Array = table.keys().map(func(lv): return moves.get(tier, {}).get(lv, lv))
+		check(levels.all(func(lv): return lv >= 1 and lv <= caps[tier]),
+			"campaign %s: class %s learns its skills by its level cap" % [campaign, id])
+		check(levels.all(func(lv): return levels.count(lv) == 1),
+			"campaign %s: class %s learns one skill per level" % [campaign, id])
 
 
 func test_bows_hit_fliers_hard() -> void:

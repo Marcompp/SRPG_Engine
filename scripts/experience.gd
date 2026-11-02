@@ -3,6 +3,7 @@ extends RefCounted
 ## EXP and level-ups, simplified from the GBA Fire Emblem formulas.
 
 const EXP_PER_LEVEL := 100
+## The default level cap: a unit's own is its tier's, by campaign (Unit.level_cap).
 const LEVEL_CAP := 20
 const KILL_BONUS := 20
 ## Flat EXP for each Dance (as in GBA FE) and each Inspire.
@@ -30,18 +31,23 @@ const STAT_LABELS := {"hp": "HP", "str": "Str", "int": "Int", "dex": "Dex", "agi
 	"def": "Def", "mp": "MP"}
 
 
-## EXP a unit earns from one combat against `foe`.
+## EXP a unit earns from one combat against `foe`, by their internal levels (which
+## count promotions under some campaigns' rules: see Unit.internal_level).
 static func combat_exp(unit: Unit, foe: Unit, dealt_damage: bool, killed: bool) -> int:
-	return exp_for_levels(unit.level, foe.level, dealt_damage, killed)
+	return exp_for_levels(unit.internal_level(), foe.internal_level(), dealt_damage, killed)
 
 
 ## EXP a rider's mount earns from the same combat, worked out on its own: the
 ## mount's level against the foe's (a mount's level counts double, since mounts cap
 ## at Mounts.LEVEL_CAP and units at LEVEL_CAP), times its species' exp_rate. So a
-## young mount under a veteran rider levels fast while the rider barely moves.
+## young mount under a veteran rider levels fast while the rider barely moves. When
+## the campaign counts tiers into internal levels, the mount counts as a tier 1 unit
+## (see Unit.internal_level).
 static func mount_combat_exp(mount: Dictionary, foe: Unit, dealt_damage: bool, killed: bool) -> int:
 	var level := roundi(mount.level * float(LEVEL_CAP) / Mounts.LEVEL_CAP)
-	var gained := exp_for_levels(level, foe.level, dealt_damage, killed)
+	if Campaign.rule("promotion") != "keep":
+		level += Campaign.rule("level_caps").trainee
+	var gained := exp_for_levels(level, foe.internal_level(), dealt_damage, killed)
 	return clampi(roundi(gained * Mounts.species_data(mount.species).exp_rate), 1, EXP_PER_LEVEL)
 
 
@@ -83,6 +89,7 @@ static func roll_level_up(unit: Unit) -> Dictionary:
 
 static func apply_level_up(unit: Unit, gains: Dictionary) -> void:
 	unit.level += 1
+	unit.total_level += 1
 	for key in gains:
 		var prop: String = STATS[key]
 		unit.set(prop, mini(unit.get(prop) + gains[key], unit.stat_cap(key)))

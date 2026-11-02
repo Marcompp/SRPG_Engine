@@ -366,14 +366,14 @@ func test_trainee_promotion() -> void:
 	var lord: Dictionary = Campaign.army_unit("Lord")
 	lord.merge({"unit_class": "Gent", "base_class": "Gent", "branches": {}, "level": 4}, true)
 	check(not Campaign.can_promote(lord), "a trainee can't promote at Lv 4")
-	lord.level = Classes.TRAINEE_PROMOTION_LEVEL
+	lord.level = Campaign.rule("promotion_levels").trainee
 	check_eq(Campaign.promotion_options(lord), ["Swordsman", "Corsair"], "into tier 1 at Lv 5")
 	Campaign.promote("Lord", "Swordsman")
 	lord = Campaign.army_unit("Lord")
 	check_eq([lord.unit_class, lord.base_class, lord.branches], ["Swordsman", "Swordsman", {}], "a tier 1 unit now")
 	check(not Campaign.can_promote(lord), "which promotes again at Lv 15")
 	# Staying a trainee until Lv 15 opens its own tier 2 classes too, with both bonuses.
-	lord.merge({"unit_class": "Gent", "base_class": "Gent", "branches": {}, "level": Classes.PROMOTION_LEVEL}, true)
+	lord.merge({"unit_class": "Gent", "base_class": "Gent", "branches": {}, "level": Campaign.rule("promotion_levels").tier1}, true)
 	check_eq(Campaign.promotion_options(lord), ["Swordsman", "Corsair", "Swashbuckler", "Phantom"], "or skip to tier 2 at Lv 15")
 	var str_before: int = lord.strength
 	var gains := Campaign.promote("Lord", "Swashbuckler")
@@ -539,7 +539,7 @@ func test_prep_item_list() -> void:
 
 func test_prep_promote_grid_and_minimap() -> void:
 	Campaign.start_new()
-	Campaign.army_unit("Archer").level = Classes.PROMOTION_LEVEL
+	Campaign.army_unit("Archer").level = Campaign.rule("promotion_levels").tier1
 	Campaign.save()
 	var prep: Control = load("res://scenes/prep.tscn").instantiate()
 	root.add_child(prep)
