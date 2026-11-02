@@ -20,29 +20,19 @@ keeps the rest.
 ## Playtest feedback (the demo)
 
 **Demo content**
-- [X] I think some reinforcements near the end of Ragefest Ch1 are missing
-- [ ] I'm pretty sure the timing of Agitha's join event is wrong - it's meant to happen at the start of the turn, when the conditions are met, not immediatelly after conditions are met
+- [ ] I'm pretty sure the timing of Agitha's join event is wrong - it's meant to happen at the start of the turn, when the conditions are met, not immediately after conditions are met
 
 **Engine**
 - [~] Weapon breaking needs an indication. There's a big "<weapon> broke!", a sound and a beat to read it; more to come
-- [X] Skip dialogue. S skips a scene and holding X types faster; skipping single lines is still to do (low priority)
-- [ ] The shop functionality in the prep screen needs work
-- [X] On place reinforcements seem jarring. They fade in now, the camera going to any off screen first; review it in the next playtest - Ok
-- [X] Small bug - when marked unit stops being hostile, the danger zone remains forever. Marks drop when a unit stops being a threat (the Royal Guard after @peace)
-
-
-- [X] When attacking an archer with Tabitha at range, the bow's effectiveness isn't working on her? Steel, Killer, Short and Gaiden Bows weren't effective against fliers; all bows are now (a data test checks)
-- [X] The player army's warping after Landbert's death is meant to be off-screen. As in the hack, the five leave the field out of view, then come in through the opened gate together (the hack's Dooor group, `@spawn ... | no camera`) while the view holds on Elma; review it in the next playtest
-- [X] NPCs that stay in place and do nothing still take up time during their turns (low priority). The camera pans and pauses only for a unit about to do something
-- [X] For some reason, mounted units have the skills of their unmounted counterparts. A leftover from the first mounts design; mounted units now have only the mounted class's skills (plus mount, race, personal, learned)
-- [X] There are some enemy footmen who teleport when they move. The AI's planning time (100-300 ms in a crowd) went into the walk's first frame; walks now start two frames later. Planning is about twice as fast now (Ch1's crowd: ~2.4 s to ~1.1 s a phase); attack scoring is most of what's left, and skipping units without auras in Skills.battle_mods would cut it further
-- [X] Danger zones don't update during the enemy turn. They follow each AI unit's turn now
-- [X] They also don't update after battle but before canto. Fixed: refreshed as the action ends, before canto
+- [ ] Skipping single lines of dialogue (low priority). S skips a scene and holding X types faster
 - [ ] Sometimes the placeholder sprites appear before the real map sprites load
-- [ ] Unnarmed parade gets really, really laggy, specially when hovering a player unit
+- [ ] Unarmed Parade gets really, really laggy, especially when hovering a player unit
 - [ ] The choice UI is bad
-- [ ] THe in-map shopping screen needs a lot of work
- 
+- [ ] The shop functionality in the prep screen needs work
+- [ ] The in-map shopping screen needs a lot of work
+- [ ] (low priority) AI planning: attack scoring is most of what's left; skipping units without
+  auras in Skills.battle_mods would cut it further
+
 ## Events
 
 Final goal: nothing about a map or chapter is hardcoded. A robust event system defines it
@@ -64,9 +54,9 @@ Nothing open right now; new gaps go here as campaigns find them.
 - [ ] (low priority) Biography moments with gameplay effects, e.g. a unit that keeps
   narrowly surviving learns Miracle
 - [~] Settle which racial traits count as skills (almost all of them)
+- [ ] In-battle skill popups
 - More status effect ideas ([docs/status_effects.md](docs/status_effects.md))
 - More faction ideas ([docs/factions.md](docs/factions.md))
-- In-Battle skill popups
 
 ## Classes and data
 
@@ -100,7 +90,6 @@ Nothing open right now; new gaps go here as campaigns find them.
 - [ ] Fix the map icons attached to units
 - [ ] Outside the map, when the map is smaller than the screen: a thick, smooth, blurry fog
   of war in a 2D-HD style
-- [X] Properly display stats going above caps (see the info page item above)
 - [ ] Skill info page: make it be distributed in two cols
 
 ## Art
