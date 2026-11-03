@@ -33,6 +33,11 @@ extends Control
 	set(v):
 		change = v
 		queue_redraw()
+## Fills from the right instead (the defender's side of the forecast).
+@export var mirrored := false:
+	set(v):
+		mirrored = v
+		queue_redraw()
 @export var raised_color := Color8(96, 205, 150)
 @export var lowered_color := Color8(235, 120, 105)
 ## Whatever would reach past max_ratio: drawn up to it, fading out over this many
@@ -46,6 +51,8 @@ func _init() -> void:
 
 
 func _draw() -> void:
+	if mirrored:
+		draw_set_transform(Vector2(size.x, 0), 0.0, Vector2(-1, 1))
 	var r := Rect2(Vector2.ZERO, size)
 	draw_rect(r, Color(0, 0, 0, 0.55))
 	var fades := maxf(ratio, ratio + change) > max_ratio

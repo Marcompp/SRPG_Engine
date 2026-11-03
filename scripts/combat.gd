@@ -531,32 +531,77 @@ static func spell_strike(caster: Unit, target: Unit, spell: Dictionary, map: Bat
 	return result
 
 
+## HP each side ends on if every strike in `order` ([striker, target] pairs) lands
+## without a crit or a proc, until one falls: Vector2i(attacker's, defender's).
+static func hp_after(attacker: Unit, defender: Unit, order: Array, atk_dmg: int, def_dmg: int) -> Vector2i:
+	var hp := {attacker: attacker.hp, defender: defender.hp}
+	for pair in order:
+		if hp[attacker] <= 0 or hp[defender] <= 0:
+			break
+		hp[pair[1]] = maxi(0, hp[pair[1]] - (atk_dmg if pair[0] == attacker else def_dmg))
+	return Vector2i(hp[attacker], hp[defender])
+
+
+## The proc skills of `u` that could fire in this fight, for the forecast: [{"skill",
+## "rate"}]. `strikes`: whether `u` strikes (its attack and crit procs); `struck`:
+## whether it's struck by weapons (its defense procs; spells skip them).
+static func forecast_procs(u: Unit, foe: Unit, map: BattleMap, initiating: bool, strikes: bool,
+		struck: bool) -> Array:
+	var ons: Array[String] = []
+	if strikes:
+		ons.append_array(["attack", "crit"])
+	if struck:
+		ons.append("defend")
+	var result := []
+	for on in ons:
+		for skill in Skills.procs(u, foe, map, initiating, on):
+			var proc: Dictionary = Skills.get_data(skill).proc
+			if proc.effect == "lethal" and (foe.is_boss or Skills.weapon_immune(foe)):
+				continue
+			var rate := Skills.proc_rate(u, skill)
+			if rate > 0:
+				result.append({"skill": skill, "rate": mini(rate, 100)})
+	return result
+
+
 ## Forecast for a single-target spell; the target counters with its weapon (once).
+## Of the caster's procs, only Duality's ("other_stat") works on spells.
 static func spell_forecast(caster: Unit, target: Unit, spell: Dictionary, map: BattleMap) -> Dictionary:
 	var counter: bool = not spell.get("status_only", false) and can_counter(caster, target, map, true)
 	var def_side := side_stats(target, caster, map, caster, true)
 	def_side.double = false
 	def_side.triangle = 0
-	return {
-		"atk": {
-			"dmg": spell_damage(caster, target, spell, map),
-			"hit": spell_hit_chance(caster, target, spell, map),
-			"crit": spell_crit_chance(caster, target, spell, map),
-			"double": false,
-			"triangle": 0,
-			"multiplier": multiplier(spell, target, caster),
-			"resisted": resists(target, spell, caster),
-			"inflict": spell.get("inflict", {}),
-		},
-		"def": def_side,
-		"can_counter": counter,
+	def_side.strikes = 1 if counter else 0
+	var atk := {
+		"dmg": spell_damage(caster, target, spell, map),
+		"hit": spell_hit_chance(caster, target, spell, map),
+		"crit": spell_crit_chance(caster, target, spell, map),
+		"double": false,
+		"strikes": 1,
+		"triangle": 0,
+		"multiplier": multiplier(spell, target, caster),
+		"resisted": resists(target, spell, caster),
+		"inflict": spell.get("inflict", {}),
+		"procs": forecast_procs(caster, target, map, true, false, counter),
 	}
+	for skill in Skills.procs(caster, target, map, true, "attack"):
+		if Skills.get_data(skill).proc.effect == "other_stat":
+			atk.procs.push_front({"skill": skill, "rate": mini(Skills.proc_rate(caster, skill), 100)})
+	def_side.procs = forecast_procs(target, caster, map, false, counter, false)
+	var order := [[caster, target]]
+	if counter:
+		order.append([target, caster])
+	var after := hp_after(caster, target, order, atk.dmg, def_side.dmg)
+	atk.hp_after = after.x
+	def_side.hp_after = after.y
+	return {"atk": atk, "def": def_side, "can_counter": counter}
 
 
 static func forecast(attacker: Unit, defender: Unit, map: BattleMap) -> Dictionary:
 	# Master at Arms: the defender fights with the weapon it'll switch to.
 	var switch := triangle_weapon(defender, attacker, map)
 	var kept := defender.items.duplicate()
+	var held_weapon: String = defender.weapon.get("name", "")
 	if switch >= 0:
 		defender.equip(switch)
 	var counts := strike_counts(attacker, defender, map)
@@ -567,7 +612,13 @@ static func forecast(attacker: Unit, defender: Unit, map: BattleMap) -> Dictiona
 	# Strikes each side makes (x2 for doubling, x2 again for a brave weapon).
 	atk.strikes = counts.x * (2 if atk.brave else 1)
 	def.strikes = counts.y * (2 if def.brave else 1)
+	atk.procs = forecast_procs(attacker, defender, map, true, true, counts.y > 0)
+	def.procs = forecast_procs(defender, attacker, map, false, counts.y > 0, true)
+	var after := hp_after(attacker, defender, strike_order(attacker, defender, map), atk.dmg, def.dmg)
+	atk.hp_after = after.x
+	def.hp_after = after.y
 	if switch >= 0:
 		def["weapon"] = defender.weapon.name
+		def["switched_from"] = held_weapon
 		defender.items = kept
 	return {"atk": atk, "def": def, "can_counter": counts.y > 0}

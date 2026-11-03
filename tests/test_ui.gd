@@ -386,6 +386,45 @@ func test_combat_numbers_show_during_a_fight() -> void:
 	check_eq(hud._sides[0].hp.text, str(brig.hp), "after the bars caught up with the HP")
 
 
+func test_forecast_panel() -> void:
+	var lord := unit_named("Lord")
+	var brig := unit_named("Brigand", Unit.Team.ENEMY)
+	clear_board([lord, brig])
+	brig.set_cell(lord.cell + Vector2i.RIGHT)
+	lord.personal_skills.assign(["Sol"])
+	var f := Combat.forecast(lord, brig, b.map)
+	check_eq(Vector2i(f.atk.hp_after, f.def.hp_after),
+		Combat.hp_after(lord, brig, Combat.strike_order(lord, brig, b.map), f.atk.dmg, f.def.dmg),
+		"HP after the fight follows the strike order")
+	b.ui.show_forecast(lord, brig, f, lord.cell)
+	var panel: ForecastPanel = b.ui._forecast
+	check(panel.visible, "the forecast shows")
+	check(panel.chip_texts(0).has("Sol %d%%" % Skills.proc_rate(lord, "Sol")), "a proc skill shows its odds")
+	lord.agility = 60
+	brig.agility = 0
+	f = Combat.forecast(lord, brig, b.map)
+	check_eq(f.atk.strikes, 2, "(the Lord doubles)")
+	b.ui.show_forecast(lord, brig, f, lord.cell)
+	check_eq(panel.stat_text(0, "dmg"), "%d ×2" % f.atk.dmg, "the strikes beside the damage")
+	brig.hp = 1
+	f = Combat.forecast(lord, brig, b.map)
+	b.ui.show_forecast(lord, brig, f, lord.cell)
+	check_eq(panel.hp_text(1), "1 › KO", "a fight that would fell the foe shows a skull")
+	f.can_counter = false
+	b.ui.show_forecast(lord, brig, f, lord.cell)
+	check_eq([panel.stat_text(1, "dmg"), panel.stat_text(1, "hit")], ["", ""], "a foe that can't strike back is locked")
+
+
+func test_hp_after_stops_when_one_falls() -> void:
+	var lord := unit_named("Lord")
+	var brig := unit_named("Brigand", Unit.Team.ENEMY)
+	lord.hp = 10
+	brig.hp = 8
+	var order := [[lord, brig], [brig, lord], [lord, brig], [brig, lord]]
+	check_eq(Combat.hp_after(lord, brig, order, 5, 3), Vector2i(7, 0), "the second hit fells the Brigand; no counter after")
+	check_eq(Combat.hp_after(lord, brig, order, 1, 6), Vector2i(0, 6), "or the Lord falls to the second counter")
+
+
 func test_items_and_trade_windows() -> void:
 	var lord := unit_named("Lord")
 	clear_board([lord])

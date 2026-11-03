@@ -524,8 +524,8 @@ func test_forecast_shows_effectiveness() -> void:
 	brig.set_cell(Vector2i(7, 2))
 	brig.tags.assign(["flying"])
 	b.ui.show_forecast(archer, brig, Combat.forecast(archer, brig, b.map), archer.cell)
-	var weapon_label: Label = b.ui._forecast_cells[1][1]
-	check(weapon_label.text.ends_with("x3"), "attacker's weapon tagged x3 (got '%s')" % weapon_label.text)
+	check(b.ui._forecast.is_effective(0), "the attacker's weapon is marked effective")
+	check(not b.ui._forecast.is_effective(1), "(the defender's isn't)")
 
 
 func test_ai_prefers_effective_weapon() -> void:

@@ -61,9 +61,7 @@ var _menu_prompt: Label
 ## One label per visible menu row (MENU_ROWS); the selected one holds the cursor.
 var _menu_rows: Array[Label] = []
 var _menu_cursor: DiamondCursor
-var _forecast: PanelContainer
-## Forecast grid cells, indexed [row][column]; column 0 is the row header.
-var _forecast_cells: Array = []
+var _forecast: ForecastPanel
 var _spell_forecast: PanelContainer
 var _spell_label: Label
 ## A map preview beside the menu, for the highlighted entry (the rewind menu's turns):
@@ -349,35 +347,16 @@ func _make_menu() -> PanelContainer:
 
 ## The MP row is only shown for spells, where current MP is the magic defense; the
 ## Status row only when a side's hits can inflict a status.
-const FORECAST_ROWS: Array[String] = ["", "", "HP", "MP", "Dmg", "Hit", "Crit", "Status"]  # i18n
 const DIM := UiTheme.DIM
 const ADVANTAGE := Color8(160, 230, 120)
 const DISADVANTAGE := Color8(240, 130, 110)
 const EFFECTIVE := UiTheme.GOLD_BRIGHT
 
 
-func _make_forecast() -> PanelContainer:
-	var grid := GridContainer.new()
-	grid.columns = 3
-	grid.add_theme_constant_override("h_separation", 28)
-	grid.add_theme_constant_override("v_separation", 2)
-	for row_index in FORECAST_ROWS.size():
-		var row: Array[Label] = []
-		for col in 3:
-			var label := Label.new()
-			label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if col == 0 else HORIZONTAL_ALIGNMENT_CENTER
-			if col == 0:
-				label.text = tr(FORECAST_ROWS[row_index])
-				label.theme_type_variation = &"CaptionLabel"
-			elif row_index == 0:
-				label.theme_type_variation = &"TitleLabel"
-			else:
-				label.custom_minimum_size.x = 124
-			label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			grid.add_child(label)
-			row.append(label)
-		_forecast_cells.append(row)
-	return _make_panel(grid)
+func _make_forecast() -> ForecastPanel:
+	var panel := ForecastPanel.new()
+	_hd.root.add_child(panel)
+	return panel
 
 
 func _make_level_up() -> PanelContainer:
@@ -786,52 +765,13 @@ func _plain_row() -> StyleBoxEmpty:
 	return _plain
 
 
-## `atk_label` replaces the attacker's weapon name (e.g. with the spell being cast).
-## `magic` shows each side's MP, which spells subtract instead of DEF.
+## `atk_label`: the spell being cast, shown instead of the attacker's weapon (with its
+## MP cost). `magic`: it's a magic spell, so the target's MP (its magic defense) lights up.
 func show_forecast(attacker: Unit, defender: Unit, f: Dictionary, cursor_cell: Vector2i, atk_label := "",
 		magic := false) -> void:
-	_fill_forecast_column(1, attacker, f.atk, true, atk_label)
-	_fill_forecast_column(2, defender, f.def, f.can_counter)
-	for label in _forecast_cells[3]:
-		label.visible = magic
-	var statuses: bool = not f.atk.get("inflict", {}).is_empty() or (f.can_counter and not f.def.get("inflict", {}).is_empty())
-	for label in _forecast_cells[7]:
-		label.visible = statuses
-	_forecast_cells[7][1].text = inflict_text(f.atk.get("inflict", {}), defender)
-	_forecast_cells[7][2].text = inflict_text(f.def.get("inflict", {}), attacker) if f.can_counter else "--"
+	var cost := Spells.cost(attacker, atk_label) if atk_label != "" else 0
+	_forecast.fill(attacker, defender, f, atk_label, magic, cost)
 	_place(_forecast, _away_right(cursor_cell), false)
-
-
-func _fill_forecast_column(col: int, unit: Unit, stats: Dictionary, can_attack: bool, label_override := "") -> void:
-	var cells: Array = []
-	for row in _forecast_cells:
-		cells.append(row[col])
-	cells[0].text = unit.unit_name
-	var weapon_label: Label = cells[1]
-	if label_override:
-		weapon_label.text = label_override
-	elif stats.has("weapon"):
-		weapon_label.text = stats.weapon  # Master at Arms: the weapon it'll switch to
-	else:
-		weapon_label.text = unit.weapon.name if not unit.weapon.is_empty() else "--"
-	if stats.triangle > 0:
-		weapon_label.add_theme_color_override("font_color", ADVANTAGE)
-	elif stats.triangle < 0:
-		weapon_label.add_theme_color_override("font_color", DISADVANTAGE)
-	else:
-		weapon_label.remove_theme_color_override("font_color")
-	# Effectiveness and weaknesses (x3 / x2 might) beat the triangle color;
-	# resistances halve damage.
-	if stats.get("multiplier", 1) > 1:
-		weapon_label.text += " x%d" % stats.multiplier
-		weapon_label.add_theme_color_override("font_color", EFFECTIVE)
-	if stats.get("resisted", false):
-		weapon_label.text += " 1/2"
-	cells[2].text = str(unit.hp)
-	cells[3].text = str(unit.mp)
-	cells[4].text = ("%d%s" % [stats.dmg, " x%d" % stats.strikes if stats.get("strikes", 1) > 1 else ""]) if can_attack else "--"
-	cells[5].text = str(stats.hit) if can_attack else "--"
-	cells[6].text = str(stats.crit) if can_attack else "--"
 
 
 func show_heal_forecast(caster: Unit, target: Unit, spell_name: String, amount: int, cursor_cell: Vector2i) -> void:
@@ -957,13 +897,13 @@ static func unit_notes(unit: Unit) -> Array[String]:
 	return lines
 
 
-## Forecast Status cell: "Poison 100", "Immune" or "--".
+## A status a strike could inflict, for the forecast: "Poison 100%", "Immune" or "--".
 static func inflict_text(inflict: Dictionary, target: Unit) -> String:
 	if inflict.is_empty():
 		return "--"
 	if Skills.is_immune(target, inflict.status):
 		return TranslationServer.translate("Immune")
-	return "%s %d" % [inflict.status, inflict.get("chance", 100)]
+	return "%s %d%%" % [inflict.status, inflict.get("chance", 100)]
 
 
 static func item_label(unit: Unit, index: int) -> String:
