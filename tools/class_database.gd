@@ -457,6 +457,11 @@ static func _rename_sprites(data: Dictionary, old: String, new: String) -> Dicti
 			renamed[key] = sprites[sprite]
 		if result.sheets[sheet].has("sprites"):
 			result.sheets[sheet].sprites = renamed
+	var necks: Dictionary = result.get("heads", {}).get("neck", {})
+	for sprite: String in necks.keys():
+		if sprite == old or sprite.begins_with(old + "/"):
+			necks[new + sprite.substr(old.length())] = necks[sprite]
+			necks.erase(sprite)
 	return result
 
 

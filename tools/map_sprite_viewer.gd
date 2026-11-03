@@ -20,13 +20,22 @@ extends Control
 ## which also turns on its race variant (Wings@fairy) unless V picked one.
 ## V (Shift+V back) cycles the variants (data/map_sprites.cfg [variants]: unarmed, male...)
 ## on every sprite, and every combination of them.
+## Heads: H (Shift+H back) puts one sprite's head on every sprite, lined up by their necks
+## (each sprite's own, then each in turn); the grid marks with "?" the sprites whose necks
+## were guessed (covered by a helmet or hood), and the close-up shows the selected one's
+## neck. Alt+arrows move it; W writes the moved ones to data/map_sprites.cfg [heads].
 
 const COLORS: Array[String] = ["blue", "red", "green", "purple", "yellow"]
 ## The close-up panel's share of the width (within PANEL_MIN..PANEL_MAX); the grid gets the rest.
 const PANEL_SHARE := 0.4
 const PANEL_MIN := 260.0
 const PANEL_MAX := 560.0
-const TOP := 48
+## The keys' legend under the status line (wrapped to the window: see _top()).
+const HELP: Array[String] = ["click: select", "wheel: scroll", "Tab: animation", "1-5: side", "A: acted", "D: data",
+	"Space: pause", "Left/Right: frame", "+/-: zoom", "E: export", "B: bake", "S: seams", "F: fill seams", "L: looks",
+	"R: reroll", "G: race", "V: variant", "H: head", "Alt+arrows: neck", "W: write necks"]
+const HELP_SIZE := 13
+const HELP_LINE := 16
 const PAD := 12
 const LABEL := 20
 const BIG_ZOOM := 8
@@ -73,6 +82,10 @@ var _fill_asked := -INF
 var _fill_sheet := false
 ## Where each sprite was drawn in the grid, for clicks.
 var _slots := {}
+## The sprite whose head every sprite wears (H; "" for their own), and the necks
+## moved with Alt+arrows and not written yet ({sprite: Vector2i}).
+var head := ""
+var _moved_necks := {}
 
 
 func _ready() -> void:
@@ -106,11 +119,49 @@ func _export() -> void:
 		else "Exported %d sprites at %s" % [MapSprites.SPRITES.size(), Time.get_time_string_from_system()]
 	if not MapSprites.SPRITES.has(selected) and not MapSprites.SPRITES.is_empty():
 		selected = MapSprites.SPRITES.keys()[0]
+	# Moves not written yet stay on screen.
+	for name: String in _moved_necks:
+		if MapSprites.SPRITES.get(name, {}).has("head"):
+			MapSprites.move_neck(name, _moved_necks[name])
+
+
+## The sprites with heads, in grid order.
+func _heads() -> Array:
+	return MapSprites.SPRITES.keys().filter(func(n: String) -> bool: return MapSprites.SPRITES[n].has("head"))
+
+
+## Moves the selected sprite's neck by `by` (Alt+arrows).
+func _move_neck(by: Vector2i) -> void:
+	if not MapSprites.SPRITES.get(selected, {}).has("head"):
+		return
+	_moved_necks[selected] = MapSprites.SPRITES[selected].head.neck + by
+	MapSprites.move_neck(selected, _moved_necks[selected])
+	_status = "%s's neck at %s: W writes it" % [selected, _moved_necks[selected]]
+
+
+## Writes the moved necks to data/map_sprites.cfg [heads] (W); the export that
+## follows marks them as given, not guessed.
+func _write_necks() -> void:
+	if _moved_necks.is_empty():
+		_status = "No necks moved (Alt+arrows) to write"
+		return
+	var doc := CfgDocument.open(MapSpriteExporter.DATA_FILE)
+	var necks: Dictionary = doc.get_value("heads", "neck", {}).duplicate()
+	necks.merge(_moved_necks, true)
+	doc.set_value("heads", "neck", necks)
+	var err := doc.save()
+	_status = "Wrote %d sprites' necks to %s" % [_moved_necks.size(), MapSpriteExporter.DATA_FILE.get_file()] if err == OK \
+		else "Couldn't write %s (error %d)" % [MapSpriteExporter.DATA_FILE.get_file(), err]
+	if err == OK:
+		_moved_necks.clear()
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	# Held keys repeat: ignore that (a held B would bake over and over).
 	if not event.pressed or event.is_echo():
+		return
+	if event.alt_pressed and event.keycode in [KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN]:
+		_move_neck({KEY_LEFT: Vector2i.LEFT, KEY_RIGHT: Vector2i.RIGHT, KEY_UP: Vector2i.UP, KEY_DOWN: Vector2i.DOWN}[event.keycode])
 		return
 	match event.keycode:
 		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5: color = COLORS[event.keycode - KEY_1]
@@ -139,16 +190,20 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		KEY_B: _ask_bake()
 		KEY_S: seams = not seams
 		KEY_F: _ask_fill(event.shift_pressed)
+		KEY_H:
+			var heads: Array = [""] + _heads()
+			head = heads[(heads.find(head) + (-1 if event.shift_pressed else 1) + heads.size()) % heads.size()]
+		KEY_W: _write_necks()
 		KEY_V:
 			var sets := MapSprites.variant_sets()
 			variants = sets[(sets.find(variants) + (-1 if event.shift_pressed else 1) + sets.size()) % sets.size()]
-		KEY_PAGEUP: _scroll_by(-(size.y - TOP) * 0.8)
-		KEY_PAGEDOWN: _scroll_by((size.y - TOP) * 0.8)
+		KEY_PAGEUP: _scroll_by(-(size.y - _top()) * 0.8)
+		KEY_PAGEDOWN: _scroll_by((size.y - _top()) * 0.8)
 		KEY_HOME: _scroll = 0.0
 
 
 func _scroll_by(amount: float) -> void:
-	_scroll = clampf(_scroll + amount, 0.0, maxf(0.0, _grid_height - (size.y - TOP - PAD)))
+	_scroll = clampf(_scroll + amount, 0.0, maxf(0.0, _grid_height - (size.y - _top() - PAD)))
 
 
 ## The first B asks; a second one within CONFIRM_TIME writes the data version of the
@@ -207,7 +262,7 @@ func _gui_input(event: InputEvent) -> void:
 		MOUSE_BUTTON_WHEEL_UP: _scroll_by(-SCROLL_STEP)
 		MOUSE_BUTTON_WHEEL_DOWN: _scroll_by(SCROLL_STEP)
 		MOUSE_BUTTON_LEFT:
-			if event.position.y < TOP:
+			if event.position.y < _top():
 				return
 			for name: String in _slots:
 				if _slots[name].has_point(event.position):
@@ -219,25 +274,42 @@ func _draw() -> void:
 	var font := ThemeDB.fallback_font
 	if not _errors.is_empty():
 		for i in _errors.size():
-			draw_string(font, Vector2(PAD, TOP + 24 + i * 18), _errors[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color.TOMATO)
+			draw_string(font, Vector2(PAD, _top() + 24 + i * 18), _errors[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color.TOMATO)
 	else:
 		_draw_grid()
 		# The close-up panel and the header stay put over the scrolled grid.
 		draw_rect(Rect2(_grid_width() + PAD, 0, size.x - _grid_width() - PAD, size.y), BG)
 		_draw_selected()
-	draw_rect(Rect2(0, 0, size.x, TOP), BG)
+	draw_rect(Rect2(0, 0, size.x, _top()), BG)
 	draw_string(font, Vector2(PAD, 22), "%s   %s%s   side: %s%s%s   zoom %dx%s%s" % [_status, anim,
 		"   " + "+".join(variants).to_upper() if not variants.is_empty() else "", color,
 		"   ACTED" if acted else "", "   DATA" if data else "", zoom, "   PAUSED" if paused else "",
-		"   looks: %s" % (race if race != "" else "any race") if looks else ""],
+		"   looks: %s" % (race if race != "" else "any race") if looks else ""] + ("   head: " + head if head != "" else ""),
 		HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.TOMATO if not _errors.is_empty() or _status.begins_with("Bake failed") or _status.begins_with("Fill failed") else Color.WHITE)
 	if seams:
 		var text := "SEAMS: %d px in %d sprites" % _seam_count
 		draw_string(font, Vector2(size.x - PAD - font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x, 22), text,
 			HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.TOMATO if _seam_count[0] > 0 else Color.PALE_GREEN)
-	draw_string(font, Vector2(PAD, 40),
-		"click: select   wheel: scroll   Tab: animation   1-5: side   A: acted   D: data   Space: pause   Left/Right: frame   +/-: zoom   E: export   B: bake   S: seams   F: fill seams   L: looks   R: reroll   G: race   V: variant",
-		HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1, 1, 1, 0.5))
+	var lines := _help_lines(font)
+	for i in lines.size():
+		draw_string(font, Vector2(PAD, 40 + i * HELP_LINE), lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, HELP_SIZE, Color(1, 1, 1, 0.5))
+
+
+## The keys' legend, wrapped to the window's width.
+func _help_lines(font: Font) -> Array[String]:
+	var lines: Array[String] = [""]
+	for item in HELP:
+		var line := item if lines[-1] == "" else lines[-1] + "   " + item
+		if lines[-1] != "" and font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, HELP_SIZE).x > size.x - PAD * 2:
+			lines.append(item)
+		else:
+			lines[-1] = line
+	return lines
+
+
+## The header's height: the status line and the legend's lines.
+func _top() -> float:
+	return 48 + (_help_lines(ThemeDB.fallback_font).size() - 1) * HELP_LINE
 
 
 ## Where the grid ends and the close-up panel starts.
@@ -251,7 +323,7 @@ func _draw_grid() -> void:
 	_slots.clear()
 	_seam_count = [0, 0]
 	_scroll_by(0.0)
-	var at := Vector2(PAD, TOP + PAD - _scroll)
+	var at := Vector2(PAD, _top() + PAD - _scroll)
 	var row_height := 0.0
 	for name: String in MapSprites.SPRITES:
 		var s := _frames(name, data)
@@ -268,10 +340,10 @@ func _draw_grid() -> void:
 		_slots[name] = Rect2(at, box + Vector2(0, LABEL))
 		if name == selected:
 			draw_rect(Rect2(at - Vector2.ONE * 2, box + Vector2.ONE * 4), Color.GOLD, false, 2.0)
-		draw_string(font, at + Vector2(0, box.y + 15), name, HORIZONTAL_ALIGNMENT_LEFT, box.x, 13)
+		draw_string(font, at + Vector2(0, box.y + 15), name + _neck_mark(name), HORIZONTAL_ALIGNMENT_LEFT, box.x, 13)
 		at.x += box.x + PAD
 		row_height = maxf(row_height, box.y + LABEL)
-	_grid_height = at.y + row_height + _scroll - TOP
+	_grid_height = at.y + row_height + _scroll - _top()
 
 
 ## The selected sprite up close (drawn and data idle side by side, if it has frames of
@@ -294,10 +366,18 @@ func _draw_selected() -> void:
 		var x := left + v * (width + PAD)
 		var big := clampi(int(width / cell), 1, BIG_ZOOM)
 		var frame := _frame_of(s)
-		_draw_sprite(s, frame, Vector2(x, TOP + PAD), big, selected if v == 0 else "")
-		var y: float = TOP + PAD * 2 + cell * big
+		var neck := Vector2i(-1, -1)
+		var head_info: Dictionary = MapSprites.SPRITES[selected].get("head", {})
+		if v == 0 and not head_info.is_empty():
+			neck = head_info.neck + Vector2i(0, MapSprites.head_dy(selected, anim, data)[frame])
+		_draw_sprite(s, frame, Vector2(x, _top() + PAD), big, selected if v == 0 else "", neck)
+		var y: float = _top() + PAD * 2 + cell * big
 		draw_string(font, Vector2(x, y + 4), "%s, %s" % [selected, titles[v]], HORIZONTAL_ALIGNMENT_LEFT, width, 15)
-		draw_string(font, Vector2(x, y + 22), "frame %d/%d (%d ms)" % [frame + 1, n, s.durations[frame]],
+		var neck_text := ""
+		if v == 0 and not head_info.is_empty():
+			neck_text = "   neck %s%s" % [head_info.neck, " (moved: W writes)" if _moved_necks.has(selected)
+				else " (guessed: Alt+arrows to fix)" if head_info.get("guessed", false) else ""]
+		draw_string(font, Vector2(x, y + 22), "frame %d/%d (%d ms)%s" % [frame + 1, n, s.durations[frame], neck_text],
 			HORIZONTAL_ALIGNMENT_LEFT, width, 13, Color(1, 1, 1, 0.7))
 		if looks and v == 0:
 			var lines := _look_text(_looks.get(selected, {}))
@@ -323,7 +403,17 @@ func _frames(name: String, data_version: bool) -> Dictionary:
 		shown.append(race_variant)
 	if not shown.is_empty():
 		look["variants"] = shown
+	if head != "":
+		look["head"] = head
 	return MapSprites.frames(name, look, anim, data_version)
+
+
+## " ?" after a sprite's name in the grid if its neck was guessed (and not moved since),
+## "*" if moved and not written.
+func _neck_mark(name: String) -> String:
+	if _moved_necks.has(name):
+		return " *"
+	return " ?" if MapSprites.SPRITES[name].get("head", {}).get("guessed", false) else ""
 
 
 ## A look for every sprite, as a unit of `race` (any, if "") would roll it: its colors,
@@ -382,8 +472,9 @@ func _holes_of(s: Dictionary) -> Dictionary:
 
 ## A sprite as the map draws it: on a tile of grass, with its shadow, `px` screen pixels
 ## per pixel; with its seams marked (S), and where the last fill closed some (`name`'s;
-## none for "", as for the data version shown beside a drawn one to compare).
-func _draw_sprite(s: Dictionary, frame: int, at: Vector2, px: int, name := "") -> void:
+## none for "", as for the data version shown beside a drawn one to compare); with its neck
+## outlined, if `neck` is in the cell.
+func _draw_sprite(s: Dictionary, frame: int, at: Vector2, px: int, name := "", neck := Vector2i(-1, -1)) -> void:
 	var cell: int = s.cell
 	var tile := BattleMap.TILE
 	draw_rect(Rect2(at, Vector2(cell, cell) * px), Color(BG.lightened(0.08)))
@@ -406,4 +497,6 @@ func _draw_sprite(s: Dictionary, frame: int, at: Vector2, px: int, name := "") -
 					draw_rect(Rect2(at + Vector2(hole.pos) * px, Vector2(px, px)), Color.CYAN, false, 1.0)
 		for pos: Vector2i in _holes_of(s).get(frame, []):
 			draw_rect(Rect2(at + Vector2(pos) * px, Vector2(px, px)), Color.RED)
+	if neck.x >= 0:
+		draw_rect(Rect2(at + Vector2(neck) * px, Vector2(px, px)), Color.MAGENTA, false, 1.0)
 	draw_set_transform(Vector2.ZERO)

@@ -12,11 +12,19 @@ extends RefCounted
 ## empty frame in a tag counts as its first frame (not drawn yet). Every pixel must be a
 ## key color, fully opaque. A "Layer@variant" layer (Arms@unarmed) is exported like any
 ## other, under its full name, for MapSprites to swap in. Layers and tags starting with "_" and group layers are
-## skipped. Run by tools/export_map_sprites.gd, the map sprite viewer, or on startup
-## from the editor when stale().
+## skipped. A head (the Head layer and its variants) only moves up and down between
+## frames, so any head can stand in for it: index.cfg gets where its neck is and how far
+## each frame moves it (see head_shifts, neck_point). Run by tools/export_map_sprites.gd,
+## the map sprite viewer, or on startup from the editor when stale().
 
 const ART_DIR := "res://art/map_sprites/"
 const DATA_FILE := "res://data/map_sprites.cfg"
+const HEAD_LAYER := MapSprites.HEAD_LAYER
+## Pixels from the left eye's column to the right eye's, on every head drawn so far.
+const EYE_GAP := 3
+## The neck from the right eye's top pixel: the row under the chin, below the middle of
+## the face (so on 50 of the 53 heads that showed their eyes, 2026-11-03).
+const NECK_FROM_EYES := Vector2i(-1, 4)
 
 
 ## Exports everything; returns the problems found (nothing is written if there are any).
@@ -24,6 +32,7 @@ static func run() -> Array[String]:
 	MapSprites.reload()
 	var errors: Array[String] = []
 	var sprites := {}  # name -> {"sheet", "cell", "tile", "animations", "images": {layer: Image}}
+	var necks_given: Dictionary = GameData.section("map_sprites", "heads").get("neck", {})
 	var files := sheet_files()
 	if files.is_empty():
 		errors.append("no .ase files in " + ART_DIR)
@@ -95,8 +104,22 @@ static func run() -> Array[String]:
 					strip.blit_rect(strips[layer], Rect2i(needed[i] * cell, 0, cell, cell), Vector2i(i * cell, 0))
 				if not strip.is_invisible():
 					images[layer] = strip
+			var head := {}
+			for layer: String in strips:
+				if MapSprites.base_layer(layer) != HEAD_LAYER:
+					continue
+				var shifts := head_shifts(strips[layer], cell, needed)
+				if shifts.has("error"):
+					errors.append("%s, layer \"%s\": %s" % [where, layer, shifts.error])
+				elif layer == HEAD_LAYER:
+					var first: Image = strips[layer].get_region(Rect2i(needed[0] * cell, 0, cell, cell))
+					head = neck_point(first) if not necks_given.has(sprite) else {"neck": necks_given[sprite]}
+					head["dy"] = shifts.dy
 			sprites[sprite] = {"sheet": sheet_name, "cell": cell, "tile": Vector2i(sheet.tile[0], sheet.tile[1]),
-				"animations": animations, "images": images}
+				"animations": animations, "images": images, "head": head}
+	for sprite: String in necks_given:
+		if sprites.get(sprite, {}).get("head", {}).is_empty():
+			errors.append("data/map_sprites.cfg [heads] neck: %s has no %s layer" % [sprite, HEAD_LAYER])
 	if errors.is_empty():
 		_write(sprites)
 	return errors
@@ -177,6 +200,46 @@ static func is_still(strip: Image, cell: int, from := 0, to := -1) -> bool:
 	return true
 
 
+## How far down each of `frames` (the sheet's) of a head layer is from the first:
+## {"dy": [pixels per frame]}, or {"error"} if one isn't the first moved straight up or
+## down (or has no head). Frames are numbered from 1 in errors, as in the art program.
+static func head_shifts(strip: Image, cell: int, frames: Array) -> Dictionary:
+	var first := strip.get_region(Rect2i(frames[0] * cell, 0, cell, cell))
+	var used := first.get_used_rect()
+	var pixels := first.get_region(used).get_data()
+	var dy := []
+	for f: int in frames:
+		var image := strip.get_region(Rect2i(f * cell, 0, cell, cell))
+		if image.is_invisible():
+			return {"error": "frame %d has no head" % (f + 1)}
+		var rect := image.get_used_rect()
+		if rect.size != used.size or rect.position.x != used.position.x or image.get_region(rect).get_data() != pixels:
+			return {"error": "frame %d isn't frame %d moved up or down (heads have to be, so any head can replace them)" % [f + 1, frames[0] + 1]}
+		dy.append(rect.position.y - used.position.y)
+	return {"dy": dy}
+
+
+## Where a head's neck is (`head`: one frame of it), found from its eyes: {"neck":
+## NECK_FROM_EYES from the top pixel of the right eye (eye_r's keys; EYE_GAP right of the
+## left eye's when only that one shows)}. A head that shows neither gets a guess, {"neck",
+## "guessed": true}: under the middle of its bottom row, as on most heads with eyes
+## (within a pixel on nearly all). data/map_sprites.cfg [heads] overrides either.
+static func neck_point(head: Image) -> Dictionary:
+	var left := Vector2i(-1, -1)
+	for y in head.get_height():
+		for x in head.get_width():
+			var k := MapSprites.key(head.get_pixel(x, y)) if head.get_pixel(x, y).a8 > 0 else []
+			var role: String = k[0] if not k.is_empty() else ""
+			if role == "eye_r":
+				return {"neck": Vector2i(x, y) + NECK_FROM_EYES}
+			if role == "eye_l" and left.x < 0:
+				left = Vector2i(x, y)
+	if left.x >= 0:
+		return {"neck": left + Vector2i(EYE_GAP, 0) + NECK_FROM_EYES}
+	var used := head.get_used_rect()
+	return {"neck": Vector2i(used.position.x + (used.size.x - 1) / 2, used.end.y), "guessed": true}
+
+
 ## Pixels that aren't fully opaque key colors.
 static func check_pixels(image: Image) -> Array[String]:
 	var errors: Array[String] = []
@@ -219,7 +282,9 @@ static func _write(sprites: Dictionary) -> void:
 	var text := "; Made by tools/map_sprite_exporter.gd from art/map_sprites/*.ase. Don't edit: export again.\n"
 	text += "; Each sprite: its sheet, cell size, where the map tile is in a cell, {layer: file} (the\n"
 	text += "; frames it needs, side by side), and its animations: {\"frames\" (in the files),\n"
-	text += "; \"durations\"} when drawn, {\"pose\"} (the frame to animate from the data) when not.\n\n[sprites]\n"
+	text += "; \"durations\"} when drawn, {\"pose\"} (the frame to animate from the data) when not;\n"
+	text += "; and its head, if it has one: {\"neck\" (on its first frame), \"dy\" (pixels down, per\n"
+	text += "; frame in the files), \"guessed\" (when it doesn't show its eyes)}.\n\n[sprites]\n"
 	for sprite: String in sprites:
 		var s: Dictionary = sprites[sprite]
 		var sub := folder(sprite)
@@ -230,6 +295,8 @@ static func _write(sprites: Dictionary) -> void:
 			s.images[layer].save_png(dir.path_join(file))
 			layers[layer] = file
 		var entry := {"sheet": s.sheet, "cell": s.cell, "tile": s.tile, "layers": layers, "animations": s.animations}
+		if not s.head.is_empty():
+			entry["head"] = s.head
 		text += "%s=%s\n" % [var_to_str(sprite) if sprite.contains("/") else sprite, var_to_str(entry).replace("\n", " ")]
 	var f := FileAccess.open(dir.path_join("index.cfg"), FileAccess.WRITE)
 	f.store_string(text)

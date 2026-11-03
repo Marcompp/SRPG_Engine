@@ -144,7 +144,8 @@ Back to front:
   (deer, reindeer and elk are horses with antlers).
 - **Arms, Weapon:** the weapon is hidden when unarmed, and the arms swap to their
   unarmed version where one is drawn (see Variants); swapped by weapon type later.
-- **Head:** per character; the sheet's heads are the generic human ones.
+- **Head:** per character; the sheet's heads are the generic human ones, the class's default
+  headgear. Any sprite's head can go on any other (see Heads below).
 - **Other:** things in front of the head.
 
 Mounts: the steed's body is part of the Legs layer and its head is the Steed layer,
@@ -192,10 +193,37 @@ Unarmed Parade test map shows every class unarmed, male on the player's side and
 on the enemy's. Later variants follow the same way:
 `Steed@antlers` for deer, reindeer and elk; heads per character.
 
-- **Anchors** (agreed): a hidden `Anchors` layer in the .ase with one marker pixel per
-  attach point per frame (torso on legs, head on torso, grip on arms), exported to JSON,
-  so a centaur's taller legs lift everything above them and heads follow the idle bob.
-  Heads drawn around a fixed neck point fit any torso.
+- **Anchors** (agreed, heads done): one attach point per part (torso on legs, head on
+  torso, grip on arms), so a centaur's taller legs lift everything above them. Heads use
+  necks found from the art (below), not a marker layer.
+
+### Heads
+
+A unit will wear a head of its own (its headgear or hairstyle, picked with its portrait;
+fixed when it's made, kept in any class), so any sprite's head has to fit any body
+(2026-11-03). What makes that work:
+
+- **Heads only move up and down.** Each frame of the Head layer (and its variants) is the
+  first frame moved straight up or down, or the export fails naming the frame. The
+  exporter writes each frame's shift into `index.cfg`.
+- **Necks.** Each sprite has one neck point: on its first frame, the pixel where its head
+  meets its body (the row under the chin, below the middle of the face). The exporter
+  finds it 4 rows under the right eye's top pixel and 1 left (so on 50 of the 53 heads
+  that showed their eyes), or guesses it under the middle of the head's bottom row for
+  heads that cover their eyes (`index.cfg` marks those `"guessed"`). `data/map_sprites.cfg`
+  [heads] `neck` overrides it per sprite. One point does for both: where heads go on
+  this body, and where this head goes on others, since a sprite's own head fits it.
+- **Wearing one:** a look's `"head"` names the sprite whose head it wears; that head's
+  first frame goes neck on neck and bobs with the body's own (`MapSprites.worn_head`,
+  `head_dy`).
+- **Checking:** the viewer's H puts one head on every sprite, "?" marks guessed necks,
+  Alt+arrows move the selected one's and W writes them to [heads].
+- Things on other layers behind the head (hunched classes' mantles: Huntsman,
+  Beastmaster) show around smaller heads, as they should. Copies of the head on other
+  layers don't: they belong in Head.
+
+Next: a back piece for heads (long hair behind the body), portrait parts (hats,
+hairstyles) naming the map head they use, race heads (non-humanoid races) over headgear.
 - **Rendering:** compose a unit's layers into one cached strip when its look changes
   (spawn, equip, class change), then draw it as one sprite with one shader.
 

@@ -8,12 +8,15 @@ extends RefCounted
 ## weapon's color names: see look_for), made once per look and animation and cached. An animation a sprite hasn't drawn yet (its frames all the same
 ## pose) comes from its data/map_sprites.cfg section: that pose, each layer moved by its
 ## own offsets. A look's variants (unarmed, male...) hide layers and swap in the sheet's
-## "Layer@variant" layers.
+## "Layer@variant" layers, and its "head" puts another sprite's head on it, lined up by
+## their necks (see worn_head).
 ##
 ## Running from the editor (not headless), a stale export is redone on startup, so art
 ## saved in the art program shows up on the next run.
 
 const DIR := "res://map_sprites/"
+## The layer a look's "head" replaces.
+const HEAD_LAYER := "Head"
 ## How opaque the shadow layer is drawn.
 const SHADOW_ALPHA := 0.7
 ## A mounted class's own sprite rides its family's species (Mounts.family_species);
@@ -37,7 +40,8 @@ static var VARIANTS: Dictionary
 static var ANIMATION_LIST: Array[String]
 static var ANIMATIONS: Dictionary
 ## Exported sprites: {name: {"sheet", "cell", "tile", "layers": {layer: file},
-## "animations": {name: {"frames", "durations"} or {"pose"}}}} (see the exporter).
+## "animations": {name: {"frames", "durations"} or {"pose"}}, "head": {"neck", "dy",
+## "guessed"} if it has one}} (see the exporter).
 static var SPRITES: Dictionary
 
 ## Key color (as an int) -> [role, shade].
@@ -312,30 +316,76 @@ static func compose(name: String, look: Dictionary, anim := "idle", data := fals
 	var info: Dictionary = SPRITES[name]
 	var plan := _plan(name, anim, data)
 	var paint := paint_table(look)
+	var variants: Array = look.get("variants", [])
+	var worn := worn_head(name, look)
 	var image := Image.create_empty(info.cell * plan.frames.size(), info.cell, false, Image.FORMAT_RGBA8)
 	for layer in LAYERS:
-		var file := layer_file(name, layer, look.get("variants", []))
+		var file := layer_file(name, layer, variants)
 		if file == "":
 			continue
-		var src := _painted(file, info.cell, plan.frames, plan.offsets.get(layer, []), paint)
+		var src: Image
+		if layer == HEAD_LAYER and worn != "":
+			# The worn head's first frame, its neck on this one's, bobbing as this one's does.
+			var worn_file := layer_file(worn, HEAD_LAYER, variants)
+			if worn_file == "":
+				continue
+			var still := []
+			still.resize(plan.frames.size())
+			still.fill(0)
+			src = _painted(worn_file, info.cell, still, head_dy(name, anim, data), paint,
+				info.head.neck - SPRITES[worn].head.neck)
+		else:
+			src = _painted(file, info.cell, plan.frames, plan.offsets.get(layer, []), paint)
 		# Its pixels over the layers below, where it has any (the mask is itself).
 		image.blit_rect_mask(src, src, Rect2i(Vector2i.ZERO, src.get_size()), Vector2i.ZERO)
 	return image
 
 
+## The sprite whose head `name` wears in `look` (its "head": a sprite's name), or "" for
+## its own: when it's not set, is `name` itself, or either has no head data (or their
+## cells differ).
+static func worn_head(name: String, look: Dictionary) -> String:
+	var head: String = look.get("head", "")
+	if head == "" or head == name or not SPRITES.has(head) or not SPRITES[head].has("head") \
+			or not SPRITES[name].has("head") or SPRITES[head].cell != SPRITES[name].cell:
+		return ""
+	return head
+
+
+## How far down a sprite's head is at each step of `anim` (as frames() plays it), from
+## where it is on the first exported frame: its drawn frames' own shifts, plus the data
+## version's Head offsets.
+static func head_dy(name: String, anim := "idle", data := false) -> Array:
+	var plan := _plan(name, anim, data)
+	var drawn: Array = SPRITES[name].get("head", {}).get("dy", [])
+	var moved: Array = plan.offsets.get(HEAD_LAYER, [])
+	var result := []
+	for step in plan.frames.size():
+		var f: int = plan.frames[step]
+		result.append((drawn[f] if f < drawn.size() else 0) + (moved[step] if step < moved.size() else 0))
+	return result
+
+
+## Moves a sprite's head's neck (the viewer previewing a fix; exports take it from
+## data/map_sprites.cfg [heads]), dropping the frames made with the old ones.
+static func move_neck(name: String, neck: Vector2i) -> void:
+	SPRITES[name].head.neck = neck
+	_frames.clear()
+
+
 ## A layer's `frames` (_layer_frames) painted from `paint`, cached by the colors this
 ## layer has: looks that only differ in colors it doesn't use (a generic's skin, for its
 ## legs) share it, so new units seldom paint pixel by pixel.
-static func _painted(file: String, cell: int, frames: Array, offsets: Array, paint: Dictionary) -> Image:
+static func _painted(file: String, cell: int, frames: Array, offsets: Array, paint: Dictionary, shift := Vector2i.ZERO) -> Image:
 	if not _keys_in.has(file):
 		_keys_in[file] = _keys_of(_image(file))
 	var colors := []
 	for k: int in _keys_in[file]:
 		colors.append(paint.get(k))
-	var cache_key := "%s|%s|%s|%s" % [file, frames, offsets, colors]
+	var cache_key := "%s|%s|%s|%s|%s" % [file, frames, offsets, colors, shift]
 	if _painted_strips.has(cache_key):
 		return _painted_strips[cache_key]
-	var strip := _layer_frames(file, cell, frames, offsets)
+	var strip := _layer_frames(file, cell, frames, offsets, shift)
 	var used := strip.get_used_rect()
 	for y in range(used.position.y, used.end.y):
 		for x in range(used.position.x, used.end.x):
@@ -433,14 +483,16 @@ static func _plan(name: String, anim: String, data: bool) -> Dictionary:
 
 
 ## A layer's `frames` (indices into its exported file) side by side, each moved down by
-## that step's `offsets` (up if negative; none: it stays put).
-static func _layer_frames(file: String, cell: int, frames: Array, offsets: Array) -> Image:
+## that step's `offsets` (up if negative; none: it stays put), and all by `shift`.
+static func _layer_frames(file: String, cell: int, frames: Array, offsets: Array, shift := Vector2i.ZERO) -> Image:
 	var src := _image(file)
 	var strip := Image.create_empty(cell * frames.size(), cell, false, Image.FORMAT_RGBA8)
 	for step in frames.size():
-		var down: int = offsets[step] if step < offsets.size() else 0
+		var move := shift + Vector2i(0, offsets[step] if step < offsets.size() else 0)
 		var from: int = frames[step]
-		strip.blit_rect(src, Rect2i(from * cell, maxi(-down, 0), cell, cell - absi(down)), Vector2i(step * cell, maxi(down, 0)))
+		# Cut so nothing spills into the next frame.
+		strip.blit_rect(src, Rect2i(from * cell + maxi(-move.x, 0), maxi(-move.y, 0), cell - absi(move.x), cell - absi(move.y)),
+			Vector2i(step * cell + maxi(move.x, 0), maxi(move.y, 0)))
 	return strip
 
 

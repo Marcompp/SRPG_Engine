@@ -116,6 +116,84 @@ func test_map_sprite_exporter_checks() -> void:
 	check_eq(MapSpriteExporter.folder("Cavalry/Pegasus"), "cavalry_pegasus", "folder names")
 
 
+func test_map_sprite_heads() -> void:
+	# A head's frames: the first moved up or down, or the export fails.
+	var eye_l := Color(MapSprites.ROLES.eye_l["keys"][0])
+	var eye_r := Color(MapSprites.ROLES.eye_r["keys"][0])
+	var skin := Color(MapSprites.ROLES.skin["keys"][0])
+	var strip := Image.create_empty(24, 8, false, Image.FORMAT_RGBA8)
+	for frame in 3:
+		var dy: int = [0, 1, -2][frame]
+		strip.fill_rect(Rect2i(frame * 8 + 2, 3 + dy, 4, 3), skin)
+		strip.set_pixel(frame * 8 + 2, 4 + dy, eye_l)
+	check_eq(MapSpriteExporter.head_shifts(strip, 8, [0, 1, 2]), {"dy": [0, 1, -2]}, "frames moved up and down pass, with how far")
+	check_eq(MapSpriteExporter.head_shifts(strip, 8, [1, 0]), {"dy": [0, -1]}, "shifts count from the first frame asked for")
+	var changed := strip.duplicate()
+	changed.set_pixel(8 + 5, 4, eye_l)
+	check(MapSpriteExporter.head_shifts(changed, 8, [0, 1, 2]).has("error"), "a frame that changes the head fails")
+	var sideways := Image.create_empty(16, 8, false, Image.FORMAT_RGBA8)
+	sideways.blit_rect(strip, Rect2i(0, 0, 8, 8), Vector2i.ZERO)
+	sideways.blit_rect(strip, Rect2i(0, 0, 8, 8), Vector2i(9, 0))
+	check(MapSpriteExporter.head_shifts(sideways, 8, [0, 1]).has("error"), "a head moved sideways fails")
+	var gone := strip.duplicate()
+	gone.fill_rect(Rect2i(16, 0, 8, 8), Color(0, 0, 0, 0))
+	check(MapSpriteExporter.head_shifts(gone, 8, [0, 2]).has("error"), "a frame without the head fails")
+
+	# Its neck: below its eyes (the right one's top pixel, or the left's moved over), or a guess.
+	var head := strip.get_region(Rect2i(0, 0, 8, 8))
+	check_eq(MapSpriteExporter.neck_point(head), {"neck": Vector2i(2 + MapSpriteExporter.EYE_GAP, 4) + MapSpriteExporter.NECK_FROM_EYES}, "the left eye alone places the right")
+	head.set_pixel(5, 3, eye_r)
+	check_eq(MapSpriteExporter.neck_point(head), {"neck": Vector2i(5, 3) + MapSpriteExporter.NECK_FROM_EYES}, "the neck is below the right eye")
+	var helmet := Image.create_empty(8, 8, false, Image.FORMAT_RGBA8)
+	helmet.fill_rect(Rect2i(1, 1, 5, 6), skin)  # columns 1-5, rows 1-6
+	check_eq(MapSpriteExporter.neck_point(helmet), {"neck": Vector2i(3, 7), "guessed": true}, "no eyes: guessed under the middle of its bottom")
+
+	# The export: every sprite with a head has its neck and a shift per exported frame.
+	for name: String in MapSprites.SPRITES:
+		var sprite: Dictionary = MapSprites.SPRITES[name]
+		if not sprite.layers.has(MapSpriteExporter.HEAD_LAYER):
+			check(not sprite.has("head"), name + ": no head, no head data")
+			continue
+		check(sprite.has("head") and sprite.head.neck is Vector2i, name + ": its head's neck is exported")
+		if not sprite.has("head"):
+			continue
+		var image := Image.new()
+		image.load_png_from_buffer(FileAccess.get_file_as_bytes(MapSprites.DIR + sprite.layers[MapSpriteExporter.HEAD_LAYER]))
+		check_eq(sprite.head.dy.size(), image.get_width() / sprite.cell, name + ": a shift per exported frame")
+		check_eq(sprite.head.dy[0], 0, name + ": shifts count from the first frame")
+
+
+func test_map_sprites_wear_other_heads() -> void:
+	# A look's "head" puts that sprite's head on another, its neck on the other's neck,
+	# bobbing with it, in drawn animations and data ones.
+	var body := "Footman"
+	var worn := "Axeman"
+	for name in [body, worn]:
+		check(MapSprites.SPRITES[name].has("head") and not MapSprites.SPRITES[name].head.get("guessed", false), name + " shows its eyes (the test needs it)")
+		check(not GameData.section("map_sprites", "heads").get("neck", {}).has(name), name + "'s neck isn't set by hand (the test needs it)")
+	check_eq(MapSprites.worn_head(body, {"head": worn}), worn, "it wears the other's head")
+	check_eq(MapSprites.worn_head(body, {}), "", "no head set: its own")
+	check_eq(MapSprites.worn_head(body, {"head": body}), "", "its own head: its own")
+	check_eq(MapSprites.worn_head(body, {"head": "Nobody"}), "", "an unknown sprite's head: its own")
+	check_eq(MapSprites.worn_head("Horse", {"head": worn}), "", "a sprite without a head keeps none")
+	var own := MapSprites.compose(body, {"head": body})
+	check(own.get_data() == MapSprites.compose(body, {}).get_data(), "wearing its own head changes nothing")
+	# Neither neck is set by hand, so each is NECK_FROM_EYES below its right eye.
+	var eye_point: Vector2i = MapSprites.SPRITES[body].head.neck - MapSpriteExporter.NECK_FROM_EYES
+	var worn_eye := MapSprites._image(MapSprites.SPRITES[worn].layers.Head).get_pixelv(MapSprites.SPRITES[worn].head.neck - MapSpriteExporter.NECK_FROM_EYES)
+	check(MapSprites.key(worn_eye)[0] == "eye_r", "the worn head's eye point is its right eye")
+	var cell: int = MapSprites.SPRITES[body].cell
+	for anim: String in ["idle", "selected"]:
+		for data in [false, true]:
+			var image := MapSprites.compose(body, {"head": worn}, anim, data)
+			var dy := MapSprites.head_dy(body, anim, data)
+			check_eq(dy.size(), image.get_width() / cell, "%s%s: a head shift per step" % [anim, " (data)" if data else ""])
+			for step in dy.size():
+				var at := eye_point + Vector2i(step * cell, dy[step])
+				check_eq(image.get_pixelv(at), worn_eye, "%s%s, step %d: the worn head's eye is on the body's" % [anim, " (data)" if data else "", step])
+	check(MapSprites.compose(body, {"head": worn}).get_data() != own.get_data(), "another head looks different")
+
+
 func test_map_sprite_recolor() -> void:
 	var blue := _colors(MapSprites.compose("Footman", {"faction": "blue"}))
 	var red := _colors(MapSprites.compose("Footman", {"faction": "red"}))
