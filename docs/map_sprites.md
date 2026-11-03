@@ -83,6 +83,24 @@ behind needs a hidden pixel of buffer past the edge of the one in front: the tor
 the arms (both ways), the legs under hands and crossing weapons, whatever passes behind
 the head, and the cape's top under the torso.
 
+Those seams needn't be found or filled by hand (`tools/map_sprite_seams.gd`, 2026-11-03).
+In the viewer, S marks them in red: pixels empty in a frame, with pixels right above and
+below, that the animation's first frame covers (with its neighbors above and below, so a
+gap drawn into the art and moved along with the figure doesn't count). Each strip's seams
+are found once, from the frames the viewer already composes, so the export isn't slowed.
+F (twice) fills the selected sprite's in its sheet, Shift+F (twice) every sprite's on
+that sheet, after copying the sheet to `art/map_sprites/backups/`; the closed ones are
+outlined in cyan up close (not filled in, so their color shows), on the version the game
+plays. The data version shown beside a drawn one, to compare, isn't marked: a fill leaves
+it alone, as the game doesn't play it. In a drawn frame, the layer behind of the two around the hole reaches into it,
+in that frame (the fill shows). In a data version, a buffer pixel goes into the pose,
+on the layer behind, else the one in front, else one that showed there at rest, and
+only where a layer in front hides it at rest in every variant of the sprite, so no pose
+changes. The fill copies the layer's own pixel next to the hole (the next one in, if
+that's an outline with a color past it). Seams no fill can close without showing in some
+variant (an unarmed sprite's arms not covering the buffer an armed one needs) stay red,
+for drawing by hand.
+
 Idle animation notes (from the first footman): keep a held weapon on exactly the arms'
 offsets, or it slides in the hand; give rests long holds and moves short ones (400 /
 120 ms reads as breathing, 100 ms everywhere as twitching); let parts follow one another

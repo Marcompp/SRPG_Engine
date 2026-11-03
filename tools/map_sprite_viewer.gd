@@ -11,6 +11,9 @@ extends Control
 ## every sprite, Space pause, Left/Right step a frame (pauses), +/- zoom, E export now,
 ## B (twice) bake the selected sprite's data version of the animation into its sheet as
 ## frames to draw over (see MapSpriteBaker; the sheet is backed up first).
+## S marks seams (MapSpriteSeams): pixels that open between layers as they move, in red,
+## and the last fill's in cyan. F (twice) fills the selected sprite's in its sheet,
+## Shift+F (twice) every sprite's on that sheet (backed up first).
 ## Colors: L gives every sprite a rolled look, as units get (its own skin, hair, eyes and
 ## wings from a race's pools, its mount's from the species', a random weapon's), or back
 ## to the art's own colors; R rolls again; G picks the race (any: each sprite its own),
@@ -41,7 +44,7 @@ var acted := false
 var data := false
 ## The animation shown (MapSprites.ANIMATION_LIST).
 var anim := "idle"
-## The variants shown on every sprite (one of _variant_sets()).
+## The variants shown on every sprite (one of MapSprites.variant_sets()).
 var variants: Array = []
 var paused := false
 var selected := "Footman"
@@ -59,6 +62,15 @@ var _scroll := 0.0
 var _grid_height := 0.0
 ## When B was last pressed (a second press within CONFIRM_TIME bakes).
 var _bake_asked := -INF
+## Seams marked (S); each shown strip's seams (MapSpriteSeams.holes), by its body texture;
+## the holes the last fill closed; how many seams the grid shows ([pixels, sprites]).
+var seams := false
+var _holes := {}
+var _filled := []
+var _seam_count := [0, 0]
+## When F was last pressed, and whether for the whole sheet (a second press fills).
+var _fill_asked := -INF
+var _fill_sheet := false
 ## Where each sprite was drawn in the grid, for clicks.
 var _slots := {}
 
@@ -89,6 +101,7 @@ func _process(delta: float) -> void:
 
 func _export() -> void:
 	_errors = MapSpriteExporter.run()
+	_holes.clear()
 	_status = "Export failed at %s:" % Time.get_time_string_from_system() if not _errors.is_empty() \
 		else "Exported %d sprites at %s" % [MapSprites.SPRITES.size(), Time.get_time_string_from_system()]
 	if not MapSprites.SPRITES.has(selected) and not MapSprites.SPRITES.is_empty():
@@ -124,8 +137,10 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			race = races[(races.find(race) + (-1 if event.shift_pressed else 1) + races.size()) % races.size()]
 			_roll_looks()
 		KEY_B: _ask_bake()
+		KEY_S: seams = not seams
+		KEY_F: _ask_fill(event.shift_pressed)
 		KEY_V:
-			var sets := _variant_sets()
+			var sets := MapSprites.variant_sets()
 			variants = sets[(sets.find(variants) + (-1 if event.shift_pressed else 1) + sets.size()) % sets.size()]
 		KEY_PAGEUP: _scroll_by(-(size.y - TOP) * 0.8)
 		KEY_PAGEDOWN: _scroll_by((size.y - TOP) * 0.8)
@@ -154,6 +169,35 @@ func _ask_bake() -> void:
 		return
 	_export()
 	_status = "Baked %s's %s into %s (backup: %s). Reload the sheet in the art program before editing." % [selected, anim, file, result.backup.get_file()]
+
+
+## The first F asks; a second one within CONFIRM_TIME fills the seams of the selected
+## sprite (`whole_sheet`: of every sprite on its sheet).
+func _ask_fill(whole_sheet: bool) -> void:
+	if not MapSprites.SPRITES.has(selected):
+		return
+	var file: String = MapSprites.SPRITES[selected].sheet + ".ase"
+	var who := "every sprite on %s" % file if whole_sheet else selected
+	var now := Time.get_ticks_msec() / 1000.0
+	if now - _fill_asked > CONFIRM_TIME or whole_sheet != _fill_sheet:
+		_fill_asked = now
+		_fill_sheet = whole_sheet
+		_status = "Press %s again to fill the seams of %s in %s (backed up first; close or reload it in the art program)" % [
+			"Shift+F" if whole_sheet else "F", who, file]
+		return
+	_fill_asked = -INF
+	var result := MapSpriteSeams.fill(MapSpriteExporter.ART_DIR + file, [] if whole_sheet else [selected])
+	if result.has("error"):
+		_status = "Fill failed: " + result.error
+		return
+	_filled = result.filled
+	seams = true
+	if result.pixels == 0:
+		_status = "Nothing to fill for %s (%d seams left to draw by hand)" % [who, result.left]
+		return
+	_export()
+	_status = "Filled %d seams of %s with %d pixels (%d left to draw by hand; backup: %s). Reload the sheet in the art program before editing." % [
+		result.filled.size(), who, result.pixels, result.left, result.backup.get_file()]
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -186,9 +230,13 @@ func _draw() -> void:
 		"   " + "+".join(variants).to_upper() if not variants.is_empty() else "", color,
 		"   ACTED" if acted else "", "   DATA" if data else "", zoom, "   PAUSED" if paused else "",
 		"   looks: %s" % (race if race != "" else "any race") if looks else ""],
-		HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.TOMATO if not _errors.is_empty() or _status.begins_with("Bake failed") else Color.WHITE)
+		HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.TOMATO if not _errors.is_empty() or _status.begins_with("Bake failed") or _status.begins_with("Fill failed") else Color.WHITE)
+	if seams:
+		var text := "SEAMS: %d px in %d sprites" % _seam_count
+		draw_string(font, Vector2(size.x - PAD - font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x, 22), text,
+			HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.TOMATO if _seam_count[0] > 0 else Color.PALE_GREEN)
 	draw_string(font, Vector2(PAD, 40),
-		"click: select   wheel: scroll   Tab: animation   1-5: side   A: acted   D: data   Space: pause   Left/Right: frame   +/-: zoom   E: export   B: bake   L: looks   R: reroll   G: race   V: variant",
+		"click: select   wheel: scroll   Tab: animation   1-5: side   A: acted   D: data   Space: pause   Left/Right: frame   +/-: zoom   E: export   B: bake   S: seams   F: fill seams   L: looks   R: reroll   G: race   V: variant",
 		HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1, 1, 1, 0.5))
 
 
@@ -201,6 +249,7 @@ func _grid_width() -> float:
 func _draw_grid() -> void:
 	var font := ThemeDB.fallback_font
 	_slots.clear()
+	_seam_count = [0, 0]
 	_scroll_by(0.0)
 	var at := Vector2(PAD, TOP + PAD - _scroll)
 	var row_height := 0.0
@@ -210,7 +259,12 @@ func _draw_grid() -> void:
 		if at.x + box.x > _grid_width() and at.x > PAD:
 			at = Vector2(PAD, at.y + row_height + PAD)
 			row_height = 0.0
-		_draw_sprite(s, _frame_of(s), at, zoom)
+		_draw_sprite(s, _frame_of(s), at, zoom, name)
+		if seams:
+			var count := 0
+			for frame: int in _holes_of(s):
+				count += _holes_of(s)[frame].size()
+			_seam_count = [_seam_count[0] + count, _seam_count[1] + (1 if count > 0 else 0)]
 		_slots[name] = Rect2(at, box + Vector2(0, LABEL))
 		if name == selected:
 			draw_rect(Rect2(at - Vector2.ONE * 2, box + Vector2.ONE * 4), Color.GOLD, false, 2.0)
@@ -240,7 +294,7 @@ func _draw_selected() -> void:
 		var x := left + v * (width + PAD)
 		var big := clampi(int(width / cell), 1, BIG_ZOOM)
 		var frame := _frame_of(s)
-		_draw_sprite(s, frame, Vector2(x, TOP + PAD), big)
+		_draw_sprite(s, frame, Vector2(x, TOP + PAD), big, selected if v == 0 else "")
 		var y: float = TOP + PAD * 2 + cell * big
 		draw_string(font, Vector2(x, y + 4), "%s, %s" % [selected, titles[v]], HORIZONTAL_ALIGNMENT_LEFT, width, 15)
 		draw_string(font, Vector2(x, y + 22), "frame %d/%d (%d ms)" % [frame + 1, n, s.durations[frame]],
@@ -254,7 +308,7 @@ func _draw_selected() -> void:
 		var columns := maxi(1, int(width / (cell * small + 6)))
 		for i in n:
 			var at := Vector2(x + (i % columns) * (cell * small + 6), y + 34 + (i / columns) * (cell * small + 6))
-			_draw_sprite(s, i, at, small)
+			_draw_sprite(s, i, at, small, selected if v == 0 else "")
 			if i == frame:
 				draw_rect(Rect2(at - Vector2.ONE * 2, Vector2(cell, cell) * small + Vector2.ONE * 4), Color.GOLD, false, 2.0)
 
@@ -270,24 +324,6 @@ func _frames(name: String, data_version: bool) -> Dictionary:
 	if not shown.is_empty():
 		look["variants"] = shown
 	return MapSprites.frames(name, look, anim, data_version)
-
-
-## Every combination of the variants, at most one per group, in [variants] order: none,
-## then one at a time, two at a time...
-func _variant_sets() -> Array:
-	var all := MapSprites.VARIANTS.keys()
-	var sets := []
-	for size in all.size() + 1:
-		for mask in 1 << all.size():
-			var set := []
-			var groups := {}
-			for i in all.size():
-				if mask & (1 << i):
-					set.append(all[i])
-					groups[MapSprites.VARIANTS[all[i]].get("group", all[i])] = true
-			if set.size() == size and groups.size() == size:
-				sets.append(set)
-	return sets
 
 
 ## A look for every sprite, as a unit of `race` (any, if "") would roll it: its colors,
@@ -337,8 +373,17 @@ func _frame_of(s: Dictionary) -> int:
 	return MapSprites.frame_at(s.durations, Time.get_ticks_msec())
 
 
-## A sprite as the map draws it: on a tile of grass, with its shadow, `px` screen pixels per pixel.
-func _draw_sprite(s: Dictionary, frame: int, at: Vector2, px: int) -> void:
+## A strip's seams (MapSpriteSeams.holes), worked out once per strip.
+func _holes_of(s: Dictionary) -> Dictionary:
+	if not _holes.has(s.body):
+		_holes[s.body] = MapSpriteSeams.holes(s.body.get_image(), s.cell)
+	return _holes[s.body]
+
+
+## A sprite as the map draws it: on a tile of grass, with its shadow, `px` screen pixels
+## per pixel; with its seams marked (S), and where the last fill closed some (`name`'s;
+## none for "", as for the data version shown beside a drawn one to compare).
+func _draw_sprite(s: Dictionary, frame: int, at: Vector2, px: int, name := "") -> void:
 	var cell: int = s.cell
 	var tile := BattleMap.TILE
 	draw_rect(Rect2(at, Vector2(cell, cell) * px), Color(BG.lightened(0.08)))
@@ -352,4 +397,13 @@ func _draw_sprite(s: Dictionary, frame: int, at: Vector2, px: int) -> void:
 	if s.shadow:
 		draw_texture_rect_region(s.shadow, dst, src, Color(1, 1, 1, MapSprites.SHADOW_ALPHA))
 	draw_texture_rect_region(s.acted if acted else s.body, dst, src)
+	if seams and name != "":
+		# Filled ones outlined, so their color shows (too small to outline: not marked);
+		# only on the version the game plays, which is the one filled.
+		if px >= 4 and MapSprites.uses_data(name, anim, data) == MapSprites.uses_data(name, anim):
+			for hole: Dictionary in _filled:
+				if hole.sprite == name and hole.anim == anim and hole.step == frame:
+					draw_rect(Rect2(at + Vector2(hole.pos) * px, Vector2(px, px)), Color.CYAN, false, 1.0)
+		for pos: Vector2i in _holes_of(s).get(frame, []):
+			draw_rect(Rect2(at + Vector2(pos) * px, Vector2(px, px)), Color.RED)
 	draw_set_transform(Vector2.ZERO)

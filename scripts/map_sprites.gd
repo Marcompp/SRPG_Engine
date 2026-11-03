@@ -187,13 +187,19 @@ static func layer_error(layer: String) -> String:
 ## order), else its own; "" if it has none or a variant hides it.
 static func layer_file(name: String, layer: String, variants: Array) -> String:
 	var layers: Dictionary = SPRITES[name].layers
+	return layers.get(layer_version(layers.keys(), layer, variants), "")
+
+
+## Which of a sprite's layer `names` ("Arms", "Arms@unarmed"...) it draws `layer` from in
+## `variants` (see layer_file()), or "" if it has none or a variant hides it.
+static func layer_version(names: Array, layer: String, variants: Array) -> String:
 	for v: String in variants:
 		if VARIANTS.get(v, {}).get("hide", []).has(layer):
 			return ""
 	var order := VARIANTS.keys()
 	var best := layer
 	var best_rank := []
-	for key: String in layers:
+	for key: String in names:
 		if base_layer(key) != layer or key == layer:
 			continue
 		var own := Array(layer_variants(key))
@@ -204,7 +210,25 @@ static func layer_file(name: String, layer: String, variants: Array) -> String:
 		if best_rank.is_empty() or _outranks(rank, best_rank):
 			best = key
 			best_rank = rank
-	return layers.get(best, "")
+	return best if names.has(best) else ""
+
+
+## Every combination of the variants, at most one per group, in [variants] order: none,
+## then one at a time, two at a time...
+static func variant_sets() -> Array:
+	var all := VARIANTS.keys()
+	var sets := []
+	for count in all.size() + 1:
+		for mask in 1 << all.size():
+			var set := []
+			var groups := {}
+			for i in all.size():
+				if mask & (1 << i):
+					set.append(all[i])
+					groups[VARIANTS[all[i]].get("group", all[i])] = true
+			if set.size() == count and groups.size() == count:
+				sets.append(set)
+	return sets
 
 
 ## Whether a layer version for variants `a` (their [variants] indices, sorted) beats one
