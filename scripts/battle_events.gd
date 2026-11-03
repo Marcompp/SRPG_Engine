@@ -680,6 +680,9 @@ func _run_command(c: Array) -> void:
 		"give":
 			var u := find_unit(c[1])
 			if u:
+				# Like @notice: the box steps aside for the notice.
+				if battle.actions.shows_notice(u):
+					battle.ui.dialogue.hide_box()
 				await battle.actions.receive_item(u, c[2])
 		"status":
 			var u := find_unit(c[1])

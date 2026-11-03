@@ -79,7 +79,9 @@ func _input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if battle.state == Battle.State.BUSY:
+	# The notice box and level-up window take their own keys (UI._unhandled_input), and
+	# can come up mid-scene, so leave the keys to them.
+	if battle.state == Battle.State.BUSY or battle.ui.awaiting_confirm():
 		return
 	var dir := _dir_from(event)
 	var accept := event.is_action_pressed("confirm")
