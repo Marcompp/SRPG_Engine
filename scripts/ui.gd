@@ -466,7 +466,9 @@ func _place_wide(panel: Control, bottom: bool) -> void:
 	panel.reset_size()
 	panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE if bottom else Control.PRESET_TOP_WIDE,
 		Control.PRESET_MODE_MINSIZE, MARGIN)
-	_open(panel)
+	if not panel.visible:
+		panel.visible = true
+		UiTheme.appear(panel, false)  # a wide panel swelling looks wrong
 
 
 ## A panel centered on the screen.
@@ -777,15 +779,20 @@ func _plain_row() -> StyleBoxEmpty:
 
 ## `atk_label`: the spell being cast, shown instead of the attacker's weapon (with its
 ## MP cost). `magic`: it's a magic spell, so the target's MP (its magic defense) lights up.
+## `cycling`: Q/E can switch to another weapon or spell (marked beside it).
 func show_forecast(attacker: Unit, defender: Unit, f: Dictionary, cursor_cell: Vector2i, atk_label := "",
-		magic := false) -> void:
+		magic := false, cycling := false) -> void:
 	var cost := Spells.cost(attacker, atk_label) if atk_label != "" else 0
 	_forecast.layout = Settings.value("forecast")
-	_forecast.fill(attacker, defender, f, atk_label, magic, cost)
+	_forecast.fill(attacker, defender, f, atk_label, magic, cost, cycling)
+	var opening := not _forecast.visible
+	var bottom := not _near_bottom(cursor_cell, 4)
 	if _forecast.layout == "strip":
-		_place_wide(_forecast, not _near_bottom(cursor_cell, 4))
+		_place_wide(_forecast, bottom)
 	else:
 		_place(_forecast, _away_right(cursor_cell), false)
+	if opening:
+		_forecast.enter(bottom)
 
 
 func show_heal_forecast(caster: Unit, target: Unit, spell_name: String, amount: int, cursor_cell: Vector2i) -> void:

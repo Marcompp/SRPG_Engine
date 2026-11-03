@@ -23,6 +23,13 @@ const LOCK := ["..###..", ".#...#.", ".#...#.", "#######", "###.###", "###.###",
 const LOSS := Color8(255, 106, 82)
 const LOSS_FLASH := Color8(255, 241, 214)
 const KO_COLOR := Color8(255, 138, 115)
+## Motion, in seconds at normal game speed: the strip's slide in, the second card's
+## delay behind the first, and bars and numbers catching up when the fight changes.
+const SLIDE_SECONDS := 0.22
+const CARD_DELAY := 0.07
+const REFRESH_SECONDS := 0.18
+## How far the strip slides in from its edge, in HD units.
+const SLIDE := 24.0
 const CHIP_COLORS := {"proc": UiTheme.GOLD_BRIGHT, "status": Color8(227, 196, 255),
 	"switch": Color8(182, 212, 255), "resist": UiTheme.DIM}
 
@@ -44,6 +51,9 @@ var _vs: Label
 var _vs_gap: Control
 ## The strip's "Melee" or "Range 2", under its "VS".
 var _range_label: Label
+## Whether this fill moves bars and numbers to their new values (the panel was already
+## open, on another fight).
+var _refreshing := false
 
 
 func _init() -> void:
@@ -315,10 +325,19 @@ func _build_strip() -> void:
 ## side of a mirrored layout, whose bars fill from the right.
 func _make_side(mirrored: bool) -> Dictionary:
 	var s := {"plate": null, "plate_line": null, "name": null, "edge": null}
-	# Weapon: icon, triangle arrow, name, "!", spell cost.
+	# Weapon: icon, triangle arrow, name, "!", spell cost; chevrons either side when Q/E
+	# can switch it.
 	var weapon := _hbox(6)
 	weapon.alignment = BoxContainer.ALIGNMENT_CENTER
 	s.weapon_line = weapon
+	s.chevrons = []
+	for text in ["‹", "›"]:
+		var chevron := Label.new()
+		chevron.text = text
+		chevron.add_theme_color_override("font_color", UiTheme.GOLD)
+		chevron.visible = false
+		s.chevrons.append(chevron)
+	weapon.add_child(s.chevrons[0])
 	s.icon = WeaponIcon.new()
 	weapon.add_child(s.icon)
 	s.arrow = TriangleArrow.new()
@@ -331,6 +350,7 @@ func _make_side(mirrored: bool) -> Dictionary:
 	s.cost.theme_type_variation = &"SubLabel"
 	s.cost.add_theme_color_override("font_color", BattleUI.MP_TO)
 	weapon.add_child(s.cost)
+	weapon.add_child(s.chevrons[1])
 	# HP: now, and after the fight (or a skull), and a bar that pulses what it loses.
 	var nums := _hbox(8)
 	nums.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -352,12 +372,15 @@ func _make_side(mirrored: bool) -> Dictionary:
 	skull.custom_minimum_size = Vector2(21, 21)
 	skull.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	s.ko.add_child(skull)
-	var ko_text := Label.new()
-	ko_text.text = tr("KO")
-	ko_text.add_theme_font_override("font", UiTheme.display(700, 2))
-	ko_text.add_theme_font_size_override("font_size", UiTheme.SIZE_SMALL)
-	ko_text.add_theme_color_override("font_color", KO_COLOR)
-	s.ko.add_child(ko_text)
+	s.ko_text = Label.new()
+	s.ko_text.text = tr("KO")
+	s.ko_text.add_theme_font_override("font", UiTheme.display(700, 2))
+	s.ko_text.add_theme_font_size_override("font_size", UiTheme.SIZE_SMALL)
+	s.ko_text.add_theme_color_override("font_color", KO_COLOR)
+	s.ko_text.add_theme_constant_override("shadow_offset_x", 0)
+	s.ko_text.add_theme_constant_override("shadow_offset_y", 0)
+	s.ko_text.add_theme_constant_override("shadow_outline_size", 10)
+	s.ko.add_child(s.ko_text)
 	nums.add_child(s.ko)
 	s.hp_bar = GildedBar.new()
 	s.hp_bar.custom_minimum_size.y = 10
@@ -401,8 +424,13 @@ func _make_side(mirrored: bool) -> Dictionary:
 
 
 ## Fills the forecast. `atk_label`: the spell being cast, instead of the attacker's
-## weapon; `magic`: it's a magic spell (MP is the target's defense); `cost`: its MP.
-func fill(attacker: Unit, defender: Unit, f: Dictionary, atk_label := "", magic := false, cost := 0) -> void:
+## weapon; `magic`: it's a magic spell (MP is the target's defense); `cost`: its MP;
+## `cycling`: Q/E switch the attacker's weapon or spell (chevrons either side of it).
+func fill(attacker: Unit, defender: Unit, f: Dictionary, atk_label := "", magic := false, cost := 0,
+		cycling := false) -> void:
+	_refreshing = visible and Settings.value("atmosphere")
+	for chevron in _sides[0].chevrons:
+		chevron.visible = cycling
 	_fill_side(0, attacker, defender, f.atk, true, atk_label, cost, false)
 	_fill_side(1, defender, attacker, f.def, f.can_counter, "", 0, magic)
 	var tagged: bool = _sides[0].tags.get_child_count() + _sides[1].tags.get_child_count() > 0
@@ -435,10 +463,10 @@ func _fill_side(i: int, u: Unit, foe: Unit, stats: Dictionary, can_attack: bool,
 	var effective: bool = stats.get("multiplier", 1) > 1
 	s.weapon.remove_theme_color_override("font_color")
 	if spell != "":
-		s.weapon.text = spell
+		_set_text(s.weapon, spell)
 		s.icon.set_icon(ClassIcon.for_item({"kind": "spellbook"}), BattleUI.MP_TO)
 	elif not weapon.is_empty():
-		s.weapon.text = weapon.name
+		_set_text(s.weapon, weapon.name)
 		s.icon.set_icon(ClassIcon.for_item(weapon), UiTheme.GOLD_BRIGHT)
 	else:
 		s.weapon.text = tr("No weapon")
@@ -453,13 +481,15 @@ func _fill_side(i: int, u: Unit, foe: Unit, stats: Dictionary, can_attack: bool,
 
 	# HP now and after.
 	var after: int = stats.get("hp_after", u.hp)
-	s.hp_now.text = str(u.hp)
+	_set_text(s.hp_now, str(u.hp))
 	s.hp_arrow.visible = after != u.hp
 	s.hp_after.visible = after != u.hp and after > 0
-	s.hp_after.text = str(after)
-	s.ko.visible = after == 0 and u.hp > 0
-	s.hp_bar.ratio = float(u.hp) / maxi(1, u.max_hp)
-	s.hp_bar.change = float(after - u.hp) / maxi(1, u.max_hp)
+	_set_text(s.hp_after, str(after))
+	var ko: bool = after == 0 and u.hp > 0
+	if ko and not s.ko.visible:
+		_pop(s.ko)
+	s.ko.visible = ko
+	_set_bar(s.hp_bar, float(u.hp) / maxi(1, u.max_hp), float(after - u.hp) / maxi(1, u.max_hp))
 
 	# MP, its cost, and whether it's guarding against a spell.
 	var has_mp := u.max_mp > 0
@@ -469,15 +499,16 @@ func _fill_side(i: int, u: Unit, foe: Unit, stats: Dictionary, can_attack: bool,
 	s.shield.visible = guarding and has_mp
 	if has_mp:
 		var left := maxi(0, u.mp - cost)
-		s.mp_text.text = str(u.mp) if cost == 0 else "%d › %d" % [u.mp, left]
-		s.mp_bar.ratio = float(u.mp) / u.max_mp
-		s.mp_bar.change = float(left - u.mp) / u.max_mp
+		_set_text(s.mp_text, str(u.mp) if cost == 0 else "%d › %d" % [u.mp, left])
+		_set_bar(s.mp_bar, float(u.mp) / u.max_mp, float(left - u.mp) / u.max_mp)
 		s.mp_bar.fill_to = BattleUI.MP_TO.lightened(0.5) if guarding else BattleUI.MP_TO
 
 	# Dmg, Hit, Crit: locked when this side can't strike.
 	for key in STATS:
 		var cell: StatCell = s.stats[key]
 		cell.locked = not can_attack
+		if cell.number.text != str(stats.get(key, 0)):
+			_pop(cell.number)
 		cell.set_number(str(stats.get(key, 0)))
 		cell.set_mark("")
 		cell.number.remove_theme_color_override("font_color")
@@ -506,6 +537,67 @@ func _fill_side(i: int, u: Unit, foe: Unit, stats: Dictionary, can_attack: bool,
 	var from: String = stats.get("switched_from", "")
 	if from != "" and from != s.weapon.text:
 		_add_chip(s.tags, tr("Master at Arms"), "switch")
+
+
+## Sets a label's text, popping it if the fight changed it.
+func _set_text(label: Label, text: String) -> void:
+	if label.text != text:
+		label.text = text
+		_pop(label)
+
+
+## A quick swell and settle, when the panel moves to another fight.
+func _pop(c: Control) -> void:
+	if not _refreshing:
+		return
+	_kill_tween(c)
+	c.pivot_offset = c.get_combined_minimum_size() / 2.0
+	c.scale = Vector2.ONE * 1.2
+	var tw := c.create_tween().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
+	tw.tween_property(c, "scale", Vector2.ONE, _seconds(REFRESH_SECONDS))
+	c.set_meta("forecast_tween", tw)
+
+
+## Sets a bar, gliding to it when the panel moves to another fight.
+func _set_bar(bar: GildedBar, ratio: float, change: float) -> void:
+	_kill_tween(bar)
+	if not _refreshing:
+		bar.ratio = ratio
+		bar.change = change
+		return
+	var tw := bar.create_tween().set_parallel().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	tw.tween_property(bar, "ratio", ratio, _seconds(REFRESH_SECONDS))
+	tw.tween_property(bar, "change", change, _seconds(REFRESH_SECONDS))
+	bar.set_meta("forecast_tween", tw)
+
+
+static func _kill_tween(c: Control) -> void:
+	var running: Tween = c.get_meta("forecast_tween") if c.has_meta("forecast_tween") else null
+	if running and running.is_valid():
+		running.kill()
+	c.scale = Vector2.ONE
+
+
+static func _seconds(at_normal_speed: float) -> float:
+	return at_normal_speed / float(Settings.value("game_speed"))
+
+
+## The opening motion, after UI places the panel and fades it in: the strip slides in
+## from its edge (the bottom one when `from_below`), the second card follows the first.
+func enter(from_below: bool) -> void:
+	if not Settings.value("atmosphere"):
+		return
+	match layout:
+		"strip":
+			var home := position
+			position.y += SLIDE if from_below else -SLIDE
+			create_tween().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC) \
+				.tween_property(self, "position", home, _seconds(SLIDE_SECONDS))
+		"cards":
+			var second: Control = get_child(0).get_child(2)
+			second.modulate.a = 0.0
+			create_tween().tween_property(second, "modulate:a", 1.0, _seconds(UiTheme.APPEAR_SECONDS)) \
+				.set_delay(_seconds(CARD_DELAY))
 
 
 ## Whether `u` is on the player's side (its "!" is green, as on the map).
@@ -557,7 +649,8 @@ func _add_chip(flow: HFlowContainer, text: String, kind: String) -> void:
 	flow.add_child(chip)
 
 
-# Pulses: the HP and MP a fight would take, the skull, and an effective hit's glow.
+# Pulses: the HP and MP a fight would take, the skull (glowing red), and an effective
+# hit's glow.
 func _process(_delta: float) -> void:
 	if not visible:
 		return
@@ -571,7 +664,9 @@ func _process(_delta: float) -> void:
 	for s in _sides:
 		s.hp_bar.lowered_color = loss
 		s.mp_bar.lowered_color = BattleUI.MP_TO.lerp(LOSS_FLASH, pulse)
-		s.ko.modulate = Color.WHITE.lerp(Color(1.6, 1.6, 1.6), pulse)
+		var ko_pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 800.0 * TAU)
+		s.ko.modulate = Color.WHITE.lerp(Color(1.6, 1.6, 1.6), ko_pulse)
+		s.ko_text.add_theme_color_override("font_shadow_color", Color(Color8(255, 90, 60), 0.6 * ko_pulse))
 		s.stats.dmg.pulse = pulse
 
 

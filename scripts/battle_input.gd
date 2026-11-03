@@ -58,6 +58,26 @@ var status_return_state := Battle.State.IDLE
 
 # --- Input --------------------------------------------------------------------
 
+## Q/E (zoom_out/zoom_in) held down, so a trigger pull steps only once.
+var _cycle_held := {}
+
+
+## Q/E while choosing whom to attack: the next weapon or spell that reaches the target.
+## Taken here, before the battle camera can use them for zooming.
+func _input(event: InputEvent) -> void:
+	if battle.state != Battle.State.TARGETING or targeting.mode not in ["attack", "spell"] \
+			or battle.ui.awaiting_confirm():
+		return
+	for action in ["zoom_out", "zoom_in"]:
+		if event.is_action_pressed(action):
+			if not _cycle_held.get(action, false):
+				Sound.play("cursor" if targeting.cycle_weapon(1 if action == "zoom_in" else -1) else "invalid")
+			_cycle_held[action] = true
+			get_viewport().set_input_as_handled()
+		elif event.is_action_released(action):
+			_cycle_held[action] = false
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if battle.state == Battle.State.BUSY:
 		return

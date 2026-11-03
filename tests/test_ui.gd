@@ -437,6 +437,48 @@ func test_forecast_layouts_read_alike() -> void:
 	reset_settings()
 
 
+func test_forecast_cycles_weapons() -> void:
+	var lord := unit_named("Lord")
+	var brig := unit_named("Brigand", Unit.Team.ENEMY)
+	clear_board([lord, brig])
+	brig.set_cell(lord.cell + Vector2i.RIGHT)
+	lord.items.assign([Items.make("Iron Sword"), Items.make("Potion"), Items.make("Venom Edge")])
+	b.cursor.cell = lord.cell
+	await press(KEY_Z)
+	await press(KEY_Z)
+	await pick("Attack")
+	await press(KEY_Z)
+	var panel: ForecastPanel = b.ui._forecast
+	check_eq(panel.weapon_text(0), "Iron Sword", "(attacking with the Iron Sword)")
+	check(panel._sides[0].chevrons[0].visible, "chevrons mark that Q/E can switch weapons")
+	await _cycle_key(KEY_E)
+	check_eq([lord.weapon.name, panel.weapon_text(0)], ["Venom Edge", "Venom Edge"], "E equips the next weapon and shows its forecast")
+	check_eq(b.input.targeting.targets[b.input.targeting.index], brig, "on the same target")
+	await _cycle_key(KEY_E)
+	check_eq(lord.weapon.name, "Iron Sword", "and wraps around, in the order they were in")
+	await _cycle_key(KEY_Q)
+	check_eq(lord.weapon.name, "Venom Edge", "Q goes back")
+	await press(KEY_X)
+	await press(KEY_X)
+	lord.items.assign([Items.make("Iron Sword")])
+	await pick("Attack")
+	await press(KEY_Z)
+	check(not panel._sides[0].chevrons[0].visible, "no chevrons with a single weapon")
+	await _cycle_key(KEY_E)
+	check_eq(lord.weapon.name, "Iron Sword", "E does nothing then")
+
+
+## Presses and releases Q or E while targeting (BattleInput takes them in _input).
+func _cycle_key(code: Key) -> void:
+	for pressed in [true, false]:
+		var e := InputEventKey.new()
+		e.physical_keycode = code
+		e.keycode = code
+		e.pressed = pressed
+		b.input._input(e)
+	await process_frame
+
+
 func test_hp_after_counts_every_strike() -> void:
 	var lord := unit_named("Lord")
 	var brig := unit_named("Brigand", Unit.Team.ENEMY)

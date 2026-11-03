@@ -30,6 +30,10 @@ var unload_passenger: Unit
 ## Unit the next unit targeting starts on, when it's among the targets (the
 ## player picked it from the map before moving). Used once.
 var preferred: Unit
+## What Q/E switch between while attacking: the weapons (item dictionaries) or attack
+## spells the unit could attack with, in the order they were when targeting began
+## (equipping moves a weapon to the front of the inventory).
+var _arsenal: Array = []
 
 
 func _init(owner: BattleInput) -> void:
@@ -62,6 +66,15 @@ func start_ability(ability: String) -> void:
 func _start(target_mode: String, units: Array[Unit]) -> void:
 	mode = target_mode
 	targets = units
+	_arsenal = []
+	if mode == "attack":
+		for item in selected.items:
+			if selected.can_wield(item) and not battle.actions.enemies_in_range(selected, item).is_empty():
+				_arsenal.append(item)
+	elif mode == "spell" and not Spells.is_support(active_spell):
+		for s in battle.actions.castable_spells(selected):
+			if not Spells.is_support(s) and Spells.get_spell(s).target != "area":
+				_arsenal.append(s)
 	index = maxi(0, targets.find(preferred)) if preferred else 0
 	preferred = null
 	battle.state = Battle.State.TARGETING
@@ -84,6 +97,38 @@ func start_unload(passenger: Unit) -> void:
 
 
 # --- Input (TARGETING) ----------------------------------------------------------
+
+## The weapons (or attack spells) that reach the highlighted target, in _arsenal order.
+func choices_for_target() -> Array:
+	if mode not in ["attack", "spell"] or targets.is_empty():
+		return []
+	var target := targets[index]
+	var distance := BattleMap.distance(selected.cell, target.cell)
+	return _arsenal.filter(func(w) -> bool:
+		if mode == "attack":
+			return selected.reaches(w, distance)
+		return Spells.targets_for(selected, w, battle.units()).has(target))
+
+
+## Q/E: attacks the same target with the next (`dir` 1) or previous weapon or spell
+## that reaches it. Returns false when there's no other.
+func cycle_weapon(dir: int) -> bool:
+	var choices := choices_for_target()
+	if choices.size() < 2:
+		return false
+	var target := targets[index]
+	var current: Variant = selected.weapon if mode == "attack" else active_spell
+	var next: Variant = choices[wrapi(choices.find(current) + dir, 0, choices.size())]
+	if mode == "attack":
+		selected.equip(selected.items.find(next))
+		targets = battle.actions.enemies_in_range(selected, selected.weapon)
+	else:
+		active_spell = next
+		targets = Spells.targets_for(selected, active_spell, battle.units())
+	index = targets.find(target)
+	show_target()
+	return true
+
 
 func step(dir: Vector2i) -> void:
 	var count := cells.size() if mode in CELL_MODES else targets.size()
@@ -236,9 +281,10 @@ func show_target() -> void:
 	elif active_spell:
 		var spell := Spells.get_spell(active_spell)
 		battle.ui.show_forecast(selected, target, Combat.spell_forecast(selected, target, spell, battle.map), battle.cursor.cell,
-			active_spell, not spell.get("physical", false))  # MP is magic defense: shown for magic only
+			active_spell, not spell.get("physical", false), choices_for_target().size() > 1)  # MP is magic defense: shown for magic only
 	else:
-		battle.ui.show_forecast(selected, target, Combat.forecast(selected, target, battle.map), battle.cursor.cell)
+		battle.ui.show_forecast(selected, target, Combat.forecast(selected, target, battle.map), battle.cursor.cell,
+			"", false, choices_for_target().size() > 1)
 
 
 # --- Area spells (AREA_TARGET) ------------------------------------------------
