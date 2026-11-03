@@ -320,7 +320,7 @@ func accept() -> void:
 				"Restart":
 					var options: Array[String] = ["Cancel", "Restart"]  # i18n
 					var ask := tr("Restart this map?")
-					if Campaign.active:
+					if Campaign.active and not Campaign.skips_prep():
 						# Or back to the prep screen, to change who fights and what they carry.
 						options.append("Back to Prep")  # i18n
 						ask = tr("Restart this map from turn 1, or go back to the preparations?")

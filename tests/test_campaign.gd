@@ -452,6 +452,8 @@ func test_prep_trade() -> void:
 	_prep_press(prep, KEY_Z)
 	check_eq(prep.held, Vector2i(0, 0), "Z picks the item up")
 	check_eq(prep.column, 1, "and jumps to the other unit")
+	check_eq(prep.index, archer_items.size(), "on its first empty slot")
+	prep.index = 0
 	_prep_press(prep, KEY_Z)
 	check_eq(lord.items[0].name, archer_items[0], "swapped: the Lord has the Archer's")
 	check_eq(archer.items[0].name, lord_items[0], "and the Archer the Lord's")

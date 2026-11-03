@@ -528,6 +528,22 @@ func test_restart_asks_first() -> void:
 	check_eq(b.state, b.State.IDLE, "Z right away cancels")
 
 
+func test_restart_back_to_prep() -> void:
+	Campaign.start_new()
+	Campaign.active = true
+	b.cursor.cell = Vector2i(5, 5)
+	await press(KEY_Z)
+	await pick("Restart")
+	check(b.ui.menu_options.has("Back to Prep"), "a campaign chapter can go back to its prep screen")
+	await press(KEY_Z)
+	Levels.patches[Campaign.chapter_id()] = {"prep": false}
+	await press(KEY_Z)
+	await pick("Restart")
+	check_eq(b.ui.menu_options, ["Cancel", "Restart"], "but not one without a prep screen")
+	await press(KEY_Z)
+	Levels.patches = {}
+
+
 # --- Options ------------------------------------------------------------------
 
 

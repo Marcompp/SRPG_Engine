@@ -639,7 +639,9 @@ func _trade() -> void:
 			return
 		held = Vector2i(column, index)
 		column = 1 - column
-		index = mini(index, _row_count() - 1)
+		# The other side's first empty slot (the same row when that side is full).
+		var count := _trade_items(column).size()
+		index = count if count < Unit.MAX_ITEMS else index
 		return
 	if Vector2i(column, index) == held:
 		held = Vector2i(-1, -1)

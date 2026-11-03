@@ -447,14 +447,16 @@ func test_trade_swap_and_give() -> void:
 	# Give the Cheap Knife (slot 1) to the Dancer's empty slot 1.
 	await press(KEY_DOWN)
 	await press(KEY_Z)
-	check_eq(b.input.trade.cursor, Vector2i(1, 1), "cursor jumps to the same row on the partner's side")
+	check_eq(b.input.trade.cursor, Vector2i(1, 1), "cursor jumps to the partner's first empty slot")
 	await press(KEY_Z)
 	check_eq(dancer.items.map(func(i): return i.name), ["Potion", "Cheap Knife"], "Knife handed over")
 	check_eq(lord.items.map(func(i): return i.name), ["Cheap Sword", "Potion"], "Lord lost the Cheap Knife")
 	# Swap the Dancer's Potion (right slot 0) with the Lord's Cheap Sword (left slot 0).
 	await press(KEY_UP)
 	await press(KEY_Z)
-	check_eq(b.input.trade.cursor, Vector2i(0, 0), "cursor jumps back to the Lord's row 0")
+	check_eq(b.input.trade.cursor, Vector2i(0, 2), "cursor jumps to the Lord's first empty slot, not his last item")
+	await press(KEY_UP)
+	await press(KEY_UP)
 	await press(KEY_Z)
 	check_eq(lord.items.map(func(i): return i.name), ["Potion", "Potion"], "swap: Lord")
 	check_eq(dancer.items.map(func(i): return i.name), ["Cheap Sword", "Cheap Knife"], "swap: Dancer")
@@ -490,6 +492,7 @@ func test_trade_reorders_own_items() -> void:
 	await press(KEY_UP)
 	await press(KEY_Z)
 	await press(KEY_LEFT)
+	await press(KEY_UP)
 	check_eq(b.input.trade.cursor, Vector2i(0, 0), "back on the held item")
 	await press(KEY_Z)
 	check_eq(b.input.trade.held, Vector2i(-1, -1), "dropped back where it was")
@@ -517,8 +520,9 @@ func test_trade_repeatable_and_keeps_action() -> void:
 		while b.input.targeting.targets[b.input.targeting.index] != partner:
 			await press(KEY_RIGHT)
 		await press(KEY_Z)
-		# Give the Lord's last item to the partner (or swap if full).
+		# Swap the Lord's first item with the partner's last (Up from its first empty slot).
 		await press(KEY_Z)
+		await press(KEY_UP)
 		await press(KEY_Z)
 		await press(KEY_X)
 		check_eq(b.state, b.State.MENU, "back in the unit menu after trading with " + partner.unit_name)
