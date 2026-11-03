@@ -15,7 +15,7 @@ var selected: Unit:
 	get: return input.selected
 
 ## What TARGETING is picking for: "attack", "spell", "ability", "dance", "trade",
-## "steal", "talk", "shove", "rescue", "board", "inspire", or one of CELL_MODES.
+## "steal", "talk", "shove", "rescue", "give", "take", "board", "inspire", or one of CELL_MODES.
 var mode := "attack"
 var targets: Array[Unit] = []
 ## Cells to pick from while `mode` is one of CELL_MODES.
@@ -41,7 +41,7 @@ func _init(owner: BattleInput) -> void:
 
 
 ## Picks one of `units` for `target_mode` ("attack", "dance", "trade", "steal",
-## "shove", "rescue", "board" or "inspire").
+## "shove", "rescue", "give", "take", "board" or "inspire").
 func start_units(target_mode: String, units: Array[Unit]) -> void:
 	active_spell = ""
 	_start(target_mode, units)
@@ -159,6 +159,16 @@ func accept() -> void:
 			input.move_committed = true
 			input.menus.open_unit_menu()
 			return
+		"give", "take":
+			# Handing a carried unit over doesn't end the turn either, but commits the move.
+			if mode == "give":
+				await actions.hand_over(selected, targets[index], tr("Give"))
+			else:
+				await actions.hand_over(targets[index], selected, tr("Take"))
+			input.move_committed = true
+			battle.cursor.cell = selected.cell
+			input.menus.open_unit_menu()
+			return
 		"talk":
 			# Talking doesn't end the unit's turn either, but commits its move.
 			await battle.events.run_talk(selected, targets[index])
@@ -266,6 +276,11 @@ func show_target() -> void:
 		battle.ui.show_shove_forecast(target, battle.map.terrain_at(dest).name, battle.cursor.cell)
 	elif mode == "trade":
 		battle.ui.show_trade_preview(target, battle.cursor.cell)
+	elif mode in ["give", "take"]:
+		battle.map.show_area([], [target.cell])
+		var text := tr("Give {unit} to {ally}") if mode == "give" else tr("Take {unit} from {ally}")
+		var passenger := selected.carrying if mode == "give" else target.carrying
+		battle.ui.show_cell_forecast(text.format({"unit": passenger.unit_name, "ally": target.unit_name}), battle.cursor.cell)
 	elif mode == "talk":
 		battle.map.show_area([], [target.cell])
 		battle.ui.show_cell_forecast(tr("Talk to {unit}").format({"unit": target.unit_name}), battle.cursor.cell)

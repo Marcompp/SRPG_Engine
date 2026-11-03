@@ -135,6 +135,10 @@ func open_unit_menu() -> void:
 		options.append("Rescue")  # i18n
 	if not battle.actions.drop_cells_for(selected).is_empty():
 		options.append("Drop")  # i18n
+	if not battle.actions.give_targets(selected).is_empty():
+		options.append("Give")  # i18n
+	if not battle.actions.take_targets(selected).is_empty():
+		options.append("Take")  # i18n
 	if not battle.actions.board_targets(selected).is_empty():
 		options.append("Board")  # i18n
 	if not battle.actions.unloadable(selected).is_empty():
@@ -389,6 +393,10 @@ func accept() -> void:
 					targeting.start_units("rescue", battle.actions.rescue_targets(selected))
 				"Drop":
 					targeting.start_cells("drop", battle.actions.drop_cells_for(selected))
+				"Give":
+					targeting.start_units("give", battle.actions.give_targets(selected))
+				"Take":
+					targeting.start_units("take", battle.actions.take_targets(selected))
 				"Items":
 					open_items_menu()
 				"Wait":

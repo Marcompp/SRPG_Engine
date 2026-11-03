@@ -275,7 +275,14 @@ var min_range: int:
 var max_range: int:
 	get:
 		return weapon.get("max_rng", 0) + (Skills.range_bonus(self, weapon.type, weapon.max_rng) if not weapon.is_empty() else 0)
-var cell := Vector2i.ZERO
+## A carried unit's cell follows its carrier's, so it can be targeted there (Trade).
+var cell := Vector2i.ZERO:
+	set(c):
+		cell = c
+		if carrying:
+			carrying.cell = c
+		for p in passengers:
+			p.cell = c
 var has_acted := false:
 	set(value):
 		has_acted = value

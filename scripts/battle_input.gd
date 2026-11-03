@@ -190,7 +190,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				battle.ui.hide_objective()
 				browse()
 		Battle.State.STATUS:
-			# Browsing: Up/Down = unit, Left/Right = page, D = detail mode, X = close.
+			# Browsing: Up/Down = unit, Left/Right = page, D = detail mode, X = close,
+			# Z = the unit it carries or is carried by (as in Thracia 776).
 			# Detail mode: arrows move the highlight, D or X go back to browsing.
 			var screen := battle.ui.status_screen
 			if screen.detail:
@@ -204,6 +205,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				screen.change_page(dir.x)
 			elif info:
 				screen.enter_detail()
+			elif accept and screen.linked_unit():
+				status_unit = screen.linked_unit()
+				battle.ui.show_status(status_unit)
 			elif cancel:
 				close_status()
 		Battle.State.MENU:
@@ -712,23 +716,31 @@ func open_status(u: Unit) -> void:
 	battle.ui.show_status(u)
 
 
-## Up/Down flips through the shown unit's side, in roster order.
+## Up/Down flips through the shown unit's side, in roster order. A carried unit sits
+## right after its carrier: Up goes back to the carrier, Down to the one after it.
 func cycle_status(step: int) -> void:
-	var side := battle.units_of(status_unit.team)
-	status_unit = side[wrapi(side.find(status_unit) + step, 0, side.size())]
+	var carrier := status_unit.carried_by
+	if carrier and step < 0:
+		status_unit = carrier
+	else:
+		var anchor := carrier if carrier else status_unit
+		var side := battle.units_of(anchor.team)
+		status_unit = side[wrapi(side.find(anchor) + step, 0, side.size())]
 	battle.ui.show_status(status_unit)
 
 
 ## Back to where the stats screen was opened from, on the unit it was flipped to
-## (the cursor goes to it while browsing; the unit list selects it).
+## (the cursor goes to it while browsing; the unit list selects it). On a carried
+## unit, that's its carrier.
 func close_status() -> void:
 	battle.ui.hide_status()
 	battle.state = status_return_state
+	var shown := status_unit.carried_by if status_unit.carried_by else status_unit
 	if status_return_state == Battle.State.UNIT_LIST:
-		battle.ui.unit_list.select_unit(status_unit)
+		battle.ui.unit_list.select_unit(shown)
 		return
-	if status_return_state in [Battle.State.IDLE, Battle.State.FORMATION] and battle.units().has(status_unit):
-		battle.cursor.cell = status_unit.cell
+	if status_return_state in [Battle.State.IDLE, Battle.State.FORMATION] and battle.units().has(shown):
+		battle.cursor.cell = shown.cell
 	refresh_info()
 
 

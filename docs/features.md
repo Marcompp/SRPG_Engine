@@ -180,7 +180,7 @@ Costs: `data/terrain.cfg` (table in the README).
 
 - **Attack**, **Magic**, **Items**, **Trade** (any number of times before acting; can reorder a unit's own items), **Wait**.
 - **Shove** (FE9-style): push an adjacent ally one tile.
-- **Rescue / Drop** (Thracia-style): mounted units and Centaurs carry an ally (carrier's DEX/AGI halved).
+- **Rescue / Drop** (Thracia-style): mounted units and Centaurs carry an ally (carrier's DEX/AGI halved). **Give / Take** pass the carried unit to or from an adjacent carrier without ending the turn; the carried unit can Trade with its carrier or anyone next to it, and Z on the status screen switches between carrier and carried.
 - **Board / Unload**: ships carry passengers (a Galley holds 2); a sunk ship's passengers are set ashore.
 - **Dance** (Duet when dancing a dancer), **Inspire** (+STR/DEF to adjacent allies, scaling with level).
 - **Steal**, **Loot** (ruin a village for gold, open chests; the popup says what was taken, or an item lost to a full bag), **Visit**, **Open** chests and doors, **Break** tiles.

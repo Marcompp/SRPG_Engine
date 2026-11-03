@@ -33,8 +33,6 @@ keeps the rest.
 - [ ] The in-map shopping screen needs a lot of work
 - [ ] (low priority) AI planning: attack scoring is most of what's left; skipping units without
   auras in Skills.battle_mods would cut it further
-- [ ] Need to enable trading with rescued units
-- [ ] Easy way to view the info of rescued units
 
 ## Events
 

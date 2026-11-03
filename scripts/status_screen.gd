@@ -169,6 +169,21 @@ func pages() -> Array[String]:
 		return (id != "Mount" or not unit.mount.is_empty()) and (id != "Bio" or unit.team == Unit.Team.PLAYER) 			and (id != "Map" or map_board.is_valid()))
 
 
+## The unit Z switches to: the one this unit carries, or the one carrying it. On a
+## ship, Z goes through the passengers and back to the ship. Null when there's none.
+func linked_unit() -> Unit:
+	if unit.carrying:
+		return unit.carrying
+	if not unit.passengers.is_empty():
+		return unit.passengers[0]
+	if unit.carried_by:
+		var aboard := unit.carried_by.passengers
+		var i := aboard.find(unit)
+		if i >= 0 and i + 1 < aboard.size():
+			return aboard[i + 1]
+	return unit.carried_by
+
+
 func page_count() -> int:
 	return pages().size()
 
@@ -474,7 +489,7 @@ func _render_situation() -> void:
 	elif unit.can_carry():
 		_label(_page, tr("Carrying"), Vector2(x, y + 7), &"CaptionLabel")
 		_entry(_label(_page, unit.carrying.unit_name if unit.carrying else "--", Vector2(x + VALUE_X, y)),
-			tr("Mounted units and carriers can Rescue an ally on foot. Carrying halves DEX and AGI."))
+			tr("Mounted units and carriers can Rescue an ally on foot, and Give or Take one from each other. Carrying halves DEX and AGI. Z shows the carried unit."))
 		y += LINE
 	elif unit.carried_by:
 		_label(_page, tr("Carried by"), Vector2(x, y + 7), &"CaptionLabel")
@@ -927,6 +942,8 @@ func _divider(y: float) -> void:
 func _update_detail() -> void:
 	_hint.text = tr("Arrows: select   D/X: back") if detail \
 		else tr("L/R: page  U/D: unit  D: info  X: close")
+	if not detail and linked_unit():
+		_hint.text += "  " + tr("Z: %s") % linked_unit().unit_name
 	var active := detail and not _entries.is_empty()
 	_highlight.visible = active
 	_desc_panel.visible = active

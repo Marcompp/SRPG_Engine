@@ -241,6 +241,104 @@ func test_fallen_carrier_drops_passenger() -> void:
 	check(b.units().has(lord) and lord.visible and lord.carried_by == null, "passenger back on the map")
 
 
+func test_give_and_take() -> void:
+	var fighter := unit_named("Fighter")
+	var archer := unit_named("Archer")
+	var lord := unit_named("Lord")
+	var brig := unit_named("Brigand", Unit.Team.ENEMY)
+	isolate([fighter, archer, lord, brig])
+	brig.set_cell(Vector2i(14, 9))
+	ride(fighter, "Horse")
+	ride(archer, "Horse")
+	fighter.set_cell(Vector2i(4, 6))
+	archer.set_cell(Vector2i(4, 7))
+	lord.set_cell(Vector2i(5, 6))
+	await b.actions.do_rescue(fighter, lord)
+	fighter.set_cell(Vector2i(3, 6))
+	check_eq(lord.cell, fighter.cell, "a carried unit's cell follows its carrier")
+	fighter.set_cell(Vector2i(4, 6))
+	check(b.actions.take_targets(archer) == [fighter], "a free carrier next to one can Take")
+	# Give: the Fighter hands the Lord to the Archer, and can still act.
+	b.cursor.cell = fighter.cell
+	await press(KEY_Z)
+	await press(KEY_Z)
+	await pick("Give")
+	check_eq(b.input.targeting.targets, [archer] as Array[Unit], "Give: to the adjacent free carrier")
+	await press(KEY_Z)
+	check(archer.carrying == lord and lord.carried_by == archer and fighter.carrying == null, "given to the Archer")
+	check_eq(lord.cell, archer.cell, "where its new carrier is")
+	check_eq(b.state, b.State.MENU, "back in the unit menu")
+	check(not fighter.has_acted and b.input.move_committed, "Give doesn't end the turn, but commits the move")
+	check(not b.ui.menu_options.has("Give"), "nothing left to give")
+	# Take: and back again.
+	await pick("Take")
+	await press(KEY_Z)
+	check(fighter.carrying == lord and lord.carried_by == fighter and archer.carrying == null, "taken back")
+	check(b.actions.give_targets(archer).is_empty(), "only a carrier can Give")
+
+
+func test_trade_with_carried_unit() -> void:
+	var fighter := unit_named("Fighter")
+	var archer := unit_named("Archer")
+	var lord := unit_named("Lord")
+	var brig := unit_named("Brigand", Unit.Team.ENEMY)
+	isolate([fighter, archer, lord, brig])
+	brig.set_cell(Vector2i(14, 9))
+	ride(fighter, "Horse")
+	fighter.set_cell(Vector2i(4, 6))
+	lord.set_cell(Vector2i(5, 6))
+	archer.set_cell(Vector2i(4, 7))
+	await b.actions.do_rescue(fighter, lord)
+	check(b.actions.trade_partners(fighter).has(lord), "the carrier trades with its passenger")
+	var partners: Array[Unit] = b.actions.trade_partners(archer)
+	check_eq(partners.find(lord), partners.find(fighter) + 1, "a unit next to the carrier can too, right after the carrier")
+	# The Archer trades its first item to the Lord.
+	var given: String = archer.items[0].name
+	var lord_count := lord.items.size()
+	b.cursor.cell = archer.cell
+	await press(KEY_Z)
+	await press(KEY_Z)
+	await pick("Trade")
+	while b.input.targeting.targets[b.input.targeting.index] != lord:
+		await press(KEY_RIGHT)
+	check_eq(b.cursor.cell, fighter.cell, "the cursor shows the passenger on its carrier")
+	await press(KEY_Z)
+	check_eq(b.input.trade.partner, lord, "trading with the Lord")
+	await press(KEY_Z)
+	await press(KEY_Z)
+	check_eq(lord.items.size(), lord_count + 1, "the Lord got an item")
+	check_eq(lord.items[-1].name, given, "the Archer's")
+
+
+func test_status_screen_carrier_link() -> void:
+	var fighter := unit_named("Fighter")
+	var archer := unit_named("Archer")
+	var lord := unit_named("Lord")
+	var brig := unit_named("Brigand", Unit.Team.ENEMY)
+	isolate([fighter, archer, lord, brig])
+	ride(fighter, "Horse")
+	fighter.set_cell(Vector2i(4, 6))
+	lord.set_cell(Vector2i(5, 6))
+	archer.set_cell(Vector2i(0, 0))
+	await b.actions.do_rescue(fighter, lord)
+	b.input.open_status(fighter)
+	check(b.ui.status_screen._hint.text.contains("Z: Lord"), "the hint names the carried unit")
+	await press(KEY_Z)
+	check_eq(b.input.status_unit, lord, "Z: the carried Lord")
+	check_eq(b.ui.status_screen.unit, lord, "shown")
+	await press(KEY_Z)
+	check_eq(b.input.status_unit, fighter, "Z again: back to the carrier")
+	await press(KEY_Z)
+	await press(KEY_UP)
+	check_eq(b.input.status_unit, fighter, "Up from the passenger: its carrier")
+	await press(KEY_Z)
+	await press(KEY_DOWN)
+	check_eq(b.input.status_unit, archer, "Down from the passenger: the unit after its carrier")
+	b.input.status_unit = lord
+	await press(KEY_X)
+	check_eq(b.cursor.cell, fighter.cell, "closing on the passenger leaves the cursor on its carrier")
+
+
 # --- Classes ------------------------------------------------------------------
 
 

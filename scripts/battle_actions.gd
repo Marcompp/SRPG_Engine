@@ -47,12 +47,18 @@ func castable_spells(u: Unit) -> Array[String]:
 
 
 ## Adjacent units on the same team; trading is allowed even if they already acted.
+## A carried unit trades too: with its carrier, or anyone next to the carrier (each
+## carried unit comes right after its carrier).
 func trade_partners(u: Unit) -> Array[Unit]:
 	var result: Array[Unit] = []
+	var near: Array[Unit] = [u]
 	for ally in battle.units_of(u.team):
-		if ally != u and BattleMap.distance(u.cell, ally.cell) == 1 \
-				and not (u.items.is_empty() and ally.items.is_empty()):
-			result.append(ally)
+		if ally != u and BattleMap.distance(u.cell, ally.cell) == 1:
+			near.append(ally)
+	for ally in near:
+		for partner: Unit in ([ally] if ally != u else []) + ([ally.carrying] if ally.carrying else []):
+			if partner.team == u.team and not (u.items.is_empty() and partner.items.is_empty()):
+				result.append(partner)
 	return result
 
 
@@ -525,6 +531,43 @@ func do_drop(carrier: Unit, cell: Vector2i) -> void:
 	var path: Array[Vector2i] = [carrier.cell, cell]
 	await ally.move_along(path)
 	await get_tree().create_timer(0.2).timeout
+
+
+## Give: adjacent units on the same side that could carry `u`'s passenger instead.
+## Take: adjacent units on the same side carrying someone `u` could carry. Neither
+## ends the turn (both commit the move, like Trade).
+func give_targets(u: Unit) -> Array[Unit]:
+	var result: Array[Unit] = []
+	if not u.carrying:
+		return result
+	for ally in battle.units_of(u.team):
+		if ally != u and ally.can_carry() and not ally.carrying and BattleMap.distance(u.cell, ally.cell) == 1:
+			result.append(ally)
+	return result
+
+
+func take_targets(u: Unit) -> Array[Unit]:
+	var result: Array[Unit] = []
+	if not u.can_carry() or u.carrying:
+		return result
+	for ally in battle.units_of(u.team):
+		if ally != u and ally.carrying and BattleMap.distance(u.cell, ally.cell) == 1:
+			result.append(ally)
+	return result
+
+
+## Give / Take: `from`'s passenger goes over to `to`.
+func hand_over(from: Unit, to: Unit, label: String) -> void:
+	battle.map.clear_ranges()
+	var passenger := from.carrying
+	from.carrying = null
+	to.carrying = passenger
+	passenger.carried_by = to
+	passenger.cell = to.cell
+	from.queue_redraw()
+	to.queue_redraw()
+	to.popup(label, Color.WHITE)
+	await get_tree().create_timer(0.3).timeout
 
 
 ## Puts the carried unit back on the map at `cell` (no animation).
