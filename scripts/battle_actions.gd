@@ -132,9 +132,9 @@ func do_visit(u: Unit) -> void:
 	await get_tree().create_timer(0.7).timeout
 
 
-## Units with Lockpick open chests freely; anyone else needs a Chest Key.
+## Units with Lockpick open chests freely; anyone else needs a Small Key.
 func can_open_chest(u: Unit) -> bool:
-	return Skills.has(u, "Lockpick") or u.items.any(func(it): return it.name == "Chest Key")
+	return Skills.has(u, "Lockpick") or u.items.any(func(it): return it.name == "Small Key")
 
 
 ## Gold a player unit gets for looting a village with no "loot_gold" of its own.
@@ -169,11 +169,11 @@ func do_open(u: Unit) -> void:
 	await get_tree().create_timer(0.7).timeout
 
 
-## Lockpick opens chests and doors freely; anyone else uses up a Chest Key.
+## Lockpick opens chests and doors freely; anyone else uses up a Small Key.
 func _spend_key(u: Unit) -> void:
 	if Skills.has(u, "Lockpick"):
 		return
-	var key := u.items.find(u.items.filter(func(it): return it.name == "Chest Key")[0])
+	var key := u.items.find(u.items.filter(func(it): return it.name == "Small Key")[0])
 	u.items[key].uses -= 1
 	if u.items[key].uses <= 0:
 		u.items.remove_at(key)

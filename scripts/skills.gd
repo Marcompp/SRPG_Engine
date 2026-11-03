@@ -103,7 +103,7 @@ extends RefCounted
 ##             (Statuses.RESTRICTIONS: the Magic Seal's "magic" silences everyone near).
 ## aura_immune: auras (skill names) that don't affect it: ["Magic Seal"].
 ## weapon_immunity: true: weapon strikes deal it no damage (spells do).
-## crit_immune: true: nothing crits it (the Iron Rune's Crit Ward).
+## crit_immune: true: nothing crits it (the Gorget's Crit Ward).
 ## no_effective: true: effective weapons and spells aren't effective on it (Barding: the Warding Charm, Cataphracts).
 ## per_gold:   battle modifiers that grow with the army's gold: {"per": 1000, "max": 5,
 ##             "battle": {"atk": 1}} gives +1 Atk per 1000 gold, at most 5 times (Golden
@@ -217,6 +217,8 @@ static var phase_side: Callable
 static var _assumed_side: Variant = null
 
 static var DATA := GameData.entries("skills")
+## Old skill name -> new (data/renames.cfg [skills]), for saves made before a rename.
+static var RENAMED := GameData.section("renames", "skills")
 ## {restriction: [skills whose aura has it]} (see aura_restricts).
 static var RESTRICTING := _restricting()
 ## The largest radius of an aura with "battle" modifiers, so battle_mods only looks at
@@ -345,6 +347,11 @@ static func cached(work: Callable) -> Variant:
 
 static var _cache_depth := 0
 static var _cache := {}
+
+
+## `skill`, or what it was renamed to if it's no longer a skill (see RENAMED).
+static func current_id(skill: String) -> String:
+	return GameData.current_id(skill, RENAMED, [DATA])
 
 
 static func has(u: Unit, skill: String) -> bool:

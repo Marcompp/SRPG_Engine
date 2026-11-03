@@ -180,9 +180,9 @@ Elaine: Agreed...
 @exit Iris
 @exit Elaine
 @exit Dahlia
-@give Elma, Steel Bow
+@give Elma, Fine Bow
 @give Iris, Javelin
-@give Dahlia, Iron Greatsword
+@give Dahlia, Cheap Greatsword
 
 # Quotes. A quote for one foe takes the place of one for anyone (Battle events).
 == battle Chrysanta ==

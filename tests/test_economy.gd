@@ -3,7 +3,7 @@ extends "res://tests/test_base.gd"
 
 
 func test_prices() -> void:
-	var sword := Items.make("Iron Sword")
+	var sword := Items.make("Cheap Sword")
 	check_eq(Items.value(sword), 460, "a fresh item is worth its price")
 	check_eq(Items.sell_price(sword), 230, "and sells for half")
 	sword.uses = 23
@@ -39,7 +39,7 @@ func test_funds_and_income() -> void:
 	check_eq(b.gold, 800, "stealing its gold")
 	check_eq(thief.gold, 0, "(it's gone)")
 	# Green allies don't fill your purse.
-	var ally := Unit.create("Ally", Unit.Team.ALLY, Vector2i(9, 9), {"class": "Brute", "items": ["Iron Axe"],
+	var ally := Unit.create("Ally", Unit.Team.ALLY, Vector2i(9, 9), {"class": "Brute", "items": ["Cheap Axe"],
 		"hp": 30, "str": 9, "dex": 60, "agi": 3, "lck": 0, "def": 3, "mov": 5})
 	b.units_root.add_child(ally)
 	thief.set_cell(Vector2i(9, 8))
@@ -101,10 +101,10 @@ func test_prep_shop() -> void:
 	prep.column = 0
 	prep._enter("shop")
 	var stock := Shop.stock_for(Campaign.chapter_data())
-	prep.index = stock.find("Iron Sword")
+	prep.index = stock.find("Cheap Sword")
 	prep._shop()
 	check_eq(Campaign.gold, 40, "buying costs its price")
-	check(Campaign.convoy.size() == 1 and Campaign.convoy[0].name == "Iron Sword", "into the convoy")
+	check(Campaign.convoy.size() == 1 and Campaign.convoy[0].name == "Cheap Sword", "into the convoy")
 	prep._shop()
 	check_eq(Campaign.convoy.size(), 1, "not without the gold")
 	prep.column = 1
@@ -122,16 +122,16 @@ func test_prep_shop() -> void:
 func test_map_shop() -> void:
 	var lord := unit_named("Lord")
 	var shop_cell := Vector2i(4, 2)
-	b.map.objects.append({"type": "shop", "cell": shop_cell, "stock": ["Potion", "Silver Sword"], "state": "intact"})
+	b.map.objects.append({"type": "shop", "cell": shop_cell, "stock": ["Potion", "Masterwork Sword"], "state": "intact"})
 	check(not b.map.lootable_objects().any(func(o): return o.type == "shop"), "enemies don't loot shops")
 	b.gold = 500
 	lord.set_cell(shop_cell)
-	lord.items.assign([Items.make("Iron Sword")])
+	lord.items.assign([Items.make("Cheap Sword")])
 	# Just looking doesn't use up the turn.
 	await open_menu_in_place(lord)
 	await pick("Shop")
 	await pick("Buy")
-	check(b.ui.menu_options.has("Silver Sword  1500G  (x)"), "what you can't afford is marked")
+	check(b.ui.menu_options.has("Masterwork Sword  1500G  (x)"), "what you can't afford is marked")
 	await press(KEY_X)
 	await press(KEY_X)
 	check_eq(b.input.menus.context, "unit", "leaving without buying: back to the unit menu")
@@ -143,7 +143,7 @@ func test_map_shop() -> void:
 	check(lord.items.any(func(it): return it.name == "Potion"), "into the unit's inventory")
 	await press(KEY_X)
 	await pick("Sell")
-	await pick("Iron Sword 46  230G")
+	await pick("Cheap Sword 46  230G")
 	check_eq(b.gold, 430, "sold")
 	await press(KEY_X)
 	await press(KEY_X)

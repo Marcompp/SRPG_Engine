@@ -15,9 +15,9 @@ func test_skill_sources_and_stats() -> void:
 	lord.personal_skills.assign(["Luck +4"])
 	lord.learned.assign(["Celerity"])
 	lord.items.append(Items.make("Power Ring"))
-	lord.items[0]["skills"] = ["Skill +2"]  # the equipped Iron Sword
+	lord.items[0]["skills"] = ["Skill +2"]  # the equipped Cheap Sword
 	var expected := [["Luck +4", "Personal"], ["Adaptable", "Race"], ["Celerity", "Learned"],
-		["Skill +2", "Iron Sword"], ["Strength +2", "Power Ring"]]
+		["Skill +2", "Cheap Sword"], ["Strength +2", "Power Ring"]]
 	check_eq(Skills.sources(lord), expected, "every source, in order")
 	check_eq(lord.combat_str(), base_str + 2, "held ring: +2 STR")
 	check_eq(lord.combat_lck(), base_lck + 4, "personal: +4 LCK")
@@ -36,22 +36,22 @@ func test_skill_sources_and_stats() -> void:
 
 func test_spells_from_levels_and_books() -> void:
 	var lord := unit_named("Lord")
-	lord.spells.assign(["Fire"])
+	lord.spells.assign(["Ember"])
 	lord.spell_table = {2: "Firestorm"}
 	lord.exp_points = 0
 	await b.actions.gain_exp(lord, 100)
 	check(lord.level == 2 and lord.spells.has("Firestorm"), "learns its level-2 spell")
 	# Units created above that level already know it.
-	var data := {"class": "Mage", "items": [], "spells": ["Fire"], "lv": 6, "hp": 20, "str": 1, "dex": 5,
+	var data := {"class": "Mage", "items": [], "spells": ["Ember"], "lv": 6, "hp": 20, "str": 1, "dex": 5,
 		"agi": 5, "lck": 5, "def": 2, "mov": 5, "learn_spells": {5: "Sleep", 7: "Stone"}}
 	var u := Unit.create("Sage", Unit.Team.PLAYER, Vector2i.ZERO, data)
-	check_eq(u.spells, ["Fire", "Sleep"] as Array[String], "spells up to its level, not beyond")
+	check_eq(u.spells, ["Ember", "Sleep"] as Array[String], "spells up to its level, not beyond")
 	u.free()
 	# Item drops: the marked item goes to the player unit that defeats its holder.
 	var foe := Unit.create("Holder", Unit.Team.ENEMY, Vector2i.ZERO,
 		data.merged({"class": "Mage", "items": ["Potion", "Elixir"], "drops": ["Elixir"]}, true))
 	check(foe.items[1].get("drops", false) and not foe.items[0].get("drops", false), "only the marked item drops")
-	lord.items.assign([Items.make("Iron Sword")])
+	lord.items.assign([Items.make("Cheap Sword")])
 	b.actions._killers[foe.get_instance_id()] = lord
 	b.add_child(foe)
 	foe.hp = 0
@@ -69,7 +69,7 @@ func test_spells_from_levels_and_books() -> void:
 	check(Items.can_use(lord, book), "a caster can read it")
 	var fighter := unit_named("Fighter")
 	check(not Items.can_use(fighter, book), "a non-caster can't")
-	lord.items.assign([Items.make("Iron Sword"), book])
+	lord.items.assign([Items.make("Cheap Sword"), book])
 	lord.equip(0)
 	await open_menu_in_place(lord)
 	await pick("Items")
@@ -83,7 +83,7 @@ func test_spells_from_levels_and_books() -> void:
 func test_scroll_learning_and_cap() -> void:
 	var lord := unit_named("Lord")
 	lord.learned.assign(["Luck +4", "Skill +2", "Speed +2", "Defense +2", "Magic +2"])
-	lord.items.assign([Items.make("Iron Sword"), Items.make("Vigor Scroll"), Items.make("Celerity Scroll")])
+	lord.items.assign([Items.make("Cheap Sword"), Items.make("Vigor Scroll"), Items.make("Celerity Scroll")])
 	lord.equip(0)
 	# Full: it asks which to forget; "Don't learn" (or X) keeps the scroll and the turn.
 	await open_menu_in_place(lord)
@@ -121,7 +121,7 @@ func test_level_up_learns_skills() -> void:
 	check_eq(lord.level, 2, "level up")
 	check(lord.learned.has("Celerity"), "learns its level-2 skill")
 	# Units created above level 1 already know what their tables taught.
-	var data := {"class": "Swordsman", "items": ["Iron Sword"], "lv": 6, "hp": 20, "str": 5, "dex": 5,
+	var data := {"class": "Swordsman", "items": ["Cheap Sword"], "lv": 6, "hp": 20, "str": 5, "dex": 5,
 		"agi": 5, "lck": 5, "def": 5, "mov": 5, "learn": {3: "Celerity", 5: "Luck +4", 7: "Speed +2"}}
 	var u := Unit.create("Vet", Unit.Team.PLAYER, Vector2i.ZERO, data)
 	check_eq(u.learned, ["Celerity", "Luck +4"] as Array[String], "skills up to its level, not beyond")
@@ -190,10 +190,10 @@ func test_weapon_and_item_mechanics() -> void:
 	check_eq(Combat.forecast(brig, lord, b.map).atk.strikes, plain * 2, "shown in the forecast")
 	brig.items.pop_front()
 	# Reaver: the triangle turns around, doubled.
-	var axe := Items.make("Iron Axe")
-	check_eq(Combat._triangle_of(Items.make("Iron Sword"), axe, 1), 1, "a sword beats an axe")
-	check_eq(Combat._triangle_of(Items.make("Breaker Sword"), axe, 1), -2, "a reaver sword loses to it, doubled")
-	check_eq(Combat._triangle_of(Items.make("Breaker Sword"), Items.make("Iron Spear"), 1), 2, "and beats spears")
+	var axe := Items.make("Cheap Axe")
+	check_eq(Combat._triangle_of(Items.make("Cheap Sword"), axe, 1), 1, "a sword beats an axe")
+	check_eq(Combat._triangle_of(Items.make("Hooksword"), axe, 1), -2, "a reaver sword loses to it, doubled")
+	check_eq(Combat._triangle_of(Items.make("Hooksword"), Items.make("Cheap Spear"), 1), 2, "and beats spears")
 	# Prism Blade: a magic strike from 2 tiles, even through Physical Immunity.
 	give_weapon(lord, "Prism Blade")
 	brig.personal_skills.assign(["Physical Immunity"])
@@ -225,15 +225,15 @@ func test_weapon_and_item_mechanics() -> void:
 	var res: int = Combat.mods(lord, brig, b.map, brig).res
 	lord.use_item(water)
 	check(lord.statuses.has("Warded") and Combat.mods(lord, brig, b.map, brig).res == res + 7, "+7 magic defense")
-	# Iron Rune: no crits; Warding Charm: no effectiveness.
-	give_weapon(brig, "Killer Axe")
+	# Gorget: no crits; Warding Charm: no effectiveness.
+	give_weapon(brig, "Lethal Axe")
 	check(Combat.crit_chance(brig, lord, b.map) > 0, "a killer axe can crit")
-	lord.items.append(Items.make("Iron Rune"))
-	check_eq(Combat.crit_chance(brig, lord, b.map), 0, "not someone holding an Iron Rune")
-	var knight := Unit.create("Knight", Unit.Team.PLAYER, Vector2i(3, 2), {"class": "Guard", "items": ["Iron Spear"],
+	lord.items.append(Items.make("Gorget"))
+	check_eq(Combat.crit_chance(brig, lord, b.map), 0, "not someone holding an Gorget")
+	var knight := Unit.create("Knight", Unit.Team.PLAYER, Vector2i(3, 2), {"class": "Guard", "items": ["Cheap Spear"],
 		"hp": 20, "str": 5, "dex": 4, "agi": 2, "lck": 0, "def": 8, "mov": 4})
 	b.units_root.add_child(knight)
-	var armorpiercer := Items.make("Armorpiercer")
+	var armorpiercer := Items.make("Estoc")
 	check(Combat.is_effective(armorpiercer, knight), "an armorpiercer is effective on the heavy")
 	knight.items.append(Items.make("Warding Charm"))
 	check(not Combat.is_effective(armorpiercer, knight), "not with a Warding Charm")
@@ -310,7 +310,7 @@ func test_strike_order_skills() -> void:
 	check_eq(Combat.strike_order(lord, brig, b.map), [L], "so the Lord strikes alone")
 	lord.personal_skills.clear()
 	brig.set_cell(Vector2i(7, 6))
-	brig.equip(brig.items.find(brig.items.filter(func(it): return it.name == "Iron Axe")[0]))
+	brig.equip(brig.items.find(brig.items.filter(func(it): return it.name == "Cheap Axe")[0]))
 	brig.items.assign([brig.weapon])  # melee only
 	check(not Combat.can_counter(lord, brig, b.map), "an axe can't counter at range 2")
 	brig.personal_skills.assign(["Close Counter"])
@@ -335,18 +335,18 @@ func test_proc_skills() -> void:
 	brig.hp = 99
 	hit = Combat.strike(lord, brig, b.map)
 	check_eq(hit.heal, hit.dmg, "Sol heals the damage dealt")
-	# Lethality: a quarter of its crits kill outright, never a boss.
-	lord.personal_skills.assign(["Lethality"])
+	# Coup de Grâce: a quarter of its crits kill outright, never a boss.
+	lord.personal_skills.assign(["Coup de Grâce"])
 	lord.dexterity = 400  # every hit lands and crits
 	var kills := 0
 	for i in 400:
-		if Combat.strike(lord, brig, b.map).procs.has([lord, "Lethality"]):
+		if Combat.strike(lord, brig, b.map).procs.has([lord, "Coup de Grâce"]):
 			kills += 1
 	check(kills > 60 and kills < 140, "a quarter of crits kill (%d of 400)" % kills)
 	brig.is_boss = true
 	kills = 0
 	for i in 100:
-		if Combat.strike(lord, brig, b.map).procs.has([lord, "Lethality"]):
+		if Combat.strike(lord, brig, b.map).procs.has([lord, "Coup de Grâce"]):
 			kills += 1
 	check_eq(kills, 0, "bosses are immune")
 	brig.is_boss = false
@@ -484,7 +484,7 @@ func test_canto_after_keeping_the_turn() -> void:
 	await pick("Trade")
 	await press(KEY_Z)
 	await press(KEY_Z)
-	await press(KEY_Z)  # give the Iron Sword
+	await press(KEY_Z)  # give the Cheap Sword
 	await press(KEY_X)
 	check(b.input.move_committed and b.state == b.State.MENU, "after trading, the unit menu")
 	await press(KEY_X)
@@ -508,7 +508,7 @@ func test_aura_adjacency_and_growth_skills() -> void:
 	check_eq(Combat.forecast(lord, brig, b.map).atk.hit, mini(base.atk.hit + 10, 100), "alone: +10 Hit")
 	lord.personal_skills.clear()
 	# Charisma: an ally within 3 gives +10 Hit and Avo.
-	var fighter := Unit.create("Ally", Unit.Team.PLAYER, Vector2i(3, 6), {"class": "Axeman", "items": ["Iron Axe"],
+	var fighter := Unit.create("Ally", Unit.Team.PLAYER, Vector2i(3, 6), {"class": "Axeman", "items": ["Cheap Axe"],
 		"hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5, "mov": 5, "skills": ["Charisma"]})
 	b.units_root.add_child(fighter)
 	var f := Combat.forecast(lord, brig, b.map)
@@ -558,7 +558,7 @@ func test_steal_and_lockpick() -> void:
 
 func test_range_skills() -> void:
 	var archer := unit_named("Archer")
-	check_eq(archer.max_range, 2, "an Iron Bow reaches 2")
+	check_eq(archer.max_range, 2, "an Cheap Bow reaches 2")
 	archer.personal_skills.assign(["Bow Range +1"])
 	check_eq(archer.max_range, 3, "Bow Range +1: 3")
 	check(archer.can_attack_at(3) and not archer.can_attack_at(4), "attacks at 3")
@@ -567,10 +567,10 @@ func test_range_skills() -> void:
 	lord.personal_skills.assign(["Bow Range +1"])
 	check(not lord.can_attack_at(2), "only bows")
 	var mage := unit_named("Mage")
-	var fire_max: int = Spells.get_spell("Fire").max_rng
-	check(not Spells.reaches("Fire", fire_max + 1, mage), "Fire's normal range")
+	var fire_max: int = Spells.get_spell("Ember").max_rng
+	check(not Spells.reaches("Ember", fire_max + 1, mage), "Fire's normal range")
 	mage.personal_skills.assign(["Spell Range +1"])
-	check(Spells.reaches("Fire", fire_max + 1, mage), "Spell Range +1")
+	check(Spells.reaches("Ember", fire_max + 1, mage), "Spell Range +1")
 
 
 ## Personal skills from the Ragefest cast (docs/ragefest_port.md), plus Flee.
@@ -621,10 +621,10 @@ func test_conditional_and_spell_skills() -> void:
 	b.phases.clear_inspire(Unit.Team.PLAYER)
 	lord.defended_this_phase = false  # as at the start of the next phase
 	# Spellbreaker: +50 Hit and Avo against a foe attacking it with a spell, not weapons.
-	var mage := Unit.create("Witch", Unit.Team.ENEMY, Vector2i(5, 7), {"class": "Mage", "items": [], "spells": ["Fire"],
+	var mage := Unit.create("Witch", Unit.Team.ENEMY, Vector2i(5, 7), {"class": "Mage", "items": [], "spells": ["Ember"],
 		"hp": 16, "str": 1, "int": 8, "dex": 9, "agi": 5, "lck": 5, "def": 1, "mov": 5, "mp": 10})
 	b.units_root.add_child(mage)
-	var fire := Spells.get_spell("Fire")
+	var fire := Spells.get_spell("Ember")
 	lord.personal_skills.clear()
 	var plain := Combat.spell_forecast(mage, lord, fire, b.map)
 	lord.personal_skills.assign(["Spellbreaker"])
@@ -720,12 +720,12 @@ func test_turn_carry_and_sturdy_skills() -> void:
 	lord.hp = lord.max_hp / 2
 	check(Combat.strike(brig, lord, b.map, null, 0, "hit").dmg >= lord.hp, "not at half HP")
 	lord.hp = lord.max_hp
-	var mage := Unit.create("Witch", Unit.Team.ENEMY, Vector2i(5, 7), {"class": "Mage", "items": [], "spells": ["Fire"],
+	var mage := Unit.create("Witch", Unit.Team.ENEMY, Vector2i(5, 7), {"class": "Mage", "items": [], "spells": ["Ember"],
 		"hp": 16, "str": 1, "int": 99, "dex": 99, "agi": 5, "lck": 5, "def": 1, "mov": 5, "mp": 10})
 	b.units_root.add_child(mage)
 	lord.agility = 0
 	lord.luck = 0
-	check_eq(Combat.spell_strike(mage, lord, Spells.get_spell("Fire"), b.map).dmg, lord.hp - 1, "spells too")
+	check_eq(Combat.spell_strike(mage, lord, Spells.get_spell("Ember"), b.map).dmg, lord.hp - 1, "spells too")
 	lord.personal_skills.clear()
 	mage.free()
 
@@ -791,7 +791,7 @@ func test_ai_canto_and_range_personal_skills() -> void:
 	var lord: Unit = pair[0]
 	var brig: Unit = pair[1]
 	# Forgettable: the AI goes for anyone else first.
-	var other := Unit.create("Squire", Unit.Team.PLAYER, Vector2i(7, 6), {"class": "Axeman", "items": ["Iron Axe"],
+	var other := Unit.create("Squire", Unit.Team.PLAYER, Vector2i(7, 6), {"class": "Axeman", "items": ["Cheap Axe"],
 		"hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5, "mov": 5})
 	b.units_root.add_child(other)
 	var here := {brig.cell: 0}
@@ -831,16 +831,16 @@ func test_ai_canto_and_range_personal_skills() -> void:
 	check(not b.input.canto_move and lord.has_acted, "but not after waiting")
 	check(not Skills.canto_after(lord, "dance"), "nor after Dancing")
 	# Remote Casting: doubles spells' max range, bonuses included.
-	var mage := Unit.create("Witch", Unit.Team.PLAYER, Vector2i(0, 9), {"class": "Mage", "items": [], "spells": ["Fire"],
+	var mage := Unit.create("Witch", Unit.Team.PLAYER, Vector2i(0, 9), {"class": "Mage", "items": [], "spells": ["Ember"],
 		"hp": 16, "str": 1, "int": 8, "dex": 5, "agi": 5, "lck": 5, "def": 1, "mov": 5, "mp": 10})
 	b.units_root.add_child(mage)
-	var fire := Spells.get_spell("Fire")
+	var fire := Spells.get_spell("Ember")
 	mage.personal_skills.assign(["Remote Casting"])
 	check_eq(Spells.max_range(fire, mage), fire.max_rng * 2, "Remote Casting: double range")
 	mage.personal_skills.assign(["Remote Casting", "Spell Range +1"])
 	check_eq(Spells.max_range(fire, mage), (fire.max_rng + 1) * 2, "after the other bonuses")
-	check_eq(Spells.reach_ranges("Fire", mage).y, (fire.max_rng + 1) * 2, "its threat range follows")
-	var archer := Unit.create("Bowman", Unit.Team.PLAYER, Vector2i(1, 9), {"class": "Archer", "items": ["Iron Bow"],
+	check_eq(Spells.reach_ranges("Ember", mage).y, (fire.max_rng + 1) * 2, "its threat range follows")
+	var archer := Unit.create("Bowman", Unit.Team.PLAYER, Vector2i(1, 9), {"class": "Archer", "items": ["Cheap Bow"],
 		"hp": 16, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 1, "mov": 5})
 	b.units_root.add_child(archer)
 	archer.personal_skills.assign(["Remote Casting"])
@@ -870,10 +870,10 @@ func test_class_skill_effects() -> void:
 	brig.personal_skills.clear()
 	check_eq(on_mountain, mini(Combat.forecast(brig, lord, b.map).atk.hit + 15, 100), "+15 Hit on a mountain")
 	# Warding: +5 magic defense.
-	var mage := Unit.create("Witch", Unit.Team.ENEMY, Vector2i(5, 4), {"class": "Mage", "items": [], "spells": ["Fire"],
+	var mage := Unit.create("Witch", Unit.Team.ENEMY, Vector2i(5, 4), {"class": "Mage", "items": [], "spells": ["Ember"],
 		"hp": 16, "str": 1, "int": 8, "dex": 5, "agi": 5, "lck": 5, "def": 1, "mov": 5, "mp": 10})
 	b.units_root.add_child(mage)
-	var fire := Spells.get_spell("Fire")
+	var fire := Spells.get_spell("Ember")
 	var plain := Combat.spell_damage(mage, lord, fire, b.map)
 	lord.personal_skills.assign(["Warding"])
 	check_eq(Combat.spell_damage(mage, lord, fire, b.map), maxi(plain - 5, 0), "Warding: -5 spell damage")
@@ -970,7 +970,7 @@ func test_trainee_skills() -> void:
 	lord.items.clear()
 	b.actions.rest(lord)
 	check_eq(lord.items.size(), 1, "Forage: found something in the forest")
-	check(lord.items[0].name in ["Potion", "Antitoxin", "Ether"], "from its list (%s)" % lord.items[0].name)
+	check(lord.items[0].name in ["Potion", "Antidote", "Ether"], "from its list (%s)" % lord.items[0].name)
 	b.actions.rest(lord)
 	check_eq(lord.items.size(), 1, "the tile is spent")
 	lord.personal_skills.clear()
@@ -1108,17 +1108,17 @@ func test_fury_master_at_arms_and_loot() -> void:
 	check_eq(Classes.get_data("Berserker").learn[20], "Fury", "Berserkers master Fury")
 	# Master at Arms: against an axe, the Vanguard takes up its sword (sword beats axe).
 	var vanguard := Unit.create("Vanguard", Unit.Team.PLAYER, Vector2i(6, 7), {"class": "Vanguard",
-		"items": ["Iron Spear", "Iron Sword", "Iron Axe"], "hp": 30, "str": 8, "dex": 6, "agi": 4, "lck": 2,
+		"items": ["Cheap Spear", "Cheap Sword", "Cheap Axe"], "hp": 30, "str": 8, "dex": 6, "agi": 4, "lck": 2,
 		"def": 8, "mov": 4})
 	b.units_root.add_child(vanguard)
 	brig.set_cell(Vector2i(6, 8))
 	check_eq(Combat.triangle_weapon(vanguard, brig, b.map), -1, "no switch without the skill")
 	vanguard.learned.assign(["Master at Arms"])
 	var sword := Combat.triangle_weapon(vanguard, brig, b.map)
-	check(sword >= 0 and vanguard.items[sword].name == "Iron Sword", "it picks the sword")
+	check(sword >= 0 and vanguard.items[sword].name == "Cheap Sword", "it picks the sword")
 	var f := Combat.forecast(brig, vanguard, b.map)
-	check_eq(f.def.get("weapon", ""), "Iron Sword", "the attacker's forecast shows the switch")
-	check_eq(vanguard.weapon.name, "Iron Spear", "but forecasting doesn't switch it")
+	check_eq(f.def.get("weapon", ""), "Cheap Sword", "the attacker's forecast shows the switch")
+	check_eq(vanguard.weapon.name, "Cheap Spear", "but forecasting doesn't switch it")
 	check_eq(f.def.triangle, 2, "and the sword's advantage, doubled by Triangle Adept")
 	vanguard.queue_free()
 	# Loot: a player's Loot ruins a village for gold.
@@ -1144,9 +1144,9 @@ func test_fury_master_at_arms_and_loot() -> void:
 		"+20 Hit against one in a forest")
 	b.map.set_terrain(brig.cell, ".")
 	lord.personal_skills.assign(["Harpoon"])
-	lord.items.push_front(Items.make("Iron Spear"))
+	lord.items.push_front(Items.make("Cheap Spear"))
 	lord.set_class("Hoplite")
-	check_eq(lord.max_range, 2, "Harpoon: an Iron Spear reaches 2 tiles")
+	check_eq(lord.max_range, 2, "Harpoon: an Cheap Spear reaches 2 tiles")
 	lord.personal_skills.clear()
 
 
@@ -1214,7 +1214,7 @@ func test_max_hp_weight_and_crit_skills() -> void:
 	check_eq(copy.base_max_hp, base, "and the same base")
 	copy.free()
 	# Brawn: weapons weigh 5 less.
-	brig.items.assign([Items.make("Steel Axe")])
+	brig.items.assign([Items.make("Fine Axe")])
 	brig.equip(0)
 	brig.strength = 0
 	var slow := Combat.attack_speed(brig)
@@ -1224,7 +1224,7 @@ func test_max_hp_weight_and_crit_skills() -> void:
 	brig.personal_skills.clear()
 	lord.personal_skills.assign(["Impale"])
 	brig.set_class("Jouster")
-	brig.items.assign([Items.make("Iron Spear")])
+	brig.items.assign([Items.make("Cheap Spear")])
 	brig.equip(0)
 	var vs_horse: int = Combat.forecast(lord, brig, b.map).atk.crit
 	lord.personal_skills.clear()
@@ -1306,10 +1306,10 @@ func test_mounted_class_skills() -> void:
 	check_eq(Skills.battle_mods(lord, brig, b.map, false).avo, 15, "and over the abyss")
 	b.map.set_terrain(lord.cell, ".")
 	brig.set_class("Archer")
-	give_weapon(brig, "Iron Bow")
+	give_weapon(brig, "Cheap Bow")
 	check_eq(Skills.battle_mods(lord, brig, b.map, false).avo, 15, "Low Profile: +15 against a bow")
 	brig.set_class("Brute")
-	give_weapon(brig, "Iron Axe")
+	give_weapon(brig, "Cheap Axe")
 	lord.learned.clear()
 	# Escort: no rescue penalty.
 	var dex := lord.combat_dex()
@@ -1360,8 +1360,8 @@ func test_mounted_class_skills() -> void:
 	lord.learned.assign(["Duality"])
 	var weapon_strike := Combat.strike(lord, brig, b.map)
 	check_eq(weapon_strike.dmg, Combat.damage(lord, brig, b.map) + 5, "Duality: a weapon strike adds half its INT")
-	lord.spells.assign(["Fire"])
-	var fire := Spells.get_spell("Fire")
+	lord.spells.assign(["Ember"])
+	var fire := Spells.get_spell("Ember")
 	var spell_strike := Combat.spell_strike(lord, brig, fire, b.map)
 	check(spell_strike.hit, "the spell lands")
 	check_eq(spell_strike.dmg, Combat.spell_damage(lord, brig, fire, b.map) + 4, "a spell adds half its STR")
@@ -1370,13 +1370,13 @@ func test_mounted_class_skills() -> void:
 	brig.personal_skills.clear()
 	# Longshot: +1 max range for ranged attacks on its own phase, not on the foe's.
 	lord.learned.assign(["Longshot"])
-	give_weapon(lord, "Knife")
+	give_weapon(lord, "Cheap Knife")
 	check_eq(lord.max_range, 3, "Longshot: a Knife reaches 3 on its phase")
 	b.phases.phase_side = Unit.Team.ENEMY
 	check_eq(lord.max_range, 2, "but counters at 2")
 	check_eq(Skills.as_own_phase(lord, func() -> int: return lord.max_range), 3, "its threat shows 3")
 	b.phases.phase_side = Unit.Team.PLAYER
-	give_weapon(lord, "Iron Sword")
+	give_weapon(lord, "Cheap Sword")
 	check_eq(lord.max_range, 1, "nothing for a melee weapon")
 	lord.learned.clear()
 	# Lifetaker: on either phase now.
@@ -1448,7 +1448,7 @@ func test_other_mounted_family_skills() -> void:
 	lord.learned.assign(["Pack Hunter"])
 	check_eq(Skills.battle_mods(lord, brig, b.map, true).hit, 0, "Pack Hunter: nothing alone")
 	var ally := Unit.create("Ally", Unit.Team.PLAYER, lord.cell + Vector2i(0, 1), {"class": "Footman",
-		"items": ["Iron Spear"], "hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 0, "def": 3, "mov": 5})
+		"items": ["Cheap Spear"], "hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 0, "def": 3, "mov": 5})
 	b.units_root.add_child(ally)
 	var mods := Skills.battle_mods(lord, brig, b.map, true)
 	check(mods.hit == 10 and mods.avo == 10, "+10 Hit and Avo with an ally next to it")
@@ -1462,7 +1462,7 @@ func test_other_mounted_family_skills() -> void:
 	lord.learned.assign(["From Above"])
 	check_eq(Combat.damage(lord, brig, b.map), covered_dmg + b.map.terrain_def(brig.cell), "From Above: no forest DEF")
 	check_eq(Combat.hit_margin(lord, brig, b.map), covered_hit + b.map.terrain_avoid(brig.cell), "nor forest Avo")
-	var fire := Spells.get_spell("Fire")
+	var fire := Spells.get_spell("Ember")
 	lord.learned.clear()
 	var spell_covered := Combat.spell_damage(lord, brig, fire, b.map)
 	lord.learned.assign(["From Above"])

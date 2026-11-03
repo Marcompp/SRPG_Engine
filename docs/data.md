@@ -57,9 +57,9 @@ mt=7
 effective=["horse"]
 ```
 
-- **An entry is a section**, named by its id (`[Iron Sword]`, `[Swordsman]`,
+- **An entry is a section**, named by its id (`[Cheap Sword]`, `[Swordsman]`,
   `[.]` for the plain terrain). The order of sections is the order in game.
-- **Keys** that aren't plain lowercase names need quotes: `"Iron Sword"=460`.
+- **Keys** that aren't plain lowercase names need quotes: `"Cheap Sword"=460`.
   Unquoted, ConfigFile drops their spaces.
 - **Map files** (`levels/`, a campaign's `chapters/`) are one entry each, with their keys at the
   top and no section header.

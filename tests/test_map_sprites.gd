@@ -332,7 +332,7 @@ func test_map_sprite_variants() -> void:
 	MapSprites.SPRITES.erase("Test sprite")
 	# Units are unarmed with no equipped weapon, else in its type's variant, and in their
 	# gender's variant.
-	var stats := {"class": "Footman", "items": ["Iron Spear"], "gender": "female", "hp": 20, "str": 5, "dex": 5,
+	var stats := {"class": "Footman", "items": ["Cheap Spear"], "gender": "female", "hp": 20, "str": 5, "dex": 5,
 		"agi": 5, "lck": 5, "def": 5, "mov": 5}
 	var u := Unit.create("Spear", Unit.Team.ENEMY, Vector2i.ZERO, stats)
 	check_eq(MapSprites.look_for(u).get("variants", []), ["spear", "female"], "armed: its weapon's type and its gender")
@@ -570,6 +570,75 @@ func test_units_animate() -> void:
 
 
 ## `list` without its item at `index`.
+func test_map_sprite_seams() -> void:
+	# On a copy: filling a sprite's seams changes no pose at rest in any of its variants,
+	# only fills empty pixels in drawn frames, leaves the other sprites alone, and leaves
+	# nothing to do the second time.
+	var dir := "user://test_map_sprite_seams/"
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir))
+	var file := _sheet_with_sprites()
+	var path := dir + file
+	DirAccess.copy_absolute(ProjectSettings.globalize_path(MapSpriteExporter.ART_DIR + file), ProjectSettings.globalize_path(path))
+	var info: Dictionary = MapSprites.SHEETS[file.get_basename()]
+	var cell: int = info.cell
+	var tags := MapSpriteExporter.animation_tags(AseFile.open(path))
+	var before := AseSheet.open(path)
+	var sprite: String = info.sprites.keys()[0]
+	var result := MapSpriteSeams.fill(path, [sprite], dir + "backups")
+	check(not result.has("error"), "fills: %s" % result.get("error", ""))
+	check(result.pixels == 0 or FileAccess.file_exists(result.get("backup", "")), "backs the sheet up first")
+	var after := AseSheet.open(path)
+	check_eq(after.error, "", "the filled sheet reads")
+	for name: String in info.sprites:
+		var at: Array = info.sprites[name]
+		var area := Rect2i(Vector2i(at[0], at[1]) * cell, Vector2i(cell, cell))
+		var own := MapSpriteSeams._layers_in(before, area)
+		if own.is_empty():
+			continue
+		var box := Rect2i(Vector2i.ZERO, area.size)
+		for stack: Array in MapSpriteSeams._stacks(before, own):
+			for plan: Dictionary in MapSpriteSeams._plans(before, area, own, tags):
+				for step in plan.frames.size():
+					var frame: int = plan.frames[step]
+					var was := _seam_colors(before, area, box, stack, frame)
+					var now := _seam_colors(after, area, box, stack, frame)
+					if name != sprite or plan.data or step == 0:
+						check(was == now, "%s, %s step %d: unchanged at rest" % [name, plan.anim, step])
+					else:
+						var only_empty := true
+						for i in was.size():
+							only_empty = only_empty and (was[i] == now[i] or was[i] == -1)
+						check(only_empty, "%s, %s step %d: only empty pixels filled" % [name, plan.anim, step])
+	var again := MapSpriteSeams.fill(path, [sprite], dir + "backups")
+	check_eq(again.get("pixels"), 0, "nothing left to fill the second time")
+	check_eq(again.get("left"), result.get("left"), "the same holes left")
+	check(MapSpriteSeams.fill(path, ["Nobody"], dir + "backups").has("error"), "a sprite not on the sheet is refused")
+
+
+## The palette index showing at each pixel of `area` in `frame` (-1: none), layers unmoved.
+func _seam_colors(sheet: AseSheet, area: Rect2i, box: Rect2i, stack: Array, frame: int) -> Array:
+	var owners := MapSpriteSeams._owners(sheet, area, box, stack, frame, {}, 0)
+	var colors := []
+	for i in owners.size():
+		colors.append(-1 if owners[i] == -1 else MapSpriteSeams._pixel(sheet, area, owners[i], frame, Vector2i(i % area.size.x, i / area.size.x)))
+	return colors
+
+
+func test_map_sprite_seam_marks() -> void:
+	# A layer moved off another opens a seam; a gap drawn into the art and moved along
+	# with it doesn't count.
+	var strip := Image.create_empty(16, 8, false, Image.FORMAT_RGBA8)
+	for y in range(1, 7):
+		strip.set_pixel(3, y, Color.WHITE)  # rest: a column, no gaps
+		strip.set_pixel(8 + 3, y, Color.WHITE)
+		strip.set_pixel(5, y, Color.WHITE)  # rest: a column with a gap at y 4
+		strip.set_pixel(8 + 5, y, Color.WHITE)
+	strip.set_pixel(8 + 3, 3, Color.TRANSPARENT)  # opens in frame 1
+	strip.set_pixel(5, 4, Color.TRANSPARENT)
+	strip.set_pixel(8 + 5, 3, Color.TRANSPARENT)  # the gap, a pixel up
+	check_eq(MapSpriteSeams.holes(strip, 8), {1: [Vector2i(3, 3)]}, "only the opened pixel is a seam")
+
+
 func _without(list: Array, index: int) -> Array:
 	var result := list.duplicate()
 	result.remove_at(index)
@@ -699,7 +768,7 @@ func test_steeds_on_their_own() -> void:
 
 
 func test_units_wear_their_colors() -> void:
-	var stats := {"class": "Footman", "items": ["Iron Spear", "Silver Spear"], "gender": "male", "hp": 20, "str": 5,
+	var stats := {"class": "Footman", "items": ["Cheap Spear", "Silver Spear"], "gender": "male", "hp": 20, "str": 5,
 		"dex": 5, "agi": 5, "lck": 5, "def": 5, "mov": 5,
 		"colors": {"skin": "dark", "hair": "red", "eye_l": "green", "eye_r": "blue"},
 		"mount": {"species": "Horse", "colors": {"fur": "grey", "mane": "white", "eye": "black", "hoof": "tan"}}}

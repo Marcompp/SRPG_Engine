@@ -72,7 +72,7 @@ For numbers and tables (terrain costs, class lists, race tags, AI settings) see
 - **Combat window** during a fight (GBA's numbers without the animation): a window per fighter with name, weapon, an HP bar that drains as hits land, and HIT, DMG and CRT; the player's side on the right, the striker's window lit.
 - **Units face each other** for the exchange, and keep facing the way they last turned. Picking a target turns the unit toward it, and whoever is stolen from, danced for, healed or traded with turns back.
 - **Hit feedback**: a "No damage" popup and sound, wall damage popping up over the wall.
-- **Notices**: a centered box that holds the game until Z ("Iron Sword broke!", "Got Potion", "Stole Ether", "Potion to convoy"), with the item's icon. For the player's own units only: other sides' news stays a popup over the unit. Item drops, chests, villages, steals and `@give` use it; the Notices option makes it close on its own, or turns it off (back to popups; the broken weapon then gets a big "<weapon> broke!").
+- **Notices**: a centered box that holds the game until Z ("Cheap Sword broke!", "Got Potion", "Stole Ether", "Potion to convoy"), with the item's icon. For the player's own units only: other sides' news stays a popup over the unit. Item drops, chests, villages, steals and `@give` use it; the Notices option makes it close on its own, or turns it off (back to popups; the broken weapon then gets a big "<weapon> broke!").
 
 ## 3. Units: stats, growth and identity
 
@@ -119,7 +119,7 @@ Design: [skills.md](skills.md). Data: `data/skills.cfg` (~120 skills); effect ke
 - **Examples by kind**:
   - Modifiers: Wrath, Death Blow, Darting Blow, Steady Stance, the Breakers, Boarder, Bulwark, Solo Fighter
   - Strike order: Vantage, Desperation, Quick Riposte, Wary Fighter, Dazzle, Close Counter
-  - Procs: Luna, Sol, Lethality, Pavise, Aegis, Mantlet, Miracle
+  - Procs: Luna, Sol, Coup de Grâce, Pavise, Aegis, Mantlet, Miracle
   - Crit: Killing Machine, Precision, Spellburn, Fury
   - After combat: Lifetaker, Galeforce, Poison Strike, Envenom, Savage Blow, Flow, Crowd Pleaser
   - Movement: Canto, Pass, Pathfinder, Forester, Climbing, Swimming
@@ -135,19 +135,19 @@ Design: [status_effects.md](status_effects.md). Data: `data/statuses.cfg`.
 
 - **Ailments**: Poison (damage each phase, never below 1 HP unless at 1), Silence (no spells or racial attacks), Sleep (no move/act/counter, wakes on damage), Paralyse (no move), Berserk (AI-controlled, attacks anyone nearest), Petrify (until cured, lingers between chapters, DEF +10, Avoid 0).
 - **Buffs** from skills: Flowing (+20 Avo), Crowd's Favor (stacks: +2 STR/AGI), Unbroken (immune to new statuses). Buffs end at the unit's next phase, stack, and survive cure-alls.
-- **Sources**: inflicting weapons (Venom Edge), status spells (Silence, Sleep, Bind, Berserk, Stone), skills (Envenom), events (`@status`, `@cure`).
-- **Cures**: Antitoxin, Panacea, Restore, Hold the Line; cleared between chapters unless lingering.
+- **Sources**: inflicting weapons (Poisoned Sword), status spells (Silence, Sleep, Bind, Berserk, Stone), skills (Envenom), events (`@status`, `@cure`).
+- **Cures**: Antidote, Panacea, Restore, Hold the Line; cleared between chapters unless lingering.
 - **Shown** as a colored dot on the unit, a line in the info panel, and a square on the Stats page with turns left.
 
 ## 8. Weapons, items and magic
 
-- **Weapons** (`data/weapons.cfg`): iron, steel, silver tiers; Killing Edge, Venom Edge, Pike, Hammer, Woodcutter, Javelin, Hatchet, Knife (and Steel, Silver Knife), Quarterstaff.
+- **Weapons** (`data/weapons.cfg`): Cheap, Fine and Masterwork tiers, and Silver (anti-spirit) sidegrades; Lethal Sword, Poisoned Sword, Pike, Hammer, Woodcutter, Javelin, Hatchet, Hurlbat, Kunai, the knives, Quarterstaff.
 - **Mys**: a weapon stat added to the wielder's INT while equipped (halved when broken). *(no weapon has it yet)*
 - **Weapon traits**: each weapon records how it kills (foe tags, crits, counters, range, bosses, the wielder's state); at 50 kills it earns a trait skill rolled from that history (-bane family, Far Shot, Wrath, Vantage...). Noted in the wielder's biography.
 - **Inventory**: 5 slots; units can carry weapons they can't wield (shown faded). In battle, Items shows the prep screen's item list (icons, uses, the equipped mark, the highlighted item's numbers below) with Equip, Use and Discard under it; Trade shows both units' items side by side and warns when the receiver can't use a weapon (`scripts/item_window.gd`).
-- **Consumables**: Potion, Ether, Antitoxin, Panacea, Repair Kit, Chest Key.
+- **Consumables**: Potion, Ether, Antidote, Panacea, Repair Kit, Small Key.
 - **Scrolls** teach skills (Celerity Scroll, Vigor Scroll); **spellbooks** teach a caster a spell for good (Earth Spike Book, Stone Book); **rings** grant skills while held (Power Ring, Speed Ring).
-- **MP-based magic** (`data/spells.cfg`): Heal, Restore, Fire, Firestorm (area), Earth Spike (raises a mountain), Silence, Sleep, Bind, Berserk, Stone. Damage spells have elements; any unit with `spells` in its roster can cast. Spells are also learned by level (class or roster `"learn_spells": {5: "Firestorm"}`, no cap) and from spellbooks.
+- **MP-based magic** (`data/spells.cfg`): Heal, Restore, Ember, Firestorm (area), Earth Spike (raises a mountain), Silence, Sleep, Bind, Berserk, Stone. Damage spells have elements; any unit with `spells` in its roster can cast. Spells are also learned by level (class or roster `"learn_spells": {5: "Firestorm"}`, no cap) and from spellbooks.
 - **Area spell cursor** skips invalid centers sensibly.
 
 ## 9. Mounts
@@ -192,7 +192,7 @@ Costs: `data/terrain.cfg` (table in the README).
 ## 12. Map objects
 
 - **Villages** (visit for items/gold; thieves burn them; Loot ruins them).
-- **Chests** (Lockpick, Loot or a Chest Key).
+- **Chests** (Lockpick, Loot or a Small Key).
 - **Doors** (20 HP): open like a chest, or break.
 - **Breakable tiles**: Cracked Wall, Cracked Fence, Trunk (falls into water as a bridge of up to 3 tiles). Break always hits for Attack, no counter, crit or EXP, uses durability; tile HP shows on hover.
 - **Shops** on the map.

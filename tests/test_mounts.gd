@@ -193,7 +193,7 @@ func test_mount_exp_and_loyal() -> void:
 	b.actions._apply_strike(brig, lord, {"hit": true, "crit": false, "dmg": 50}, dealt)
 	check(lord.hp <= 0, "only once: no mount left to save it")
 	# Enemy mounts from rosters scale with the rider's level.
-	var nomad := Unit.create("Outrider", Unit.Team.ENEMY, Vector2i.ZERO, {"class": "Archer", "items": ["Iron Bow"],
+	var nomad := Unit.create("Outrider", Unit.Team.ENEMY, Vector2i.ZERO, {"class": "Archer", "items": ["Cheap Bow"],
 		"lv": 8, "hp": 20, "str": 6, "dex": 6, "agi": 6, "lck": 2, "def": 4, "mov": 5, "mount": {"species": "Horse"}})
 	check_eq(nomad.mount.level, 4, "level 8 rider, level 4 horse")
 	check_eq(nomad.unit_class, "Outrider", "an Archer on a horse is a Outrider")

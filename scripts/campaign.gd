@@ -239,6 +239,8 @@ static func load_save() -> bool:
 	# units without colors roll their own, once, here.
 	for m: Dictionary in stable:
 		SaveGame.migrate_mount(m)
+	for i in convoy.size():
+		convoy[i] = Items.migrate(convoy[i])
 	for unit: Dictionary in army:
 		if not unit.has("colors"):
 			unit["colors"] = Races.roll_colors(unit.get("race", "Human"))

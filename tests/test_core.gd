@@ -9,12 +9,12 @@ func test_combat_formulas() -> void:
 	lord.set_cell(Vector2i(5, 2))
 	brig.set_cell(Vector2i(6, 2))
 	var f := Combat.forecast(lord, brig, b.map)
-	# Lord: STR 5 + Iron Sword 5 + triangle 1 - DEF 3 = 8; doubles (AS 9 vs -1).
+	# Lord: STR 5 + Cheap Sword 5 + triangle 1 - DEF 3 = 8; doubles (AS 9 vs -1).
 	check_eq(f.atk.dmg, 8, "lord damage")
 	check_eq(f.atk.hit, 100, "lord hit")
 	check_eq(f.atk.triangle, 1, "lord triangle")
 	check(f.atk.double, "lord should double")
-	# Brigand: STR 5 + Iron Axe 8 - 1 - DEF 4 = 8; hit 75 + 2 - 15 - avoid 25 = 37.
+	# Brigand: STR 5 + Cheap Axe 8 - 1 - DEF 4 = 8; hit 75 + 2 - 15 - avoid 25 = 37.
 	check_eq(f.def.dmg, 8, "brigand damage")
 	check_eq(f.def.hit, 37, "brigand hit")
 	check(f.can_counter, "brigand should counter at range 1")
@@ -40,7 +40,7 @@ func test_bow_and_thrown_ranges() -> void:
 	check(not archer.can_attack_at(1), "bow can't hit at range 1")
 	check(not Combat.can_counter(brig, archer), "archer can't counter adjacent")
 	brig.set_cell(Vector2i(7, 2))
-	check(not Combat.can_counter(archer, brig), "Iron Axe can't counter at range 2")
+	check(not Combat.can_counter(archer, brig), "Cheap Axe can't counter at range 2")
 	brig.equip(brig.items.find(brig.items.filter(func(w): return w.name == "Hatchet")[0]))
 	check(Combat.can_counter(archer, brig), "Hatchet counters at range 2")
 	check_eq(Combat.triangle(archer, brig), 1, "bow wins the triangle at range")
@@ -59,7 +59,7 @@ func test_weapon_break_ends_strikes() -> void:
 	Sound.played.clear()
 	await b.actions.do_combat(lord, brig)
 	check(Sound.played.has("break"), "breaking is heard")
-	check_eq(lord.weapon.get("name", ""), "Iron Sword", "a broken weapon stays equipped")
+	check_eq(lord.weapon.get("name", ""), "Cheap Sword", "a broken weapon stays equipped")
 	check(Weapons.is_broken(lord.weapon), "and is broken")
 	check_eq(lord.weapon.uses, 0, "at 0 uses, never below")
 
@@ -146,10 +146,10 @@ func test_heal_spell() -> void:
 ## Spell EXP grows with the base MP cost, never below a weapon's; a status that takes
 ## counts as dealing damage.
 func test_spell_exp_weighted_by_cost() -> void:
-	check_eq(Experience.spell_factor(Spells.get_spell("Fire")), 1.0, "a 3 MP spell: x1 (never below)")
+	check_eq(Experience.spell_factor(Spells.get_spell("Ember")), 1.0, "a 3 MP spell: x1 (never below)")
 	check_eq(Experience.spell_factor(Spells.get_spell("Heal")), 1.0, "4 MP: x1")
 	check_eq(Experience.spell_factor(Spells.get_spell("Stone")), 1.75, "10 MP: x1.75")
-	check_eq(Experience.spell_exp(Experience.SUPPORT_EXP, Spells.get_spell("Mend")), 14, "Mend: 11 x 1.25")
+	check_eq(Experience.spell_exp(Experience.SUPPORT_EXP, Spells.get_spell("Greater Heal")), 14, "Greater Heal: 11 x 1.25")
 	check_eq(Experience.spell_exp(Experience.SUPPORT_EXP, Spells.get_spell("Far Heal")), 15, "Far Heal: 11 x 1.375")
 	check_eq(Experience.spell_exp(80, Spells.get_spell("Stone")), Experience.EXP_PER_LEVEL, "capped at one level")
 	var mage := unit_named("Mage")
@@ -192,8 +192,8 @@ func test_action_ranges() -> void:
 	await press(KEY_X)
 	await press(KEY_X)
 	await press(KEY_X)
-	# A weapon: an Iron Sword reaches 1 tile.
-	lord.items.assign([Items.make("Iron Sword")])
+	# A weapon: an Cheap Sword reaches 1 tile.
+	lord.items.assign([Items.make("Cheap Sword")])
 	lord.equip(0)
 	b.cursor.cell = lord.cell
 	await press(KEY_Z)
@@ -215,17 +215,17 @@ func test_fire_forecast_and_counter() -> void:
 	clear_board([mage, sold])
 	mage.set_cell(Vector2i(5, 2))
 	sold.set_cell(Vector2i(7, 2))
-	var fire := Spells.get_spell("Fire")
+	var fire := Spells.get_spell("Ember")
 	var f := Combat.spell_forecast(mage, sold, fire, b.map)
 	check_eq(f.atk.dmg, 10, "Fire damage: INT 6 + 5 - MP 1")
 	sold.mp = 0
 	check_eq(Combat.spell_damage(mage, sold, fire, b.map), 11, "current MP is magic defense")
 	sold.mp = 1
-	check(not f.can_counter, "Iron Spear can't counter at range 2")
+	check(not f.can_counter, "Cheap Spear can't counter at range 2")
 	sold.equip(1)
 	f = Combat.spell_forecast(mage, sold, fire, b.map)
 	check(f.can_counter, "Javelin counters at range 2")
-	await b.actions.do_spell_attack(mage, sold, "Fire")
+	await b.actions.do_spell_attack(mage, sold, "Ember")
 	check_eq(mage.mp, 11, "Fire costs 3 MP")
 
 
@@ -403,7 +403,7 @@ func test_equipped_weapon_skips_items() -> void:
 	var lord := unit_named("Lord")
 	var potion := Items.make("Potion")
 	lord.items.push_front(potion)
-	check_eq(lord.weapon.name, "Iron Sword", "equipped = first weapon, not first item")
+	check_eq(lord.weapon.name, "Cheap Sword", "equipped = first weapon, not first item")
 	lord.equip(0)
 	check(lord.items[0] == potion, "equip() ignores consumables")
 	check_eq(lord.weapon_ranges().size(), 2, "ranges come from weapons only")
@@ -443,21 +443,21 @@ func test_trade_swap_and_give() -> void:
 	check_eq(b.state, b.State.TARGETING, "choosing a trade partner")
 	await press(KEY_Z)
 	check_eq(b.state, b.State.TRADE, "trade screen open")
-	# Lord: Iron Sword, Knife, Potion. Dancer: Potion.
-	# Give the Knife (slot 1) to the Dancer's empty slot 1.
+	# Lord: Cheap Sword, Cheap Knife, Potion. Dancer: Potion.
+	# Give the Cheap Knife (slot 1) to the Dancer's empty slot 1.
 	await press(KEY_DOWN)
 	await press(KEY_Z)
 	check_eq(b.input.trade.cursor, Vector2i(1, 1), "cursor jumps to the same row on the partner's side")
 	await press(KEY_Z)
-	check_eq(dancer.items.map(func(i): return i.name), ["Potion", "Knife"], "Knife handed over")
-	check_eq(lord.items.map(func(i): return i.name), ["Iron Sword", "Potion"], "Lord lost the Knife")
-	# Swap the Dancer's Potion (right slot 0) with the Lord's Iron Sword (left slot 0).
+	check_eq(dancer.items.map(func(i): return i.name), ["Potion", "Cheap Knife"], "Knife handed over")
+	check_eq(lord.items.map(func(i): return i.name), ["Cheap Sword", "Potion"], "Lord lost the Cheap Knife")
+	# Swap the Dancer's Potion (right slot 0) with the Lord's Cheap Sword (left slot 0).
 	await press(KEY_UP)
 	await press(KEY_Z)
 	check_eq(b.input.trade.cursor, Vector2i(0, 0), "cursor jumps back to the Lord's row 0")
 	await press(KEY_Z)
 	check_eq(lord.items.map(func(i): return i.name), ["Potion", "Potion"], "swap: Lord")
-	check_eq(dancer.items.map(func(i): return i.name), ["Iron Sword", "Knife"], "swap: Dancer")
+	check_eq(dancer.items.map(func(i): return i.name), ["Cheap Sword", "Cheap Knife"], "swap: Dancer")
 	check(lord.weapon.is_empty(), "Lord is now unarmed")
 	await press(KEY_X)
 	check_eq(b.state, b.State.MENU, "leaving the trade screen returns to the unit menu")
@@ -475,7 +475,7 @@ func test_trade_reorders_own_items() -> void:
 	await press(KEY_Z)
 	await pick("Trade")
 	await press(KEY_Z)
-	# Lord: Iron Sword, Knife, Potion. Pick up the Potion, come back across, drop it on the Knife.
+	# Lord: Cheap Sword, Cheap Knife, Potion. Pick up the Potion, come back across, drop it on the Cheap Knife.
 	await press(KEY_DOWN)
 	await press(KEY_DOWN)
 	await press(KEY_Z)
@@ -483,7 +483,7 @@ func test_trade_reorders_own_items() -> void:
 	await press(KEY_LEFT)
 	check_eq(b.input.trade.cursor, Vector2i(0, 1), "Left comes back to the Lord's side while holding")
 	await press(KEY_Z)
-	check_eq(lord.items.map(func(i): return i.name), ["Iron Sword", "Potion", "Knife"], "swapped within the Lord's items")
+	check_eq(lord.items.map(func(i): return i.name), ["Cheap Sword", "Potion", "Cheap Knife"], "swapped within the Lord's items")
 	check_eq(dancer.items.map(func(i): return i.name), ["Potion"], "the Dancer's untouched")
 	check(b.input.move_committed, "reordering commits the move, like any trade")
 	# Picking an item and dropping it on itself puts it back.
@@ -493,7 +493,7 @@ func test_trade_reorders_own_items() -> void:
 	check_eq(b.input.trade.cursor, Vector2i(0, 0), "back on the held item")
 	await press(KEY_Z)
 	check_eq(b.input.trade.held, Vector2i(-1, -1), "dropped back where it was")
-	check_eq(lord.items.map(func(i): return i.name), ["Iron Sword", "Potion", "Knife"], "nothing moved")
+	check_eq(lord.items.map(func(i): return i.name), ["Cheap Sword", "Potion", "Cheap Knife"], "nothing moved")
 
 
 func test_trade_repeatable_and_keeps_action() -> void:
@@ -696,7 +696,7 @@ func test_danger_zone_drops_a_kill_before_canto() -> void:
 	await process_frame
 	lord.set_cell(Vector2i(0, 0))
 	ride(fighter, "Horse")
-	give_weapon(fighter, "Iron Spear")
+	give_weapon(fighter, "Cheap Spear")
 	fighter.dexterity = 50  # can't miss
 	fighter.set_cell(Vector2i(5, 6))
 	brig.set_cell(Vector2i(14, 0))
@@ -764,7 +764,7 @@ func test_status_screen() -> void:
 	await press(KEY_RIGHT)
 	check_eq(screen.page, 1, "Right: Items page")
 	texts = _texts(screen)
-	check(texts.has("E") and texts.has("Iron Sword"), "equipped weapon marked")
+	check(texts.has("E") and texts.has("Cheap Sword"), "equipped weapon marked")
 	check(texts.has("Sword") and not texts.has("Mt"), "weapons show their type, not their numbers")
 	check(texts.has("Weapons"), "the Items page lists the weapon types it can use")
 	check(Glossary.weapon_type("sword").contains("beats Axe, loses to Spear"), "with their place in the triangle")
@@ -856,7 +856,7 @@ func test_status_screen_detail_mode() -> void:
 	await press(KEY_D)
 	check_eq(screen.highlighted_text(), Glossary.weapon_type("sword"), "Items page: starts on the weapon types")
 	await press(KEY_DOWN)
-	check(screen.highlighted_text().begins_with("Iron Sword (Sword)"), "then the items: weapon details")
+	check(screen.highlighted_text().begins_with("Cheap Sword (Sword)"), "then the items: weapon details")
 	await press(KEY_X)
 	check(not screen.detail and b.state == b.State.STATUS, "X also leaves detail mode first")
 	await press(KEY_X)
@@ -1066,7 +1066,7 @@ func test_broken_weapons_and_repair() -> void:
 	check_eq(Combat.base_attack(lord), atk - sword.mt + floori(sword.mt / 2.0), "half Mt")
 	check_eq(Combat.base_hit(lord), hit - Weapons.BROKEN_HIT_PENALTY, "-30 Hit")
 	check_eq(Combat.base_crit(lord), int(lord.combat_dex() * 0.5), "no Crit")
-	check_eq(Items.label(sword), "Iron Sword  broken", "menus say it's broken")
+	check_eq(Items.label(sword), "Cheap Sword  broken", "menus say it's broken")
 	check(Glossary.item(sword).contains("BROKEN"), "and so does its description")
 	check(Combat.damage(lord, brig, b.map) >= 0 and lord.can_attack_at(1), "it can still attack")
 	# Repair Kit: pick the weapon from the Items menu.
@@ -1079,7 +1079,7 @@ func test_broken_weapons_and_repair() -> void:
 	await press(KEY_X)
 	check_eq(b.input.menus.context, "item", "X: back to the kit's submenu")
 	await pick("Use")
-	await pick("Iron Sword  0/46")
+	await pick("Cheap Sword  0/46")
 	check_eq(sword.uses, Weapons.max_uses(sword), "repaired to full uses")
 	check(not Weapons.is_broken(sword), "and no longer broken")
 	check_eq(lord.items.filter(func(it): return it.name == "Repair Kit")[0].uses, 1, "the kit has a use left")
@@ -1090,10 +1090,10 @@ func test_broken_weapons_and_repair() -> void:
 func test_item_submenu_equip_and_discard() -> void:
 	var lord := unit_named("Lord")
 	clear_board([lord])
-	lord.items.assign([Items.make("Iron Sword"), Items.make("Silver Sword"), Items.make("Potion")])
+	lord.items.assign([Items.make("Cheap Sword"), Items.make("Masterwork Sword"), Items.make("Potion")])
 	await open_menu_in_place(lord)
 	await pick("Items")
-	await pick("Iron Sword  46  (E)")
+	await pick("Cheap Sword  46  (E)")
 	check(not b.ui.menu_options.has("Equip"), "the equipped weapon has no Equip")
 	check(not b.ui.menu_options.has("Use"), "weapons have no Use")
 	await press(KEY_X)
@@ -1101,7 +1101,7 @@ func test_item_submenu_equip_and_discard() -> void:
 	await pick(Items.label(lord.items[1]))
 	check_eq(b.ui.menu_options, ["Equip", "Discard"] as Array[String], "a spare weapon: Equip, Discard")
 	await pick("Equip")
-	check_eq(lord.items[0].name, "Silver Sword", "equipped (moved to the top)")
+	check_eq(lord.items[0].name, "Masterwork Sword", "equipped (moved to the top)")
 	check_eq(b.input.menus.context, "items", "back in the items menu")
 	check_eq(b.ui.menu_index, 0, "on the weapon just equipped")
 	check(not lord.has_acted, "equipping doesn't end the turn")

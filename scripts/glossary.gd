@@ -41,13 +41,17 @@ const MOVE_TYPES := {  # i18n
 }
 
 const WEAPON_NOTES := {  # i18n
-	"Killing Edge": "Its high critical rate makes it deadly.",
-	"Knife": "Light enough to throw at range 2.",
-	"Steel Knife": "Light enough to throw at range 2.",
+	"Lethal Sword": "Its high critical rate makes it deadly.",
+	"Cheap Knife": "Light enough to throw at range 2.",
+	"Fine Knife": "Light enough to throw at range 2.",
+	"Masterwork Knife": "Light enough to throw at range 2.",
 	"Silver Knife": "Light enough to throw at range 2.",
+	"Kunai": "Light enough to throw at range 2. Its high critical rate makes it deadly.",
 	"Javelin": "A spear that can be thrown at range 2.",
 	"Hatchet": "An axe that can be thrown at range 2.",
-	"Iron Bow": "Can't hit adjacent foes. Wins the weapon triangle when shooting from range.",
+	"Hurlbat": "An axe that can be thrown at range 2.",
+	"Cheap Bow": "Can't hit adjacent foes. Wins the weapon triangle when shooting from range.",
+	"Masterwork Bow": "Can't hit adjacent foes. Wins the weapon triangle when shooting from range.",
 	"Silver Bow": "Can't hit adjacent foes. Wins the weapon triangle when shooting from range.",
 	"Pike": "A long spear made for unhorsing riders.",
 	"Hammer": "Crushes armor.",
@@ -57,7 +61,7 @@ const WEAPON_NOTES := {  # i18n
 
 const SPELL_NOTES := {  # i18n
 	"Heal": "Restores INT + {power} HP to an adjacent ally.",
-	"Fire": "Single-target fire magic: INT + {power} damage. The target may counter.",
+	"Ember": "Single-target fire magic: INT + {power} damage. The target may counter.",
 	"Firestorm": "Hits every enemy in a small cross: INT + {power} damage each. No counters.",
 	"Earth Spike": "INT + {power} damage to a unit on the target tile, then raises a mountain there.",
 	"Restore": "Cures every status of an adjacent ally.",

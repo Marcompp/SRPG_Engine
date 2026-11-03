@@ -1039,7 +1039,7 @@ Zinnia: Take this!
 @exit Chrysanta
 @exit Zinnia
 @move Zinnia (9, 8)
-@fight Zinnia, Chrysanta | Zinnia hit 10, Chrysanta crit 20 | with Killer Bow
+@fight Zinnia, Chrysanta | Zinnia hit 10, Chrysanta crit 20 | with Lethal Bow
 @enter Chrysanta, right
 @enter Zinnia, mid_left
 Zinnia: Ugh...

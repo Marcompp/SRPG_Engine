@@ -6,7 +6,7 @@
 Pettigrew: Ghosts! Moaning, rattling, doors slamming all night. Nobody will buy the place.
 Doran: Evict the ghosts. Two thousand gold. Half up front?
 Pettigrew: Nothing up front. But I'll throw in the key. Here.
-@give Rosalind, Chest Key
+@give Rosalind, Small Key
 Mags: Two thousand. That's three months of soup. Real soup, with things in it.
 Rosalind: How do you evict a ghost? Is there a form?
 @camera (10, 1)

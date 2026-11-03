@@ -20,7 +20,7 @@ func test_break_wall_through_menu() -> void:
 	await open_menu_in_place(fighter)
 	await pick("Break")
 	check_eq(b.ui.menu_options.size(), 2, "both axes reach the wall")
-	await press(KEY_Z)  # Iron Axe
+	await press(KEY_Z)  # Cheap Axe
 	check_eq(b.input.targeting.mode, "break", "then pick the tile")
 	check_eq(b.cursor.cell, wall, "the cursor jumps to it")
 	check(b.ui._spell_label.text.contains("Cracked Wall  HP 20 -> 5"), "forecast: STR 7 + Mt 8 = 15 damage")
@@ -91,17 +91,17 @@ func test_doors_open_or_break() -> void:
 	check_eq(b.map.terrain_key(door), "_", "the door opens onto floor")
 	check(scout.has_acted, "opening ends the turn")
 	check(not b.map.tile_hp.has(door), "an open door has nothing left to break")
-	# A Chest Key works too, and is used up.
+	# A Small Key works too, and is used up.
 	b.map.set_terrain(door, "+")
 	check_eq(b.map.tile_hp.get(door), 20, "a fresh door has full HP")
 	scout.set_cell(Vector2i(5, 7))
 	knight.set_cell(Vector2i(3, 5))
-	knight.items.append(Items.make("Chest Key"))
+	knight.items.append(Items.make("Small Key"))
 	await open_menu_in_place(knight)
 	await pick("Open Door")
 	await press(KEY_Z)
 	check_eq(b.map.terrain_key(door), "_", "opened with a key")
-	check(not knight.items.any(func(it): return it.name == "Chest Key"), "the key is used up")
+	check(not knight.items.any(func(it): return it.name == "Small Key"), "the key is used up")
 
 
 func test_tile_hp_survives_suspend() -> void:
@@ -144,7 +144,7 @@ func test_enemies_break_and_open_obstacles() -> void:
 	isolate([lord, brig])
 	await process_frame
 	brig.ai = AIProfiles.resolve({})  # a charger
-	brig.items.assign([Items.make("Iron Axe")])
+	brig.items.assign([Items.make("Cheap Axe")])
 	brig.equip(0)
 	lord.set_cell(Vector2i(2, 2))  # walled in
 	# The cracked wall is the short way in: it walks up and hits it (STR 5 + Mt 8).
@@ -157,16 +157,16 @@ func test_enemies_break_and_open_obstacles() -> void:
 	brig.ai = AIProfiles.resolve({"breaks": false})
 	await EnemyAI.take_turn(brig, b)
 	check_eq(b.map.tile_hp.get(Vector2i(6, 2)), 20, "breaks: false leaves the wall alone")
-	# With a Chest Key, a door is quicker: it walks up and opens it.
+	# With a Small Key, a door is quicker: it walks up and opens it.
 	brig.has_acted = false
 	brig.ai = AIProfiles.resolve({})
-	brig.items.append(Items.make("Chest Key"))
+	brig.items.append(Items.make("Small Key"))
 	lord.set_cell(Vector2i(3, 2))
 	brig.set_cell(Vector2i(3, 7))
 	await EnemyAI.take_turn(brig, b)
 	check_eq(brig.cell, Vector2i(3, 5), "it walks to the door")
 	check_eq(b.map.terrain_key(Vector2i(3, 4)), "_", "and opens it")
-	check(not brig.items.any(func(it): return it.name == "Chest Key"), "using up its key")
+	check(not brig.items.any(func(it): return it.name == "Small Key"), "using up its key")
 	check_eq(b.map.tile_hp.get(Vector2i(6, 2)), 20, "the wall is left alone")
 	# A wall breaker goes for the wall even when the way to its foe is open.
 	b.map.set_terrain(Vector2i(3, 4), "+")
@@ -182,14 +182,14 @@ func test_enemies_break_and_open_obstacles() -> void:
 	b.map.object_at(Vector2i(1, 3)).state = "looted"
 	brig.has_acted = false
 	brig.ai = AIProfiles.resolve({"preset": "thief"})
-	brig.items.append(Items.make("Chest Key"))
+	brig.items.append(Items.make("Small Key"))
 	brig.set_cell(Vector2i(3, 7))
 	await EnemyAI.take_turn(brig, b)
 	check_eq(b.map.terrain_key(Vector2i(3, 4)), "_", "a thief opens a door with no chest behind it")
 
 
 func test_hidden_gender() -> void:
-	var data := {"class": "Brute", "items": ["Iron Axe"], "hp": 20, "str": 5, "dex": 1, "agi": 4,
+	var data := {"class": "Brute", "items": ["Cheap Axe"], "hp": 20, "str": 5, "dex": 1, "agi": 4,
 		"lck": 0, "def": 3, "mov": 5}
 	# Generics get a random gender.
 	var seen := {}
@@ -203,7 +203,7 @@ func test_hidden_gender() -> void:
 	# Other races roll from their ratio.
 	data["race"] = "Stoneborn"
 	data["class"] = "Axeman"
-	data["items"] = ["Iron Axe"]
+	data["items"] = ["Cheap Axe"]
 	var stone := Unit.create("Statue", Unit.Team.ENEMY, Vector2i.ZERO, data)
 	check_eq(stone.gender, "none", "the Stoneborn have no gender")
 	check(Names.random("Stoneborn", "none") != "", "and still get a name")

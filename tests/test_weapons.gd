@@ -47,7 +47,7 @@ func test_trait_at_fifty_kills() -> void:
 	var earned: String = lord.weapon.get("trait", "")
 	check(earned != "", "the 50th kill earns a trait")
 	check(lord.weapon.skills.has(earned) and Skills.of(lord).has(earned), "a skill while equipped")
-	check(lord.biography.any(func(e): return Text.render(e).begins_with("Their Iron Sword earned ")), "in the biography")
+	check(lord.biography.any(func(e): return Text.render(e).begins_with("Their Cheap Sword earned ")), "in the biography")
 	var copy := SaveGame.unit_from_dict(SaveGame.unit_to_dict(lord))
 	check_eq(copy.weapon.get("trait", ""), earned, "kept with the weapon")
 	copy.free()
@@ -60,14 +60,14 @@ func test_trait_at_fifty_kills() -> void:
 func test_mys_adds_to_int() -> void:
 	var stats := {"hp": 30, "str": 2, "int": 6, "dex": 5, "agi": 5, "lck": 0, "def": 2, "mov": 5}
 	var mage := Unit.create("Mage", Unit.Team.PLAYER, Vector2i(2, 2), stats.merged({"class": "Mage",
-		"items": ["Quarterstaff"], "spells": ["Fire", "Heal"]}))
+		"items": ["Quarterstaff"], "spells": ["Ember", "Heal"]}))
 	var foe := Unit.create("Foe", Unit.Team.ENEMY, Vector2i(3, 2), stats.merged({"class": "Footman",
-		"items": ["Iron Spear"]}))
+		"items": ["Cheap Spear"]}))
 	isolate([])
 	for u in [mage, foe]:
 		b.units_root.add_child(u)
 	var int_before := mage.combat_int()
-	var fire := Spells.get_spell("Fire")
+	var fire := Spells.get_spell("Ember")
 	var dmg_before := Combat.spell_damage(mage, foe, fire, b.map)
 	foe.hp = 1
 	var heal_before := Spells.heal_amount(mage, Spells.get_spell("Heal"), foe)

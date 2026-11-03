@@ -5,7 +5,7 @@ extends "res://tests/test_base.gd"
 ## A Brigand on `side` at `cell` (named after the side unless `unit_name` is given).
 func _spawn(side: Unit.Team, cell: Vector2i, unit_name := "") -> Unit:
 	var u := Unit.create(unit_name if unit_name else Factions.NAMES[side], side, cell, {"class": "Brute",
-		"items": ["Iron Axe"], "hp": 30, "str": 6, "dex": 4, "agi": 3, "lck": 0, "def": 3, "mov": 5})
+		"items": ["Cheap Axe"], "hp": 30, "str": 6, "dex": 4, "agi": 3, "lck": 0, "def": 3, "mov": 5})
 	b.units_root.add_child(u)
 	return u
 
@@ -472,7 +472,7 @@ func test_haunted_manor_sir_hollow_joins() -> void:
 	var rosalind := unit_named("Rosalind")
 	var hollow := unit_named("Sir Hollow", Unit.Team.NEUTRAL)
 	check(hollow != null and hollow.move_type == "spirit", "Sir Hollow is a yellow ghost who moves through walls")
-	check(rosalind.items.any(func(it): return it.name == "Chest Key"), "Pettigrew hands over a key")
+	check(rosalind.items.any(func(it): return it.name == "Small Key"), "Pettigrew hands over a key")
 	check(not Factions.hostile(Unit.Team.PLAYER, hollow.team), "the ghosts are nobody's foes")
 	var before := hollow.cell
 	await EnemyAI.take_turn(hollow, b)
@@ -544,7 +544,7 @@ func test_wings_pegasus_and_plinth() -> void:
 	check(rosalind.personal_skills.has("Pegasus Lover"), "thanks to Pegasus Lover, learned with her")
 	check(rosalind.mount_classes.is_empty(), "a visible skill, not a hidden override")
 	check_eq(rosalind.move_type, "flying", "and flies")
-	check(rosalind.spells.has("Fire"), "keeping her spells")
+	check(rosalind.spells.has("Ember"), "keeping her spells")
 	check(rosalind.items.any(func(it): return it.name == "Javelin"), "with a Javelin from the rancher")
 	check(Campaign.stable.is_empty(), "the pegasus isn't left in the stable")
 	await b.events.on_turn(2, "player")

@@ -1,8 +1,8 @@
 # Status effects (design notes)
 
 Design notes. The whole build order is built (`scripts/statuses.gd`): the core,
-Poison, Silence, Sleep, Paralyse, Petrify, Berserk, Antitoxin, Panacea, Restore, the
-`@status` / `@cure` event commands, `inflict` on weapons and spells (Venom Edge; the
+Poison, Silence, Sleep, Paralyse, Petrify, Berserk, Antidote, Panacea, Restore, the
+`@status` / `@cure` event commands, `inflict` on weapons and spells (Poisoned Sword; the
 Silence, Sleep, Bind, Berserk and Stone spells) and the Envenom skill. What's left
 is under AI ("Later") and the UI pass (icons).
 A **status** is a temporary condition on a unit
@@ -77,7 +77,7 @@ EXP for it, and it counts as a death for defeat conditions and events.
   poison swamp).
 - **Status spells** (`status_only`): enemy-target spells with no damage and no
   counter, using the normal spell hit chance; a hit inflicts. Silence (Silence),
-  Sleep (Sleep), Bind (Paralyse), Berserk (Berserk), Stone (Petrify). Venom Edge is
+  Sleep (Sleep), Bind (Paralyse), Berserk (Berserk), Stone (Petrify). Poisoned Sword is
   a weak sword that always poisons on a hit.
 
 ### Berserk
@@ -92,7 +92,7 @@ EXP for it, and it counts as a death for defeat conditions and events.
   down X, an ally, while berserk at ..." (or "an ally gone berserk" for the one who
   killed the berserk unit on the counter).
 - **Cures:** the turn count running out; a Restore spell (ally target, cures every
-  status, heals nothing; the enemy AI doesn't cast it yet); items: Antitoxin
+  status, heals nothing; the enemy AI doesn't cast it yet); items: Antidote
   (Poison), Panacea (everything).
 
 ## UI
@@ -122,7 +122,7 @@ EXP for it, and it counts as a death for defeat conditions and events.
 
 1. **Core:** `statuses.gd`, the unit field, the skill source, ticking and expiry,
    save/restore, the chapter clear with `lingers`, immunity, the event command, the
-   basic UI. Content: Poison, Antitoxin, Restore.
+   basic UI. Content: Poison, Antidote, Restore.
 2. **Restrictions:** Silence, Sleep, Paralyse and Petrify (`restrict`,
    `cure_on_hit`, `no_avoid`, no counters), AI skipping restricted actions.
 3. **Sources:** `inflict` on weapons, spells and abilities, the forecast note, the

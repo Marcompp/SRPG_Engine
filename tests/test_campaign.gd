@@ -141,18 +141,18 @@ func test_chests() -> void:
 	await press(KEY_Z)
 	await press(KEY_Z)
 	await pick("Open")
-	check_eq(scout.items[-1].name, "Silver Sword", "a rogue opens chests without a key")
+	check_eq(scout.items[-1].name, "Masterwork Sword", "a rogue opens chests without a key")
 	check_eq(b.map.object_at(Vector2i(3, 2)).state, "opened", "chest opened")
-	# Anyone else needs a Chest Key, which is used up.
+	# Anyone else needs a Small Key, which is used up.
 	lord.set_cell(Vector2i(11, 2))
 	check(not b.actions.can_open_chest(lord), "no key, no Open")
-	lord.items.append(Items.make("Chest Key"))
+	lord.items.append(Items.make("Small Key"))
 	check(b.actions.can_open_chest(lord), "with a key: Open")
 	b.cursor.cell = lord.cell
 	await press(KEY_Z)
 	await press(KEY_Z)
 	await pick("Open")
-	check(not lord.items.any(func(it): return it.name == "Chest Key"), "the key is used up")
+	check(not lord.items.any(func(it): return it.name == "Small Key"), "the key is used up")
 	check(lord.items.any(func(it): return it.name == "Hammer"), "and the chest's item received")
 
 
@@ -184,7 +184,7 @@ func test_lent_resting_and_joining() -> void:
 			await b.actions._remove_dead_and_award([cleric] as Array[Unit], [])
 		else:
 			cleric.exp_points = 77
-		b.events.event_units = {"Ted": {"team": "player", "class": "Brute", "items": ["Iron Axe"], "hp": 20, "str": 5,
+		b.events.event_units = {"Ted": {"team": "player", "class": "Brute", "items": ["Cheap Axe"], "hp": 20, "str": 5,
 			"dex": 4, "agi": 3, "lck": 0, "def": 2, "mov": 5, "cell": Vector2i(2, 4)}}
 		await b.events.run([["spawn", "Ted", null, {}], ["rest", "Fighter", 2], ["rest", "Archer", -1]])
 		Campaign.finish_chapter(b)
@@ -248,7 +248,7 @@ func test_campaign_army_carries_over() -> void:
 	var lord := unit_named("Lord")
 	var fighter := unit_named("Fighter")
 	lord.exp_points = 60
-	lord.items.append(Items.make("Chest Key"))
+	lord.items.append(Items.make("Small Key"))
 	fighter.hp = 0
 	var involved: Array[Unit] = [fighter]
 	await b.actions._remove_dead_and_award(involved, [])
@@ -259,7 +259,7 @@ func test_campaign_army_carries_over() -> void:
 	check_eq(Campaign.fallen.size(), 1, "kept among the fallen")
 	check(Text.render(Campaign.fallen[0].unit.biography[-1]).begins_with("Fell in Chapter 1"), "with the event in its biography")
 	check_eq(Campaign.army_unit("Lord").exp_points, 60, "EXP carried over")
-	check(Campaign.army_unit("Lord").items.any(func(it): return it.name == "Chest Key"), "items carried over")
+	check(Campaign.army_unit("Lord").items.any(func(it): return it.name == "Small Key"), "items carried over")
 	check(not Campaign.army_unit("Scout").is_empty(), "chapter 2's recruit joined")
 	check(Text.render(Campaign.army_unit("Scout").biography[-1]).begins_with("Joined the army in Chapter 2"), "and logged it")
 	# Saved: a reload gets the same campaign back.
@@ -590,7 +590,7 @@ func _prep_press(prep: Control, code: Key) -> void:
 func test_prep_screen_info_and_scrolling() -> void:
 	Campaign.start_new()
 	for i in 20:
-		Campaign.convoy.append(Items.make("Iron Sword"))
+		Campaign.convoy.append(Items.make("Cheap Sword"))
 	Campaign.save()  # the prep screen loads the campaign
 	var prep: Control = load("res://scenes/prep.tscn").instantiate()
 	root.add_child(prep)
@@ -612,7 +612,7 @@ func test_prep_screen_info_and_scrolling() -> void:
 	prep._enter("shop")
 	prep.column = 1
 	_prep_press(prep, KEY_D)
-	check(prep._help.visible and prep._help_label.text.begins_with("Iron Sword"), "D on an item shows its help")
+	check(prep._help.visible and prep._help_label.text.begins_with("Cheap Sword"), "D on an item shows its help")
 	_prep_press(prep, KEY_X)
 	check(not prep._help.visible and prep.mode == "shop", "a key closes it without leaving the shop")
 	# Long lists scroll to keep the highlighted row on screen.
@@ -800,7 +800,7 @@ func test_prep_screen_repair() -> void:
 	await start_chapter(0)
 	var lord_data := Campaign.army_unit("Lord")
 	lord_data.items[0].uses = 0
-	Campaign.convoy.append(Weapons.make("Iron Axe"))
+	Campaign.convoy.append(Weapons.make("Cheap Axe"))
 	Campaign.convoy[-1].uses = 5
 	Campaign.save()  # the prep screen loads the campaign from its save
 	var prep: Control = load("res://scenes/prep.tscn").instantiate()

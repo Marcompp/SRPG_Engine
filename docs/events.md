@@ -289,7 +289,7 @@ strikes scripts it, as FE7's battle data: `@fight Zinnia, Chrysanta | Zinnia hit
 Chrysanta crit 20` is exactly those strikes, in that order, each a `hit`, `miss` or
 `crit`, with its exact damage or (no number) the real one; even strikes the rules
 wouldn't allow happen (Chrysanta, a caster, striking back). A scripted strike has no
-skill procs and no weapon status. `| with Killer Bow` equips the attacker's weapon.
+skill procs and no weapon status. `| with Lethal Bow` equips the attacker's weapon.
 Events the fight sets off (a battle or death quote) play inside the scene, as does any
 event fired while a scene runs. (Ragefest's ending needed the exact damage.)
 
@@ -303,7 +303,7 @@ event fired while a scene runs. (Ragefest's ending needed the exact damage.)
 - **Seal Ward:** `"aura_immune": ["Magic Seal"]`: its owner (Chrysanta) casts under
   the seals.
 - **Physical Immunity:** `"weapon_immunity": true`: weapon strikes deal 0 (the
-  forecast shows it; a Lethality-style proc can't get around it); spells hurt.
+  forecast shows it; a Coup de Grâce-style proc can't get around it); spells hurt.
 
 The radius (9: the witch's spot is 9 tiles from both seals in Ch2) and the names
 are data, to settle in the port.

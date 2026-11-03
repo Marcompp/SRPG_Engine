@@ -1,6 +1,7 @@
 class_name Weapons
 extends RefCounted
-## Weapon definitions. Values follow the GBA Fire Emblem iron/steel/silver tiers.
+## Weapon definitions. Values follow the GBA Fire Emblem iron/steel/silver tiers, as
+## Cheap/Fine/Masterwork; Silver weapons are an anti-spirit sidegrade.
 ## min_rng/max_rng are Manhattan distances the weapon can strike at.
 ## effective: move types this weapon's might is tripled against (Combat.EFFECTIVE_MULTIPLIER).
 ## mys:       added to the wielder's INT while equipped, so to every spell it casts
@@ -8,7 +9,7 @@ extends RefCounted
 ## silver:    spirits don't resist it (they halve damage from other weapons).
 ## brave:     true: strikes twice in a row each time it strikes (the Double Axe).
 ## reaver:    true: turns the weapon triangle around, doubled, against a weapon without
-##            one (Breaker Sword, Breaker Spear; see Combat._triangle_of).
+##            one (Hooksword, Hook Spear; see Combat._triangle_of).
 ## magic_at_range: true: from 2 or more tiles it strikes with magic: half STR plus Mt
 ##            against magic defense (the Prism Blade; Combat.damage).
 ## inflict:   {"status", "chance"}: each hit that lands gives the target that status

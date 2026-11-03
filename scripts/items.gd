@@ -19,6 +19,9 @@ static var CONSUMABLES := GameData.entries("items")
 ## they can't be bought or sold.
 static var PRICES := GameData.section("economy", "prices")
 
+## Old item or weapon name -> new (data/renames.cfg [items]), for saves made before a rename.
+static var RENAMED := GameData.section("renames", "items")
+
 
 static func cost(item_name: String) -> int:
 	return PRICES.get(item_name, 0)
@@ -52,6 +55,23 @@ static func make(item_name: String) -> Dictionary:
 	var item: Dictionary = CONSUMABLES[item_name].duplicate()
 	item.name = item_name
 	return item
+
+
+## `item_name`, or what it was renamed to if it's no longer an item (see RENAMED).
+static func current_id(item_name: String) -> String:
+	return GameData.current_id(item_name, RENAMED, [Weapons.DATA, CONSUMABLES])
+
+
+## A saved item under its current name: a renamed one is made again from its data,
+## keeping its uses left.
+static func migrate(item: Dictionary) -> Dictionary:
+	var now := current_id(item.get("name", ""))
+	if now == item.get("name", "") or not (Weapons.DATA.has(now) or CONSUMABLES.has(now)):
+		return item
+	var fresh := make(now)
+	if item.has("uses") and fresh.has("uses"):
+		fresh.uses = mini(item.uses, fresh.uses)
+	return fresh
 
 
 static func is_weapon(item: Dictionary) -> bool:

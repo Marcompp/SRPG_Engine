@@ -45,7 +45,7 @@ those lines to Dahlia.
   former Occultist, starts with its Blood Magic learned (`"learned"`). A few values the
   conversion gets wrong are set by hand
   (`OVERRIDES` in tools/ragefest/port.py: Hale's MP). Changed from the hack after the
-  playtest (2026-11-01): Terry starts with 9 STR, and Anabele with Heal instead of Mend
+  playtest (2026-11-01): Terry starts with 9 STR, and Anabele with Heal instead of Greater Heal
   and the learned skill Healer (healing spells restore twice the HP).
 - **Items:** what the engine lacks (steel weapons, reavers, Killer Bow, Longbow,
   Light Brand, Wo Dao, the tomes and staves) is added to the shared catalog
@@ -67,7 +67,7 @@ those lines to Dahlia.
   who must live, Dahlia among them, as the hack's game-over deaths did.
 - **Starting inventories** (2026-10-30, `INVENTORY` in port.py): Agitha, Anabele and
   Terry carry a Quarterstaff; Agitha, Anabele and Ted an Ether; Sasori's Prism Blade is
-  a Silver Knife, and he joins knowing Radiance.
+  a Masterwork Knife, and he joins knowing Radiance.
 - **Sasori is a hybrid** (2026-10-30, `HYBRIDS` in port.py): a mage as much as an assassin,
   so his Pow becomes both STR and INT (growth 15 each), with a caster's MP (+8, growth +10);
   his INT is set to 14 (`OVERRIDES`), under his STR of 17.
@@ -152,38 +152,38 @@ FE7's, in economy.cfg). The vendor's tomes and staves are sold as spellbooks.
 
 | FE7 | Engine | Notes |
 |---|---|---|
-| Iron Sword, Killing Edge, Silver Sword | the same | existing |
-| (none) | Steel Knife, Silver Knife | new: the Knife's tiers (range 1-2), for Sasori |
-| Steel Sword | Steel Sword | new |
-| Iron Blade / Steel Blade | Iron Greatsword / Steel Greatsword | new |
+| Iron Sword, Killing Edge, Silver Sword | Cheap Sword, Lethal Sword, Masterwork Sword | existing |
+| (none) | Fine Knife, Masterwork Knife | new: the Cheap Knife's tiers (range 1-2), for Sasori |
+| Steel Sword | Fine Sword | new |
+| Iron Blade / Steel Blade | Cheap Greatsword / Fine Greatsword | new |
 | Wo Dao | Shotel | new (light, high crit) |
-| Armorslayer | Armorpiercer | new, effective vs heavy |
+| Armorslayer | Estoc | new, effective vs heavy |
 | Longsword | Horsecleaver | new, effective vs horse |
-| Lancereaver | Breaker Sword | new, **feature**: reverses the triangle |
+| Lancereaver | Hooksword | new, **feature**: reverses the triangle |
 | Light Brand | Prism Blade | new, **feature**: at range 2, a magic strike |
-| Iron Spear, Javelin, Silver Spear | the same | existing |
-| Steel Spear | Steel Spear | new |
+| Iron Spear, Javelin, Silver Spear | Cheap Spear, Javelin, Masterwork Spear | existing |
+| Steel Spear | Fine Spear | new |
 | Slim Spear | Light Spear | new |
-| Heavy Spear | Heavy Spear | new, effective vs heavy |
-| Short Spear | Short Spear | new, range 1-2 |
-| Spear | War Spear | new, range 1-2 |
-| Killer Lance | Killer Spear | new |
+| Heavy Spear | Awlpike | new, effective vs heavy |
+| Short Spear | Assegai | new, range 1-2 |
+| Spear | Pilum | new, range 1-2 |
+| Killer Lance | Lethal Spear | new |
 | Horseslayer | Pike | existing (effective vs horse) |
-| Axereaver | Breaker Spear | new, **feature**: reverses the triangle |
-| Iron Axe, Steel Axe | the same | existing |
+| Axereaver | Hook Spear | new, **feature**: reverses the triangle |
+| Iron Axe, Steel Axe | Cheap Axe, Fine Axe | existing |
 | Hand Axe | Hatchet | existing |
-| Killer Axe | Killer Axe | new |
+| Killer Axe | Lethal Axe | new |
 | Brave Axe | Double Axe | new, **feature**: strikes twice |
-| Tomahawk | Tomahawk | new, range 1-2 |
-| Iron Bow, Silver Bow | the same | existing |
-| Steel Bow, Killer Bow | Steel Bow, Killer Bow | new |
+| Tomahawk | Francisca | new, range 1-2 |
+| Iron Bow, Silver Bow | Cheap Bow, Masterwork Bow | existing |
+| Steel Bow, Killer Bow | Fine Bow, Lethal Bow | new |
 | Short Bow | Short Bow | new |
 | Longbow | Gaiden Bow | new; the hack's own name and range (1-3) |
-| Fire | Fire | existing |
-| Thunder | Thunder | new spell, lightning |
+| Fire | Ember | existing |
+| Thunder | Spark | new spell, lightning |
 | Lightning (light) | Radiance | new spell, light |
 | Shine | Sunburst | new spell, light |
-| Aureola | Minerva | new spell, light (the hack's name) |
+| Aureola | Beldama's Wrath | new spell, light (the hack named it Minerva) |
 | Flux | Shadow Bolt | new spell, dark |
 | Nosferatu | Leech | new spell, dark, **feature**: heals the caster by the damage |
 | Eclipse | Equinox | new spell, dark, **feature**: halves the target's HP |
@@ -191,14 +191,14 @@ FE7's, in economy.cfg). The vendor's tomes and staves are sold as spellbooks.
 | Gespenst | Wraithcall | new spell, dark |
 | Ereshkigal | Anarchy | new spell, dark, the witch's (the hack's name) |
 | Heal | Heal | existing |
-| Mend | Mend | new spell (heals more) |
+| Mend | Greater Heal | new spell (heals more) |
 | Physic | Far Heal | new spell (heal at range) |
 | Vulnerary | Potion | existing |
 | Elixir | Elixir | new (full heal) |
 | Pure Water | Holy Water | new, **feature** (item kind "status"): Warded, +7 magic defense for 5 turns (FE7's fades by 1 a turn) |
 | Delphi Shield | Warding Charm | new, **feature**: held, effective weapons aren't effective on it |
-| Door Key, Chest Key | Chest Key | existing: the engine's keys open doors and chests |
-| Iron Rune | Iron Rune | new held item: its skill (Crit Ward) means the holder can't be crit |
+| Door Key, Chest Key | Small Key | existing: the engine's keys open doors and chests |
+| Iron Rune | Gorget | new held item: its skill (Crit Ward) means the holder can't be crit |
 | Rex Hasta (chest) | Trollstick | new: the hack's item 0x91, named Trollstick in its text (spear, Mt 21, Hit 0, Crit 100, Wt 11, 25 uses) |
 
 ## The named cast, converted

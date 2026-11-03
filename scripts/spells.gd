@@ -31,9 +31,16 @@ const MP_REGEN := 1
 ## halve_hp: true: takes half the target's HP (rounded down, so never its last)
 ##           instead of its power, and never crits (Equinox).
 static var DATA := GameData.entries("spells")
+## Old spell name -> new (data/renames.cfg [spells]), for saves made before a rename.
+static var RENAMED := GameData.section("renames", "spells")
 
 ## Terrain that terraforming spells can transform.
 const TERRAFORMABLE: Array[String] = [".", "=", "F", "S", "D", "*"]
+
+
+## `spell_name`, or what it was renamed to if it's no longer a spell (see RENAMED).
+static func current_id(spell_name: String) -> String:
+	return GameData.current_id(spell_name, RENAMED, [DATA])
 
 
 static func get_spell(spell_name: String) -> Dictionary:

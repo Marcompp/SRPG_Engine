@@ -92,7 +92,7 @@ const OPTIONS := [  # i18n
 		"choices": [[1.0, "Normal"], [2.0, "x2"]]},
 ]
 func f(n):
-	popup(tr("Got {item}").format({"item": "Iron Sword"}))
+	popup(tr("Got {item}").format({"item": "Cheap Sword"}))
 	var s := tr_n("%d unit left", "%d units left", n) % n
 	bio.append(Text.entry("Seized {map}.", {"map": title}))
 	var x := "Struck down {foe}." if a \\
@@ -104,25 +104,25 @@ func f(n):
 	for key in ["Alpha", "Beta", "Game speed", "Normal", "Got {item}", "%d unit left", "Seized {map}.",
 			"Struck down {foe}.", "Defeated {foe}.", "It's \"fine\""]:
 		check(found.has(key), "finds %s" % key)
-	for key in ["game_speed", "key", "label", "x2", "Iron Sword", "map", "Not this", "Nor this"]:
+	for key in ["game_speed", "key", "label", "x2", "Cheap Sword", "map", "Not this", "Nor this"]:
 		check(not found.has(key), "skips %s" % key)
 	check_eq(found.get("%d unit left", {}).get("plural", ""), "%d units left", "plurals")
 	check_eq(found.get("Defeated {foe}.", {}).get("line", 0), 12, "line numbers")
 	var events: Array = extractor.scan_events("== start ==\nLord: Hold the bridge.\n@narrate Dawn.\n@move Lord (1, 2)\n")
 	check_eq(events.map(func(m): return m.text), ["Lord", "Hold the bridge.", "Dawn."], "event text")
 	var data: Array = extractor.scan_data("""
-[Iron Sword]
+[Cheap Sword]
 type="sword"
 description="A plain \\"iron\\" blade."
 players=[
 	{"name": "Lord", "class": "Swordsman"}
 ]
 """, true).map(func(m): return m.text)
-	check_eq(data, ["Iron Sword", "A plain \"iron\" blade."], "data: entry names and display fields, not unit names")
+	check_eq(data, ["Cheap Sword", "A plain \"iron\" blade."], "data: entry names and display fields, not unit names")
 	# The whole project: menu ids, marked constants, event lines, data.
 	var all: Dictionary = extractor.collect()
 	for key in ["Wait", "Player Phase", "Seized {map}.", "Fell in {map}, turn {turn}.", "Game speed",
-			"Raiders from the east! Keep them off the Elder!", "Killing Edge", "Swordmaster", "Poison Immunity",
+			"Raiders from the east! Keep them off the Elder!", "Lethal Sword", "Swordmaster", "Poison Immunity",
 			"Woke up", "Skysinger", "Thicket", "River Crossing", "Chapter 1: Border Village"]:
 		check(all.has(key), "project has %s" % key)
 	for key in ["sword", "river_crossing"]:

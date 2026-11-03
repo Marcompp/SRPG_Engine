@@ -79,15 +79,15 @@ func test_poison_through_phases() -> void:
 
 func test_cures() -> void:
 	var lord := unit_named("Lord")
-	lord.items.append(Items.make("Antitoxin"))
-	check(not Items.can_use(lord, lord.items[-1]), "Antitoxin: only when poisoned")
+	lord.items.append(Items.make("Antidote"))
+	check(not Items.can_use(lord, lord.items[-1]), "Antidote: only when poisoned")
 	Statuses.inflict(lord, "Poison")
 	check(Items.can_use(lord, lord.items[-1]), "usable when poisoned")
 	await open_menu_in_place(lord)
 	await pick("Items")
-	await pick("Antitoxin  3")
+	await pick("Antidote  3")
 	await pick("Use")
-	check(lord.statuses.is_empty(), "Antitoxin cures Poison")
+	check(lord.statuses.is_empty(), "Antidote cures Poison")
 	check(lord.has_acted, "using it ends the turn")
 	# Restore: an ally-target spell that cures every status and heals nothing.
 	var cleric := unit_named("Cleric")
@@ -221,7 +221,7 @@ func test_status_weapon() -> void:
 	var pair := await _sure_hit_duel()
 	var lord: Unit = pair[0]
 	var brig: Unit = pair[1]
-	give_weapon(lord, "Venom Edge")
+	give_weapon(lord, "Poisoned Sword")
 	var f := Combat.forecast(lord, brig, b.map)
 	check_eq(f.atk.inflict, {"status": "Poison", "chance": 100}, "the forecast knows the weapon poisons")
 	b.ui.show_forecast(lord, brig, f, lord.cell)
@@ -230,10 +230,10 @@ func test_status_weapon() -> void:
 	b.ui.show_forecast(brig, lord, Combat.forecast(brig, lord, b.map), lord.cell)
 	check_eq([b.ui._forecast.chip_texts(0), b.ui._forecast.chip_texts(1)], [[], ["Poison 100%"]],
 		"the defender's counter can inflict too")
-	lord.equip(lord.items.find(lord.items.filter(func(it): return it.name == "Iron Sword")[0]))
+	lord.equip(lord.items.find(lord.items.filter(func(it): return it.name == "Cheap Sword")[0]))
 	b.ui.show_forecast(lord, brig, Combat.forecast(lord, brig, b.map), lord.cell)
 	check_eq(b.ui._forecast.chip_texts(0) + b.ui._forecast.chip_texts(1), [], "no chips when nobody inflicts")
-	give_weapon(lord, "Venom Edge")
+	give_weapon(lord, "Poisoned Sword")
 	await b.actions.do_combat(lord, brig)
 	check(brig.hp > 0 and brig.statuses.has("Poison"), "a hit poisons")
 	var immune := brig
@@ -276,7 +276,7 @@ func test_ai_casts_status_spells() -> void:
 	brig.spells.assign(["Silence"])
 	brig.max_mp = 20
 	brig.mp = 20
-	fighter.spells.assign(["Fire"])
+	fighter.spells.assign(["Ember"])
 	lord.spells.clear()
 	var here := {brig.cell: 0}
 	var plan := EnemyAI._best_attack(brig, b, here)

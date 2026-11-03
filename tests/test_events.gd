@@ -12,7 +12,7 @@ func test_event_script_parsing() -> void:
 Lord: Hello there.
 @narrate Dawn.
 @move Bandit King (10, 4)
-@give Lord, Silver Sword
+@give Lord, Masterwork Sword
 @camera (3, 4)
 @wait 0.5
 == turn 3, enemy | repeat | if seen | unless gone ==
@@ -26,7 +26,7 @@ Messenger: Hurry!
 	check_eq(r.events.size(), 5, "five events")
 	var start: Dictionary = r.events[0]
 	check_eq(start.script, [["say", "Lord", "Hello there."], ["narrate", "Dawn."],
-		["move", "Bandit King", Vector2i(10, 4), true], ["give", "Lord", "Silver Sword"], ["camera", Vector2i(3, 4)],
+		["move", "Bandit King", Vector2i(10, 4), true], ["give", "Lord", "Masterwork Sword"], ["camera", Vector2i(3, 4)],
 		["wait", 0.5]], "commands parsed")
 	var turn: Dictionary = r.events[1]
 	check_eq(turn.args, [3, 3, "enemy"], "turn (from, to) and phase")
@@ -319,7 +319,7 @@ func test_unit_commands_parsing() -> void:
 func test_unit_commands_run() -> void:
 	var ev: BattleEvents = b.events
 	var lord := unit_named("Lord")
-	var brute := {"class": "Brute", "items": ["Iron Axe"], "hp": 20, "str": 5, "dex": 4, "agi": 3, "lck": 0, "def": 2, "mov": 5}
+	var brute := {"class": "Brute", "items": ["Cheap Axe"], "hp": 20, "str": 5, "dex": 4, "agi": 3, "lck": 0, "def": 2, "mov": 5}
 	ev.event_units = {"Raider": brute.merged({"cell": Vector2i(4, 2)}), "Ted": brute.merged({"team": "player"})}
 	ev.groups = {"stairs": [brute.merged({"name": "Up", "cell": Vector2i(5, 6), "from": Vector2i(3, 6)}),
 		brute.merged({"name": "Down", "cell": Vector2i(5, 6), "from": Vector2i(3, 6)}),
@@ -396,7 +396,7 @@ func test_clear_parsing() -> void:
 func test_clear_runs() -> void:
 	var ev: BattleEvents = b.events
 	var script := func(text: String) -> Array: return EventScript.parse("== start ==\n" + text).events[0].script
-	var brute := {"class": "Brute", "items": ["Iron Axe"], "hp": 20, "str": 5, "dex": 4, "agi": 3, "lck": 0, "def": 2, "mov": 5}
+	var brute := {"class": "Brute", "items": ["Cheap Axe"], "hp": 20, "str": 5, "dex": 4, "agi": 3, "lck": 0, "def": 2, "mov": 5}
 	ev.groups = {"ambush": [brute.merged({"name": "Raider", "cell": Vector2i(4, 2)}),
 		brute.merged({"name": "Raider", "cell": Vector2i(5, 2)})]}
 	ev.event_units = {"Ted": brute.merged({"team": "player", "cell": Vector2i(3, 2)})}
@@ -481,11 +481,11 @@ func test_map_commands() -> void:
 
 
 func test_scripted_fight() -> void:
-	var r: Dictionary = EventScript.parse("== start ==\n@fight Lord, Brigand | Lord crit, Brigand miss, Lord hit 10 | with Knife\n" +
+	var r: Dictionary = EventScript.parse("== start ==\n@fight Lord, Brigand | Lord crit, Brigand miss, Lord hit 10 | with Cheap Knife\n" +
 		"@fight Bandit King, Lord")
 	check_eq(r.errors, [], "@fight parses")
 	check_eq(r.events[0].script, [["fight", "Lord", "Brigand", [["Lord", "crit", -1], ["Brigand", "miss", -1], ["Lord", "hit", 10]],
-		"Knife"], ["fight", "Bandit King", "Lord", [], ""]], "commands")
+		"Cheap Knife"], ["fight", "Bandit King", "Lord", [], ""]], "commands")
 	r = EventScript.parse("== start ==\n@fight Lord\n@fight Lord, Brigand | Thief crit\n@fight Lord, Brigand | Lord kills\n" +
 		"@fight Lord, Brigand | Lord miss 5")
 	check_eq(r.errors.size(), 4, "bad fights are errors: %s" % [r.errors])
@@ -493,9 +493,9 @@ func test_scripted_fight() -> void:
 	var lord: Unit = duel[0]
 	var brig: Unit = duel[1]
 	var hp := [lord.hp, brig.hp]
-	await b.events.run([["fight", "Lord", "Brigand", [["Lord", "miss", -1], ["Brigand", "miss", -1]], "Knife"]])
+	await b.events.run([["fight", "Lord", "Brigand", [["Lord", "miss", -1], ["Brigand", "miss", -1]], "Cheap Knife"]])
 	check_eq([lord.hp, brig.hp], hp, "forced misses")
-	check_eq(lord.weapon.name, "Knife", "with the weapon named")
+	check_eq(lord.weapon.name, "Cheap Knife", "with the weapon named")
 	check_eq(b.state, Battle.State.IDLE, "back to the map after")
 	# Exact damage, and the listed strikes only, even one the rules wouldn't allow: the
 	# Brigand strikes back with no weapon.

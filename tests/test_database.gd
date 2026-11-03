@@ -110,6 +110,31 @@ func test_renamed_classes_load() -> void:
 	u.free()
 
 
+func test_renamed_items_spells_and_skills_load() -> void:
+	var lord := unit_named("Lord")
+	var data := SaveGame.unit_to_dict(lord)
+	# A save from before the 2026-11-03 renames: its items are full copies, old stats too.
+	var old_sword := Items.make("Cheap Sword")
+	old_sword.name = "Iron Sword"
+	old_sword.uses = 7
+	old_sword.mt = 1
+	data.items = [old_sword, {"name": "Chest Key", "kind": "key", "uses": 1}, Items.make("Silver Sword")]
+	data.spells = ["Fire", "Heal"]
+	data.personal_skills = ["Lethality"]
+	data.learn_table = {20: "Lethality"}
+	data.spell_table = {5: "Thunder"}
+	var u := SaveGame.unit_from_dict(data)
+	check_eq(u.items.map(func(it): return it.name), ["Cheap Sword", "Small Key", "Silver Sword"], "items take their new names")
+	check(u.items[0].uses == 7 and u.items[0].mt == Weapons.DATA["Cheap Sword"].mt, "made again from the data, uses kept")
+	check_eq(u.spells, ["Ember", "Heal"] as Array[String], "spells too")
+	check_eq(u.personal_skills, ["Coup de Grâce"] as Array[String], "and skills")
+	check(u.learn_table[20] == "Coup de Grâce" and u.spell_table[5] == "Spark", "and the level-up tables")
+	u.free()
+	var objects := [{"type": "chest", "item": "Killing Edge"}, {"type": "shop", "stock": ["Antitoxin", "Potion"]}]
+	SaveGame.migrate_objects(objects)
+	check(objects[0].item == "Lethal Sword" and objects[1].stock == ["Antidote", "Potion"], "chests and shops in a suspend")
+
+
 func test_mount_tables() -> void:
 	var db := MountDatabase.new()
 	check_eq(db.problems(), [] as Array[String], "the shipped mounts have no problems")

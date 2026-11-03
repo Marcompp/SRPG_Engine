@@ -5,12 +5,12 @@ extends "res://tests/test_base.gd"
 
 func test_data_loads_like_constants() -> void:
 	check(Weapons.DATA.is_read_only(), "tables are read-only")
-	check(Weapons.DATA["Iron Bow"].is_read_only() and Weapons.DATA["Iron Bow"].effective.is_read_only(),
+	check(Weapons.DATA["Cheap Bow"].is_read_only() and Weapons.DATA["Cheap Bow"].effective.is_read_only(),
 		"down to their nested values")
 	check(Levels.DATA["river_crossing"].players[0].is_read_only(), "maps too")
 	check(Statuses.DATA["Poison"].color is Color and BattleMap.TERRAIN["."].color is Color, "hex colors load as Colors")
 	check(Classes.DATA["Swordsman"].learn.has(10), "int keys stay ints")
-	check(typeof(Weapons.DATA["Iron Sword"].mt) == TYPE_INT and typeof(BattleMap.TERRAIN["="].cost["*"]) == TYPE_FLOAT,
+	check(typeof(Weapons.DATA["Cheap Sword"].mt) == TYPE_INT and typeof(BattleMap.TERRAIN["="].cost["*"]) == TYPE_FLOAT,
 		"ints stay ints and floats stay floats")
 	check(Levels.DATA["river_crossing"].players[0].cell is Vector2i, "cells load as Vector2i")
 	check_eq(Levels.DATA.keys(), Array(Levels.ORDER), "maps load in index order")
@@ -67,7 +67,7 @@ func _check_campaign_levels(campaign: String) -> void:
 
 
 func test_bows_hit_fliers_hard() -> void:
-	# Regression: Ragefest's new bows (Steel, Killer, Short, Gaiden) weren't effective
+	# Regression: Ragefest's new bows (Fine, Lethal, Short, Gaiden) weren't effective
 	# against fliers, so Tabitha took plain damage from archers.
 	for w_name: String in Weapons.DATA:
 		var w: Dictionary = Weapons.DATA[w_name]
@@ -162,6 +162,13 @@ func test_data_references_exist() -> void:
 	for old: String in Classes.RENAMED:
 		check(not Classes.DATA.has(old), "renames: %s is a class again" % old)
 		check(Classes.DATA.has(Classes.current_id(old)), "renames: %s leads to a class" % old)
+	for old: String in Items.RENAMED:
+		var now := Items.current_id(old)
+		check(now != old and (Weapons.DATA.has(now) or Items.CONSUMABLES.has(now)), "renames: %s leads to an item" % old)
+	for old: String in Spells.RENAMED:
+		check(Spells.current_id(old) != old and Spells.DATA.has(Spells.current_id(old)), "renames: %s leads to a spell" % old)
+	for old: String in Skills.RENAMED:
+		check(Skills.current_id(old) != old and Skills.DATA.has(Skills.current_id(old)), "renames: %s leads to a skill" % old)
 	for key: String in BattleMap.TERRAIN:
 		var t: Dictionary = BattleMap.TERRAIN[key]
 		for m: String in t.cost:

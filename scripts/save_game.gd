@@ -82,6 +82,7 @@ static func capture(battle: Battle, with_history := true) -> Dictionary:
 static func restore(battle: Battle, data: Dictionary) -> void:
 	battle.map.load_layout(data.grid, Levels.get_level(data.level).get("tile_hp", {}))
 	battle.map.tile_hp = data.get("tile_hp", battle.map.tile_hp)
+	migrate_objects(data.objects)
 	battle.map.load_objects(data.objects, Objectives.of(Levels.get_level(data.level)))
 	battle.turn = data.turn
 	battle.campaign_deaths.assign(data.campaign_deaths)
@@ -182,6 +183,31 @@ static func _migrate_classes(u: Unit, data: Dictionary) -> void:
 		u.set_meta("lost_mount", record)
 
 
+## Renamed items, spells and skills (data/renames.cfg) take their new names, in a
+## saved unit's data (before it's applied: its items and skills are looked up then).
+static func _migrate_names(data: Dictionary) -> void:
+	if data.has("items"):
+		data.items = data.items.map(Items.migrate)
+	if data.has("spells"):
+		data.spells = data.spells.map(Spells.current_id)
+	for key in ["personal_skills", "learned"]:
+		if data.has(key):
+			data[key] = data[key].map(Skills.current_id)
+	for key: String in ["spell_table", "learn_table"]:
+		var rename := Spells.current_id if key == "spell_table" else Skills.current_id
+		for level in data.get(key, {}):
+			data[key][level] = rename.call(data[key][level])
+
+
+## Map objects' items (chests, shop stock) under their current names.
+static func migrate_objects(objects: Array) -> void:
+	for o: Dictionary in objects:
+		if o.has("item"):
+			o.item = Items.current_id(o.item)
+		if o.has("stock"):
+			o.stock = o.stock.map(Items.current_id)
+
+
 static func _migrate_mount(u: Unit) -> void:
 	# The old ids, as they're called now (renames ran first, in _migrate_classes).
 	var old := ""
@@ -205,6 +231,7 @@ static func _migrate_mount(u: Unit) -> void:
 
 
 static func _apply(u: Unit, data: Dictionary, all: Array[Unit]) -> void:
+	_migrate_names(data)
 	for name in data:
 		_set_property(u, name, _decode(data[name], all))
 	migrate_mount(u.mount)

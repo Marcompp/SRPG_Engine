@@ -82,7 +82,7 @@ exists, not for symmetry. Ideas so far are in the promotion tree below.
   class's innate skills are never upgrades of a base class's learned skill.
 - **Enemy consistency:** class skills end up on enemies, so they must not change
   damage or attack speed depending on who initiates, and no damage procs. Numbers a
-  player checks on their turn must still hold on the enemy phase. (Lethality on the
+  player checks on their turn must still hold on the enemy phase. (Coup de Grâce on the
   Assassin is an accepted exception.) Defensive procs (Aegis, Miracle) are fine.
 - No ally auras as class skills, innate or mastery (Fortify, Charisma).
 - Terrain movement (Forester, Swimming, Climbing) is innate, and promoted classes
@@ -137,7 +137,7 @@ loot villages only with the skill; chests, with it or a way to open them.
 | Gladiator | Climbing, Solo Fighter, Loot | **Crowd Pleaser**: each foe it defeats gives +2 STR and AGI until the start of its next turn (stacks) | built |
 | Berserker | Climbing, Wrath, Loot | **Fury**: each strike it misses in a fight gives its next strike +15 Crit | built |
 | Marksman | Bow Range +1 | **Precision**: its in-battle hit chance above 100 (before the cap) becomes Crit, one for one | built |
-| Assassin | Forester, Steal, Lockpick, **Killing Machine**: doubles Crit | **Lethality** (reworked from DEX/4%): a quarter of its crits kill outright; bosses are immune | built |
+| Assassin | Forester, Steal, Lockpick, **Killing Machine**: doubles Crit | **Coup de Grâce** (reworked from DEX/4%): a quarter of its crits kill outright; bosses are immune | built |
 | Phantom | Steal, Lockpick, plus something once Steal is rebalanced | Pathfinder | built, minus the open innate |
 | Swashbuckler | Swimming, Pass, Loot | **Celerity**: +1 MOV (for now) | built |
 | Mariner | Swimming, Loot, **Boarder**: +20 Hit against foes that get DEF or Avo from their tile | **Harpoon**: +1 max range with spears (the trident thrown) | built |
@@ -166,7 +166,7 @@ In phases, a commit after each:
    Discipline (Hoplite) and Big Game (Huntsman); the Occultist's Blood Magic moves to
    Lv 10.
 1. **One skill key or condition each:** Killing Machine (crit multiplier), the
-   crit-based kill (a proc on crit, replacing Lethality), Precision (hit chance above
+   crit-based kill (a proc on crit, replacing Coup de Grâce), Precision (hit chance above
    100, before the cap, becomes Crit), Spellburn, Mana Thrift (one function for a
    spell's cost: the menu, the forecast, the AI and payment all read `spell.mp` today),
    Exorcism (a skill granting effectiveness, through the check weapons use), Hex (a
@@ -287,7 +287,7 @@ combat.
   flee, so the player has to pick up the pace. Lv 10 Evasion. (No Forester since
   2026-10-25: the Tracker owns forests.)
 - **Assassin:** makes Rogues more combat-viable, though far from reliable. Their main
-  value is still the Rogue skills; Lethality is something of a gimmick. Adds bows.
+  value is still the Rogue skills; Coup de Grâce is something of a gimmick. Adds bows.
   Idea: **Killing Machine** (doubles crit) for a low-damage, high-crit identity
   (keep it distinct from the Swordmaster's crit-and-dodge).
 - **Phantom** (added 2026-10-25; the Trickster idea): all-in utility, the Rogue's
@@ -375,7 +375,7 @@ and the odd trainee unit. Sprites in `art/map_sprites/trainees.ase`.
 
 | Class | Lv 10 | Lv 20 |
 |---|---|---|
-| Forager | **Forage**: Waiting in a forest finds a Potion, Antitoxin or Ether (each tile once a map) | open (Bounty, a better Forage, was too weak) |
+| Forager | **Forage**: Waiting in a forest finds a Potion, Antidote or Ether (each tile once a map) | open (Bounty, a better Forage, was too weak) |
 | Lass | Flee | **Underdog**: +40 Crit against foes in promoted classes |
 | Rascal | Cornered | Unbreakable |
 | Urchin | Forgettable (weak; kept for now) | **Scamper**: Canto on foot (for now) |
@@ -508,7 +508,7 @@ Other families (built 2026-11-02):
 | Magus | Canto, **Mana Flow**: +1 MP at the start of each turn | **Mana Burn**: each hit it lands (weapon or spell) takes MP from the target, half the damage, and gives it that MP |
 | Faris | Canto, **Sacred Blade**: its weapon strikes count as Light (the undead are weak to it) | **Divine Protection** *(for now)*: LCK% chance to take no damage from a weapon strike |
 | Stormer | Canto, **Dogfighter**: +15 Hit and Avo against fliers | **Raking Talons**: when it initiates against a foe it doesn't double, each strike hits twice (like a brave weapon) |
-| Reaper | Canto, **Reap**: +15 Crit against foes at half HP or less | **Death's Toll**: DEX/4% chance that a hit kills outright (not bosses); the original Lethality, beside the Assassin's crit-based one |
+| Reaper | Canto, **Reap**: +15 Crit against foes at half HP or less | **Death's Toll**: DEX/4% chance that a hit kills outright (not bosses); the original Coup de Grâce, beside the Assassin's crit-based one |
 
 Open: the Beastmaster (waits for capture and taming) and the Mahout (waits for a
 couple of missing mechanics; Howdah, carrying 2 allies like a ship's hold, has merit,

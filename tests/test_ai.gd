@@ -230,7 +230,7 @@ func test_ai_enemy_killed_by_counter_on_its_turn() -> void:
 	brig.set_cell(Vector2i(8, 2))
 	fighter.set_cell(Vector2i(9, 2))
 	brig.hp = 1
-	brig.items.assign(brig.weapons().filter(func(w): return w.name == "Iron Axe"))  # melee only, so the counter reaches
+	brig.items.assign(brig.weapons().filter(func(w): return w.name == "Cheap Axe"))  # melee only, so the counter reaches
 	fighter.dexterity = 60  # guarantees the counter lands
 	await EnemyAI.take_turn(brig, b)
 	check(not is_instance_valid(brig) or brig.hp <= 0, "brigand died to the counter")

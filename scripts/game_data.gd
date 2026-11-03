@@ -40,6 +40,16 @@ static func folder(dir: String, ids: Array = []) -> Dictionary:
 	return _frozen(result)
 
 
+## `id`, or what data/renames.cfg's `renamed` table ({old: new}) made it if none of
+## `tables` has it any more (for saves made before a rename).
+static func current_id(id: String, renamed: Dictionary, tables: Array) -> String:
+	var seen := {}
+	while not tables.any(func(t: Dictionary) -> bool: return t.has(id)) and renamed.has(id) and not seen.has(id):
+		seen[id] = true
+		id = renamed[id]
+	return id
+
+
 static func _load(file: String) -> ConfigFile:
 	var config := ConfigFile.new()
 	var err := config.load(DIR + file + ".cfg")

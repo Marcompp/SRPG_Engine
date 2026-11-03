@@ -20,25 +20,25 @@ FE_CLASS = {'Mercenary': 0x0A, 'Hero': 0x0C, 'Myrmidon': 0x0E, 'Swordmaster': 0x
     'Mage': 0x20, 'Sage': 0x22, 'Shaman': 0x24, 'Druid': 0x26, 'Cavalier': 0x28, 'Paladin': 0x2A, 'Troubadour': 0x2C,
     'Valkyrie': 0x2D, 'Nomad': 0x2E, 'NomadTrooper': 0x30, 'Cruzader': 0x31, 'PegasusKnight': 0x32, 'FalcoKnight': 0x33,
     'Soldier': 0x38, 'Brigand': 0x39, 'Pirate': 0x3A, 'Berserker': 0x3B, 'Thief': 0x3C, 'Assassin': 0x3E, 'MagicSeal': 0x43}
-ITEMS = {'IronSword': 'Iron Sword', 'SteelSword': 'Steel Sword', 'SilverSword': 'Silver Sword', 'IronBlade': 'Iron Greatsword',
-    'SteelBlade': 'Steel Greatsword', 'WoDao': 'Shotel', 'KillingEdge': 'Killing Edge', 'LightBrand': 'Prism Blade',
-    '0x0E': 'Armorpiercer', '0x13': 'Horsecleaver', 'Lancereaver': 'Breaker Sword', 'IronLance': 'Iron Spear',
-    'IronSpear': 'Iron Spear', 'SteelLance': 'Steel Spear', 'SteelSpear': 'Steel Spear', 'SlimSpear': 'Light Spear',
-    'HeavySpear': 'Heavy Spear', 'ShortSpear': 'Short Spear', 'Spear': 'War Spear', 'KillerLance': 'Killer Spear',
-    '0x1B': 'Pike', 'Axereaver': 'Breaker Spear', 'AxeReaver': 'Breaker Spear', 'Javelin': 'Javelin', 'IronAxe': 'Iron Axe',
-    'SteelAxe': 'Steel Axe', 'HandAxe': 'Hatchet', 'KillerAxe': 'Killer Axe', 'BraveAxe': 'Double Axe', 'Tomahawk': 'Tomahawk',
-    'IronBow': 'Iron Bow', 'SteelBow': 'Steel Bow', 'SilverBow': 'Silver Bow', 'KillerBow': 'Killer Bow', 'ShortBow': 'Short Bow',
-    'Longbow': 'Gaiden Bow', 'Vulnerary': 'Potion', 'Elixir': 'Elixir', 'PureWater': 'Holy Water', 'DoorKey': 'Chest Key',
-    'ChestKey': 'Chest Key', 'IronRune': 'Iron Rune'}
-SPELLS = {'Fire': 'Fire', 'Thunder': 'Thunder', 'Lightning': 'Radiance', 'Shine': 'Sunburst', 'Aureola': 'Minerva',
+ITEMS = {'IronSword': 'Cheap Sword', 'SteelSword': 'Fine Sword', 'SilverSword': 'Masterwork Sword', 'IronBlade': 'Cheap Greatsword',
+    'SteelBlade': 'Fine Greatsword', 'WoDao': 'Shotel', 'KillingEdge': 'Lethal Sword', 'LightBrand': 'Prism Blade',
+    '0x0E': 'Estoc', '0x13': 'Horsecleaver', 'Lancereaver': 'Hooksword', 'IronLance': 'Cheap Spear',
+    'IronSpear': 'Cheap Spear', 'SteelLance': 'Fine Spear', 'SteelSpear': 'Fine Spear', 'SlimSpear': 'Light Spear',
+    'HeavySpear': 'Awlpike', 'ShortSpear': 'Assegai', 'Spear': 'Pilum', 'KillerLance': 'Lethal Spear',
+    '0x1B': 'Pike', 'Axereaver': 'Hook Spear', 'AxeReaver': 'Hook Spear', 'Javelin': 'Javelin', 'IronAxe': 'Cheap Axe',
+    'SteelAxe': 'Fine Axe', 'HandAxe': 'Hatchet', 'KillerAxe': 'Lethal Axe', 'BraveAxe': 'Double Axe', 'Tomahawk': 'Francisca',
+    'IronBow': 'Cheap Bow', 'SteelBow': 'Fine Bow', 'SilverBow': 'Masterwork Bow', 'KillerBow': 'Lethal Bow', 'ShortBow': 'Short Bow',
+    'Longbow': 'Gaiden Bow', 'Vulnerary': 'Potion', 'Elixir': 'Elixir', 'PureWater': 'Holy Water', 'DoorKey': 'Small Key',
+    'ChestKey': 'Small Key', 'IronRune': 'Gorget'}
+SPELLS = {'Fire': 'Ember', 'Thunder': 'Spark', 'Lightning': 'Radiance', 'Shine': 'Sunburst', 'Aureola': "Beldama's Wrath",
     'Flux': 'Shadow Bolt', 'Nosferatu': 'Leech', 'Eclipse': 'Equinox', 'Fenrir': 'Gold Storm', 'Gespenst': 'Wraithcall',
-    'Ereshkigal': 'Anarchy', 'Heal': 'Heal', 'Mend': 'Mend', 'Physic': 'Far Heal'}
-TYPES = {'Iron Sword': 'sword', 'Steel Sword': 'sword', 'Silver Sword': 'sword', 'Iron Greatsword': 'sword',
-    'Steel Greatsword': 'sword', 'Shotel': 'sword', 'Killing Edge': 'sword', 'Prism Blade': 'sword', 'Armorpiercer': 'sword',
-    'Horsecleaver': 'sword', 'Breaker Sword': 'sword', 'Iron Spear': 'spear', 'Steel Spear': 'spear', 'Light Spear': 'spear',
-    'Heavy Spear': 'spear', 'Short Spear': 'spear', 'War Spear': 'spear', 'Killer Spear': 'spear', 'Pike': 'spear',
-    'Breaker Spear': 'spear', 'Javelin': 'spear', 'Iron Axe': 'axe', 'Steel Axe': 'axe', 'Hatchet': 'axe', 'Killer Axe': 'axe',
-    'Double Axe': 'axe', 'Tomahawk': 'axe', 'Iron Bow': 'bow', 'Steel Bow': 'bow', 'Silver Bow': 'bow', 'Killer Bow': 'bow',
+    'Ereshkigal': 'Anarchy', 'Heal': 'Heal', 'Mend': 'Greater Heal', 'Physic': 'Far Heal'}
+TYPES = {'Cheap Sword': 'sword', 'Fine Sword': 'sword', 'Masterwork Sword': 'sword', 'Cheap Greatsword': 'sword',
+    'Fine Greatsword': 'sword', 'Shotel': 'sword', 'Lethal Sword': 'sword', 'Prism Blade': 'sword', 'Estoc': 'sword',
+    'Horsecleaver': 'sword', 'Hooksword': 'sword', 'Cheap Spear': 'spear', 'Fine Spear': 'spear', 'Light Spear': 'spear',
+    'Awlpike': 'spear', 'Assegai': 'spear', 'Pilum': 'spear', 'Lethal Spear': 'spear', 'Pike': 'spear',
+    'Hook Spear': 'spear', 'Javelin': 'spear', 'Cheap Axe': 'axe', 'Fine Axe': 'axe', 'Hatchet': 'axe', 'Lethal Axe': 'axe',
+    'Double Axe': 'axe', 'Francisca': 'axe', 'Cheap Bow': 'bow', 'Fine Bow': 'bow', 'Masterwork Bow': 'bow', 'Lethal Bow': 'bow',
     'Short Bow': 'bow', 'Gaiden Bow': 'bow'}
 MOUNT_STATS = ['str', 'int', 'dex', 'agi', 'lck', 'def']
 MOUNT_LEVEL_CAP = 10  # Mounts.LEVEL_CAP
@@ -100,7 +100,7 @@ OVERRIDES = {'Hale': {'mp': 30, 'learned': ['Blood Magic'], 'skills': ['Remote C
 
 # Starting inventories changed from the hack's (2026-10-30): {name: (item -> replacement,
 # items added first, items added last)}. Staves go first, as the casters' weapon.
-INVENTORY = {'Sasori': ({'Prism Blade': 'Silver Knife'}, [], []),
+INVENTORY = {'Sasori': ({'Prism Blade': 'Masterwork Knife'}, [], []),
              'Agitha': ({}, ['Quarterstaff'], ['Ether']), 'Anabele': ({}, ['Quarterstaff'], ['Ether']),
              'Terry': ({}, ['Quarterstaff'], []), 'Ted': ({}, [], ['Ether'])}
 

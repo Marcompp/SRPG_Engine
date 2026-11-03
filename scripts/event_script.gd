@@ -78,7 +78,7 @@ extends RefCounted
 ##                                     @warp or @spawn (no event_units entry needed);
 ##                                     the rest are gone
 ##   @recruit Thief                    a unit joins the player's side
-##   @give Lord, Silver Sword          an item for a unit
+##   @give Lord, Masterwork Sword          an item for a unit
 ##   @status Lord, Poison              give a unit a status (see Statuses)...
 ##   @status Lord, Poison, 5           ...for this many turns (-1: until cured)
 ##   @cure Lord                        cure a unit's statuses (or "@cure Lord, Poison")
@@ -120,7 +120,7 @@ extends RefCounted
 ##                                     or crit, and a hit or crit can give its exact
 ##                                     damage (else the real one); even strikes the rules
 ##                                     wouldn't allow (a caster striking back)
-##   @fight Iris, Bandit | with Killer Bow   the attacker uses this weapon
+##   @fight Iris, Bandit | with Lethal Bow   the attacker uses this weapon
 ##   @enter Iris, far_left             a portrait in a slot (far_left, mid_left, left,
 ##   @shift Iris, mid_right            right, mid_right, far_right); a speaker with none
 ##   @exit Iris                        gets left or right on its first line

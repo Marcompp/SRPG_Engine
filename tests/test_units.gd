@@ -270,10 +270,10 @@ func test_class_weapon_restrictions() -> void:
 	var lord := unit_named("Lord")
 	var mage := unit_named("Mage")
 	var brig := unit_named("Brigand", Unit.Team.ENEMY)
-	lord.items.push_front(Items.make("Iron Axe"))
-	check_eq(lord.weapon.name, "Iron Sword", "a Swordsman skips the axe it can't wield")
+	lord.items.push_front(Items.make("Cheap Axe"))
+	check_eq(lord.weapon.name, "Cheap Sword", "a Swordsman skips the axe it can't wield")
 	lord.equip(0)
-	check_eq(lord.items[0].name, "Iron Axe", "equip() refuses weapons the class can't wield")
+	check_eq(lord.items[0].name, "Cheap Axe", "equip() refuses weapons the class can't wield")
 	check(lord.weapons().all(func(w): return w.type == "sword"), "weapons() lists only wieldable ones")
 	check_eq(mage.weapon.name, "Quarterstaff", "Mages wield staves")
 	clear_board([mage, brig])
@@ -463,12 +463,12 @@ func test_effectiveness_triples_might() -> void:
 	isolate([archer, knight, fighter, target])
 	target.set_cell(Vector2i(6, 2))  # plain: no terrain DEF
 	var cases := [
-		["Iron Bow", "flying", archer], ["Pike", "horse", knight],
+		["Cheap Bow", "flying", archer], ["Pike", "horse", knight],
 		["Hammer", "heavy", fighter], ["Woodcutter", "ship", fighter],
 	]
 	for c in cases:
 		var attacker: Unit = c[2]
-		attacker.set_cell(Vector2i(4, 2) if c[0] == "Iron Bow" else Vector2i(5, 2))
+		attacker.set_cell(Vector2i(4, 2) if c[0] == "Cheap Bow" else Vector2i(5, 2))
 		give_weapon(attacker, c[0])
 		check_eq(attacker.weapon.name, c[0], "%s equipped" % c[0])
 		var mt: int = Weapons.DATA[c[0]].mt
@@ -496,7 +496,7 @@ func test_spirits_resist_non_silver_weapons() -> void:
 	blade.set_cell(Vector2i(5, 2))
 	wraith.set_cell(Vector2i(6, 2))
 	blade.strength = 15  # enough to hurt through DEF either way
-	give_weapon(blade, "Iron Axe")
+	give_weapon(blade, "Cheap Axe")
 	var full := Combat.damage(blade, wraith, b.map)
 	wraith.tags.assign(["spirit"])
 	check_eq(Combat.damage(blade, wraith, b.map), floori(full / 2.0), "non-silver weapon: half damage")
@@ -509,7 +509,7 @@ func test_spirits_resist_non_silver_weapons() -> void:
 		"silver weapon: full damage, might x3")
 	check(not Combat.side_stats(blade, wraith, b.map).resisted, "silver isn't resisted")
 	# Magic isn't a physical weapon: spirits take it normally.
-	var fire := Spells.get_spell("Fire")
+	var fire := Spells.get_spell("Ember")
 	mage.set_cell(Vector2i(4, 2))
 	var vs_spirit := Combat.spell_damage(mage, wraith, fire, b.map)
 	wraith.tags.assign(["foot"])
@@ -533,7 +533,7 @@ func test_ai_prefers_effective_weapon() -> void:
 	var knight := unit_named("Knight")
 	isolate([brig, knight])
 	check_eq(knight.move_type, "heavy", "the Knight (Guard) wears heavy armor")
-	brig.items.assign([Items.make("Iron Axe"), Items.make("Hammer")])
+	brig.items.assign([Items.make("Cheap Axe"), Items.make("Hammer")])
 	brig.set_cell(Vector2i(5, 2))
 	knight.set_cell(Vector2i(6, 2))
 	var plan: Dictionary = EnemyAI._best_attack(brig, b, {brig.cell: 0})
@@ -659,8 +659,8 @@ func test_race_weaknesses_and_resistances() -> void:
 	fighter.set_cell(Vector2i(7, 2))
 	fighter.strength = 15
 	soldier.strength = 15
-	var spear := Items.make("Iron Spear")
-	var axe := Items.make("Iron Axe")
+	var spear := Items.make("Cheap Spear")
+	var axe := Items.make("Cheap Axe")
 	# Weak (x2): spears vs aquatic, axes vs wooden.
 	var human_dmg := Combat.damage(soldier, target, b.map)
 	target.set_race("Naga")
@@ -692,7 +692,7 @@ func test_race_spell_elements() -> void:
 	mage.set_cell(Vector2i(5, 2))
 	mage.intelligence = 20
 	target.mp = 0
-	var fire := Spells.get_spell("Fire")
+	var fire := Spells.get_spell("Ember")
 	var spike := Spells.get_spell("Earth Spike")
 	var full := Combat.spell_damage(mage, target, fire, b.map)
 	target.set_race("Naga")
@@ -758,7 +758,7 @@ func test_race_regen_and_exp() -> void:
 
 
 func test_generic_names() -> void:
-	var data := {"class": "Brute", "items": ["Iron Axe"], "hp": 20, "str": 5, "dex": 1, "agi": 4,
+	var data := {"class": "Brute", "items": ["Cheap Axe"], "hp": 20, "str": 5, "dex": 1, "agi": 4,
 		"lck": 0, "def": 3, "mov": 5, "generic": true, "gender": "female"}
 	var u := Unit.create("Brigand", Unit.Team.ENEMY, Vector2i.ZERO, data)
 	check(u.generic, "marked generic")

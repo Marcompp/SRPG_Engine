@@ -71,7 +71,7 @@ func test_pick_target_from_map() -> void:
 	var brig: Unit = pair[1]
 	var other := _spawn_enemy(Vector2i(7, 7))
 	lord.set_cell(Vector2i(3, 6))
-	lord.items.assign([Items.make("Iron Sword")])  # melee only
+	lord.items.assign([Items.make("Cheap Sword")])  # melee only
 	b.cursor.cell = lord.cell
 	await press(KEY_Z)
 	await press(KEY_DOWN)
@@ -442,30 +442,30 @@ func test_forecast_cycles_weapons() -> void:
 	var brig := unit_named("Brigand", Unit.Team.ENEMY)
 	clear_board([lord, brig])
 	brig.set_cell(lord.cell + Vector2i.RIGHT)
-	lord.items.assign([Items.make("Iron Sword"), Items.make("Potion"), Items.make("Venom Edge")])
+	lord.items.assign([Items.make("Cheap Sword"), Items.make("Potion"), Items.make("Poisoned Sword")])
 	b.cursor.cell = lord.cell
 	await press(KEY_Z)
 	await press(KEY_Z)
 	await pick("Attack")
 	await press(KEY_Z)
 	var panel: ForecastPanel = b.ui._forecast
-	check_eq(panel.weapon_text(0), "Iron Sword", "(attacking with the Iron Sword)")
+	check_eq(panel.weapon_text(0), "Cheap Sword", "(attacking with the Cheap Sword)")
 	check(panel._sides[0].chevrons[0].visible, "chevrons mark that Q/E can switch weapons")
 	await _cycle_key(KEY_E)
-	check_eq([lord.weapon.name, panel.weapon_text(0)], ["Venom Edge", "Venom Edge"], "E equips the next weapon and shows its forecast")
+	check_eq([lord.weapon.name, panel.weapon_text(0)], ["Poisoned Sword", "Poisoned Sword"], "E equips the next weapon and shows its forecast")
 	check_eq(b.input.targeting.targets[b.input.targeting.index], brig, "on the same target")
 	await _cycle_key(KEY_E)
-	check_eq(lord.weapon.name, "Iron Sword", "and wraps around, in the order they were in")
+	check_eq(lord.weapon.name, "Cheap Sword", "and wraps around, in the order they were in")
 	await _cycle_key(KEY_Q)
-	check_eq(lord.weapon.name, "Venom Edge", "Q goes back")
+	check_eq(lord.weapon.name, "Poisoned Sword", "Q goes back")
 	await press(KEY_X)
 	await press(KEY_X)
-	lord.items.assign([Items.make("Iron Sword")])
+	lord.items.assign([Items.make("Cheap Sword")])
 	await pick("Attack")
 	await press(KEY_Z)
 	check(not panel._sides[0].chevrons[0].visible, "no chevrons with a single weapon")
 	await _cycle_key(KEY_E)
-	check_eq(lord.weapon.name, "Iron Sword", "E does nothing then")
+	check_eq(lord.weapon.name, "Cheap Sword", "E does nothing then")
 
 
 ## Presses and releases Q or E while targeting (BattleInput takes them in _input).
@@ -634,7 +634,7 @@ func test_notice_waits_for_confirm() -> void:
 	run.call()
 	while not b.ui._notice.visible:
 		await process_frame
-	check_eq(b.ui._notice_text.text, "Iron Sword broke!", "the notice says which weapon broke")
+	check_eq(b.ui._notice_text.text, "Cheap Sword broke!", "the notice says which weapon broke")
 	check(b.ui._notice_icon.visible and not b.ui._notice_icon.pixels.is_empty(), "with the weapon's icon")
 	await create_timer(2.0).timeout
 	check(b.ui._notice.visible and not done[0], "it holds the fight until Z")
@@ -670,7 +670,7 @@ func test_option_notices_off() -> void:
 	lord.child_entered_tree.connect(func(n): if n is Label and n.text.ends_with("broke!"): said[0] = n.text)
 	await b.actions.do_combat(lord, unit_named("Brigand", Unit.Team.ENEMY))
 	check(not shown[0], "Off: no notice box")
-	check_eq(said[0], "Iron Sword broke!", "the popup over the unit says it instead")
+	check_eq(said[0], "Cheap Sword broke!", "the popup over the unit says it instead")
 	reset_settings()
 
 
@@ -990,19 +990,19 @@ func test_motes_stay_over_the_map() -> void:
 func test_markers_effective_and_crit_warnings() -> void:
 	var stats := {"hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 0, "def": 3, "mov": 5}
 	var flier := Unit.create("Flier", Unit.Team.PLAYER, Vector2i(2, 2), stats.merged({"class": "Swordsman",
-		"race": "Harpy", "items": ["Iron Sword"]}))
+		"race": "Harpy", "items": ["Cheap Sword"]}))
 	var archer := Unit.create("Archer", Unit.Team.ENEMY, Vector2i(6, 2), stats.merged({"class": "Archer",
-		"items": ["Iron Bow"]}))
+		"items": ["Cheap Bow"]}))
 	var killer := Unit.create("Killer", Unit.Team.ENEMY, Vector2i(6, 4), stats.merged({"class": "Swordsman",
-		"items": ["Iron Sword", "Killing Edge"]}))
+		"items": ["Cheap Sword", "Lethal Sword"]}))
 	var plain := Unit.create("Plain", Unit.Team.ENEMY, Vector2i(6, 6), stats.merged({"class": "Axeman",
-		"items": ["Iron Axe"]}))
+		"items": ["Cheap Axe"]}))
 	isolate([])
 	for u in [flier, archer, killer, plain]:
 		b.units_root.add_child(u)
 	check_eq(MapMarkers.warning(archer, flier), "effective", "a bow is effective against a flier")
-	check_eq(MapMarkers.warning(killer, flier), "crit", "a carried (not equipped) Killing Edge: crit warning")
-	check_eq(killer.weapon.name, "Iron Sword", "trying its weapons leaves the inventory as it was")
+	check_eq(MapMarkers.warning(killer, flier), "crit", "a carried (not equipped) Lethal Sword: crit warning")
+	check_eq(killer.weapon.name, "Cheap Sword", "trying its weapons leaves the inventory as it was")
 	check_eq(MapMarkers.warning(plain, flier), "", "nothing special: no warning")
 	check_eq(MapMarkers.warning(flier, archer), "", "a player unit isn't warned about")
 	# The subject: the hovered player unit while browsing.
@@ -1013,9 +1013,9 @@ func test_markers_effective_and_crit_warnings() -> void:
 	check_eq(b.markers._warnings, {archer: "effective", killer: "crit"}, "the foes it's warned about")
 	check_eq(b.markers._weak, {}, "and none it's effective against")
 	var lancer := Unit.create("Lancer", Unit.Team.PLAYER, Vector2i(2, 6), stats.merged({"class": "Footman",
-		"items": ["Iron Spear", "Pike"]}))
+		"items": ["Cheap Spear", "Pike"]}))
 	var rider := Unit.create("Rider", Unit.Team.ENEMY, Vector2i(8, 6), stats.merged({"class": "Swordsman",
-		"mount": {"species": "Horse"}, "items": ["Iron Sword"]}))
+		"mount": {"species": "Horse"}, "items": ["Cheap Sword"]}))
 	for u in [lancer, rider]:
 		b.units_root.add_child(u)
 	check(MapMarkers.is_effective(lancer, rider) and not MapMarkers.is_effective(lancer, archer),
@@ -1042,7 +1042,7 @@ Lord: Hello.
 	check(texts.has("MOV") and texts.has("Status"), "MOV and Status always show")
 	check(not texts.has("Carrying") and not texts.has("Mount") and not texts.has("Capacity"), "a unit on foot carries nothing")
 	check(texts.has("Talk") and texts.any(func(t): return t.begins_with("Brigand")), "Talk lists who it can talk to")
-	check(texts.has("Iron Sword") and texts.has("Atk"), "the equipped weapon above the combat numbers")
+	check(texts.has("Cheap Sword") and texts.has("Atk"), "the equipped weapon above the combat numbers")
 	# Pop-ups are drawn at the zoom's size and shrunk back, so they stay sharp.
 	Settings.set_value("zoom", 2.0)
 	await process_frame
@@ -1117,7 +1117,7 @@ Lord: Hello.
 	check(b.events.talk_partners(lord).has(brig), "a talk partner anywhere on the map")
 	check(b.events.talk_targets(lord).is_empty(), "though Talk itself still needs it adjacent")
 	brig.gold = 0
-	brig.items.assign([Items.make("Iron Axe")])
+	brig.items.assign([Items.make("Cheap Axe")])
 	check(not MapMarkers.has_loot(brig), "only weapons and no gold: no loot")
 	brig.items.append(Items.make("Potion"))
 	check(MapMarkers.has_loot(brig), "something stealable: loot")

@@ -46,8 +46,8 @@ for label in ['Bad', 'Wad', 'Pegn', 'Pal', 'Trai1', 'Walb', 'Explore', 'Uncloth'
 objects = [
     {'type': 'village', 'cell': (5, 16)}, {'type': 'village', 'cell': (15, 17)}, {'type': 'village', 'cell': (6, 20)},
     {'type': 'village', 'cell': (17, 4)},
-    {'type': 'shop', 'cell': (14, 20), 'stock': ['Killing Edge', 'Killer Axe', 'Hatchet', 'Killer Spear', 'Javelin', 'Gaiden Bow']},
-    {'type': 'shop', 'cell': (13, 18), 'stock': ['Thunder Book', 'Sunburst Book', 'Leech Book', 'Heal Book', 'Mend Book',
+    {'type': 'shop', 'cell': (14, 20), 'stock': ['Lethal Sword', 'Lethal Axe', 'Hatchet', 'Lethal Spear', 'Javelin', 'Gaiden Bow']},
+    {'type': 'shop', 'cell': (13, 18), 'stock': ['Spark Book', 'Sunburst Book', 'Leech Book', 'Heal Book', 'Greater Heal Book',
                                                  'Holy Water', 'Potion']},
     {'type': 'chest', 'cell': (14, 0), 'item': 'Equinox Book'},
     {'type': 'chest', 'cell': (15, 9), 'item': 'Warding Charm'},

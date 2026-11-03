@@ -47,7 +47,7 @@ effect has a **kind**, saying when it applies, and optional **conditions**.
 | `stats` | Always (or while its conditions on the unit hold: `hp_below`, `hp_above`, `mounted`): flat changes to stats, MOV, max HP/MP | Celerity (+1 MOV), Strength +2, Flee (+2 MOV at half HP) |
 | `battle` | When combat numbers are computed (forecast, AI, the real fight): changes to Atk, Def, Hit, Avo, Crit, Crit avoid, AS | Wrath, Darting Blow, Fortress, Charm-like auras |
 | `rules` | Combat structure: strike order and counters | Vantage, Desperation, Quick Riposte, Wary Fighter, Close/Distant Counter, Dazzle (no counter) |
-| `proc` | Each strike, with an activation rate | Luna, Sol, Pavise, Aegis, Lethality, Miracle, Astra |
+| `proc` | Each strike, with an activation rate | Luna, Sol, Pavise, Aegis, Coup de Grâce, Miracle, Astra |
 | `after_combat` | Once the fight is over | Lifetaker (heal on kill), Galeforce (act again after a kill), Poison Strike, Savage Blow, Flow and Crowd Pleaser (`gain_status`: a buff on a kill) |
 | `miss_crit`, `auto_weapon`, `bonus_action` | In and around a fight: Crit after misses, switching weapons when attacked, a second Dance or cast | Fury, Master at Arms, Encore and Double Cast (player units only for now) |
 | `rally_status` | When it Inspires: cures its targets (but lingering statuses and buffs) and gives them a status | Hold the Line (Unbroken) |
@@ -188,7 +188,7 @@ low-impact skills that reinforce the class identity (learned at Lv 10 as small
 rewards for sticking with the class); innate skills are the class's identity and a
 promoted class lists its own full set; class skills end up on enemies, so they must
 not change damage or attack speed depending on who attacks, nor add damage procs
-(Lethality on Assassin is the accepted exception). Still open: the cavalry line's Lv 10 and promoted skills, personal skills and
+(Coup de Grâce on Assassin is the accepted exception). Still open: the cavalry line's Lv 10 and promoted skills, personal skills and
 loot. Limits for now: procs only on weapon strikes; Canto only for
 player units (the AI doesn't plan around it); auras only carry `battle` modifiers.
 Auras and adjacency conditions see the map's units through `Skills.field`, set by

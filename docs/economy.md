@@ -36,7 +36,7 @@ nothing (it isn't your army's purse).
   their cost.
 - Selling pays half the value. Items with no cost (quest items) can't be sold.
 - Rough scale, GBA-like: Iron weapons 400-500, Steel 600-800, Silver 1500-2000,
-  Potion 300, Antitoxin 450, Chest Key 300, Repair Kit 800.
+  Potion 300, Antidote 450, Small Key 300, Repair Kit 800.
 
 ## Shops
 
