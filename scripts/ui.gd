@@ -459,6 +459,16 @@ func _place(panel: Control, right: bool, bottom: bool) -> void:
 	_open(panel)
 
 
+## Places a panel across the bottom (or top) of the screen, edge to edge.
+func _place_wide(panel: Control, bottom: bool) -> void:
+	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	panel.grow_vertical = Control.GROW_DIRECTION_BEGIN if bottom else Control.GROW_DIRECTION_END
+	panel.reset_size()
+	panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE if bottom else Control.PRESET_TOP_WIDE,
+		Control.PRESET_MODE_MINSIZE, MARGIN)
+	_open(panel)
+
+
 ## A panel centered on the screen.
 func _center(panel: Control) -> void:
 	panel.reset_size()
@@ -770,8 +780,12 @@ func _plain_row() -> StyleBoxEmpty:
 func show_forecast(attacker: Unit, defender: Unit, f: Dictionary, cursor_cell: Vector2i, atk_label := "",
 		magic := false) -> void:
 	var cost := Spells.cost(attacker, atk_label) if atk_label != "" else 0
+	_forecast.layout = Settings.value("forecast")
 	_forecast.fill(attacker, defender, f, atk_label, magic, cost)
-	_place(_forecast, _away_right(cursor_cell), false)
+	if _forecast.layout == "strip":
+		_place_wide(_forecast, not _near_bottom(cursor_cell, 4))
+	else:
+		_place(_forecast, _away_right(cursor_cell), false)
 
 
 func show_heal_forecast(caster: Unit, target: Unit, spell_name: String, amount: int, cursor_cell: Vector2i) -> void:
@@ -1115,6 +1129,11 @@ func _pop(label: Label) -> void:
 	label.pivot_offset = label.size / 2.0
 	label.scale = Vector2.ONE * 1.5
 	label.create_tween().tween_property(label, "scale", Vector2.ONE, 0.18) 		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## Whether the notice box or level-up window is up, waiting for its own keys.
+func awaiting_confirm() -> bool:
+	return _notice.visible or _level_up.visible
 
 
 ## Confirm closes the level-up window (or, while it's still revealing the gains, shows

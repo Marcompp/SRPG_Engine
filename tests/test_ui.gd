@@ -415,14 +415,40 @@ func test_forecast_panel() -> void:
 	check_eq([panel.stat_text(1, "dmg"), panel.stat_text(1, "hit")], ["", ""], "a foe that can't strike back is locked")
 
 
-func test_hp_after_stops_when_one_falls() -> void:
+func test_forecast_layouts_read_alike() -> void:
+	var lord := unit_named("Lord")
+	var brig := unit_named("Brigand", Unit.Team.ENEMY)
+	clear_board([lord, brig])
+	brig.set_cell(lord.cell + Vector2i.RIGHT)
+	lord.personal_skills.assign(["Sol"])
+	lord.agility = 60
+	brig.agility = 0
+	var f := Combat.forecast(lord, brig, b.map)
+	var panel: ForecastPanel = b.ui._forecast
+	var readings := []
+	for choice in Settings.option_for("forecast").choices:
+		Settings.set_value("forecast", choice[0])
+		b.ui.show_forecast(lord, brig, f, lord.cell)
+		check_eq(panel.layout, choice[0], "the forecast follows the option")
+		readings.append([panel.weapon_text(0), panel.hp_text(1), panel.stat_text(0, "dmg"), panel.chip_texts(0)])
+	check_eq(readings[1], readings[0], "cards show what the plates do")
+	check_eq(readings[2], readings[0], "and so does the strip")
+	check(panel.size.x > b.ui._hd.root.size.x * 0.8, "the strip runs across the screen")
+	reset_settings()
+
+
+func test_hp_after_counts_every_strike() -> void:
 	var lord := unit_named("Lord")
 	var brig := unit_named("Brigand", Unit.Team.ENEMY)
 	lord.hp = 10
 	brig.hp = 8
 	var order := [[lord, brig], [brig, lord], [lord, brig], [brig, lord]]
-	check_eq(Combat.hp_after(lord, brig, order, 5, 3), Vector2i(7, 0), "the second hit fells the Brigand; no counter after")
-	check_eq(Combat.hp_after(lord, brig, order, 1, 6), Vector2i(0, 6), "or the Lord falls to the second counter")
+	check_eq(Combat.hp_after(lord, brig, order, 5, 3), Vector2i(4, 0),
+		"the Brigand's second counter counts, though the Lord's second hit fells it first")
+	lord.hp = 8
+	brig.hp = 3
+	check_eq(Combat.hp_after(lord, brig, [[lord, brig], [brig, lord]], 13, 9), Vector2i(0, 0),
+		"a foe the first blow fells still shows the counter that could fell the Lord")
 
 
 func test_items_and_trade_windows() -> void:

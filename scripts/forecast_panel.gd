@@ -13,6 +13,8 @@ extends PanelContainer
 
 ## Each side's column, in HD units.
 const SIDE_WIDTH := 190
+## A card's insides, in HD units.
+const CARD_WIDTH := 250
 const ROWS: Array[String] = ["", "HP", "MP", "Dmg", "Hit", "Crit", ""]  # i18n
 const STATS: Array[String] = ["dmg", "hit", "crit"]
 ## Pixel marks, drawn like ClassIcon's (7x7, "#" drawn).
@@ -24,88 +26,299 @@ const KO_COLOR := Color8(255, 138, 115)
 const CHIP_COLORS := {"proc": UiTheme.GOLD_BRIGHT, "status": Color8(227, 196, 255),
 	"switch": Color8(182, 212, 255), "resist": UiTheme.DIM}
 
-var _plates: Array[PanelContainer] = []
-## The thin lighter line under each plate.
-var _plate_lines: Array[ColorRect] = []
-var _names: Array[Label] = []
-## Per side: the controls _fill_side sets (see _make_side).
+## How it's laid out (the "forecast" option): "plates" (one panel, the row names down
+## the middle), "cards" (a card per fighter, side by side) or "strip" (a wide band
+## along the bottom or top edge; UI.show_forecast places it).
+var layout := "":
+	set(v):
+		if v != layout:
+			layout = v
+			_build()
+## Per side: the controls _fill_side sets (see _make_side), plus the layout's plate,
+## the line under it, the name, and the strip's colored edge (null where it has none).
 var _sides: Array[Dictionary] = []
+## Shown only when either side has chips.
 var _tag_cells: Array[Control] = []
+## The cards' "VS" badge, over the gap between them, across the bottom of the plates.
+var _vs: Label
+var _vs_gap: Control
+## The strip's "Melee" or "Range 2", under its "VS".
+var _range_label: Label
 
 
 func _init() -> void:
 	visible = false
-	# The plates run edge to edge just inside the gold frame; the rest keeps the usual padding.
+	add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	layout = "plates"
+
+
+## Rebuilds the controls for `layout`; the next fill fills them.
+func _build() -> void:
+	for child in get_children():
+		child.free()
+	_sides.clear()
+	_tag_cells.clear()
+	_vs = null
+	_range_label = null
+	for i in 2:
+		_sides.append(_make_side(i == 1 and layout != "cards"))
+	match layout:
+		"cards":
+			_build_cards()
+		"strip":
+			_build_strip()
+		_:
+			_build_plates()
+
+
+## Gilded Night's frame without its inner line or padding: plates run edge to edge just
+## inside the gold line, and the rest pads itself.
+static func _bare_frame() -> GildedStyleBox:
 	var frame := GildedStyleBox.new()
 	frame.inner_line = false
 	frame.set_content_margin_all(1)
-	add_theme_stylebox_override("panel", frame)
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 0)
-	add_child(column)
-	var plates := HBoxContainer.new()
-	plates.add_theme_constant_override("separation", 0)
+	return frame
+
+
+static func _margins(child: Control, left: int, top: int, right: int, bottom: int) -> MarginContainer:
+	var m := MarginContainer.new()
+	m.add_theme_constant_override("margin_left", left)
+	m.add_theme_constant_override("margin_top", top)
+	m.add_theme_constant_override("margin_right", right)
+	m.add_theme_constant_override("margin_bottom", bottom)
+	m.add_child(child)
+	return m
+
+
+static func _vbox(separation: int) -> VBoxContainer:
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", separation)
+	return box
+
+
+static func _hbox(separation: int) -> HBoxContainer:
+	var box := HBoxContainer.new()
+	box.add_theme_constant_override("separation", separation)
+	return box
+
+
+static func _caption(text: String) -> Label:
+	var caption := Label.new()
+	caption.theme_type_variation = &"CaptionLabel"
+	caption.text = text
+	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	caption.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return caption
+
+
+## Adds `parts` in order, or reversed (the right-hand side of a mirrored layout).
+static func _add_facing(box: BoxContainer, parts: Array, reversed: bool) -> void:
+	if reversed:
+		parts = parts.duplicate()
+		parts.reverse()
+	for part in parts:
+		box.add_child(part)
+
+
+## A fighter's name plate (s.plate, s.plate_line, s.name), with a thin lighter line
+## under it; _fill_side colors it.
+static func _make_plate(s: Dictionary) -> VBoxContainer:
+	var stack := _vbox(0)
+	s.plate = PanelContainer.new()
+	stack.add_child(s.plate)
+	s.name = Label.new()
+	s.name.theme_type_variation = &"NameLabel"
+	s.name.add_theme_color_override("font_color", Color.WHITE)
+	s.name.add_theme_font_size_override("font_size", UiTheme.SIZE_TITLE)
+	s.name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	s.plate.add_child(s.name)
+	s.plate_line = ColorRect.new()
+	s.plate_line.custom_minimum_size.y = 1
+	stack.add_child(s.plate_line)
+	return stack
+
+
+## One panel: the two plates, then a column per side with the row names between.
+func _build_plates() -> void:
+	var frame := PanelContainer.new()
+	frame.add_theme_stylebox_override("panel", _bare_frame())
+	add_child(frame)
+	var column := _vbox(0)
+	frame.add_child(column)
+	var plates := _hbox(0)
 	column.add_child(plates)
-	for i in 2:
-		var stack := VBoxContainer.new()
-		stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		stack.add_theme_constant_override("separation", 0)
-		plates.add_child(stack)
-		var plate := PanelContainer.new()
-		stack.add_child(plate)
-		var line := ColorRect.new()
-		line.custom_minimum_size.y = 1
-		stack.add_child(line)
-		_plate_lines.append(line)
-		var name_label := Label.new()
-		name_label.theme_type_variation = &"NameLabel"
-		name_label.add_theme_color_override("font_color", Color.WHITE)
-		name_label.add_theme_font_size_override("font_size", UiTheme.SIZE_TITLE)
-		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		plate.add_child(name_label)
-		_plates.append(plate)
-		_names.append(name_label)
-	var body := MarginContainer.new()
-	body.add_theme_constant_override("margin_left", 19)
-	body.add_theme_constant_override("margin_right", 19)
-	body.add_theme_constant_override("margin_top", 10)
-	body.add_theme_constant_override("margin_bottom", 13)
-	column.add_child(body)
+	for s in _sides:
+		var plate := _make_plate(s)
+		plate.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		plates.add_child(plate)
 	var grid := GridContainer.new()
 	grid.columns = 3
 	grid.add_theme_constant_override("h_separation", 12)
 	grid.add_theme_constant_override("v_separation", 6)
-	body.add_child(grid)
-	for i in 2:
-		_sides.append(_make_side(i == 1))
+	column.add_child(_margins(grid, 19, 10, 19, 13))
+	var rows := []
+	for s in _sides:
+		var hp := _vbox(4)
+		hp.add_child(s.hp_nums)
+		hp.add_child(s.hp_bar)
+		rows.append([s.weapon_line, hp, s.mp, s.stats.dmg, s.stats.hit, s.stats.crit, s.tags])
 	for row in ROWS.size():
 		for col in 3:
+			var cell: Control
 			if col == 1:
-				var caption := Label.new()
-				caption.theme_type_variation = &"CaptionLabel"
-				caption.text = tr(ROWS[row])
-				caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-				caption.custom_minimum_size.x = 56
-				caption.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-				grid.add_child(caption)
-				if row == ROWS.size() - 1:
-					_tag_cells.append(caption)
-				continue
-			var cell: Control = _sides[0 if col == 0 else 1].rows[row]
-			cell.custom_minimum_size.x = SIDE_WIDTH
+				cell = _caption(tr(ROWS[row]))
+				cell.custom_minimum_size.x = 56
+			else:
+				cell = rows[0 if col == 0 else 1][row]
+				cell.custom_minimum_size.x = SIDE_WIDTH
 			grid.add_child(cell)
 			if row == ROWS.size() - 1:
 				_tag_cells.append(cell)
 
 
-## One side's cells, a row each (ROWS); `mirrored`: the defender's, whose bars fill
-## from the right.
+## A card per fighter, side by side, with a "VS" badge over the gap: plate, weapon, HP,
+## MP, then Dmg, Hit and Crit in a row with their names above.
+func _build_cards() -> void:
+	var row := _hbox(0)
+	add_child(row)
+	for i in 2:
+		var s: Dictionary = _sides[i]
+		var card := PanelContainer.new()
+		var frame := _bare_frame()
+		frame.corners = false
+		card.add_theme_stylebox_override("panel", frame)
+		row.add_child(card)
+		if i == 0:
+			_vs_gap = Control.new()
+			_vs_gap.custom_minimum_size.x = 14
+			row.add_child(_vs_gap)
+		var column := _vbox(0)
+		card.add_child(column)
+		column.add_child(_make_plate(s))
+		var body := _vbox(6)
+		body.custom_minimum_size.x = CARD_WIDTH
+		column.add_child(_margins(body, 14, 8, 14, 11))
+		body.add_child(s.weapon_line)
+		body.add_child(s.hp_nums)
+		body.add_child(s.hp_bar)
+		body.add_child(s.mp)
+		var rule := ColorRect.new()
+		rule.custom_minimum_size.y = 1
+		rule.color = Color(UiTheme.GOLD, 0.25)
+		body.add_child(rule)
+		var trio := HBoxContainer.new()
+		for r in range(3, 6):
+			var cell := _vbox(0)
+			cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			cell.size_flags_stretch_ratio = 1.4 if r == 3 else 1.0  # room for the ×2
+			cell.add_child(_caption(tr(ROWS[r])))
+			cell.add_child(s.stats[STATS[r - 3]])
+			trio.add_child(cell)
+		body.add_child(trio)
+		body.add_child(s.tags)
+		_tag_cells.append(s.tags)
+	_vs = Label.new()
+	_vs.text = tr("VS")
+	_vs.add_theme_font_override("font", UiTheme.display(700, 3))
+	_vs.add_theme_font_size_override("font_size", UiTheme.SIZE_CAPTION)
+	_vs.add_theme_color_override("font_color", UiTheme.GOLD)
+	var pill := StyleBoxFlat.new()
+	pill.bg_color = Color(UiTheme.NAVY_BOTTOM, 1.0)
+	pill.border_color = Color(UiTheme.GOLD, 0.6)
+	pill.set_border_width_all(1)
+	pill.set_corner_radius_all(99)
+	pill.content_margin_left = 10
+	pill.content_margin_right = 10
+	pill.content_margin_top = 2
+	pill.content_margin_bottom = 1
+	_vs.add_theme_stylebox_override("normal", pill)
+	# Over both cards, so neither hides it.
+	var overlay := Control.new()
+	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(overlay)
+	overlay.add_child(_vs)
+
+
+## A wide band: each fighter's name and weapon, the HP and MP bars facing each other,
+## its numbers in a line, and "VS" and the range between.
+func _build_strip() -> void:
+	var frame := PanelContainer.new()
+	var style := _bare_frame()
+	style.content_margin_left = 16
+	style.content_margin_right = 16
+	style.content_margin_top = 12
+	style.content_margin_bottom = 12
+	frame.add_theme_stylebox_override("panel", style)
+	add_child(frame)
+	var row := _hbox(14)
+	frame.add_child(row)
+	for i in 2:
+		var s: Dictionary = _sides[i]
+		var right := i == 1
+		var side := _hbox(12)
+		side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		s.edge = ColorRect.new()
+		s.edge.custom_minimum_size.x = 3
+		var column := _vbox(5)
+		column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_add_facing(side, [s.edge, column], right)
+		var top := _hbox(10)
+		s.name = Label.new()
+		s.name.theme_type_variation = &"NameLabel"
+		s.name.add_theme_font_size_override("font_size", UiTheme.SIZE_TITLE)
+		s.name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		s.name.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if right else HORIZONTAL_ALIGNMENT_LEFT
+		_add_facing(top, [s.name, s.weapon_line], right)
+		column.add_child(top)
+		var hp := _hbox(10)
+		s.hp_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		s.hp_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_add_facing(hp, [s.hp_nums, s.hp_bar], right)
+		column.add_child(hp)
+		column.add_child(s.mp)
+		# Dmg, Hit, Crit from the outer edge in, each its name then its number.
+		var stats := _hbox(22)
+		stats.alignment = BoxContainer.ALIGNMENT_END if right else BoxContainer.ALIGNMENT_BEGIN
+		var groups := []
+		for r in range(3, 6):
+			var group := _hbox(8)
+			var cell: StatCell = s.stats[STATS[r - 3]]
+			cell.custom_minimum_size.x = 44
+			group.add_child(_caption(tr(ROWS[r])))
+			group.add_child(cell)
+			if r == 3:  # room for the ×2 hanging off the damage
+				var room := Control.new()
+				room.custom_minimum_size.x = 30
+				group.add_child(room)
+			groups.append(group)
+		_add_facing(stats, groups, right)
+		column.add_child(stats)
+		s.tags.alignment = FlowContainer.ALIGNMENT_END if right else FlowContainer.ALIGNMENT_BEGIN
+		column.add_child(s.tags)
+		_tag_cells.append(s.tags)
+		row.add_child(side)
+		if i == 0:
+			var middle := _vbox(0)
+			middle.custom_minimum_size.x = 64
+			middle.alignment = BoxContainer.ALIGNMENT_CENTER
+			var vs := _caption(tr("VS"))
+			vs.add_theme_font_override("font", UiTheme.display(700, 2))
+			vs.add_theme_font_size_override("font_size", UiTheme.SIZE_SMALL)
+			vs.add_theme_color_override("font_color", UiTheme.GOLD)
+			middle.add_child(vs)
+			_range_label = _caption("")
+			middle.add_child(_range_label)
+			row.add_child(middle)
+
+
+## One side's parts, unparented, for a layout to arrange; `mirrored`: the right-hand
+## side of a mirrored layout, whose bars fill from the right.
 func _make_side(mirrored: bool) -> Dictionary:
-	var s := {}
+	var s := {"plate": null, "plate_line": null, "name": null, "edge": null}
 	# Weapon: icon, triangle arrow, name, "!", spell cost.
-	var weapon := HBoxContainer.new()
+	var weapon := _hbox(6)
 	weapon.alignment = BoxContainer.ALIGNMENT_CENTER
-	weapon.add_theme_constant_override("separation", 6)
+	s.weapon_line = weapon
 	s.icon = WeaponIcon.new()
 	weapon.add_child(s.icon)
 	s.arrow = TriangleArrow.new()
@@ -118,13 +331,10 @@ func _make_side(mirrored: bool) -> Dictionary:
 	s.cost.theme_type_variation = &"SubLabel"
 	s.cost.add_theme_color_override("font_color", BattleUI.MP_TO)
 	weapon.add_child(s.cost)
-	# HP: now, and after the fight (or a skull), over a bar that pulses what it loses.
-	var hp := VBoxContainer.new()
-	hp.add_theme_constant_override("separation", 4)
-	var nums := HBoxContainer.new()
+	# HP: now, and after the fight (or a skull), and a bar that pulses what it loses.
+	var nums := _hbox(8)
 	nums.alignment = BoxContainer.ALIGNMENT_CENTER
-	nums.add_theme_constant_override("separation", 8)
-	hp.add_child(nums)
+	s.hp_nums = nums
 	s.hp_now = Label.new()
 	nums.add_child(s.hp_now)
 	s.hp_arrow = Label.new()
@@ -152,10 +362,9 @@ func _make_side(mirrored: bool) -> Dictionary:
 	s.hp_bar = GildedBar.new()
 	s.hp_bar.custom_minimum_size.y = 10
 	s.hp_bar.mirrored = mirrored
-	hp.add_child(s.hp_bar)
 	# MP: a thin bar; a shield beside it when a spell targets it.
-	var mp := HBoxContainer.new()
-	mp.add_theme_constant_override("separation", 6)
+	var mp := _hbox(6)
+	s.mp = mp
 	s.shield = ClassIcon.new()
 	s.shield.pixels = ClassIcon.ICONS.shield.pixels
 	s.shield.color = BattleUI.MP_TO
@@ -188,7 +397,6 @@ func _make_side(mirrored: bool) -> Dictionary:
 	s.tags.alignment = FlowContainer.ALIGNMENT_CENTER
 	s.tags.add_theme_constant_override("h_separation", 6)
 	s.tags.add_theme_constant_override("v_separation", 6)
-	s.rows = [weapon, hp, mp, s.stats.dmg, s.stats.hit, s.stats.crit, s.tags]
 	return s
 
 
@@ -200,14 +408,22 @@ func fill(attacker: Unit, defender: Unit, f: Dictionary, atk_label := "", magic 
 	var tagged: bool = _sides[0].tags.get_child_count() + _sides[1].tags.get_child_count() > 0
 	for cell in _tag_cells:
 		cell.visible = tagged
+	if _range_label:
+		var reach := BattleMap.distance(attacker.cell, defender.cell)
+		_range_label.text = tr("Melee") if reach <= 1 else tr("Range %d") % reach
 
 
 func _fill_side(i: int, u: Unit, foe: Unit, stats: Dictionary, can_attack: bool, spell: String, cost: int,
 		guarding: bool) -> void:
 	var s: Dictionary = _sides[i]
-	_plates[i].add_theme_stylebox_override("panel", _plate_style(Factions.COLORS[u.team], i == 1))
-	_plate_lines[i].color = Color(Factions.COLORS[u.team].lightened(0.45), 0.5)
-	_names[i].text = u.unit_name
+	var color: Color = Factions.COLORS[u.team]
+	s.name.text = u.unit_name
+	if s.plate:
+		s.plate.add_theme_stylebox_override("panel", _plate_style(color, i == 1, layout == "cards"))
+		s.plate_line.color = Color(color.lightened(0.45), 0.5)
+	if s.edge:
+		s.edge.color = color
+		s.name.add_theme_color_override("font_color", color.lightened(0.45))
 
 	# Weapon line.
 	var weapon := u.weapon
@@ -250,7 +466,7 @@ func _fill_side(i: int, u: Unit, foe: Unit, stats: Dictionary, can_attack: bool,
 	for part in [s.mp_text, s.mp_bar]:
 		part.visible = has_mp
 	s.no_mp.visible = not has_mp
-	s.shield.visible = guarding
+	s.shield.visible = guarding and has_mp
 	if has_mp:
 		var left := maxi(0, u.mp - cost)
 		s.mp_text.text = str(u.mp) if cost == 0 else "%d › %d" % [u.mp, left]
@@ -297,17 +513,20 @@ static func _players_side(u: Unit) -> bool:
 	return u.team == Unit.Team.PLAYER or not Factions.hostile(u.team, Unit.Team.PLAYER)
 
 
-## A name plate: the faction's color, fading toward the middle of the panel.
-static func _plate_style(color: Color, mirrored: bool) -> StyleBoxTexture:
+## A name plate: the faction's color, fading toward the middle of the panel (`mirrored`:
+## the right-hand plate), or for a card, downward.
+static func _plate_style(color: Color, mirrored: bool, downward := false) -> StyleBoxTexture:
 	var g := Gradient.new()
 	g.offsets = PackedFloat32Array([0.0, 1.0])
 	var strong := Color(color, 0.85)
-	var faint := Color(color, 0.3)
-	g.colors = PackedColorArray([faint, strong] if mirrored else [strong, faint])
+	var faint := Color(color, 0.45 if downward else 0.3)
+	g.colors = PackedColorArray([faint, strong] if mirrored and not downward else [strong, faint])
 	var tex := GradientTexture2D.new()
 	tex.gradient = g
-	tex.width = 64
-	tex.height = 1
+	tex.width = 1 if downward else 64
+	tex.height = 64 if downward else 1
+	if downward:
+		tex.fill_to = Vector2(0, 1)
 	var sb := StyleBoxTexture.new()
 	sb.texture = tex
 	sb.content_margin_top = 6
@@ -342,6 +561,11 @@ func _add_chip(flow: HFlowContainer, text: String, kind: String) -> void:
 func _process(_delta: float) -> void:
 	if not visible:
 		return
+	if _vs:
+		_vs.size = _vs.get_combined_minimum_size()
+		var line: Control = _sides[0].plate_line
+		_vs.position = Vector2(_vs_gap.position.x + (_vs_gap.size.x - _vs.size.x) / 2.0,
+			line.global_position.y - global_position.y - _vs.size.y / 2.0).floor()
 	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 1000.0 * TAU)
 	var loss := LOSS.lerp(LOSS_FLASH, pulse)
 	for s in _sides:

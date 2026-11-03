@@ -38,6 +38,9 @@ const OPTIONS := [  # i18n
 		"choices": [[true, "Each turn"], [false, "Off"]]},
 	{"key": "rewinds", "tab": "Game", "label": "Turn rewinds",
 		"choices": [[3, "3 per map"], [5, "5 per map"], [1, "1 per map"], [-1, "Unlimited"], [0, "Off"]]},
+	# The combat forecast's layout (ForecastPanel.layout).
+	{"key": "forecast", "tab": "Display", "label": "Forecast",
+		"choices": [["plates", "Plates"], ["cards", "Cards"], ["strip", "Strip"]]},
 	{"key": "atmosphere", "tab": "Display", "label": "Atmosphere",
 		"choices": [[true, "On"], [false, "Off"]]},
 	# Smallest to biggest: Q/E step through them in this order (BattleCamera).

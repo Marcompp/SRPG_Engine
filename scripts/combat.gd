@@ -531,13 +531,12 @@ static func spell_strike(caster: Unit, target: Unit, spell: Dictionary, map: Bat
 	return result
 
 
-## HP each side ends on if every strike in `order` ([striker, target] pairs) lands
-## without a crit or a proc, until one falls: Vector2i(attacker's, defender's).
+## HP each side ends on if every strike in `order` ([striker, target] pairs) lands,
+## even ones a fallen side wouldn't get to make, so each side sees the whole threat
+## against it: Vector2i(attacker's, defender's). Crits and procs aren't counted.
 static func hp_after(attacker: Unit, defender: Unit, order: Array, atk_dmg: int, def_dmg: int) -> Vector2i:
 	var hp := {attacker: attacker.hp, defender: defender.hp}
 	for pair in order:
-		if hp[attacker] <= 0 or hp[defender] <= 0:
-			break
 		hp[pair[1]] = maxi(0, hp[pair[1]] - (atk_dmg if pair[0] == attacker else def_dmg))
 	return Vector2i(hp[attacker], hp[defender])
 
