@@ -42,7 +42,8 @@ func test_siege_plays() -> void:
 	check(ev.find_unit("Chrysanta") == null, "the witch came and went")
 	var sheeva := ev.find_unit("Sheeva")
 	check(sheeva != null and sheeva.combat_str() == 25 and sheeva.strength == 25, "mounted: the rider keeps the hack's STR, which the mount makes up")
-	# Landbert falls: the gate opens, the queen's guard joins, Agitha warps in.
+	# Landbert falls: the gate opens and the queen's guard joins; Agitha warps in as the
+	# next turn starts.
 	landbert.hp = 0
 	var gate_on_fade := {}
 	landbert.tree_exited.connect(func(): gate_on_fade.open = b.map.terrain_key(Vector2i(10, 13)) == "_")
@@ -53,8 +54,12 @@ func test_siege_plays() -> void:
 			["Tabitha", Vector2i(10, 7)]]:
 		check_eq(unit_named(m[0]).cell, m[1], "%s came in through the gate" % m[0])
 	check(unit_named("Elma") != null and unit_named("Klaus") != null, "Elma and Klaus join")
-	check(unit_named("Agitha") != null, "Agitha warped in")
 	check_eq(ev.themes.get("player"), "rf_siege_alt", "the player phase theme changes")
+	check(unit_named("Agitha") == null, "Agitha waits for the next turn")
+	await ev.on_turn(25, "enemy")
+	check(unit_named("Agitha") == null, "the player's turn, not just any phase")
+	await ev.on_turn(25, "player")
+	check(unit_named("Agitha") != null, "Agitha warped in")
 	# Houses.
 	var gold: int = b.gold
 	await ev.on_visit(Vector2i(5, 16))
@@ -64,7 +69,9 @@ func test_siege_plays() -> void:
 	var hale := unit_named("Hale")
 	check_eq(Spells.max_range(Spells.get_spell("Far Heal"), hale), 32, "Far Heal reaches half his INT, doubled by Remote Casting")
 	await ev.on_visit(Vector2i(15, 17))
-	check(ev.find_unit("Justin") != null and ev.find_unit("Justin").team == Unit.Team.ENEMY, "Justin comes back as an enemy")
+	check(ev.find_unit("Justin") == null, "Justin walks off")
+	await ev.on_turn(26, "player")
+	check(ev.find_unit("Justin") != null and ev.find_unit("Justin").team == Unit.Team.ENEMY, "Justin comes back as an enemy next turn")
 	# The ending: on a stage, the witch takes Zinnia; the map is as it was after.
 	var cells: Array = b.units().map(func(u): return u.cell)
 	await ev.on_end("victory")

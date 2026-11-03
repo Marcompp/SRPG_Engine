@@ -20,7 +20,6 @@ keeps the rest.
 ## Playtest feedback (the demo)
 
 **Demo content**
-- [ ] I'm pretty sure the timing of Agitha's join event is wrong - it's meant to happen at the start of the turn, when the conditions are met, not immediately after conditions are met
 
 **Engine**
 - [x] Weapon breaking needs an indication: the notice box ("Iron Sword broke!", until Z; the Notices option can turn it off)

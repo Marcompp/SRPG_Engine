@@ -28,9 +28,9 @@
 @move Elaine (10, 11)
 @music rf_templar
 {{84F}}
-@give Elma, Steel Bow
+@give Elma, Fine Bow
 @give Iris, Javelin
-@give Dahlia, Iron Greatsword
+@give Dahlia, Cheap Greatsword
 
 # Quotes. A quote for one foe takes the place of one for anyone (Battle events).
 == battle Chrysanta ==

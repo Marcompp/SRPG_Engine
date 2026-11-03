@@ -523,6 +523,10 @@ Dahlia: Hmph! I suppose...
 @exit Zinnia
 @exit Dahlia
 @theme player, rf_siege_alt
+
+# Agitha warps in as the next turn starts: the hack's Agat is an AFEV in its turn
+# events, so it waits for a phase to start after Landbert's aftermath has run.
+== turn 1+ | once | if landbert_fell ==
 @camera (6, 6)
 @music rf_mystic
 @spawn Agitha | warp
@@ -812,8 +816,9 @@ Iris: Ugh, what was that guy all about?
 @remove Justin
 @flag justin_left
 
-# Justin comes back, with Chasmyr this time.
-== flag justin_left ==
+# Justin comes back, with Chasmyr this time, as the next turn starts (the hack's Nabar
+# is an AFEV in its turn events, like Agitha's).
+== turn 1+ | once | if justin_left ==
 @spawn group brot2
 @music rf_playful
 @enter Chasmyr Soldier, right

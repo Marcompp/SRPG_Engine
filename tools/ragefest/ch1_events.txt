@@ -154,6 +154,10 @@
 @wait 0.5
 {{81F}}
 @theme player, rf_siege_alt
+
+# Agitha warps in as the next turn starts: the hack's Agat is an AFEV in its turn
+# events, so it waits for a phase to start after Landbert's aftermath has run.
+== turn 1+ | once | if landbert_fell ==
 @camera (6, 6)
 @music rf_mystic
 @spawn Agitha | warp
@@ -222,8 +226,9 @@
 @remove Justin
 @flag justin_left
 
-# Justin comes back, with Chasmyr this time.
-== flag justin_left ==
+# Justin comes back, with Chasmyr this time, as the next turn starts (the hack's Nabar
+# is an AFEV in its turn events, like Agitha's).
+== turn 1+ | once | if justin_left ==
 @spawn group brot2
 @music rf_playful
 {{83E}}
@@ -312,7 +317,7 @@
 @shake 1.5
 {{843}}
 @move Zinnia (9, 8)
-@fight Zinnia, Chrysanta | Zinnia hit 10, Chrysanta crit 20 | with Killer Bow
+@fight Zinnia, Chrysanta | Zinnia hit 10, Chrysanta crit 20 | with Lethal Bow
 {{844}}
 @move Klaus (8, 6)
 @fight Klaus, Chrysanta | Klaus crit 31
