@@ -35,6 +35,9 @@ keeps the rest.
 - [ ] (low priority) AI planning: attack scoring is most of what's left; skipping units without
   auras in Skills.battle_mods would cut it further
 - [ ] Back to prep shows up as an option, even in chapters with no prep screen
+- [ ] Need to enable trading with rescued units
+- [ ] Easy way to view the info of rescued units
+- [ ] When trading, the cursor snaps to the last occupied slot, instead of the first unnocupied one, as it should
 
 ## Events
 

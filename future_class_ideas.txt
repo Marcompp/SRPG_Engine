@@ -1,0 +1,68 @@
+Trainees:
+
+The Maiden - uses staves
+The Squire - uses spears
+
+
+Tier 1:
+The Levy (name tbd) - second spear wielding class, meant to be less formal/professional than the footman
+Maybe an axe-using heavy unit?
+
+Tier 1 Lords - another set of tier 1 classes, meant for nobility and/or important units (so that lords don't tipically use the same classes as others)
+Fencer (sword) - more defensive than the Corsair and Swordsman - probably promotes to Swashbuckler and something else
+Lancer (spear) - more speedy than the Footman - probably promotes to Hoplite and something else (maybe Mariner?)
+
+Tier 1 mounted:
+Cowboy (horse + bows?) - 
+Jockey (horse + spear?) - 
+Shepherd (horse + staff?) - 
+Vagabond (horse + sword?)
+
+Tier2:
+Battlemage (staff + axe) - 
+Commando? (spear + bow) - 
+Champion? (sword + axe) - a more strong and bulky, shield-wearing sword-using tier 2 class, closer to the hero - some viking vibes
+Spellsword (staff + sword) - more physically inclined than the Sorcerer
+No current ideas for (staff + bow)
+
+Tier2 mounted:
+Ronin (horse + swords only) - half-baked idea
+Shepherd (horse + staff + bows) - just here for completion's sake
+
+Tier3:
+Swordsaint (sword) - promotion of swordmaster?
+Arsenal (bow) - promotion of Marksman?
+Exemplar? (sword + lance + staves) - unified promotion of more knightly classes
+
+Armsmaster (all weapons) - unified promotion of several foot classes
+Shura (all weapons) - unified promotion of Berserker, Swashbuckler, Mariner, Huntsman (basically the brute/bandit classes)
+
+Void? (sword + bow) - unified promotion of rogue classes? maybe also Swashbuckler
+
+Archmage (staff + sword?) - unified promotion of most magic classes?
+Saint (staff + sword + spear) - unified promotion of holy classes?
+
+Bulwark/Dreadnought? (heavy + all weapons) - unified promotion of the heavy classes
+
+Tier3 mounted:
+Horsemaster (horse + uses all weapon types) - unified promotion of horse classes
+Ace (pegasus + spear + sword + staff) - unified promotion of pegasus classes?
+Immortal (camel + staff + sword + bow + lance) -  unified promotion of camel classes
+Wildheart (beast + sword + spear + axe? + bow) - unified promotion of beast classes
+Dragonslayer (drake + sword + axe + spear + bow) - unified promotion of drake classes
+
+
+
+Special:
+Beast (important) - a class that uses no weapons, and fights using racial attacks
+Alchemist (axe + staff?) - would have to work out the functionality
+Necromancer (staff) - important to exist at some point, summons/raises undead
+Demonologist (staff) - might not be a class, idk, summons demons
+Witch (staff) - flies around on a broom. Cannot mount
+Blacksmith (axe) - probably not needed
+Sabotteur
+
+More types of ship
+Airship - flying ship
+
+Siege engines?
