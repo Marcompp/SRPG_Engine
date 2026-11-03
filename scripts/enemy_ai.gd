@@ -10,12 +10,12 @@ extends RefCounted
 
 ## Casters only bother healing when it restores at least this much HP.
 const MIN_USEFUL_HEAL := 5
-## Score penalty per MP spent, so expensive spells are saved for worthwhile casts.
-const MP_COST_WEIGHT := 20.0
-## targeting "kill" multiplies the kill bonus by this.
-const KILL_FOCUS := 4.0
-## Bonus for damaging a target named in `priority`; large enough to dominate.
-const PRIORITY_BONUS := 5000.0
+## Attack tiers, worst to best (see _attack_score); each is `tier_gap` points above the last.
+enum Tier { OTHER, RISKY_KILL, SAFE_HIT, PRIORITY, SAFE_KILL }
+## Terrain DEF * 10 + Avo that makes a tile worth full `w_tile` (a Fort: 3 DEF, 25 Avo).
+const BEST_TILE := 55.0
+## avoid_lethal: taken off an attack whose counter would kill it, so any other wins.
+const LETHAL_PENALTY := 100000.0
 
 
 # --- Behavior state ---------------------------------------------------------------
@@ -147,32 +147,76 @@ static func threat_from(u: Unit, battle: Battle, move_cells: Dictionary) -> Dict
 
 # --- Scoring ------------------------------------------------------------------------
 
-## How much the attacker wants to hit `target` for `dmg` at `hit`%, per its targeting settings.
-static func _target_score(attacker: Unit, dmg: int, hit: int, target: Unit) -> float:
-	var score: float
-	match attacker.ai.targeting:
-		"weakest":
-			# Lowest current HP first; expected damage only breaks ties.
-			score = dmg * hit * 0.1 - target.hp * 100.0
-		"kill":
-			score = dmg * hit - target.hp
-			if dmg >= target.hp:
-				score += 10.0 * hit * KILL_FOCUS
-		_:
-			score = dmg * hit - target.hp
-			if dmg >= target.hp:
-				score += 10.0 * hit
-	if dmg > 0 and attacker.ai.priority.has(target.unit_name):
-		score += PRIORITY_BONUS
+## What one round does if every strike lands, in strike order (doubling, brave weapons,
+## vantage...), stopping when either side falls: {"dealt", "taken", "killed", "died"}.
+## A miss-only attack (0% hit) deals nothing.
+static func _round(enemy: Unit, target: Unit, map: BattleMap) -> Dictionary:
+	var dmg := Combat.damage(enemy, target, map) if Combat.hit_chance(enemy, target, map) > 0 else 0
+	return _play_round(enemy, target, Combat.strike_order(enemy, target, map), dmg,
+		Combat.damage(target, enemy, map, enemy))
+
+
+## _round() for a spell: one strike, then the counter if the target can strike back.
+static func _spell_round(enemy: Unit, target: Unit, spell: Dictionary, map: BattleMap) -> Dictionary:
+	var dmg := Combat.spell_damage(enemy, target, spell, map) if Combat.spell_hit_chance(enemy, target, spell, map) > 0 else 0
+	var order := [[enemy, target]]
+	if Combat.can_counter(enemy, target, map, true):
+		order.append([target, enemy])
+	return _play_round(enemy, target, order, dmg, Combat.damage(target, enemy, map, enemy, 0.0, true))
+
+
+static func _play_round(enemy: Unit, target: Unit, order: Array, dmg: int, back: int) -> Dictionary:
+	var hp := {enemy: enemy.hp, target: target.hp}
+	for pair in order:
+		hp[pair[1]] -= dmg if pair[0] == enemy else back
+		if hp[pair[1]] <= 0:
+			break
+	return {"dealt": target.hp - maxi(hp[target], 0), "taken": enemy.hp - maxi(hp[enemy], 0),
+		"killed": hp[target] <= 0, "died": hp[enemy] <= 0}
+
+
+## How much the enemy wants this round against `target` at `hit`%, from where it
+## stands: the tier's bonus plus its weighted factors (see AIProfiles). `game_over`:
+## whether the target's death loses the map. The tile is scored apart (_tile_score),
+## so an area spell counts it once.
+static func _attack_score(enemy: Unit, target: Unit, fight: Dictionary, hit: int, game_over: bool) -> float:
+	var ai := enemy.ai
+	var priority: bool = fight.dealt > 0 and ai.priority.has(target.unit_name)
+	var importance: float = 1.0 if priority else (ai.lord_weight if game_over else 0.0)
+	var score: float = _tier(enemy, target, fight) * ai.tier_gap + ai.w_damage * fight.dealt / target.hp \
+		- ai.w_taken * fight.taken / enemy.hp + ai.w_target * importance + ai.w_hit * hit / 100.0
+	if fight.died and ai.avoid_lethal:
+		score -= LETHAL_PENALTY
 	return score
 
 
-## Expected counter damage if `target` can strike back at the enemy's current cell,
-## weighted by the enemy's caution.
-static func _counter_risk(enemy: Unit, target: Unit, map: BattleMap) -> float:
-	if not Combat.can_counter(enemy, target, map):
-		return 0.0
-	return enemy.ai.caution * Combat.damage(target, enemy, map, enemy) * Combat.hit_chance(target, enemy, map, enemy)
+## The round's tier: a kill or not, taking at most `cheap_counter` of its HP back
+## ("safe") or more; a damaged priority target is lifted to PRIORITY (`priority_tier`).
+static func _tier(enemy: Unit, target: Unit, fight: Dictionary) -> Tier:
+	var safe: bool = fight.taken <= enemy.ai.cheap_counter * enemy.hp
+	var tier: Tier
+	if fight.killed:
+		tier = Tier.SAFE_KILL if safe else Tier.RISKY_KILL
+	else:
+		tier = Tier.SAFE_HIT if safe else Tier.OTHER
+	if enemy.ai.priority_tier and fight.dealt > 0 and enemy.ai.priority.has(target.unit_name):
+		tier = maxi(tier, Tier.PRIORITY) as Tier
+	return tier
+
+
+## The tile `u` stands on, for its w_tile factor (fliers get no terrain bonus).
+static func _tile_score(u: Unit, map: BattleMap) -> float:
+	return u.ai.w_tile * clampf((map.unit_terrain_def(u) * 10 + map.unit_terrain_avoid(u)) / BEST_TILE, 0.0, 1.0)
+
+
+## Units whose death loses the map: Lords, and the objective's "protect" names.
+static func _game_over_units(units: Array[Unit]) -> Dictionary:
+	var protect: Array = Objectives.of(Levels.get_level(Levels.selected)).get("protect", [])
+	var result := {}
+	for u in units:
+		if u.is_lord or protect.has(u.unit_name):
+			result[u] = true
+	return result
 
 
 # --- Turn ---------------------------------------------------------------------------
@@ -339,6 +383,7 @@ static func _noticed(foes: Array[Unit]) -> Array[Unit]:
 static func _best_attack_on(enemy: Unit, battle: Battle, cells: Dictionary, players: Array[Unit]) -> Dictionary:
 	var map: BattleMap = battle.map
 	var all_units: Array[Unit] = battle.units()
+	var game_over := _game_over_units(all_units)
 	var best := {}
 	var best_score := -INF
 	var home := enemy.cell
@@ -350,8 +395,8 @@ static func _best_attack_on(enemy: Unit, battle: Battle, cells: Dictionary, play
 				if not enemy.can_attack_at(BattleMap.distance(cell, p.cell)):
 					continue
 				enemy.cell = cell
-				var score: float = _target_score(enemy, Combat.damage(enemy, p, map), Combat.hit_chance(enemy, p, map), p) \
-					- cells[cell] * 0.01 - _counter_risk(enemy, p, map)
+				var score: float = _attack_score(enemy, p, _round(enemy, p, map), Combat.hit_chance(enemy, p, map),
+					game_over.has(p)) + _tile_score(enemy, map) - cells[cell] * 0.01
 				enemy.cell = home
 				if score > best_score:
 					best_score = score
@@ -365,28 +410,29 @@ static func _best_attack_on(enemy: Unit, battle: Battle, cells: Dictionary, play
 		var spell := Spells.get_spell(s)
 		if spell.has("terraform"):
 			continue
-		# A status spell scores as if it dealt its status's ai_value in damage.
+		# A status spell scores as a hit dealing its status's ai_value in damage.
 		var status: String = spell.get("inflict", {}).get("status", "") if spell.get("status_only", false) else ""
 		if spell.get("status_only", false) and (status == "" or spell.target != "enemy"):
 			continue
 		# Spending MP has a cost, so a big spell must earn its price.
-		var mp_cost: float = Spells.cost(enemy, s) * MP_COST_WEIGHT
+		var mp_cost: float = Spells.cost(enemy, s) * enemy.ai.w_mp
 		for cell in cells:
 			enemy.cell = cell
+			var base: float = _tile_score(enemy, map) - cells[cell] * 0.01 - mp_cost
 			if spell.target == "enemy":
 				for p in players:
 					if not Spells.reaches(s, BattleMap.distance(cell, p.cell), enemy):
 						continue
-					var score: float
+					var fight: Dictionary
 					if status != "":
 						var worth: float = Statuses.ai_value(p, status) * spell.inflict.get("chance", 100) / 100.0
 						if worth <= 0.0:
 							continue
-						score = worth * Combat.spell_hit_chance(enemy, p, spell, map) - cells[cell] * 0.01 - mp_cost
+						fight = {"dealt": minf(worth, p.hp), "taken": 0, "killed": false, "died": false}
 					else:
-						score = _target_score(enemy, Combat.spell_damage(enemy, p, spell, map),
-							Combat.spell_hit_chance(enemy, p, spell, map), p) \
-							- cells[cell] * 0.01 - _counter_risk(enemy, p, map) - mp_cost
+						fight = _spell_round(enemy, p, spell, map)
+					var score: float = base + _attack_score(enemy, p, fight, Combat.spell_hit_chance(enemy, p, spell, map),
+						game_over.has(p))
 					if score > best_score:
 						best_score = score
 						best = {"target": p, "cell": cell, "spell": s}
@@ -395,10 +441,17 @@ static func _best_attack_on(enemy: Unit, battle: Battle, cells: Dictionary, play
 					var victims := Spells.area_targets(enemy, s, c, all_units, map)
 					if victims.is_empty():
 						continue
-					var score: float = -cells[cell] * 0.01 - mp_cost
+					# The best victim's tier counts once; every victim adds its factors.
+					var score: float = base
+					var top_tier := 0.0
 					for v in victims:
-						score += _target_score(enemy, Combat.spell_damage(enemy, v, spell, map),
-							Combat.spell_hit_chance(enemy, v, spell, map), v)
+						var dmg := Combat.spell_damage(enemy, v, spell, map)
+						var hit := Combat.spell_hit_chance(enemy, v, spell, map)
+						var fight := _play_round(enemy, v, [[enemy, v]], dmg if hit > 0 else 0, 0)
+						var tier_bonus: float = _tier(enemy, v, fight) * enemy.ai.tier_gap
+						score += _attack_score(enemy, v, fight, hit, game_over.has(v)) - tier_bonus
+						top_tier = maxf(top_tier, tier_bonus)
+					score += top_tier
 					if score > best_score:
 						best_score = score
 						best = {"target": victims[0], "cell": cell, "spell": s, "center": c}

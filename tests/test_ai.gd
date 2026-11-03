@@ -8,9 +8,9 @@ extends "res://tests/test_base.gd"
 func test_ai_profiles_resolve() -> void:
 	var ai := AIProfiles.resolve({"preset": "boss", "guard_radius": 5})
 	check_eq(ai.move, "hold", "preset sets move")
-	check_eq(ai.caution, 0.0, "preset sets caution")
+	check_eq(ai.w_taken, 0.0, "preset sets w_taken")
 	check_eq(ai.guard_radius, 5, "per-unit override wins")
-	check_eq(ai.targeting, "damage", "unset keys keep defaults")
+	check_eq(ai.tier_gap, 60.0, "unset keys keep defaults")
 	check_eq(AIProfiles.resolve({}).move, "charge", "no ai entry = charger")
 
 
@@ -169,14 +169,14 @@ func test_ai_retreat_to_healer_then_fort() -> void:
 	check(not thief.retreating, "back to normal once healed")
 
 
-func test_ai_targeting_weakest_and_priority() -> void:
+func test_ai_targeting_kill_and_priority() -> void:
 	var thief := unit_named("Thief", Unit.Team.ENEMY)
 	var e_mage := unit_named("Mage", Unit.Team.ENEMY)
 	var fighter := unit_named("Fighter")
 	var archer := unit_named("Archer")
 	var cleric := unit_named("Cleric")
 	isolate([thief, e_mage, fighter, archer, cleric])
-	# Weakest: the Thief goes for the 5-HP Archer, not the Fighter.
+	# A kill: the Thief goes for the 5-HP Archer, not the Fighter.
 	e_mage.set_cell(Vector2i(14, 9))
 	cleric.set_cell(Vector2i(0, 0))
 	thief.set_cell(Vector2i(8, 2))
@@ -184,7 +184,7 @@ func test_ai_targeting_weakest_and_priority() -> void:
 	archer.set_cell(Vector2i(8, 3))
 	archer.hp = 5
 	await EnemyAI.take_turn(thief, b)
-	check(archer.was_attacked and not fighter.was_attacked, "weakest targeting picks the lowest HP")
+	check(archer.was_attacked and not fighter.was_attacked, "a kill beats chip damage")
 	# Priority: Fire would hurt the Fighter more, but the Mage prefers the Cleric.
 	fighter.was_attacked = false
 	archer.set_cell(Vector2i(0, 9))
@@ -195,6 +195,72 @@ func test_ai_targeting_weakest_and_priority() -> void:
 	fighter.set_cell(Vector2i(10, 8))
 	await EnemyAI.take_turn(e_mage, b)
 	check(cleric.was_attacked and not fighter.was_attacked, "priority target chosen over a juicier one")
+
+
+## A round's result, as EnemyAI._round() gives it.
+func _fight(dealt: int, taken := 0, killed := false, died := false) -> Dictionary:
+	return {"dealt": dealt, "taken": taken, "killed": killed, "died": died}
+
+
+func test_ai_round_follows_strike_order() -> void:
+	var brig := unit_named("Brigand", Unit.Team.ENEMY)
+	var fighter := unit_named("Fighter")
+	brig.hp = 28
+	fighter.hp = 14
+	var doubled := EnemyAI._play_round(brig, fighter, [[brig, fighter], [fighter, brig], [brig, fighter]], 8, 5)
+	check(doubled.killed and doubled.taken == 5 and doubled.dealt == 14, "a double kills, after one counter")
+	var first := EnemyAI._play_round(brig, fighter, [[brig, fighter], [fighter, brig], [brig, fighter]], 14, 5)
+	check(first.killed and first.taken == 0, "a first-strike kill takes no counter")
+	brig.hp = 4
+	var vantage := EnemyAI._play_round(brig, fighter, [[fighter, brig], [brig, fighter]], 14, 5)
+	check(vantage.died and not vantage.killed and vantage.dealt == 0, "dying to the counter first is no kill")
+
+
+func test_ai_attack_tiers() -> void:
+	var brig := unit_named("Brigand", Unit.Team.ENEMY)
+	var fighter := unit_named("Fighter")
+	brig.ai = AIProfiles.resolve({})
+	brig.hp = 28
+	fighter.hp = 20
+	var score := func(fight: Dictionary, game_over := false) -> float:
+		return EnemyAI._attack_score(brig, fighter, fight, 70, game_over)
+	var safe_kill: float = score.call(_fight(20, 0, true))
+	var risky_kill: float = score.call(_fight(20, 8, true))
+	var chip: float = score.call(_fight(5, 8))
+	check(safe_kill > risky_kill and risky_kill > chip, "a kill beats chip damage; a safe one beats a risky one")
+	brig.ai.priority = ["Fighter"]
+	check_eq(EnemyAI._tier(brig, fighter, _fight(5, 8)), EnemyAI.Tier.PRIORITY, "a damaged priority target gets its tier")
+	check_eq(EnemyAI._tier(brig, fighter, _fight(0)), EnemyAI.Tier.SAFE_HIT, "but not one it can't hurt")
+	brig.ai.priority = []
+	check_eq(EnemyAI._tier(brig, fighter, _fight(5, 2)), EnemyAI.Tier.SAFE_HIT, "2 of 28 HP is a cheap counter")
+	check_eq(EnemyAI._tier(brig, fighter, _fight(5, 3)), EnemyAI.Tier.OTHER, "3 of 28 HP isn't")
+	# The Sentry: 0 damage but no counter still beats chip damage that gets countered.
+	check(score.call(_fight(0)) > chip, "a unit that can't counter draws fire")
+	# A risky kill on a Lord from a good tile is enough to beat a free 0-damage hit.
+	check(score.call(_fight(20, 4, true), true) + brig.ai.w_tile > score.call(_fight(0)), "a strong attack crosses a tier")
+	brig.ai.tier_gap = 200.0
+	check(score.call(_fight(20, 4, true), true) + brig.ai.w_tile < score.call(_fight(0)), "a wide gap keeps tiers strict")
+	brig.ai.tier_gap = 60.0
+	var lethal: float = score.call(_fight(20, 28, false, true))
+	brig.ai.avoid_lethal = true
+	check(score.call(_fight(20, 28, false, true)) < lethal - 1000.0 and score.call(_fight(0, 27)) > -1000.0,
+		"avoid_lethal sinks only attacks whose counter kills")
+
+
+func test_ai_hits_who_cant_counter() -> void:
+	var brig := unit_named("Brigand", Unit.Team.ENEMY)
+	var fighter := unit_named("Fighter")
+	var archer := unit_named("Archer")
+	isolate([brig, fighter, archer])
+	brig.items.assign(brig.weapons().filter(func(w): return w.name == "Cheap Axe"))
+	brig.equip(0)
+	brig.set_cell(Vector2i(8, 2))
+	fighter.set_cell(Vector2i(9, 2))
+	archer.set_cell(Vector2i(8, 3))
+	fighter.hp = 60
+	archer.hp = 60
+	await EnemyAI.take_turn(brig, b)
+	check(archer.was_attacked and not fighter.was_attacked, "it goes for the Archer, who can't shoot at point blank")
 
 
 func test_ai_goto_without_attacking() -> void:

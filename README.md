@@ -254,7 +254,7 @@ Each enemy roster entry in a map (`data/levels/`, a campaign's `chapters/`) can 
 
 ```gdscript
 "ai": {"preset": "boss"}
-"ai": {"preset": "coward", "targeting": "weakest"}
+"ai": {"preset": "coward", "priority": ["Cleric"]}
 "ai": {"move": "hold", "wake": {"in_threat": true, "attacked": true, "group": "south"}}
 ```
 
@@ -263,8 +263,9 @@ Each enemy roster entry in a map (`data/levels/`, a campaign's `chapters/`) can 
 | `move` | `charge`, `in_range` (only moves to attack), `hold` (never moves), `guard` (stays within `guard_radius`), `goto` (heads for `destination`), `follow` (heads for the unit named `target`, default the player's Lord; moves even on a side with no foes) |
 | `attack` | `false` = never starts fights |
 | `wake` | `radius`, `in_threat`, `turn`, `attacked`, `group`: switches to `awake_move` for good once any is met. `radius` counts any unit not friendly to its side, so a neutral sentry notices the player. Waking fires `wake` events. A sleeping `caught_by` unit catches nobody, and the danger zone shows its wake radius |
-| `targeting` / `priority` | `damage`, `kill`, `weakest`; plus a list of unit names to prefer |
-| `caution` | Weight on expected counter damage (0 = reckless) |
+| Targeting | Each attack lands in a tier (safe kill, priority, safe hit, risky kill, other; `tier_gap` points apart), plus weighted factors: `w_damage`, `w_taken`, `w_target`, `w_hit`, `w_tile`, `w_mp`. "Safe" means counters of at most `cheap_counter` of its HP. A strong enough attack can beat one a tier up |
+| `priority` / `priority_tier` | Unit names to hunt (their own tier, or with `priority_tier: false` just a tie-breaker). Lords and `protect` units count `lord_weight` of a priority target |
+| `avoid_lethal` | `true`: only takes an attack whose counter would kill it when it has no other |
 | `retreat_below` / `retreat_until` / `retreat_to` / `retreat_attacks` | Retreat at low HP to a healer, a healing tile, or away from players |
 | `talk` | `true`: walks up to a unit it has a Talk event with (named either way) and starts it, when it can get next to them this turn (Sir Hollow) |
 | `breaks` | Default `true`: when moving, opens doors (if it could open a chest) and breaks breakable tiles that block a shorter way to its goal. A tile is weighed by the turns breaking it takes, so a very tough one (Ragefest's 999 HP doors) is never worth it |

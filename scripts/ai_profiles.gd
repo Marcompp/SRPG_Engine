@@ -21,12 +21,27 @@ extends RefCounted
 ##                  group (anyone sharing this group name woke up)
 ## wake_delay:      own phases a woken unit spends waking up before it acts (it doesn't
 ##                  move or catch anyone meanwhile); 0 = it acts the phase it wakes
-## targeting:       "damage" (expected damage), "kill" (strongly prefer likely kills),
-##                  "weakest" (lowest current HP)
-## priority:        unit names that get a targeting bonus
+## Targeting (EnemyAI._attack_score): each attack lands in a tier, from best to worst
+## safe kill, priority, safe hit, risky kill, other; tiers are `tier_gap` points
+## apart, and weighted factors (each scaled 0-1) are added on top, so an attack
+## strong on every factor can beat one a tier up.
+## tier_gap:        points between tiers
+## cheap_counter:   counters adding up to at most this fraction of its current HP
+##                  still count as "safe" (a staff user's 1-2 damage)
+## priority:        unit names to hunt: their own tier, and full `w_target`
+## priority_tier:   false = priority only counts as a factor (a tie-breaker)
 ## spare:           unit names it never starts a fight with (it still counters; berserk
 ##                  ignores it): the Royal Guard won't strike the princess
-## caution:         weight on expected counter damage (0 = reckless)
+## lord_weight:     share of `w_target` for units whose death loses the map (Lords,
+##                  the objective's "protect" units)
+## w_damage:        damage dealt over the round, as a share of the target's HP
+## w_taken:         penalty: counter damage taken, as a share of its own HP (0 = reckless)
+## w_target:        who the target is (priority 1, game-over units `lord_weight`)
+## w_hit:           its hit chance
+## w_tile:          the tile it attacks from (a Fort's DEF and Avo count fully)
+## w_mp:            penalty per MP a spell costs
+## avoid_lethal:    true = only picks an attack whose counter would kill it when it
+##                  has no other
 ## retreat_below:   HP fraction that starts a retreat (0 = never)
 ## retreat_until:   HP fraction at which it returns to normal
 ## retreat_to:      "healer_or_tile", "healer", "tile" (healing terrain) or "away" (from players)
@@ -51,10 +66,19 @@ const DEFAULTS := {
 	"wake": {},
 	"awake_move": "charge",
 	"wake_delay": 0,
-	"targeting": "damage",
+	"tier_gap": 60.0,
+	"cheap_counter": 0.1,
 	"priority": [],
+	"priority_tier": true,
 	"spare": [],
-	"caution": 0.5,
+	"lord_weight": 0.6,
+	"w_damage": 50.0,
+	"w_taken": 40.0,
+	"w_target": 30.0,
+	"w_hit": 10.0,
+	"w_tile": 10.0,
+	"w_mp": 1.0,
+	"avoid_lethal": false,
 	"retreat_below": 0.0,
 	"retreat_until": 1.0,
 	"retreat_to": "healer_or_tile",
