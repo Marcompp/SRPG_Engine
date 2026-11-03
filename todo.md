@@ -20,13 +20,17 @@ keeps the rest.
 ## Playtest feedback (the demo)
 
 **Demo content**
+- [~] The Prologue Royal Guard is unpredictable. A woken watchman now spends that phase
+  waking up; check it again in the next playtest
+- [~] With such a small cast, Sir Plinth as a second swordsman is a little lame (maybe a
+  prepromote?)
 
 **Engine**
-- [x] Weapon breaking needs an indication: the notice box ("Iron Sword broke!", until Z; the Notices option can turn it off)
 - [ ] Notices, next: jingles (the map music dips while one plays; needs the sound files), forage finds,
   skills learned, weapon ranks, recruits
 - [ ] Skipping single lines of dialogue (low priority). S skips a scene and holding X types faster
 - [ ] Sometimes the placeholder sprites appear before the real map sprites load
+- [~] The camera can be jarring. Long jumps now pan and ease in
 - [ ] Unarmed Parade gets really, really laggy, especially when hovering a player unit
 - [ ] The choice UI is bad
 - [ ] The shop functionality in the prep screen needs work
@@ -43,6 +47,8 @@ Nothing open right now; new gaps go here as campaigns find them.
 
 ## Mechanics
 
+- [~] Mounts: phases 3 to 5 are open (Bond, natural attacks, Drag Back, variant species,
+  capture, raising, buying), each waiting on design answers ([docs/mounts_roadmap.md](docs/mounts_roadmap.md))
 - [ ] Find some utility for Int for non-magic users
 - [~] Permadeath mechanics. Death rules and the fallen record are built; necromancy is
   designed and not built yet ([docs/permadeath.md](docs/permadeath.md))
@@ -60,6 +66,8 @@ Nothing open right now; new gaps go here as campaigns find them.
 - More faction ideas ([docs/factions.md](docs/factions.md))
 
 ## Classes and data
+
+More class ideas: [future_class_ideas.txt](future_class_ideas.txt).
 
 - [ ] The Warlock's own innate skill (it borrows the Occultist's Hex for now)
 - [ ] Classes for pure monster units with no weapons
@@ -83,11 +91,15 @@ Nothing open right now; new gaps go here as campaigns find them.
 - [~] Random names for generics. Names are done; random looks are the
   [random portraits](#presentation) item
 - [~] Database editor. Classes and mounts are done; the rest of the data is still to come
-- [~] Per-campaign feature toggles. Only `death` exists so far
+- [~] Per-campaign feature toggles. Death, stat caps, level caps, promotion and reclass
+  rules exist (Campaign.RULES); more as campaigns need them
 
 ## UI
 
-- [~] Reorganise the info screen for the new resolution
+- [~] Reorganise the info screen for the new resolution. Still to do:
+  - Stat page: a radar graph, and some subtle way to tell growths
+  - Items page: item icons; rethink whether spells belong there
+  - Skills page: icons (low priority)
 - [ ] Fix the map icons attached to units
 - [ ] Outside the map, when the map is smaller than the screen: a thick, smooth, blurry fog
   of war in a 2D-HD style

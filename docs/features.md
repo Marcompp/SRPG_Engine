@@ -413,4 +413,4 @@ From the docs and [todo.md](../todo.md):
 - **Skipping single lines** of dialogue (S skips a whole scene; holding X types faster).
 - **Random portraits for generics**; portraits in game.
 - **FE4/5-style map and battle animations**; 2D-HD art per campaign.
-- **Campaign database editor** for all data; per-campaign feature toggles beyond `death`.
+- **Campaign database editor** for all data; more per-campaign rules as campaigns need them.
