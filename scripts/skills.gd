@@ -770,11 +770,21 @@ static func conditions_met(skill: String, u: Unit, foe: Unit, map: BattleMap, in
 	return true
 
 
+## The units on the map (see field). Inside cached() it's worked out once: nobody joins
+## or leaves the map in there.
 static func field_units() -> Array[Unit]:
+	if _cache_depth > 0 and _cache.has(_FIELD_KEY):
+		return _cache[_FIELD_KEY]
 	var result: Array[Unit] = []
 	if field.is_valid():
 		result.assign(field.call())
+	if _cache_depth > 0:
+		_cache[_FIELD_KEY] = result
 	return result
+
+
+## field_units()'s entry in _cache (of()'s keys are "id|weapon").
+const _FIELD_KEY := "field"
 
 
 ## How many units of sides hostile to `u` are within `radius` tiles of it.
@@ -869,12 +879,33 @@ static func _aura_reaches(skill: String, o: Unit, u: Unit) -> bool:
 static func aura_restricts(u: Unit, what: String) -> bool:
 	if not RESTRICTING.has(what):
 		return false
-	for o in field_units():
+	for o in _restrict_holders(what) if _cache_depth > 0 else field_units():
 		var d := BattleMap.distance(o.cell, u.cell)
 		for skill: String in RESTRICTING[what]:
 			if d <= DATA[skill].aura.radius and has(o, skill) and _aura_reaches(skill, o, u):
 				return true
 	return false
+
+
+## Inside cached(): the field units that could hold an aura restricting `what`, from
+## any source or any item they carry (weapons get equipped in there), worked out once.
+static func _restrict_holders(what: String) -> Array[Unit]:
+	var key := "restrict|" + what
+	if _cache.has(key):
+		return _cache[key]
+	var result: Array[Unit] = []
+	for o in field_units():
+		var skills: Array = o.statuses.keys()
+		for pair in _source_lists(o, false):
+			skills.append_array(pair[0])
+		for item in o.items:
+			skills.append_array(item.get("skills", []))
+		for skill: String in RESTRICTING[what]:
+			if skills.has(skill):
+				result.append(o)
+				break
+	_cache[key] = result
+	return result
 
 
 static func _restricting() -> Dictionary:

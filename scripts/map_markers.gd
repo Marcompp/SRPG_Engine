@@ -142,13 +142,15 @@ func _update_warnings(who: Unit) -> void:
 	_weak.clear()
 	if not who:
 		return
-	for foe in battle.threats_to(who.team):
-		var w := warning(foe, who)
-		if w != "":
-			_warnings[foe] = w
-	for foe in battle.foes_of(who):
-		if is_effective(who, foe):
-			_weak[foe] = true
+	# Every foe's skills get asked many times over (and auras look at the whole map).
+	Skills.cached(func() -> void:
+		for foe in battle.threats_to(who.team):
+			var w := warning(foe, who)
+			if w != "":
+				_warnings[foe] = w
+		for foe in battle.foes_of(who):
+			if is_effective(who, foe):
+				_weak[foe] = true)
 
 
 ## Top right, sticking out above the tile.

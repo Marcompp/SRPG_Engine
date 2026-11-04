@@ -179,6 +179,25 @@ func test_magic_seal_and_physical_immunity() -> void:
 	brig.personal_skills.clear()
 
 
+## Inside Skills.cached the Seal's holders are worked out once, so a Seal on a weapon
+## that gets equipped in there must still count (MapMarkers tries each foe's weapons).
+func test_magic_seal_inside_cached() -> void:
+	var pair := await _duel()
+	var lord: Unit = pair[0]
+	var brig: Unit = pair[1]
+	var plain := brig.items[0]
+	var sealed := Weapons.make("Fine Axe")
+	sealed["skills"] = ["Magic Seal"]
+	brig.items.append(sealed)
+	Skills.cached(func() -> void:
+		check(lord.can_use_magic(), "cached: the Seal's axe isn't equipped")
+		brig.equip(brig.items.find(sealed))
+		check(not lord.can_use_magic(), "cached: equipped, it seals")
+		brig.equip(brig.items.find(plain))
+		check(lord.can_use_magic(), "cached: put away again"))
+	check(lord.can_use_magic(), "outside, as before")
+
+
 func test_weapon_and_item_mechanics() -> void:
 	var pair := await _duel()
 	var lord: Unit = pair[0]
