@@ -320,7 +320,8 @@ static func rides(u: Unit) -> Dictionary:
 static func of(u: Unit) -> Array[String]:
 	var key := ""
 	if _cache_depth > 0:
-		key = "%d|%s" % [u.get_instance_id(), u.weapon.get("name", "")]
+		# By the weapon's skills, not its name: two Cheap Axes can differ (kill traits).
+		key = "%d|%s" % [u.get_instance_id(), u.weapon.get("skills", [])]
 		if _cache.has(key):
 			return _cache[key]
 	var result: Array[String] = []

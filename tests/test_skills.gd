@@ -196,6 +196,14 @@ func test_magic_seal_inside_cached() -> void:
 		brig.equip(brig.items.find(plain))
 		check(lord.can_use_magic(), "cached: put away again"))
 	check(lord.can_use_magic(), "outside, as before")
+	# The same weapon by name, but with the Seal: of()'s cache must tell them apart.
+	var twin := Weapons.make(plain.name)
+	twin["skills"] = ["Magic Seal"]
+	brig.items.append(twin)
+	Skills.cached(func() -> void:
+		check(lord.can_use_magic(), "cached: the plain one equipped")
+		brig.equip(brig.items.find(twin))
+		check(not lord.can_use_magic(), "cached: its sealed twin seals"))
 
 
 func test_weapon_and_item_mechanics() -> void:
