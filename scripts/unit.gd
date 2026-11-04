@@ -1158,6 +1158,9 @@ func _draw() -> void:
 	# The token and the marks are placeholder art for 16 px tiles, scaled up (see
 	# BattleMap.LEGACY_SCALE). The token bobs; the HP and MP bars underneath stay put.
 	var px := BattleMap.LEGACY_SCALE
+	# A unit added or changed mid-frame (an event, reinforcements, a load) can be drawn
+	# before its next _process: without this it shows the token for a frame.
+	_update_sprite()
 	if not _sprite.is_empty():
 		_draw_sprite()
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE * px)
