@@ -31,7 +31,6 @@ keeps the rest.
 - [ ] Skipping single lines of dialogue (low priority). S skips a scene and holding X types faster
 - [ ] Sometimes the placeholder sprites appear before the real map sprites load
 - [~] The camera can be jarring. Long jumps now pan and ease in
-- [ ] Unarmed Parade gets really, really laggy, especially when hovering a player unit
 - [ ] The choice UI is bad
 - [ ] The shop functionality in the prep screen needs work
 - [ ] The in-map shopping screen needs a lot of work
