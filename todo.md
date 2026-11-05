@@ -29,7 +29,7 @@ keeps the rest.
 - [ ] Notices, next: jingles (the map music dips while one plays; needs the sound files), forage finds,
   skills learned, weapon ranks, recruits
 - [ ] Skipping single lines of dialogue (low priority). S skips a scene and holding X types faster
-- [ ] Sometimes the placeholder sprites appear before the real map sprites load
+- [~] Sometimes the placeholder sprites appear before the real map sprites load
 - [~] The camera can be jarring. Long jumps now pan and ease in
 - [ ] The choice UI is bad
 - [ ] The shop functionality in the prep screen needs work
@@ -102,7 +102,6 @@ More class ideas: [future_class_ideas.txt](future_class_ideas.txt).
 - [ ] Fix the map icons attached to units
 - [ ] Outside the map, when the map is smaller than the screen: a thick, smooth, blurry fog
   of war in a 2D-HD style
-- [ ] Skill info page: make it be distributed in two cols
 
 ## Art
 
