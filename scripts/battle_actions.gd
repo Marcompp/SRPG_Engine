@@ -477,6 +477,51 @@ func do_shove(shover: Unit, target: Unit) -> void:
 	shover.face_clear()
 
 
+# --- Drag Back ----------------------------------------------------------------
+
+## Drag Back (a skill command: Beasts and Wargs, instead of Canto): the unit steps
+## back one cell, straight away from an adjacent ally, and the ally follows into the
+## cell it left. Like Shove, it ends the unit's turn and leaves the ally's alone.
+func drag_back_destination(dragger: Unit, target: Unit) -> Vector2i:
+	return dragger.cell + (dragger.cell - target.cell)
+
+
+## The cell behind the unit must be one it can stand on, and empty; the ally must be
+## one that can be Shoved, able to stand on the unit's cell. A unit held in place
+## (Stationed, a rooting status) can't step back.
+func can_drag_back(dragger: Unit, target: Unit) -> bool:
+	if target.team != dragger.team or BattleMap.distance(dragger.cell, target.cell) != 1:
+		return false
+	if not target.can_be_shoved() or Skills.flag(dragger, "no_move") or Statuses.restricts(dragger, "move"):
+		return false
+	var dest := drag_back_destination(dragger, target)
+	return battle.can_stand_on(dragger, dest) and battle.unit_at(dest) == null \
+		and battle.can_stand_on(target, dragger.cell)
+
+
+func drag_back_targets(u: Unit) -> Array[Unit]:
+	var result: Array[Unit] = []
+	if not Skills.commands(u).has("drag_back"):
+		return result
+	for ally in battle.units_of(u.team):
+		if ally != u and can_drag_back(u, ally):
+			result.append(ally)
+	return result
+
+
+func do_drag_back(dragger: Unit, target: Unit) -> void:
+	var from := dragger.cell
+	var back: Array[Vector2i] = [from, drag_back_destination(dragger, target)]
+	var follow: Array[Vector2i] = [target.cell, from]
+	battle.map.clear_ranges()
+	dragger.popup(tr("Drag Back"), Color.WHITE)
+	await dragger.move_along(back)
+	dragger.face(target.cell)
+	await target.move_along(follow)
+	await get_tree().create_timer(0.2).timeout
+	dragger.face_clear()
+
+
 # --- Rescue and drop ----------------------------------------------------------
 
 ## Rescue (Thracia 776 style): a mounted unit (or a Centaur) picks up an adjacent

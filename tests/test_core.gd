@@ -1090,6 +1090,30 @@ func test_shove_pushes_ally() -> void:
 	check_eq(b.state, b.State.IDLE, "back to browsing")
 
 
+func test_drag_back() -> void:
+	var lord := unit_named("Lord")
+	var fighter := unit_named("Fighter")
+	var archer := unit_named("Archer")
+	clear_board([lord, fighter, archer])
+	check(Mounts.species_data("Warg").skills.has("Drag Back"), "Beasts drag back, from their family")
+	fighter.set_cell(Vector2i(5, 6))
+	lord.set_cell(Vector2i(4, 6))
+	check(b.actions.drag_back_targets(fighter).is_empty(), "only with the skill")
+	fighter.temporary_skills.assign(["Drag Back"])
+	archer.set_cell(Vector2i(6, 6))
+	check(b.actions.drag_back_targets(fighter).is_empty(), "not with the tile behind it taken")
+	archer.set_cell(Vector2i(12, 2))
+	b.cursor.cell = fighter.cell
+	await press(KEY_Z)
+	await press(KEY_Z)
+	await pick("Drag Back")
+	check_eq(b.state, b.State.TARGETING, "Drag Back asks for an ally")
+	await press(KEY_Z)
+	check_eq([fighter.cell, lord.cell], [Vector2i(6, 6), Vector2i(5, 6)], "it steps back and the ally follows")
+	check(fighter.has_acted and not lord.has_acted, "it ends the unit's turn, not the ally's")
+	fighter.temporary_skills.clear()
+
+
 func test_stationed_and_anchored() -> void:
 	var lord := unit_named("Lord")
 	var knight := unit_named("Knight")

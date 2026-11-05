@@ -233,7 +233,7 @@ written: the class lines are in [classes.md](classes.md). Drake: axe users, Drak
 Dragoon / Scaleknight. Warg is a variant of the Beast family for now (with Bear), so
 its class line is the Beast one and tier 1 bow users can ride bears too; rider rules
 are to move to the variant later. Beasts and Wargs have Forester as a family skill
-(Drag Back isn't designed yet). Rider rules are still per class (`mounts`), not per family.*
+and Drag Back as family skills. Rider rules are still per class (`mounts`), not per family.*
 
 | Family | Tags | Move | Riders | Canto | Class line |
 |---|---|---|---|---|---|
@@ -276,6 +276,11 @@ Horse class line (tier 1 foot class by weapon → mounted base → promotions):
 
 Beasts and Wargs have Forester and Drag Back innate, instead of Canto. The
 Beastmaster gets utility skills built around the mount mechanic.
+
+**Drag Back** (decided 2026-11-05): an innate movement command like Shove. The unit
+steps back one tile, away from an adjacent target, and the target follows into the
+tile it left. It can't be used if the tile behind the unit (opposite the target) is
+blocked. Built: allies only (ones that can be Shoved), and it ends the unit's turn.
 
 **Natural attacks.** Some mounts let the unit fight unarmed, as mount skills that
 work like the racial attacks already built (Fire Breath, in `spells.cfg`):

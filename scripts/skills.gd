@@ -40,7 +40,7 @@ extends RefCounted
 ##             that again (Encore, Double Cast; player units only for now).
 ## rally_status: its Inspire also cures its targets' statuses (all but lingering ones
 ##             and buffs) and gives them this status (Hold the Line: "Unbroken").
-## command:    adds a unit menu command: "dance", "inspire", "steal".
+## command:    adds a unit menu command: "dance", "inspire", "steal", "drag_back".
 ## turn_start: at the start of its side's phase: {"heal": fraction of max HP, "mp": MP,
 ##             "mp_fraction": fraction of max MP, "heal_allies": fraction of max HP for
 ##             adjacent allies, "heal_stat": a stat, HP equal to it (Skysong: "int")}.

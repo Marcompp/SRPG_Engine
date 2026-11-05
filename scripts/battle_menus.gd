@@ -131,6 +131,8 @@ func open_unit_menu() -> void:
 		options.append("Trade")  # i18n
 	if not battle.actions.shove_targets(selected).is_empty():
 		options.append("Shove")  # i18n
+	if not battle.actions.drag_back_targets(selected).is_empty():
+		options.append("Drag Back")  # i18n
 	if not battle.actions.rescue_targets(selected).is_empty():
 		options.append("Rescue")  # i18n
 	if not battle.actions.drop_cells_for(selected).is_empty():
@@ -389,6 +391,8 @@ func accept() -> void:
 					targeting.start_units("talk", battle.events.talk_targets(selected))
 				"Shove":
 					targeting.start_units("shove", battle.actions.shove_targets(selected))
+				"Drag Back":
+					targeting.start_units("drag_back", battle.actions.drag_back_targets(selected))
 				"Rescue":
 					targeting.start_units("rescue", battle.actions.rescue_targets(selected))
 				"Drop":

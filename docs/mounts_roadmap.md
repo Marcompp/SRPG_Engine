@@ -197,9 +197,13 @@ a new foot class rides whatever matches its weapons with nothing to pair by hand
 
 ### 10. [ ] Drag Back and Beastmaster skills
 
-- Design Drag Back (Beasts and Wargs, instead of Canto) and the Beastmaster's
-  mount-centered utility skills.
-- *Ask then:* what Drag Back does.
+- Drag Back (Beasts and Wargs, instead of Canto; decided 2026-11-05): an innate
+  movement command like Shove. The unit steps back one tile away from an adjacent
+  target, which follows into the tile it left. Unusable if the tile behind the unit
+  (opposite the target) is blocked. Built 2026-11-05 as a family skill on the Beast
+  family: allies only, like Shove (the ally must be one that can be Shoved); it ends
+  the unit's turn.
+- *Ask then:* the Beastmaster's mount-centered utility skills.
 
 ### 11. [ ] Mounted class learned skills (optional here)
 

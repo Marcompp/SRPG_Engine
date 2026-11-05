@@ -15,7 +15,8 @@ var selected: Unit:
 	get: return input.selected
 
 ## What TARGETING is picking for: "attack", "spell", "ability", "dance", "trade",
-## "steal", "talk", "shove", "rescue", "give", "take", "board", "inspire", or one of CELL_MODES.
+## "steal", "talk", "shove", "drag_back", "rescue", "give", "take", "board", "inspire", or one of
+## CELL_MODES.
 var mode := "attack"
 var targets: Array[Unit] = []
 ## Cells to pick from while `mode` is one of CELL_MODES.
@@ -41,7 +42,7 @@ func _init(owner: BattleInput) -> void:
 
 
 ## Picks one of `units` for `target_mode` ("attack", "dance", "trade", "steal",
-## "shove", "rescue", "give", "take", "board" or "inspire").
+## "shove", "drag_back", "rescue", "give", "take", "board" or "inspire").
 func start_units(target_mode: String, units: Array[Unit]) -> void:
 	active_spell = ""
 	_start(target_mode, units)
@@ -195,6 +196,8 @@ func accept() -> void:
 			await actions.do_inspire(selected)
 		"shove":
 			await actions.do_shove(selected, targets[index])
+		"drag_back":
+			await actions.do_drag_back(selected, targets[index])
 		_:
 			if active_spell and Spells.is_support(active_spell):
 				await actions.cast_heal(selected, targets[index], active_spell)
@@ -274,6 +277,9 @@ func show_target() -> void:
 		var dest := battle.actions.shove_destination(selected, target)
 		battle.map.show_area([], [dest])
 		battle.ui.show_shove_forecast(target, battle.map.terrain_at(dest).name, battle.cursor.cell)
+	elif mode == "drag_back":
+		battle.map.show_area([], [battle.actions.drag_back_destination(selected, target), selected.cell])
+		battle.ui.show_cell_forecast(tr("Drag Back {unit}").format({"unit": target.unit_name}), battle.cursor.cell)
 	elif mode == "trade":
 		battle.ui.show_trade_preview(target, battle.cursor.cell)
 	elif mode in ["give", "take"]:

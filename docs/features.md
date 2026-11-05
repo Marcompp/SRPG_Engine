@@ -180,6 +180,7 @@ Costs: `data/terrain.cfg` (table in the README).
 
 - **Attack**, **Magic**, **Items**, **Trade** (any number of times before acting; can reorder a unit's own items), **Wait**.
 - **Shove** (FE9-style): push an adjacent ally one tile.
+- **Drag Back** (skill command; Beasts and Wargs): step back one tile from an adjacent ally, which follows into the vacated tile.
 - **Rescue / Drop** (Thracia-style): mounted units and Centaurs carry an ally (carrier's DEX/AGI halved). **Give / Take** pass the carried unit to or from an adjacent carrier without ending the turn; the carried unit can Trade with its carrier or anyone next to it, and Z on the status screen switches between carrier and carried.
 - **Board / Unload**: ships carry passengers (a Galley holds 2); a sunk ship's passengers are set ashore.
 - **Dance** (Duet when dancing a dancer), **Inspire** (+STR/DEF to adjacent allies, scaling with level).
