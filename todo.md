@@ -73,7 +73,6 @@ More class ideas: [future_class_ideas.txt](future_class_ideas.txt).
 - [ ] The Warlock's own innate skill (it borrows the Occultist's Hex for now)
 - [ ] Classes for pure monster units with no weapons
 - [ ] Rogue counts as a special class in some ways and can't mount
-- [ ] Rename Cleric to Monk (the class has also been called Priest; its tier 2 is Chaplain)
 - [ ] The Levy (name TBD): a second tier 1 spear class, promoting to Mariner or Gladiator
 - [ ] Merchant, a special class: uses axes, with the innate skills Bargain (lower shop prices)
   and Inventory (the unit and adjacent units can use the convoy)
@@ -84,7 +83,7 @@ More class ideas: [future_class_ideas.txt](future_class_ideas.txt).
 - [ ] (low priority) Third promotions, ideas:
   - Mage → Battlemage: axe and staff, maybe shared with the Axeman
   - Tracker → Ranger: bows and spears? Maybe shared with the Levy and the Archer
-  - Cleric: a promotion shared with one of the heavy classes
+  - Monk: a promotion shared with one of the heavy classes
   - Corsair and Brute → a Viking-like class (FE's Hero) with a shield parry skill;
     needs to stand apart from the Swashbuckler
   - Swordsman → Spellsword (sword and staff)

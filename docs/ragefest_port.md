@@ -131,9 +131,9 @@ Decided 2026-10-28, apart from details found while porting. Mounted FE7 classes 
 | Fighter / Warrior | Axeman / Huntsman (axe, bow) | Wade / Borivoj |
 | Brigand / Berserker | Brute / Berserker | |
 | Mage / Sage | Mage / Wizard | Ted |
-| Monk (light) | Cleric, with Lightning as an attack spell | Terry |
+| Monk (light) | Monk, with Lightning as an attack spell | Terry |
 | Shaman / Druid | Occultist / Warlock | Agitha / Chrysanta, Hale |
-| Priest, Cleric / Bishop | Cleric / Chaplain | |
+| Priest, Cleric / Bishop | Monk / Chaplain | |
 | Troubadour / Valkyrie | Wayfarer / Spellknight | Anabele |
 | Pegasus Knight / Falcon Knight | Flier / Whitewing | Tabitha, Tate / Sheeva |
 | Thief / Assassin | Rogue / Assassin | Nastasha / Sasori |
@@ -223,10 +223,10 @@ captured Zinnia); Iris is 0x21 (0x2B is a copy).
 | Landbert | 0x16 | Juggernaut | 4 | 54 | 14 | 0 | 9 | 8 | 2 | 15 | 12 | 5 | 85/50/10/10/10/15/30 |
 | Elaine | 0x31 | Paladin | 7 | 31 | 1 | 14 | 16 | 13 | 16 | 12 | 21 | 8 | 60/25/45/55/10/20/40 |
 | Agitha | 0x25 | Occultist | 7 | 17 | 1 | 11 | 9 | 12 | 7 | 7 | 17 | 5 | 70/45/40/35/25/45/25 |
-| Anabele | 0x1D | Cleric | 2 | 21 | 1 | 10 | 5 | 9 | 21 | 5 | 24 | 5 | 50/50/30/40/15/55/60 |
+| Anabele | 0x1D | Monk | 2 | 21 | 1 | 10 | 5 | 9 | 21 | 5 | 24 | 5 | 50/50/30/40/15/55/60 |
 | Tate | 0x32 | Footman + Pegasus | 14 | 26 | 10 | 0 | 15 | 17 | 6 | 7 | 8 | 7 | 70/35/60/50/20/50/30 |
 | Ted | 0x20 | Mage | 7 | 23 | 1 | 11 | 11 | 12 | 18 | 7 | 16 | 5 | 65/40/40/50/20/40/30 |
-| Terry | 0x1C | Cleric | 3 | 40 | 1 | 9 | 9 | 8 | 5 | 13 | 23 | 5 | 60/40/30/35/20/40/15 |
+| Terry | 0x1C | Monk | 3 | 40 | 1 | 9 | 9 | 8 | 5 | 13 | 23 | 5 | 60/40/30/35/20/40/15 |
 | Borivoj | 0x13 | Huntsman | 1 | 56 | 20 | 0 | 19 | 19 | 19 | 14 | 7 | 6 | 85/50/30/40/20/20/40 |
 | Justin | 0x10 | Swordmaster | 2 | 26 | 9 | 0 | 13 | 24 | 17 | 7 | 2 | 6 | 75/30/50/70/15/25/45 |
 | Nastasha | 0x3D | Rogue | 16 | 32 | 11 | 0 | 13 | 19 | 10 | 10 | 5 | 6 | 60/25/45/60/25/25/60 |

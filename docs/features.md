@@ -91,7 +91,7 @@ For numbers and tables (terrain costs, class lists, race tags, AI settings) see
 Design: [classes.md](classes.md). Data: `data/classes.cfg`.
 
 - **Class decides** weapon types, movement type, innate skills, Lv 10 skill and Lv 20 mastery.
-- **Groups**: foot (Swordsman, Footman, Axeman, Archer), rogue (Rogue, Corsair, Brute, Tracker), armor (Guard, Sentry), magic (Mage, Cleric, Occultist), special (Performer, Flagbearer), ships (Galley).
+- **Groups**: foot (Swordsman, Footman, Axeman, Archer), rogue (Rogue, Corsair, Brute, Tracker), armor (Guard, Sentry), magic (Mage, Monk, Occultist), special (Performer, Flagbearer), ships (Galley).
 - **Tier 2** promotions with branching trees (Swordmaster, Hoplite, Gladiator, Berserker, Huntsman, Marksman, Paviser, Assassin, Phantom, Swashbuckler, Mariner, Juggernaut, Vanguard, Sorcerer, Wizard, Chaplain, Warlock).
 - **Mounted classes** a unit becomes on a mount (Gallant, Jouster, Charger, Outrider, Wayfarer, Flier, Drakerider, Pilgrim, Packrunner and their promotions; Reaper, Stormer, Mahout for promoted riders only).
 - **Lv 20 masteries** for every promoted and special class.

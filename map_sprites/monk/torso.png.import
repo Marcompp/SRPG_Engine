@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bumrw1kb27r81"
-path="res://.godot/imported/legs.png-a6e8af08e3b00abcdb400251845b85e7.ctex"
+uid="uid://1ghrmglttm4n"
+path="res://.godot/imported/torso.png-d132d48ed30525c4a617102931aaf16b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://map_sprites/cleric/legs.png"
-dest_files=["res://.godot/imported/legs.png-a6e8af08e3b00abcdb400251845b85e7.ctex"]
+source_file="res://map_sprites/monk/torso.png"
+dest_files=["res://.godot/imported/torso.png-d132d48ed30525c4a617102931aaf16b.ctex"]
 
 [params]
 

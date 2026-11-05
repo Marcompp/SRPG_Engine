@@ -880,7 +880,7 @@ func test_class_skill_effects() -> void:
 	var brig: Unit = pair[1]
 	_spawn_enemy(Vector2i(14, 9))
 	# Prayer: adjacent allies heal at the start of the phase.
-	var cleric := Unit.create("Priest", Unit.Team.PLAYER, Vector2i(4, 6), {"class": "Cleric", "items": [],
+	var cleric := Unit.create("Priest", Unit.Team.PLAYER, Vector2i(4, 6), {"class": "Monk", "items": [],
 		"hp": 16, "str": 1, "dex": 5, "agi": 5, "lck": 5, "def": 1, "mov": 5, "learn": {1: "Prayer"}})
 	b.units_root.add_child(cleric)
 	check(cleric.learned.has("Prayer"), "Prayer learned")
@@ -1010,7 +1010,7 @@ func test_spell_and_command_skills() -> void:
 	var lord: Unit = pair[0]
 	var brig: Unit = pair[1]
 	# Mana Thrift: spells cost half their MP, rounded up.
-	var cleric := Unit.create("Cleric", Unit.Team.PLAYER, Vector2i.ZERO, {"class": "Cleric", "items": [],
+	var cleric := Unit.create("Cleric", Unit.Team.PLAYER, Vector2i.ZERO, {"class": "Monk", "items": [],
 		"hp": 20, "str": 1, "dex": 5, "agi": 5, "lck": 5, "def": 1, "mov": 5})
 	check_eq(Spells.cost(cleric, "Heal"), 4, "Heal costs 4 MP")
 	cleric.personal_skills.assign(["Mana Thrift"])
@@ -1256,14 +1256,14 @@ func test_max_hp_weight_and_crit_skills() -> void:
 	var vs_horse: int = Combat.forecast(lord, brig, b.map).atk.crit
 	lord.personal_skills.clear()
 	check_eq(vs_horse, mini(Combat.forecast(lord, brig, b.map).atk.crit + 25, 100), "Impale: +25 Crit vs horses")
-	# Class data: Chaplains pray, Clerics learn Max MP +5.
+	# Class data: Chaplains pray, Monks learn Max MP +5.
 	check_eq(Classes.get_data("Chaplain").learn[20], "Prayer", "Chaplain masters Prayer at Lv 20")
 	# Lv 20 masteries.
 	for mastery in [["Hoplite", "Discipline"], ["Huntsman", "Big Game"], ["Paviser", "Mantlet"],
 			["Swashbuckler", "Celerity"], ["Phantom", "Pathfinder"]]:
 		check_eq(Classes.get_data(mastery[0]).learn[20], mastery[1], "%s masters %s" % mastery)
 	check(not Classes.get_data("Rogue").skills.has("Forester"), "the Tracker owns forests, not the Rogue")
-	check_eq(Classes.get_data("Cleric").learn[10], "Max MP +5", "Cleric Lv 10: Max MP +5")
+	check_eq(Classes.get_data("Monk").learn[10], "Max MP +5", "Monk Lv 10: Max MP +5")
 	check(Classes.get_data("Vanguard").skills.has("Triangle Adept"), "Vanguard: Triangle Adept")
 
 
@@ -1431,7 +1431,7 @@ func test_mounted_class_skills() -> void:
 
 func test_shared_blessing_and_gallop() -> void:
 	var lord := unit_named("Lord")
-	var cleric := Unit.create("Cleric", Unit.Team.PLAYER, Vector2i(4, 3), {"class": "Cleric", "items": [],
+	var cleric := Unit.create("Cleric", Unit.Team.PLAYER, Vector2i(4, 3), {"class": "Monk", "items": [],
 		"spells": ["Heal"], "hp": 20, "str": 1, "int": 5, "dex": 5, "agi": 5, "lck": 5, "def": 1, "mov": 5, "mp": 20})
 	b.units_root.add_child(cleric)
 	clear_board([lord, cleric])

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bixe63wwki31a"
-path="res://.godot/imported/head.png-a3cda17e5d2ff12671a1523dbe1718d4.ctex"
+uid="uid://bjo2g0nm6kl18"
+path="res://.godot/imported/head.png-ed2725b22aa4f4c9c10ccbd186739401.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://map_sprites/cleric/head.png"
-dest_files=["res://.godot/imported/head.png-a3cda17e5d2ff12671a1523dbe1718d4.ctex"]
+source_file="res://map_sprites/monk/head.png"
+dest_files=["res://.godot/imported/head.png-ed2725b22aa4f4c9c10ccbd186739401.ctex"]
 
 [params]
 

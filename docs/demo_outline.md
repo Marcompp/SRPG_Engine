@@ -40,7 +40,7 @@ its yellow crowd would count as catchers).
 | Captain Doran Vey | Swordsman | Leads the company. Tired, broke, secretly kind |
 | Bex | Axeman | Loud. Thinks everything is a great adventure |
 | Fennick | Rogue | Knew she was the princess at once; hasn't said so, because it's funnier |
-| Mags | Cleric | Medic and cook. Mothers everyone |
+| Mags | Monk | Medic and cook. Mothers everyone |
 | Juniper | Archer | Quiet; the company's best shot |
 | Sir Hollow | Guard (Ghost) | Ch 5. A manor ghost, lonely for 200 years |
 | Wren | Footman | Ch 6. Defects from the rival company, the Iron Gulls |

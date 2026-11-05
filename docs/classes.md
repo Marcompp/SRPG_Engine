@@ -119,7 +119,7 @@ doesn't exist yet. Numbers are first drafts.
 | Guard | – | Defense +2 | built |
 | Sentry | – | Max HP +5 | built |
 | Mage | – | Magic +2 | built |
-| Cleric | – | Max MP +5 | built |
+| Monk | – | Max MP +5 | built |
 | Occultist | **Hex**: +15 Hit with status spells | **Blood Magic** | built |
 | Performer | Dance | Footwork; Lv 20 **Encore**: once per turn, after Dancing, it can Dance a second ally (it still gets no action back itself) | built |
 | Flagbearer | Inspire | **Muster**: Inspire reaches 2 tiles; Lv 20 **Hold the Line**: every ally it Inspires is cured of its statuses (all but Petrify, which still needs Restore or a Panacea) and becomes Unbroken (a new status: immune to new statuses until the start of the next player phase) | built |
@@ -317,11 +317,12 @@ tanks that can take a hit on the player side.
 
 Staves are some of the worst weapons, leaving casters fairly helpless on the enemy
 phase, but they bring a ton of utility from spells. **Spells belong to the unit,
-not the class.** Mage and Cleric differ in flavor, skills and maybe stat
+not the class.** Mage and Monk differ in flavor, skills and maybe stat
 distribution, not in what they can cast.
 
 - **Mage:** the aggressive one, INT-focused. Lv 10 Magic +2.
-- **Cleric:** the defensive, utility one, max-MP-focused. Lv 10 Max MP +5.
+- **Monk** (renamed 2026-11-05 from Cleric; also once called Priest): the defensive,
+  utility one, max-MP-focused. Lv 10 Max MP +5.
 - **Occultist** (added 2026-10-23 as Shaman): the dark mage, for cultists and the
   like. Blood Magic: short on MP, it pays the rest of a spell's cost in HP (never its
   last HP), which also leaves it at low MP, so open to magic. Promotes into Sorcerer
@@ -331,7 +332,7 @@ distribution, not in what they can cast.
 - **Warlock** (added 2026-10-28; the Occultist's own promotion, beside the Sorcerer):
   staves only, status spells and a self-sacrificial game plan; the highest-HP caster
   (+6 HP on promotion). Hex (for now); Lv 20 Martyrdom.
-- **Wizard** (added 2026-10-25; Mage's and Cleric's second promotion): the pure
+- **Wizard** (added 2026-10-25; Mage's and Monk's second promotion): the pure
   caster. Staves only; Mana Flow (+1 MP a turn), so it casts more often.
 
 ## Special classes
@@ -398,11 +399,11 @@ are fine); an enemy that only moves rests too.
 | Lass | Spear | girl in a skirt | Footman, Guard | Mariner, Hoplite |
 | Rascal | Axe | boy | Axeman, Brute | Gladiator, Vanguard |
 | Urchin | Sword | street kid | Rogue, Corsair | Assassin, Swordmaster |
-| Lady | Staff | woman in a dress | Mage, Cleric | Chaplain, Wizard |
+| Lady | Staff | woman in a dress | Mage, Monk | Chaplain, Wizard |
 | Farmhand | Spear | farmer with a pitchfork | Footman, Guard | Mariner, Paviser |
 | Woodcutter | Axe | | Axeman, Brute | Huntsman, Vanguard |
 | Gent | Sword | man with a cane | Swordsman, Corsair | Swashbuckler, Phantom |
-| Elder | Staff | | Cleric, Occultist | Wizard, Warlock |
+| Elder | Staff | | Monk, Occultist | Wizard, Warlock |
 
 Open: Forager is a placeholder name; the second tier 2 picks marked "?" in the first
 draft (Hoplite, Vanguard, Swordmaster, Paviser); a bow civilian for the empty sprite
@@ -425,7 +426,7 @@ Mahout. Mounted classes have no Lv 10 skills yet. The new families' lines
 | Jouster *(was Cavalry)* | Spear | Footman, Flagbearer |
 | Charger *(was Outrider, before that Raider)* | Axe | Axeman, Brute |
 | Outrider *(was Nomad)* | Bow | Archer, Tracker |
-| Wayfarer *(renamed from Battlemage)* | Staff | Mage, Cleric, Occultist |
+| Wayfarer *(renamed from Battlemage)* | Staff | Mage, Monk, Occultist |
 
 | Promoted | Weapons | Notes |
 |---|---|---|
@@ -445,10 +446,10 @@ names (a Jouster, then called Cavalry, on a pegasus used to show as "Flier").
 **Drake** (axe users): Drakerider (Axe; rides for Axeman, Brute) → Dragoon (Axe, Spear)
 or Scaleknight (Sword, Axe; counts as heavy).
 
-**Camel** (staff users; added 2026-10-31): Pilgrim (Staff; rides for Mage, Cleric,
+**Camel** (staff users; added 2026-10-31): Pilgrim (Staff; rides for Mage, Monk,
 Occultist) → Magus (Staff, Bow) or Faris (Staff, Sword). The Magus is the scholarly
 caster, both of its weapons at range; the Faris is the holy warrior, a healer who
-fights up front (the Spellknight's weapons, but leaning Cleric rather than Sorcerer).
+fights up front (the Spellknight's weapons, but leaning Monk rather than Sorcerer).
 Camels move as a `camel`: sand and dunes cost 0.7, like a path; everywhere else, as a
 horse. Weak to Pikes, like horses (the Horse tag). Mounted classes have no skills beyond Canto yet.
 
@@ -624,8 +625,8 @@ Status: **current** = in the game; **idea** = proposed, not decided.
 | Sentry | Juggernaut | current |
 | | Paviser, shared with Archer | current |
 | Mage | Sorcerer | current |
-| | Wizard (Staff; Mana Thrift), shared with Cleric | current |
-| Cleric | Chaplain | current |
+| | Wizard (Staff; Mana Thrift), shared with Monk | current |
+| Monk | Chaplain | current |
 | | Wizard | current |
 | Occultist | Sorcerer, shared with Mage | built |
 | | Warlock (Staff): status spells, self-sacrifice, the highest-HP caster | built |

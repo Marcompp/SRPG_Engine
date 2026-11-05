@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://xnuja3jywcdw"
-path="res://.godot/imported/torso.png-5467b33605ac5639752afb66b6fa8756.ctex"
+uid="uid://bmxy47kekqgll"
+path="res://.godot/imported/shadow.png-e74169c14e4908f2288650cc028aa696.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://map_sprites/cleric/torso.png"
-dest_files=["res://.godot/imported/torso.png-5467b33605ac5639752afb66b6fa8756.ctex"]
+source_file="res://map_sprites/monk/shadow.png"
+dest_files=["res://.godot/imported/shadow.png-e74169c14e4908f2288650cc028aa696.ctex"]
 
 [params]
 

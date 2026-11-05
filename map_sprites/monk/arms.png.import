@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cxlmcnc5v0n5r"
-path="res://.godot/imported/shadow.png-5e97b43ad6ded911316fddb452bedc76.ctex"
+uid="uid://bh4okknwqdvbi"
+path="res://.godot/imported/arms.png-97cb28c440925f30fcd40f4a2fc2cef9.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://map_sprites/cleric/shadow.png"
-dest_files=["res://.godot/imported/shadow.png-5e97b43ad6ded911316fddb452bedc76.ctex"]
+source_file="res://map_sprites/monk/arms.png"
+dest_files=["res://.godot/imported/arms.png-97cb28c440925f30fcd40f4a2fc2cef9.ctex"]
 
 [params]
 

@@ -335,7 +335,7 @@ func test_family_lines() -> void:
 	check_eq(marksman.mount_options("Warg"), ["Alpha", "Beastmaster"], "a Marksman on a warg picks from the Packrunner's line")
 	check_eq(marksman.mount_options("Bear"), ["Beastmaster"], "but bears give no Alphas")
 	# Camels: staff users, fast on sand and dunes.
-	check_eq(Mounts.ride_problem({"class": "Cleric", "race": "Human", "gender": "male"}, "Camel"), "", "staff users ride camels...")
+	check_eq(Mounts.ride_problem({"class": "Monk", "race": "Human", "gender": "male"}, "Camel"), "", "staff users ride camels...")
 	check(Mounts.ride_problem({"class": "Swordsman", "race": "Human", "gender": "male"}, "Camel") != "", "...others don't")
 	var pilgrim := unit_named("Lord")
 	pilgrim.set_class("Mage")

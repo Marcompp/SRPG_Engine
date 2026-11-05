@@ -472,7 +472,7 @@ their own classes. *Settled 2026-10-18: model 1, a class line per family, kept t
 to three classes by rider rules (built 2026-10-19).*
 
 Also to decide:
-- The mounted equivalent of every foot class (Mage, Cleric, Rogue, Corsair,
+- The mounted equivalent of every foot class (Mage, Monk, Rogue, Corsair,
   Brute, Guard, Sentry...), or which ones can't mount.
 - Promotion must give the same result in either order: promote then mount, or mount
   then promote. Classes that share a promotion (Axeman and Brigand → Berserker)
