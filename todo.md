@@ -22,8 +22,6 @@ keeps the rest.
 **Demo content**
 - [~] The Prologue Royal Guard is unpredictable. A woken watchman now spends that phase
   waking up; check it again in the next playtest
-- [~] With such a small cast, Sir Plinth as a second swordsman is a little lame (maybe a
-  prepromote?)
 
 **Engine**
 - [ ] Notices, next: jingles (the map music dips while one plays; needs the sound files), forage finds,
@@ -36,6 +34,7 @@ keeps the rest.
 - [ ] The in-map shopping screen needs a lot of work
 - [ ] (low priority) AI planning: attack scoring is most of what's left; skipping units without
   auras in Skills.battle_mods would cut it further
+- [ ] Spells should be able to damage breakable terrain
 
 ## Events
 
@@ -46,6 +45,9 @@ Nothing open right now; new gaps go here as campaigns find them.
 
 ## Mechanics
 
+- [ ] The info button should work for any sort of menu or selection, giving help text on every option, etc
+- [ ] The list menu should be organised by faction
+- [ ] Teal units: temporary playable units - the player can control them, but cannot trade with them. Any items they aquire are immediatelly sent to the convoy. The two ships in the demo campaign are to be teal units
 - [~] Mounts: phases 3 to 5 are open (Bond, natural attacks, Drag Back, variant species,
   capture, raising, buying), each waiting on design answers ([docs/mounts_roadmap.md](docs/mounts_roadmap.md))
 - [ ] Find some utility for Int for non-magic users

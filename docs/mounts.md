@@ -206,15 +206,19 @@ alternatives, not upgrades. Pegasi normally come with their riders, usually bond
 rather than being widely available for reclassing; the narrow rider rules matter
 less for that reason.
 
-### Bond skill (Soul Bond / Ridersbond / Inseparable, name tbd)
+### Inseparable (the Bond skill)
 
 - The unit is immune to Unhorse.
 - Its mount can't be unequipped: the stable shows it grayed out, and prep says why.
 - Mainly a **personal skill**: characters whose plot or characterization centers on
   their mount, or who ride a one-of-a-kind mount, join with it.
-- Maybe also the **mastery skill** (learned at max level) of mounted classes.
-- **Incompatible with Loyal:** a unit never has both. If it would get both, Bond
-  overrides Loyal (exact rule tbd).
+- **Not a mastery skill** of mounted classes (decided 2026-11-05).
+- **Excludes Loyal:** Loyal stays as it is for every other unit, but the two are
+  never handed out together. Anything that grants a skill by choice greys out Loyal
+  for a unit or mount with Inseparable (and the reverse); anything that grants one at
+  random leaves the other out of its pool. If an edge case gives a unit both anyway,
+  Inseparable wins and Loyal does nothing: rider and mount fall together. *Decided
+  2026-11-05.*
 - **Resurrected together:** if the rider is resurrected, so is the mount. If that
   resurrection makes the rider undead, the mount comes back undead too (see Undead
   mounts).
@@ -359,7 +363,6 @@ riders.
   third of its river cost). The rider's foot-class and racial terrain skills still
   drop while mounted; its own (personal, learned, equipment) and the mount's apply.
   Flying variants set `move="flying"`.
-- **"Nomads/Scouts".** "Scouts" is already a class group in classes.md.
 - **Thestral** is a Harry Potter coinage; rename before release.
 
 ### Open
@@ -370,7 +373,6 @@ riders.
 - Promoted-only families: the mounted class has no tier 1 version. Switching
   follows the branch-picking rule in [classes.md](classes.md) (mounting or
   dismounting picks among the other configuration's promotions).
-- Bond vs Loyal: how Bond overrides it, and whether Bond is a mounted mastery skill.
 - Resurrection itself isn't designed yet; Bond's revive-together rule depends on it.
 - Natural attacks: STR-based like Fire Breath? Do they stack with the rider's
   weapon, or replace it?
@@ -438,8 +440,9 @@ How the proposal maps onto the built code (`scripts/mounts.gd`,
 - **Bond and death:** a bonded mount stays attached to the dead rider's record, so
   any resurrection brings both back (and an undead one makes both undead). Future
   edge cases where the rider dies but the mount doesn't are left open. Bond vs
-  Loyal: a general `excludes` field on skills (granting Bond removes Loyal; Loyal
-  can't be learned on top of it).
+  Loyal: an `excludes` rule. Choice and random grants never give one to a unit or
+  mount that has the other; a unit that ends up with both anyway has Loyal switched
+  off.
 - **Class names:** variants within a mount family share classes and class names;
   another family means another class and name. The `[display]` table is gone (built).
 
@@ -473,8 +476,8 @@ Also to decide:
 
 ### Stats
 
-- Whether INT and MP are halved. If they are, mounted mages are weak until their
-  mount levels up, unless some species (a unicorn?) carries magic stats.
+- ~~Whether INT and MP are halved~~: INT stays halved, on purpose: mounted mages
+  should be worse than foot ones (decided 2026-11-05). MP is the rider's own.
 - How HP works if a rider is dismounted mid-battle (Loyal): the rider's own HP pool,
   or a conversion from the mounted HP.
 
@@ -494,7 +497,13 @@ Needs more work. Options so far:
 - **Boats as mounts**: leaning no. Ship classes already outrank every racial
   movement but Spirit, and boats don't fit raising, renaming, gender or mount EXP. Could come
   back later as a separate "vehicle" idea tied to Rescue.
-- **Raising** between chapters (training in the stable, feed items).
+- **Raising** between chapters (training in the stable, feed items). Each feed item
+  gives its own EXP; the first one gives a full level (decided 2026-11-05).
+- **Buying** (decided 2026-11-05): **stables** found on maps sell unique individual
+  mounts, set by hand or generated from the shop's criteria (which variants, a level
+  range...). Buying with a unit asks whether to mount it (if compatible) or send it
+  to the convoy. A **mount shop in prep** works the same with a much worse
+  selection: one or two level 1 horses, changing per chapter.
 - **Breeding** (possible later; compatibility rules in the species roster proposal): two mounts produce a foal that inherits growths or
   skills. Mount gender would then matter.
 - **Mount skills** depend on the skill system from the feature list.

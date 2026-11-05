@@ -176,7 +176,10 @@ a new foot class rides whatever matches its weapons with nothing to pair by hand
 
 ### 8. [ ] Bond
 
-- Skill `excludes` field (granting Bond removes Loyal; Loyal can't be learned on top).
+- Skill `excludes` field (Inseparable excludes Loyal, both ways): a grant by choice
+  greys out an excluded skill, a random grant leaves it out of its pool. A unit that
+  ends up with both anyway: Inseparable wins, Loyal does nothing. Loyal is otherwise
+  unchanged.
 - The bonded mount can't be unassigned: the stable greys it out and says why.
 - Immune to Unhorse (with step 13). Revive-together is parked.
 - *Ask then:* the name (Soul Bond / Ridersbond / Inseparable); mastery skill of
@@ -238,15 +241,18 @@ Needs steps 1 to 4, and 6 and 9 for some. Data first; sprites come as you draw t
 ### 15. [ ] Raising: feed items and stable training
 
 - Feed: consumables used in prep on a benched mount, giving EXP (maybe stat-specific
-  feeds).
+  feeds). The EXP depends on the item; the first one gives a full level.
 - Training: benched mounts gain EXP between chapters, on their own or assigned.
-- *Ask then:* amounts, prices, whether training needs a slot or a trainer unit.
+- *Ask then:* prices, whether training needs a slot or a trainer unit.
 
 ### 16. [ ] Buying mounts
 
-- mounts.md's rarity table has common mounts bought. A mount market in prep (or the
-  shop), stocked per chapter.
-- *Ask then:* where they're sold, prices by level and variant.
+- **Map stables** (decided 2026-11-05): a map shop selling unique individual mounts,
+  set by hand or generated from per-shop criteria (variants, level range...). Buying
+  with a unit asks whether to mount it (if compatible) or send it to the convoy.
+- **Prep mount shop:** the same, with a much worse selection (one or two level 1
+  horses), changing per chapter.
+- *Ask then:* prices by level and variant.
 
 ## Parked
 
@@ -254,5 +260,6 @@ Needs steps 1 to 4, and 6 and 9 for some. Data first; sprites come as you draw t
   (skeleton, zombie), undead variants, the Ghost horse's undeath.
 - **Breeding** (last): breeding groups, fertile flag, crosses table, foals
   inheriting growths or skills.
-- **Small open items:** rename Thestral before release; the Fish family (maybe);
-  "Nomads/Scouts" naming; whether INT stays halved (it is today).
+- **Small open items:** rename Thestral before release; the Fish family (maybe).
+  Settled 2026-11-05: INT stays halved (mounted mages should be worse); the
+  Nomads/Scouts naming is solved.
