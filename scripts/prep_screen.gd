@@ -1545,14 +1545,19 @@ func _render_stable() -> void:
 		PrepUi.wrapped(_view, ", ".join(skills.map(func(k): return tr(k))), Vector2(x, y + 32), 404, &"", 19)
 
 
-## Row i of the Stable: the mount, its species and level, and its rider.
+## Row i of the Stable: the mount, its species and level, and its rider. Greyed when
+## it's bound to its rider (Inseparable); Z on it says why.
 func _stable_row(i: int, r: Rect2, mounts: Array) -> void:
 	var m: Dictionary = mounts[i].mount
-	PrepUi.label(_view, m.name, Vector2(r.position.x, r.position.y + 6), &"NameLabel", 21)
-	PrepUi.label(_view, "%s · %s" % [tr(m.species), tr("Lv %d") % m.level], Vector2(r.position.x + 220, r.position.y + 10), &"SubLabel", 18)
 	var rider: String = mounts[i].rider
-	var rl := PrepUi.label_right(_view, tr("Ridden by %s") % rider if rider != "" else tr("Free"), r.end.x, r.position.y + 10, &"", 18)
-	rl.add_theme_color_override("font_color", UiTheme.TEXT if rider != "" else PrepUi.GOOD)
+	var labels := [
+		PrepUi.label(_view, m.name, Vector2(r.position.x, r.position.y + 6), &"NameLabel", 21),
+		PrepUi.label(_view, "%s · %s" % [tr(m.species), tr("Lv %d") % m.level], Vector2(r.position.x + 220, r.position.y + 10), &"SubLabel", 18),
+		PrepUi.label_right(_view, tr("Ridden by %s") % rider if rider != "" else tr("Free"), r.end.x, r.position.y + 10, &"", 18)]
+	labels[2].add_theme_color_override("font_color", UiTheme.TEXT if rider != "" else PrepUi.GOOD)
+	if rider != "" and Campaign.inseparable(rider):
+		for l: Label in labels:
+			l.add_theme_color_override("font_color", UiTheme.DIM)
 
 
 ## Stable (a mount's class for its rider) and Promote (the new class): the options,

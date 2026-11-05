@@ -174,7 +174,7 @@ a new foot class rides whatever matches its weapons with nothing to pair by hand
 
 ## Phase 3: skills
 
-### 8. [ ] Bond
+### 8. [x] Inseparable (Bond)
 
 - Skill `excludes` field (Inseparable excludes Loyal, both ways): a grant by choice
   greys out an excluded skill, a random grant leaves it out of its pool. A unit that
@@ -182,8 +182,12 @@ a new foot class rides whatever matches its weapons with nothing to pair by hand
   unchanged.
 - The bonded mount can't be unassigned: the stable greys it out and says why.
 - Immune to Unhorse (with step 13). Revive-together is parked.
-- *Ask then:* the name (Soul Bond / Ridersbond / Inseparable); mastery skill of
-  mounted classes or personal only?
+- Named Inseparable, personal only, not a mastery skill (decided 2026-11-05).
+- Built 2026-11-05: the skill (rider's or mount's own), `excludes` (switched off in
+  Skills.of; learning and scrolls refuse an excluded skill, the scroll's Use greyed),
+  Loyal's save checking it, and the stable (the mount greyed; dismounting or switching
+  mounts refused, with the reason). Unhorse immunity waits for step 14; no random
+  skill grants exist yet.
 
 ### 9. [ ] Natural attacks
 

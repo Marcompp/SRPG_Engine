@@ -168,6 +168,10 @@ extends RefCounted
 ##             still apply; a roster's "mounts" override wins (Unit.mount_options).
 ## hidden:     never shown to the player (status screen, info panel, proc popups),
 ##             on either side.
+## excludes:   skills it can't be had with: ["Loyal"] (Inseparable). Both ways, nothing
+##             grants one to a unit (or mount) that has the other (see excluded); a unit
+##             that ends up with both anyway has the excluded one switched off (of()
+##             and sources() leave it out).
 ## no_move:    true: its MOV is 0 whatever else it has, shown as "--" (Stationed,
 ##             Anchored).
 ## Body keys (racial movement and build: Winged, Equine, Stone Body...) only count
@@ -197,7 +201,7 @@ const EFFECT_KEYS: Array[String] = ["description", "stats", "command", "turn_sta
 	"rules", "proc", "after_combat", "map", "aura", "growths", "terrain_ratios", "range", "range_factor", "weight_relief", "triangle", "hp_per_mp", "crit_factor", "crit_per_missing_mp", "precision", "crit_per_foe_hp", "effective",
 	"status_spell_hit", "spell_cost", "heal_factor", "inspire_range", "rally_status", "miss_crit", "auto_weapon", "bonus_action",
 	"abilities", "if", "rides", "aura_immune", "weapon_immunity", "crit_immune", "no_effective",
-	"hidden", "no_move", "move", "tags", "foot_mov", "handling", "canto_after", "overlooked", "per_gold", "damage_mp", "sturdy", "oblivious", "per_foe",
+	"hidden", "excludes", "no_move", "move", "tags", "foot_mov", "handling", "canto_after", "overlooked", "per_gold", "damage_mp", "sturdy", "oblivious", "per_foe",
 	"rest", "per_tile_moved", "foe_battle", "no_carry_penalty", "lower_defense", "effective_tiles", "shared_heal",
 	"weapon_mp", "ranged_bonus", "ignore_terrain", "pierce", "strike_reduction", "mana_burn", "weapon_element",
 	"twin_strikes"]
@@ -228,6 +232,8 @@ static var RESTRICTING := _restricting()
 ## The largest radius of an aura with "battle" modifiers, so battle_mods only looks at
 ## units that close (a wide aura that only restricts, the Magic Seal, doesn't count).
 static var BATTLE_AURA_RADIUS := _battle_aura_radius()
+## {skill: [skills whose "excludes" names it]}: what switches it off.
+static var EXCLUDED_BY := _excluded_by()
 
 
 ## A skill's data; an active status counts as a skill too (see Statuses.skill_data).
@@ -273,8 +279,15 @@ static func innate(u: Unit) -> Array[String]:
 
 static func _sources(u: Unit, equipment: bool) -> Array:
 	var result := []
+	var lists := _source_lists(u, equipment)
+	var all := []
+	for pair in lists:
+		all.append_array(pair[0])
+	# Switched off by another skill (excludes): as good as absent.
 	var seen := {}
-	for pair in _source_lists(u, equipment):
+	for skill in _switched_off(all):
+		seen[skill] = true
+	for pair in lists:
 		for skill: String in pair[0]:
 			if not seen.has(skill):
 				seen[skill] = true
@@ -334,6 +347,8 @@ static func of(u: Unit) -> Array[String]:
 		for skill: String in pair[0]:
 			if not result.has(skill):
 				result.append(skill)
+	for skill in _switched_off(result):
+		result.erase(skill)
 	if _cache_depth > 0:
 		_cache[key] = result
 	return result
@@ -1174,3 +1189,35 @@ static func problems_in(skill: String, d: Dictionary) -> Array[String]:
 		if d.proc.get("effect", "") == "stat_damage" and not PROC_STATS.has(d.proc.get("stat", "")):
 			problems.append("%s: stat_damage needs a stat" % skill)
 	return problems
+
+
+## Whether `skill` may not be given to `u` (or to a mount: pass its skills as `u`),
+## because of one it has: either one's "excludes" names the other. Grants by choice
+## grey it out; random ones leave it out of the pool.
+static func excluded(u: Variant, skill: String) -> bool:
+	var have: Array = u if u is Array else of(u)
+	for other: String in have:
+		if get_data(other).get("excludes", []).has(skill) or get_data(skill).get("excludes", []).has(other):
+			return true
+	return false
+
+
+## Which of `skills` another of them switches off ("excludes").
+static func _switched_off(skills: Array) -> Array[String]:
+	var result: Array[String] = []
+	if EXCLUDED_BY.is_empty():
+		return result
+	for skill: String in skills:
+		for by: String in EXCLUDED_BY.get(skill, []):
+			if skills.has(by) and by != skill:
+				result.append(skill)
+				break
+	return result
+
+
+static func _excluded_by() -> Dictionary:
+	var result := {}
+	for skill: String in DATA:
+		for other: String in DATA[skill].get("excludes", []):
+			result.get_or_add(other, []).append(skill)
+	return result

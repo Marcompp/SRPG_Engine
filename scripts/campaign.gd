@@ -277,19 +277,40 @@ static func all_mounts() -> Array:
 ## reclass_problem).
 static func ride_problem(unit_name: String, mount: Dictionary, forced := false) -> String:
 	var u := SaveGame.unit_from_dict(army_unit(unit_name))
-	var problem := u.ride_problem(mount.species)
+	var problem := _inseparable_problem(u)
+	if problem == "":
+		problem = u.ride_problem(mount.species)
 	if problem == "" and not forced and not u.mount_options(mount.species).has(u.unit_class):
 		problem = reclass_problem(u)
 	u.free()
 	return problem
 
 
-## Why `unit_name` can't get off its mount, or "": its level (see reclass_problem).
+## Why `unit_name` can't get off its mount, or "": Inseparable, or its level (see
+## reclass_problem).
 static func dismount_problem(unit_name: String) -> String:
 	var u := SaveGame.unit_from_dict(army_unit(unit_name))
-	var problem := reclass_problem(u)
+	var problem := _inseparable_problem(u)
+	if problem == "":
+		problem = reclass_problem(u)
 	u.free()
 	return problem
+
+
+## Whether `unit_name` is bound to the mount it rides (Inseparable): the stable greys
+## that mount out.
+static func inseparable(unit_name: String) -> bool:
+	var u := SaveGame.unit_from_dict(army_unit(unit_name))
+	var bound := _inseparable_problem(u) != ""
+	u.free()
+	return bound
+
+
+## Why `u` can't leave its mount for the stable or another one: Inseparable.
+static func _inseparable_problem(u: Unit) -> String:
+	if u.mount.is_empty() or not Skills.has(u, "Inseparable"):
+		return ""
+	return TranslationServer.translate("{unit} and {mount} are inseparable.").format({"unit": u.unit_name, "mount": u.mount.name})
 
 
 ## Why `u` can't change class in the stable, or "": below the campaign's

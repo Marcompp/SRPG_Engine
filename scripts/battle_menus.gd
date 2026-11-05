@@ -213,10 +213,14 @@ func open_item_menu(index: int) -> void:
 	var options: Array[String] = []
 	if selected.can_wield(item) and index != selected.equipped_index():
 		options.append("Equip")  # i18n
+	var disabled := {}
 	if not Items.is_weapon(item) and Items.can_use(selected, item):
 		options.append("Use")  # i18n
+		# A scroll whose skill can't go with one the unit has (Inseparable and Loyal).
+		if item.get("kind", "") == "scroll" and Skills.excluded(selected, item.skill):
+			disabled[options.size() - 1] = tr("Can't be learned alongside a skill it has")
 	options.append("Discard")  # i18n
-	open("item", options)  # the Items list keeps the item highlighted above
+	open("item", options, "", disabled)  # the Items list keeps the item highlighted above
 
 
 func _confirm_discard() -> void:

@@ -221,6 +221,11 @@ Ideas kept for later, not in the data yet:
   learned isn't used up. Enemies that are full just don't learn.
 - **Promotion drops the old class's skills** (they come from the class). Skills the
   unit *learned* from its old class's level table are learned skills, so they stay.
+- **Some skills exclude others** (`excludes`: Inseparable excludes Loyal). Both ways,
+  nothing grants one to a unit or mount that has the other: a scroll's Use is greyed,
+  learning skips it, and any random grant should leave it out of its pool. A unit that
+  ends up with both anyway has the excluded one switched off (gone from `Skills.of`
+  and the status screen).
 - **Skills are visible on both sides' status screens**, except skills marked
   `"hidden": true`, which never show anywhere (player or enemy), proc popups included.
 - Units that start above level 1 already know what their learn tables teach up to

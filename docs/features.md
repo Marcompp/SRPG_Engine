@@ -159,6 +159,7 @@ Design: [mounts.md](mounts.md), roadmap: [mounts_roadmap.md](mounts_roadmap.md).
 - **Combined stats**: rider / 2 + mount for most stats; HP and MP stay the rider's; MOV is the species'.
 - **Mounts are characters**: their own levels (cap 10), growths, EXP formula, their own EXP bar under the rider's and level-up window, gender, colors and skills.
 - **Loyal**: the mount takes a fatal blow once; the rider survives on foot at 1 HP.
+- **Inseparable** (personal): the mount can't be taken off its rider in the stable, and Loyal doesn't work for it (they fall together).
 - **Promotion paths** follow the configuration the unit is in; a promoted unit picks the other configuration's class the first time.
 - **Stable** in the prep screen: assign, unassign, rename; refusals say why.
 - **Chapters can give mounts**, optionally already ridden as a given class, and a given mount can teach its rider a skill.

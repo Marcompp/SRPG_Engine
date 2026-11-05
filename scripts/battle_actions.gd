@@ -943,7 +943,8 @@ func _apply_strike(a: Unit, d: Unit, result: Dictionary, dealt: Array[Unit]) -> 
 			d.recoil(a.cell, result.crit)
 		if result.crit or d.hp <= 0:
 			battle.camera.shake(6.0 if result.crit else 4.0)
-		if d.hp <= 0 and d.mount.get("skills", []).has("Loyal"):
+		# Its mount's Loyal, unless something switches it off (Inseparable).
+		if d.hp <= 0 and d.mount.get("skills", []).has("Loyal") and Skills.has(d, "Loyal"):
 			_loyal_save(d)
 		elif d.hp <= 0:
 			_record_kill(a, d, result)
@@ -1334,9 +1335,10 @@ func _mount_exp(u: Unit, amount: int, bar: bool) -> void:
 
 ## Teaches `u` a skill for good (Unit.learned). With Skills.LEARNED_CAP already
 ## learned, a player unit picks one to forget, or not to learn the new one; an
-## enemy doesn't learn it. Returns whether it was learned.
+## enemy doesn't learn it. Not one it has, or one that can't go with one it has
+## (Skills.excluded). Returns whether it was learned.
 func learn_skill(u: Unit, skill: String) -> bool:
-	if Skills.has(u, skill):
+	if Skills.has(u, skill) or Skills.excluded(u, skill):
 		return false
 	if u.learned.size() >= Skills.LEARNED_CAP:
 		if u.team != Unit.Team.PLAYER:

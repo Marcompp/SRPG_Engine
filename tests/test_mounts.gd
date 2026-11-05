@@ -200,6 +200,33 @@ func test_mount_exp_and_loyal() -> void:
 	nomad.free()
 
 
+func test_inseparable() -> void:
+	var pair := await _duel()
+	var lord: Unit = pair[0]
+	var brig: Unit = pair[1]
+	_spawn_enemy(Vector2i(14, 9))
+	lord.mount_up(Mounts.generate("Horse", 1, {"name": "Bayard", "skills": ["Loyal"]}))
+	check(Skills.has(lord, "Loyal") and Skills.excluded(lord, "Inseparable"), "Loyal: Inseparable can't be given")
+	lord.personal_skills.append("Inseparable")
+	check(Skills.has(lord, "Inseparable") and not Skills.has(lord, "Loyal"), "with both, Inseparable switches Loyal off")
+	check(not Skills.sources(lord).any(func(p: Array) -> bool: return p[0] == "Loyal"), "and the status screen leaves it out")
+	check(Skills.excluded(["Inseparable"], "Loyal") and not Skills.excluded(["Canto"], "Loyal"), "a mount's skills, both ways")
+	lord.mount.skills.clear()
+	check(not await b.actions.learn_skill(lord, "Loyal") and not lord.learned.has("Loyal"), "not learned beside Inseparable")
+	lord.mount.skills.append("Loyal")
+	var dealt: Array[Unit] = []
+	lord.hp = 5
+	b.actions._apply_strike(brig, lord, {"hit": true, "crit": false, "dmg": 50}, dealt)
+	check(lord.hp <= 0, "no Loyal save: they fall together")
+	# The stable keeps them together.
+	await start_chapter(0)
+	Campaign.army_unit("Rider").personal_skills.append("Inseparable")
+	check(Campaign.inseparable("Rider"), "the Rider is bound to its horse")
+	check(Campaign.dismount_problem("Rider").contains("inseparable"), "it can't get off")
+	check(Campaign.ride_problem("Rider", Mounts.generate("Horse", 1)) != "", "or switch mounts")
+	check(not Campaign.inseparable("Fighter"), "a unit on foot isn't")
+
+
 func test_stable_and_mounted_promotion() -> void:
 	await start_chapter(0)
 	var rider := Campaign.army_unit("Rider")
