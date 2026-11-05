@@ -71,6 +71,7 @@ static func update_wake(u: Unit, battle: Battle) -> void:
 			if not sleeper.ai_awake:
 				sleeper.ai_awake = true
 				sleeper.ai_waking = sleeper.ai.wake_delay
+				sleeper.temporary_skills.erase("Dormant")
 
 
 ## Woken but still waking up (AI "wake_delay"): it neither acts nor catches anyone.

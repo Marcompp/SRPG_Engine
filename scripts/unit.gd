@@ -364,6 +364,9 @@ static func create(p_name: String, p_team: Team, p_cell: Vector2i, stats: Dictio
 	for skill: String in u.ai.temporary + stats.get("temporary", []):
 		if not u.temporary_skills.has(skill):
 			u.temporary_skills.append(skill)
+	# A sleeper holding still reads as Dormant until it wakes (EnemyAI.update_wake).
+	if not u.ai.wake.is_empty() and u.ai.move == "hold" and not u.temporary_skills.has("Dormant"):
+		u.temporary_skills.append("Dormant")
 	u.learn_table = stats.get("learn", {})
 	u.spell_table = stats.get("learn_spells", {})
 	u.base_class = stats.get("base_class", "")

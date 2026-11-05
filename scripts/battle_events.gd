@@ -1082,8 +1082,8 @@ func recruit(u: Unit) -> void:
 	# It can act the turn it joins.
 	u.team = Unit.Team.PLAYER
 	u.has_acted = false
-	# It leaves its post: its AI's temporary skills (Anchored) go; the map's own stay.
-	for skill: String in u.ai.get("temporary", []):
+	# It leaves its post: its AI's temporary skills (Anchored, Dormant) go; the map's own stay.
+	for skill: String in u.ai.get("temporary", []) + ["Dormant"]:
 		u.temporary_skills.erase(skill)
 	u.set_class(u.unit_class)
 	u.biography.append(Text.entry("Joined the army at {map}.", {"map": battle.actions.map_title()}))

@@ -1126,6 +1126,30 @@ func test_stationed_and_anchored() -> void:
 	mover.free()
 
 
+func test_dormant() -> void:
+	var lord := unit_named("Lord")
+	clear_board([lord])
+	lord.set_cell(Vector2i(4, 2))
+	var stats := {"class": "Swordsman", "items": ["Cheap Sword"], "hp": 20, "str": 5, "dex": 5, "agi": 5,
+		"lck": 5, "def": 5, "mov": 5, "ai": {"preset": "sleeper", "wake": {"radius": 2}}}
+	var sleeper := Unit.create("Sleeper", Unit.Team.ENEMY, Vector2i(10, 2), stats)
+	b.units_root.add_child(sleeper)
+	check_eq(sleeper.temporary_skills, ["Dormant"], "a sleeper holding still is Dormant")
+	check(sleeper.mov == 5 and EnemyAI.movement_cells(sleeper, b).size() > 1, "only a label: its MOV still counts")
+	EnemyAI.update_wake(sleeper, b)
+	check(Skills.has(sleeper, "Dormant"), "still asleep")
+	lord.set_cell(Vector2i(8, 2))
+	EnemyAI.update_wake(sleeper, b)
+	check(sleeper.ai_awake and not Skills.has(sleeper, "Dormant"), "waking drops it")
+	var guard := Unit.create("Guard", Unit.Team.ENEMY, Vector2i.ZERO, stats.merged({"ai": {"move": "guard", "wake": {"turn": 3}}}, true))
+	check(guard.temporary_skills.is_empty(), "a sleeper that still moves isn't Dormant")
+	guard.free()
+	var recruit := Unit.create("Recruit", Unit.Team.ENEMY, Vector2i.ZERO, stats)
+	b.events.recruit(recruit)
+	check(recruit.temporary_skills.is_empty(), "recruited, it's no longer Dormant")
+	recruit.free()
+
+
 func test_shove_blocked_cases() -> void:
 	var lord := unit_named("Lord")
 	var knight := unit_named("Knight")
