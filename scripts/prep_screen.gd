@@ -1193,7 +1193,7 @@ func _render_unit_detail(u: Unit, problem := "") -> void:
 		s.add_theme_color_override("font_color", state_color)
 	PrepUi.hp_bar(_view, u, Vector2(x, top + 140), w)
 	var stats := [["str", u.strength], ["int", u.intelligence], ["dex", u.dexterity], ["agi", u.agility],
-		["lck", u.luck], ["def", u.defense], ["mov", u.mov], ["mp", u.max_mp]]
+		["lck", u.luck], ["def", u.defense], ["mov", u.mov_text()], ["mp", u.max_mp]]
 	var col_w := (w - 26) / 2.0
 	for i in stats.size():
 		var sx := x + (i % 2) * (col_w + 26)

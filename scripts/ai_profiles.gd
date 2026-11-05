@@ -53,6 +53,11 @@ extends RefCounted
 ##                  it gets there (then `move` as usual)
 ## breaks:          when moving, opens doors (if it can open chests) and breaks
 ##                  breakable tiles that block a shorter way to its goal
+## temporary:       skills it gets for the chapter (Unit.temporary_skills), for quirks
+##                  the player should see as skills rather than AI: the turret's
+##                  Stationed, the boss's Anchored. A roster's own "temporary" adds to
+##                  these; its "ai" can set [] to drop a preset's. Recruited, it loses them
+##                  (BattleEvents.recruit).
 ## breach:          a wall breaker: when it has no one to attack, heads for the nearest
 ##                  breakable tile it can break (not a door) and breaks it, opening new
 ##                  ways in for the rest (then `move` as usual once none are left)
@@ -87,6 +92,7 @@ const DEFAULTS := {
 	"breaks": true,
 	"breach": false,
 	"talk": false,
+	"temporary": [],
 }
 
 ## Classic Fire Emblem enemy archetypes.

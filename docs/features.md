@@ -114,7 +114,7 @@ Design and lore: [races.md](races.md). Data: `data/races.cfg`.
 
 Design: [skills.md](skills.md). Data: `data/skills.cfg` (~120 skills); effect keys in `scripts/skills.gd`.
 
-- **Sources**: personal, class, race, mount, learned (level tables and scrolls, max 5, choose one to forget), equipped weapon, held items (rings).
+- **Sources**: personal, class, race, mount, learned (level tables and scrolls, max 5, choose one to forget), temporary (roster `"temporary"`, for one chapter), equipped weapon, held items (rings).
 - **Effect kinds**: stat bonuses, battle modifiers with conditions, strike-order rules, procs (pop their name), after-combat effects, turn-start healing/MP, auras, movement, menu commands, immunities, EXP/growth, crit and spell modifiers, bonus actions.
 - **Examples by kind**:
   - Modifiers: Wrath, Death Blow, Darting Blow, Steady Stance, the Breakers, Boarder, Bulwark, Solo Fighter

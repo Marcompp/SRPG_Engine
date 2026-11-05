@@ -873,6 +873,76 @@ func test_status_screen_detail_mode() -> void:
 	await press(KEY_X)
 
 
+func test_status_screen_skills_page() -> void:
+	var lord := unit_named("Lord")
+	var screen: StatusScreen = b.ui.status_screen
+	lord.learned.assign(["Celerity", "Brawn"])
+	lord.temporary_skills.assign(["Unstoppable"])
+	b.cursor.cell = lord.cell
+	await press(KEY_D)
+	screen.page = screen.pages().find("Skills")
+	screen.change_page(0)
+	var texts := _texts(screen)
+	check(texts.has("Temporary") and texts.has("Unstoppable"), "temporary skills get their own section")
+	var label_of := func(text: String) -> Label:
+		return screen._page.get_children().filter(func(c): return c is Label and c.text == text)[0]
+	var temporary_y: float = label_of.call("Temporary").position.y
+	check(label_of.call("Learned  2/5").position.y < temporary_y, "after the learned ones")
+	lord.items.append(Items.make("Gorget"))
+	screen._render()
+	check(temporary_y < label_of.call("Equipment").position.y, "before equipment")
+	lord.items.pop_back()
+	var celerity: Label = label_of.call("Celerity")
+	var brawn: Label = label_of.call("Brawn")
+	check(celerity.position.y == brawn.position.y and brawn.position.x - celerity.position.x == StatusScreen.SKILL_COLUMN,
+		"skills two to a row")
+	check(not screen._more_below.visible, "a page that fits doesn't scroll")
+	lord.temporary_skills.clear()
+	screen._render()
+	check(not _texts(screen).has("Temporary"), "no section without temporary skills")
+	# A page too long for the panel is cut off, and scrolls to follow the highlight.
+	lord.learned.assign(["Celerity", "Brawn", "Wrath", "Impale", "Evasion"])
+	lord.temporary_skills.assign(["Strength +2", "Magic +2", "Skill +2", "Skill +4", "Max HP +5", "Max MP +5",
+		"Speed +2", "Luck +4", "Defense +2", "Warding", "Crit +20", "Death Blow", "Bow Range +1", "Spell Range +1",
+		"Harpoon", "Remote Casting", "Footwork", "Prayer", "Hex", "Mana Thrift"])
+	screen._render()
+	check(screen._scroll_limit() > 100 and screen._more_below.visible and not screen._more_above.visible,
+		"too long: an arrow says there's more below")
+	await press(KEY_D)
+	# Down the left column (Adaptable, 3 learned rows, 10 temporary ones) to the bottom.
+	for i in 13:
+		await press(KEY_DOWN)
+		var node: Control = screen._entries[screen._detail_index].node
+		var y: float = (node.global_position - screen._view.global_position).y
+		if y < 0 or y + node.size.y > screen._view.size.y:
+			check(false, "the highlighted entry stays in view (%s)" % node.get("text"))
+			break
+	check_eq(screen._scroll, screen._scroll_limit(), "scrolled down to the bottom row")
+	check(screen._more_above.visible and not screen._more_below.visible, "an arrow up, none down")
+	await press(KEY_DOWN)
+	check(screen._scroll == 0 and screen._entries[screen._detail_index].node.text == "Adaptable",
+		"wrapping to the top scrolls back up")
+	await press(KEY_X)
+	await press(KEY_X)
+	lord.learned.clear()
+	lord.temporary_skills.clear()
+
+
+func test_temporary_skills() -> void:
+	var stats := {"class": "Swordsman", "items": [], "hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5,
+		"mov": 5, "temporary": ["Stone Body"]}
+	var boss := Unit.create("Boss", Unit.Team.ENEMY, Vector2i.ZERO, stats)
+	check(Skills.has_handling(boss, "immovable") and boss.tags.has("heavy"), "roster temporary skills count as its own, body ones too")
+	check(Skills.sources(boss).has(["Stone Body", "Temporary"]), "sourced as Temporary")
+	var copy := SaveGame.unit_from_dict(SaveGame.unit_to_dict(boss))
+	check_eq(copy.temporary_skills, boss.temporary_skills, "saved with the unit")
+	copy.free()
+	Campaign._reset_for_next_map(boss)
+	check(boss.temporary_skills.is_empty() and not Skills.has(boss, "Stone Body"), "the chapter's end drops them")
+	check(not boss.tags.has("heavy") and boss.move_type != "heavy", "and what they gave its body")
+	boss.free()
+
+
 func test_campaign_stat_and_level_rules() -> void:
 	var lord := unit_named("Lord")
 	# Uniform caps (the default): one cap for every stat but HP and MP, LCK included.
@@ -1018,6 +1088,42 @@ func test_shove_pushes_ally() -> void:
 	check(knight.has_acted, "shoving ends the shover's turn")
 	check(not fighter.has_acted, "the shoved ally can still act")
 	check_eq(b.state, b.State.IDLE, "back to browsing")
+
+
+func test_stationed_and_anchored() -> void:
+	var lord := unit_named("Lord")
+	var knight := unit_named("Knight")
+	var brig := unit_named("Brigand", Unit.Team.ENEMY)
+	clear_board([lord, knight, brig])
+	lord.set_cell(Vector2i(4, 2))
+	knight.set_cell(Vector2i(5, 2))
+	knight.temporary_skills.assign(["Stationed"])
+	check(knight.mov == 0 and knight.mov_text() == "--", "Stationed: MOV 0, shown as --")
+	check(b.map.get_reachable(knight, b.units()).cells.keys() == [knight.cell], "it can't go anywhere")
+	check(b.actions.can_shove(lord, knight), "but can still be Shoved")
+	knight.temporary_skills.assign(["Anchored"])
+	check(knight.mov_text() == "--" and not knight.can_be_repositioned(), "Anchored: no MOV, and can't be repositioned")
+	check(not b.actions.can_shove(lord, knight) and not knight.can_be_carried(), "neither Shoved nor Rescued")
+	knight.temporary_skills.clear()
+	check(knight.mov > 0 and b.actions.can_shove(lord, knight), "without them, back to normal")
+	# The presets grant them; an anchored enemy only threatens from its own tile and holds.
+	var boss := Unit.create("Boss", Unit.Team.ENEMY, Vector2i(10, 9), {"class": "Swordsman", "items": ["Cheap Sword"],
+		"hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5, "mov": 5, "ai": {"preset": "boss"}})
+	b.units_root.add_child(boss)
+	check_eq(boss.temporary_skills, ["Anchored"], "the boss preset anchors it")
+	check_eq(EnemyAI.current_move(boss), "hold", "the AI holds")
+	check_eq(EnemyAI.movement_cells(boss, b).keys(), [boss.cell], "the danger zone counts only its tile")
+	var turret := Unit.create("Turret", Unit.Team.ENEMY, Vector2i.ZERO, {"class": "Swordsman", "items": [],
+		"hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5, "mov": 5, "ai": {"preset": "turret"},
+		"temporary": ["Warding"]})
+	check_eq(turret.temporary_skills, ["Stationed", "Warding"], "turrets are Stationed; a roster's own add on")
+	b.events.recruit(turret)
+	check_eq(turret.temporary_skills, ["Warding"], "recruited, it leaves its post, keeping the map's own")
+	turret.free()
+	var mover := Unit.create("Mover", Unit.Team.ENEMY, Vector2i.ZERO, {"class": "Swordsman", "items": [],
+		"hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5, "mov": 5, "ai": {"preset": "boss", "temporary": []}})
+	check(mover.temporary_skills.is_empty() and mover.mov == 5 and mover.is_boss, "a boss can opt out")
+	mover.free()
 
 
 func test_shove_blocked_cases() -> void:

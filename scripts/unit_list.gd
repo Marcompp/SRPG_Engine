@@ -162,7 +162,7 @@ func _render() -> void:
 			else (Factions.COLORS[u.team].lightened(0.4) if u.team != Unit.Team.PLAYER \
 			else (ACTED_TEXT if u.has_acted else PLAYER_TEXT))
 		var values := [u.unit_name, u.unit_class, u.level, "%d/%d" % [u.hp, u.max_hp],
-			u.strength, u.dexterity, u.agility, u.defense, u.mov]
+			u.strength, u.dexterity, u.agility, u.defense, u.mov_text()]
 		var text_color := ACTED_TEXT if u.team == Unit.Team.PLAYER and u.has_acted else UiTheme.TEXT
 		for c in COLUMNS.size():
 			var label := _label(str(values[c]), Vector2(COLUMNS[c].x, y + 2), color if c == 0 else text_color)

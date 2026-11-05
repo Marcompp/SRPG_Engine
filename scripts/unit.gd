@@ -139,6 +139,10 @@ var learn_table := {}
 var spell_table := {}
 ## Skills learned from level-ups and scrolls, kept for good (at most Skills.LEARNED_CAP).
 var learned: Array[String] = []
+## Skills for one chapter only (roster "temporary", and its AI preset's: a boss bound
+## to its throne, a blessing for the chapter), dropped when it ends
+## (clear_temporary_skills). They count as its own skills, body ones included.
+var temporary_skills: Array[String] = []
 ## Rescue (Thracia 776 style): the ally this unit is carrying, or null. A carried
 ## unit is off the map (hidden, excluded from Battle.units()) until dropped.
 var carrying: Unit
@@ -234,16 +238,23 @@ var intelligence := 0
 ## Also skipped: transient animation state (see Game feel below).
 const SAVE_SKIP: Array[String] = ["mov", "max_hp", "max_mp", "weapon", "min_range", "max_range", "moving", "alive",
 	"lifted", "_shown_hp", "_flash", "_bob", "_sprite", "_sprite_for", "_frame", "focused", "_walk", "_anim", "facing", "faces"]
-## MOV from the roster and level-ups; `mov` adds the race's bonus (see Races).
+## MOV from the roster and level-ups; `mov` adds the race's bonus (see Races), and is 0
+## while a skill holds it in place (Stationed, Anchored; see free_mov).
 var base_mov := 5
 var mov_bonus := 0
 var mov: int:
 	get:
-		if not mount.is_empty():
-			return Mounts.species_data(mount.species).mov + Skills.stat_bonus(self, "mov")
-		return base_mov + mov_bonus + Skills.stat_bonus(self, "mov")
+		return 0 if Skills.flag(self, "no_move") else free_mov()
 	set(value):
 		base_mov = value
+
+
+## MOV as if nothing held it in place: what terrain it could stand on at all (see
+## Battle.can_stand_on), so a Stationed unit can still be Shoved or placed by events.
+func free_mov() -> int:
+	if not mount.is_empty():
+		return Mounts.species_data(mount.species).mov + Skills.stat_bonus(self, "mov")
+	return base_mov + mov_bonus + Skills.stat_bonus(self, "mov")
 ## Everyone has MP: casters spend it on spells, and current MP is also magic
 ## defense (see Combat.magic_defense). Only casters show an MP bar on the map.
 var base_max_mp := 0
@@ -348,12 +359,16 @@ static func create(p_name: String, p_team: Team, p_cell: Vector2i, stats: Dictio
 	u.is_boss = stats.get("boss", false) or stats.get("ai", {}).get("preset", "") == "boss"
 	u.biography.assign(stats.get("bio", []))
 	u.personal_skills.assign(stats.get("skills", []))
+	# Its AI's temporary skills (a preset's: the boss's Anchored), then the roster's.
+	u.ai = AIProfiles.resolve(stats.get("ai", {}))
+	for skill: String in u.ai.temporary + stats.get("temporary", []):
+		if not u.temporary_skills.has(skill):
+			u.temporary_skills.append(skill)
 	u.learn_table = stats.get("learn", {})
 	u.spell_table = stats.get("learn_spells", {})
 	u.base_class = stats.get("base_class", "")
 	u.mount_classes = stats.get("mounts", {})
 	u.set_class(stats["class"])
-	u.ai = AIProfiles.resolve(stats.get("ai", {}))
 	u.anchor = p_cell
 	u.level = stats.get("lv", 1)
 	u.start_counting_levels()
@@ -449,6 +464,14 @@ func set_class(class_id: String) -> void:
 	weapon_types.assign(data.weapons)
 	abilities.assign(data.get("abilities", []))
 	queue_redraw()
+
+
+## Drops its chapter-only skills, and what their body effects (move, tags) gave it.
+func clear_temporary_skills() -> void:
+	if temporary_skills.is_empty():
+		return
+	temporary_skills.clear()
+	set_class(unit_class)
 
 
 ## "foot", or the family of the mount it rides.
@@ -718,7 +741,18 @@ func can_carry() -> bool:
 
 
 func can_be_carried() -> bool:
-	return not (mounted or is_ship() or Skills.has_handling(self, "carrier") or Skills.has_handling(self, "immovable"))
+	return can_be_repositioned() and not (mounted or is_ship() or Skills.has_handling(self, "carrier"))
+
+
+## Whether others can move it: Shove, Rescue, warps. Not an "immovable" one (Anchored,
+## Stone Body).
+func can_be_repositioned() -> bool:
+	return not Skills.has_handling(self, "immovable")
+
+
+## MOV as shown: "--" while it can't move at all (Stationed, Anchored).
+func mov_text() -> String:
+	return "--" if Skills.flag(self, "no_move") else str(mov)
 
 
 ## Shove: mounted units can't (they Rescue instead), unless they're carriers.

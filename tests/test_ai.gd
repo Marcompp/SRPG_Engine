@@ -7,7 +7,8 @@ extends "res://tests/test_base.gd"
 
 func test_ai_profiles_resolve() -> void:
 	var ai := AIProfiles.resolve({"preset": "boss", "guard_radius": 5})
-	check_eq(ai.move, "hold", "preset sets move")
+	check_eq(ai.temporary, ["Anchored"], "preset sets temporary skills")
+	check_eq(AIProfiles.resolve({"preset": "sleeper"}).move, "hold", "preset sets move")
 	check_eq(ai.w_taken, 0.0, "preset sets w_taken")
 	check_eq(ai.guard_radius, 5, "per-unit override wins")
 	check_eq(ai.tier_gap, 60.0, "unset keys keep defaults")

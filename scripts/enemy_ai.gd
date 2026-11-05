@@ -20,8 +20,12 @@ const LETHAL_PENALTY := 100000.0
 
 # --- Behavior state ---------------------------------------------------------------
 
-## The move mode in effect: sleeping units use `move`, woken ones `awake_move`.
+## The move mode in effect: sleeping units use `move`, woken ones `awake_move`. One
+## that can't move (Stationed, Anchored) holds, whatever its mode: no heading off, no
+## opening or breaking the way for a walk it won't take.
 static func current_move(u: Unit) -> String:
+	if Skills.flag(u, "no_move"):
+		return "hold"
 	if not u.ai.wake.is_empty() and u.ai_awake:
 		return u.ai.awake_move
 	return u.ai.move

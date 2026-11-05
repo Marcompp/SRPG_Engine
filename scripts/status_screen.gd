@@ -10,7 +10,7 @@ extends Control
 ## (the front page: base values on bars as long as their caps, modifiers as +X and on
 ## the bars; MOV, mount, carrying, statuses and Talk, as they apply; the equipped weapon
 ## and the combat numbers), Items (the weapon types it can use, the inventory, spells),
-## Skills (innate, learned, equipment), Mount (mounted units only) and Biography (player
+## Skills (innate, learned, temporary, equipment), Mount (mounted units only) and Biography (player
 ## units only: personal info beside the events) and Map (in battle: the whole map as it
 ## stands, the unit ringed).
 ## Detail mode (D): a highlight moves over the entries of the left column and the
@@ -40,6 +40,17 @@ const LEFT_WIDTH := 288.0
 const PANEL_RECT := Rect2(384, 40, 856, 600)
 const PAGE_ORIGIN := Vector2(36, 86)
 const PAGE_WIDTH := 784.0
+## The page's height on screen. A page that runs longer (a unit with many skills) is cut
+## off there, with an arrow; in detail mode it scrolls to keep the highlighted entry in
+## view, with SCROLL_CONTEXT around it (a section's caption).
+const PAGE_HEIGHT := PANEL_RECT.size.y - PAGE_ORIGIN.y - 30
+const SCROLL_CONTEXT := 40.0
+## How far past the page's edges it still shows (labels set a little outside it).
+const VIEW_MARGIN := 12.0
+## The Skills page's grid: two columns across the page.
+const SKILL_COLUMN := PAGE_WIDTH / 2
+## Room for the diamond before each skill's name.
+const SKILL_INDENT := 20.0
 ## A 96x80 portrait at 3x.
 const PORTRAIT := Vector2(288, 240)
 ## Stat bars, like GBA's, are as long as the stat's cap: this many units per point. A
@@ -80,7 +91,12 @@ var _time := 0.0
 
 var _left: Control
 var _panel: Panel
+## The page, inside a view that clips it to PAGE_HEIGHT; scrolled down by `_scroll`.
+var _view: Control
 var _page: Control
+var _scroll := 0.0
+var _more_above: Polygon2D
+var _more_below: Polygon2D
 var _tabs: Array[Label] = []
 var _hint: Label
 var _highlight: Panel
@@ -101,9 +117,17 @@ func _ready() -> void:
 	_panel.position = PANEL_RECT.position
 	_panel.size = PANEL_RECT.size
 	add_child(_panel)
+	_view = Control.new()
+	_view.clip_contents = true
+	_view.position = PAGE_ORIGIN - Vector2.ONE * VIEW_MARGIN
+	_view.size = Vector2(PAGE_WIDTH, PAGE_HEIGHT) + Vector2.ONE * VIEW_MARGIN * 2
+	_panel.add_child(_view)
 	_page = Control.new()
-	_page.position = PAGE_ORIGIN
-	_panel.add_child(_page)
+	_page.position = Vector2.ONE * VIEW_MARGIN
+	_view.add_child(_page)
+	var arrow_x := PAGE_ORIGIN.x + PAGE_WIDTH + 14
+	_more_above = _scroll_arrow(Vector2(arrow_x, PAGE_ORIGIN.y), -1)
+	_more_below = _scroll_arrow(Vector2(arrow_x, PAGE_ORIGIN.y + PAGE_HEIGHT), 1)
 	for id in PAGES:
 		var tab := _label(_panel, tr(id), Vector2(0, 26), &"CaptionLabel")
 		tab.add_theme_font_size_override("font_size", 18)
@@ -278,7 +302,9 @@ func highlighted_text() -> String:
 
 func _render() -> void:
 	_glow.clear()
+	_glow.append_array([_more_above, _more_below])
 	_entries.clear()
+	_scroll = 0.0
 	for parent in [_left, _page]:
 		for child in parent.get_children():
 			parent.remove_child(child)
@@ -457,10 +483,15 @@ func _render_situation() -> void:
 	const LINE := 36.0
 	var x := COLUMN_2
 	var y := 0.0
-	var mov_bonus := Skills.stat_bonus(unit, "mov")
+	# Unable to move (Stationed, Anchored): "--", and no bonus to show.
+	var still := Skills.flag(unit, "no_move")
+	var mov_bonus := 0 if still else Skills.stat_bonus(unit, "mov")
 	_label(_page, tr("MOV"), Vector2(x, y + 7), &"CaptionLabel")
-	_entry(_label(_page, str(unit.mov - mov_bonus), Vector2(x + VALUE_X, y)),
-		tr(Glossary.STATS.mov) + " " + (tr(Glossary.MOVE_TYPES[unit.move_type]) if Glossary.MOVE_TYPES.has(unit.move_type) else ""))
+	var mov_help := tr(Glossary.STATS.mov) + " " + (tr(Glossary.MOVE_TYPES[unit.move_type]) if Glossary.MOVE_TYPES.has(unit.move_type) else "")
+	if still:
+		var why: String = Skills.of(unit).filter(func(s: String) -> bool: return Skills.data_for(unit, s).get("no_move", false))[0]
+		mov_help += " " + tr("Can't move: %s.") % why
+	_entry(_label(_page, unit.mov_text() if still else str(unit.mov - mov_bonus), Vector2(x + VALUE_X, y)), mov_help)
 	if mov_bonus != 0:
 		var mod := _label(_page, "%+d" % mov_bonus, Vector2(x + VALUE_X + 30, y + 3), &"SubLabel")
 		mod.add_theme_color_override("font_color", RAISED if mov_bonus > 0 else LOWERED)
@@ -651,54 +682,54 @@ func _render_weapon_types() -> void:
 		x += 28 + label.get_combined_minimum_size().x + 28
 
 
-## Innate skills (race, class, personal, then the mount's) apart from learned ones (with
-## their empty slots) and what equipment grants; each with its source (the help box says
-## what it does).
+## Innate skills (race, class, personal, then the mount's), learned ones (with their
+## empty slots), temporary ones (this chapter's, when it has any) and what equipment
+## grants, two to a row; each with its source (the help box says what it does).
 func _render_skills() -> void:
-	const ROW := 36.0
 	var innate := []
+	var temporary := []
 	var equipment := []
-	var shown := Skills.visible_sources(unit)
 	var innate_skills := Skills.innate(unit)
-	for pair in shown:
-		if pair[1] == "Learned":
-			continue
-		(innate if innate_skills.has(pair[0]) else equipment).append(pair)
-	innate = _by_source(innate)
-	var y := 0.0
-	y = _skill_section(tr("Innate"), innate, y, tr("None"))
-	y += 14
-	_divider(y - 8)
+	for pair in Skills.visible_sources(unit):
+		match pair[1]:
+			"Learned":
+				pass
+			"Temporary":
+				temporary.append([pair[0], ""])
+			_:
+				(innate if innate_skills.has(pair[0]) else equipment).append(pair)
+	var y := _skill_section(tr("Innate"), _by_source(innate), 0.0, tr("None"))
 	var learned := []
 	for skill: String in unit.learned:
 		if not Skills.is_hidden(skill):
 			learned.append([skill, ""])
+	learned.resize(Skills.LEARNED_CAP)  # the empty slots
 	var heading := "%s  %d/%d" % [tr("Learned"), unit.learned.size(), Skills.LEARNED_CAP]
-	_label(_page, heading, Vector2(0, y + 7), &"CaptionLabel")
-	y += 34
-	for i in Skills.LEARNED_CAP:
-		if i < learned.size():
-			_skill_row(learned[i][0], "", y)
-		else:
-			_label(_page, "--", Vector2(16, y), &"SubLabel")
-		y += ROW
+	y = _skill_section(heading, learned, y + 14, "")
+	if not temporary.is_empty():
+		y = _skill_section(tr("Temporary"), temporary, y + 14, "")
 	if not equipment.is_empty():
-		y += 14
-		_divider(y - 8)
-		_skill_section(tr("Equipment"), equipment, y, "")
+		_skill_section(tr("Equipment"), equipment, y + 14, "")
 
 
-## A caption and one row per [skill, source]; the y under it.
+## A caption (ruled off, unless it's the page's first) over its [skill, source] rows,
+## two to a row (null: an empty slot); the y under it.
 func _skill_section(caption: String, rows: Array, y: float, empty: String) -> float:
+	const ROW := 36.0
+	if y > 0:
+		_divider(y - 8)
 	_label(_page, caption, Vector2(0, y + 7), &"CaptionLabel")
 	y += 34
 	if rows.is_empty():
 		_label(_page, empty, Vector2(16, y), &"SubLabel")
-		y += 36
-	for pair in rows:
-		_skill_row(pair[0], tr(pair[1]), y)
-		y += 36
-	return y
+		return y + ROW
+	for i in rows.size():
+		var at := Vector2((i % 2) * SKILL_COLUMN, y + floori(i / 2.0) * ROW)
+		if rows[i] == null:
+			_label(_page, "--", at + Vector2(16 + SKILL_INDENT, 0), &"SubLabel")
+		else:
+			_skill_row(rows[i][0], tr(rows[i][1]), at)
+	return y + ceili(rows.size() / 2.0) * ROW
 
 
 ## [skill, source] pairs sorted Race, Class, Personal, then the rest (the mount's, under
@@ -716,10 +747,26 @@ static func _by_source(pairs: Array) -> Array:
 	return sorted
 
 
-## Skill name and source; the help box says what it does.
-func _skill_row(skill: String, source: String, y: float) -> void:
-	_entry(_label(_page, skill, Vector2(16, y)), "%s: %s" % [skill, Skills.get_data(skill).description])
-	_label(_page, source, Vector2(300, y + 3), &"SubLabel")
+## Skill name after a small gold diamond, and its source at the grid cell's right end
+## (the name cut short if it would run into it); the help box says what it does.
+func _skill_row(skill: String, source: String, at: Vector2) -> void:
+	const PAD := 16.0
+	var diamond := Polygon2D.new()
+	diamond.polygon = PackedVector2Array([Vector2(0, -4), Vector2(4, 0), Vector2(0, 4), Vector2(-4, 0)])
+	diamond.color = UiTheme.GOLD
+	diamond.position = at + Vector2(PAD + 5, 18)
+	_page.add_child(diamond)
+	var name_label := _label(_page, skill, at + Vector2(PAD + SKILL_INDENT, 0))
+	_entry(name_label, "%s: %s" % [skill, Skills.get_data(skill).description])
+	if source == "":
+		return
+	var from := _label(_page, source, at + Vector2(0, 3), &"SubLabel")
+	from.position.x = at.x + SKILL_COLUMN - PAD * 2 - from.get_combined_minimum_size().x
+	var room := from.position.x - 12 - name_label.position.x
+	if name_label.get_combined_minimum_size().x > room:
+		name_label.clip_text = true
+		name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		name_label.size.x = room
 
 
 ## The mount's record: name, species and level beside a framed space for its picture;
@@ -858,7 +905,7 @@ func _render_bio() -> void:
 	var rule := ColorRect.new()
 	rule.color = Color(UiTheme.GOLD, 0.3)
 	rule.position = Vector2(PERSONAL_WIDTH + 24, 0)
-	rule.size = Vector2(1, PANEL_RECT.size.y - PAGE_ORIGIN.y - 30)
+	rule.size = Vector2(1, PAGE_HEIGHT)
 	_page.add_child(rule)
 	var x := PERSONAL_WIDTH + 48
 	_label(_page, tr("Biography"), Vector2(x, 7), &"CaptionLabel")
@@ -870,7 +917,7 @@ func _render_bio() -> void:
 	var lines: Array[Label] = []
 	for entry in events:
 		lines.append(_wrapped("– " + Text.render(entry), Vector2(x, y), PAGE_WIDTH - x, true))
-	var room := PANEL_RECT.size.y - PAGE_ORIGIN.y - 30 - y
+	var room := PAGE_HEIGHT - y
 	var height := func(line: Label) -> float: return line.get_combined_minimum_size().y + 8
 	var total: float = lines.reduce(func(sum, line): return sum + height.call(line), 0.0)
 	var kept := range(lines.size())
@@ -947,9 +994,14 @@ func _update_detail() -> void:
 	var active := detail and not _entries.is_empty()
 	_highlight.visible = active
 	_desc_panel.visible = active
+	if active:
+		_detail_index = clampi(_detail_index, 0, _entries.size() - 1)
+		_follow(_detail_index)
+	_page.position.y = VIEW_MARGIN - _scroll
+	_more_above.visible = _scroll > 0.0
+	_more_below.visible = _scroll < _scroll_limit()
 	if not active:
 		return
-	_detail_index = clampi(_detail_index, 0, _entries.size() - 1)
 	var rect := _entry_rect(_detail_index)
 	_highlight.position = rect.position - Vector2(8, 3)
 	_highlight.size = rect.size + Vector2(16, 6)
@@ -964,7 +1016,41 @@ func _update_detail() -> void:
 	_desc_panel.position = Vector2(PANEL_RECT.position.x + 16, y)
 
 
+## Scrolls the page so entry `i` (if it's on the page) is in view, with SCROLL_CONTEXT
+## above and below it, as far as the page goes.
+func _follow(i: int) -> void:
+	if i < _left_count:
+		return
+	var node: Control = _entries[i].node
+	var top := (node.global_position - _page.global_position).y
+	var bottom := top + _entry_rect(i).size.y
+	_scroll = clampf(_scroll, bottom + SCROLL_CONTEXT - PAGE_HEIGHT, top - SCROLL_CONTEXT)
+	_scroll = clampf(_scroll, 0.0, _scroll_limit())
+
+
+## How far the page can scroll: how much further than PAGE_HEIGHT it runs.
+func _scroll_limit() -> float:
+	var bottom := 0.0
+	for child in _page.get_children():
+		# Not what's on its way out (the Bio page's left-out moments).
+		if child is Control and not child.is_queued_for_deletion():
+			bottom = maxf(bottom, child.position.y + maxf(child.size.y, child.get_combined_minimum_size().y))
+	return maxf(0.0, bottom - PAGE_HEIGHT)
+
+
 # --- Helpers ----------------------------------------------------------------------
+
+## A small gold triangle on the panel, its tip at `tip`, pointing up (-1) or down (1):
+## more of the page that way.
+func _scroll_arrow(tip: Vector2, dir: int) -> Polygon2D:
+	var arrow := Polygon2D.new()
+	arrow.polygon = PackedVector2Array([Vector2.ZERO, Vector2(-7, -dir * 9), Vector2(7, -dir * 9)])
+	arrow.color = UiTheme.GOLD_BRIGHT
+	arrow.position = tip
+	arrow.visible = false
+	_panel.add_child(arrow)
+	return arrow
+
 
 ## Entry `i`'s box on the screen (in this control's coordinates).
 func _entry_rect(i: int) -> Rect2:

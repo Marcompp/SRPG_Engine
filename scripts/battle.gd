@@ -280,10 +280,11 @@ func unit_at(cell: Vector2i) -> Unit:
 
 ## Whether `u` may be placed on `cell` (shoved, dropped, unloaded): the cell must be
 ## enterable within one move, i.e. cost no more than its MOV. Rivers cost foot units
-## 6, so a MOV 5 foot soldier can't be dropped into one.
+## 6, so a MOV 5 foot soldier can't be dropped into one. A unit held in place
+## (Stationed) counts its MOV as if free: this is about terrain, not a move.
 func can_stand_on(u: Unit, cell: Vector2i) -> bool:
 	var cost := map.unit_cost(u, cell)
-	return cost >= 0 and cost <= u.mov
+	return cost >= 0 and cost <= u.free_mov()
 
 
 ## Nearest empty cell to `from` that `u` can stand on, not in `taken`, or (-1, -1) if

@@ -190,7 +190,7 @@ static func _migrate_names(data: Dictionary) -> void:
 		data.items = data.items.map(Items.migrate)
 	if data.has("spells"):
 		data.spells = data.spells.map(Spells.current_id)
-	for key in ["personal_skills", "learned"]:
+	for key in ["personal_skills", "learned", "temporary_skills"]:
 		if data.has(key):
 			data[key] = data[key].map(Skills.current_id)
 	for key: String in ["spell_table", "learn_table"]:

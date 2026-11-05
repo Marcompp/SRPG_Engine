@@ -6,7 +6,8 @@ extends RefCounted
 ## Sources (see `sources`): personal (roster "skills"), class (Classes "skills": a
 ## mounted unit has only its mounted class's, not its foot class's), its mount's,
 ## race (Races "skills"), learned (Unit.learned: level-up tables and scrolls, at most
-## LEARNED_CAP), the equipped weapon's "skills" and held non-weapon items' "skills".
+## LEARNED_CAP), temporary (Unit.temporary_skills: for one chapter), the equipped
+## weapon's "skills" and held non-weapon items' "skills".
 ##
 ## Every skill has a "description" and any of these effects:
 ## stats:      flat bonuses: {"str": 2, "mov": 1} (keys of Experience.STATS, plus "mov";
@@ -167,6 +168,8 @@ extends RefCounted
 ##             still apply; a roster's "mounts" override wins (Unit.mount_options).
 ## hidden:     never shown to the player (status screen, info panel, proc popups),
 ##             on either side.
+## no_move:    true: its MOV is 0 whatever else it has, shown as "--" (Stationed,
+##             Anchored).
 ## Body keys (racial movement and build: Winged, Equine, Stone Body...) only count
 ## from a unit's own skills, not equipment or statuses (see innate), and apply when
 ## its class is set:
@@ -175,7 +178,8 @@ extends RefCounted
 ## tags:       effectiveness tags it adds (see Unit.tags): ["flying"].
 ## foot_mov:   extra MOV in a foot class (scouts included).
 ## handling:   "carrier" (can Rescue and Shove in any class; can't be Rescued or
-##             Shoved) or "immovable" (can't be Rescued or Shoved).
+##             Shoved) or "immovable" (can't be repositioned: Shoved, Rescued, warped;
+##             see Unit.can_be_repositioned).
 
 const LEARNED_CAP := 5
 const BATTLE_KEYS: Array[String] = ["atk", "def", "res", "hit", "avo", "crit", "crit_avo", "as"]
@@ -193,7 +197,7 @@ const EFFECT_KEYS: Array[String] = ["description", "stats", "command", "turn_sta
 	"rules", "proc", "after_combat", "map", "aura", "growths", "terrain_ratios", "range", "range_factor", "weight_relief", "triangle", "hp_per_mp", "crit_factor", "crit_per_missing_mp", "precision", "crit_per_foe_hp", "effective",
 	"status_spell_hit", "spell_cost", "heal_factor", "inspire_range", "rally_status", "miss_crit", "auto_weapon", "bonus_action",
 	"abilities", "if", "rides", "aura_immune", "weapon_immunity", "crit_immune", "no_effective",
-	"hidden", "move", "tags", "foot_mov", "handling", "canto_after", "overlooked", "per_gold", "damage_mp", "sturdy", "oblivious", "per_foe",
+	"hidden", "no_move", "move", "tags", "foot_mov", "handling", "canto_after", "overlooked", "per_gold", "damage_mp", "sturdy", "oblivious", "per_foe",
 	"rest", "per_tile_moved", "foe_battle", "no_carry_penalty", "lower_defense", "effective_tiles", "shared_heal",
 	"weapon_mp", "ranged_bonus", "ignore_terrain", "pierce", "strike_reduction", "mana_burn", "weapon_element",
 	"twin_strikes"]
@@ -246,15 +250,15 @@ static func is_hidden(skill: String) -> bool:
 
 
 ## Every skill `u` has, in a stable order, each once (its first source wins):
-## [[skill, source]], where source is "Personal", "Class", "Race", "Learned" or the
+## [[skill, source]], where source is "Personal", "Class", "Race", "Learned", "Temporary" or the
 ## name of the weapon or item that grants it. Active statuses come last (their
 ## effects work like skills), with their turns left as the source ("2 turns").
 static func sources(u: Unit) -> Array:
 	return _sources(u, true)
 
 
-## The unit's own skills, with their sources: personal, class, mount, race and
-## learned, but not its equipment's or statuses. Body skills (move, tags, foot_mov,
+## The unit's own skills, with their sources: personal, class, mount, race, learned
+## and temporary, but not its equipment's or statuses. Body skills (move, tags, foot_mov,
 ## handling) only count from these: they're applied with the class (Unit.set_class).
 static func innate_sources(u: Unit) -> Array:
 	return _sources(u, false)
@@ -295,6 +299,7 @@ static func _source_lists(u: Unit, equipment: bool) -> Array:
 		lists.append([Mounts.species_data(u.mount.species).get("skills", []), u.mount.species])
 	lists.append([Races.get_data(u.race).get("skills", []), "Race"])  # i18n
 	lists.append([u.learned, "Learned"])  # i18n
+	lists.append([u.temporary_skills, "Temporary"])  # i18n
 	if not equipment:
 		return lists
 	if not u.weapon.is_empty():

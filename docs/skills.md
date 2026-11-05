@@ -30,10 +30,13 @@ A unit's skills are the union of these sources, recomputed when any of them chan
 | Equipped weapon | `Weapons.DATA[w].skills` | Only while equipped (e.g. a Wo Dao-like crit sword) |
 | Held item | `Items.DATA[i].skills` | Only while in the inventory (rings, charms) |
 | Scroll | item kind `"scroll"`, `"skill": "Vantage"` | Using it teaches the skill for good; the scroll is used up |
+| Temporary | roster `"temporary": [...]`, AI preset `temporary` | For one chapter (level design: a boss bound to its throne; a blessing given for a chapter); dropped when the chapter ends. The `turret` preset grants Stationed (MOV --), `boss` Anchored (MOV --, can't be Shoved, Rescued or warped); a recruited unit loses its preset's |
 
 "Learned" skills (from levels and scrolls) are stored on the unit (`Unit.learned`, at
-most 5) and saved; the others are derived from class, race, roster and inventory
-every time.
+most 5) and saved; so are temporary ones (`Unit.temporary_skills`, no cap), until the
+chapter ends. The others are derived from class, race, roster and inventory every
+time. Temporary skills count as the unit's own, body skills (`handling`, `move`)
+included.
 
 ## What a skill can do
 
