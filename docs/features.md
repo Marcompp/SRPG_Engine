@@ -83,7 +83,7 @@ For numbers and tables (terrain costs, class lists, race tags, AI settings) see
 - **Gender** (male, female, none): set in the roster or rolled from the race's ratio; shown on the Bio page; rules can check it (Pegasus riders).
 - **Random names for generics** by race and gender (`data/names.cfg`). *(partial: names only)*
 - **Colors per unit**: skin, hair and each eye (5% odd eyes), from the roster or rolled from race pools.
-- **Guest units**: a map's `guests` fight on your side for that map only; never join the army, their deaths don't count, the unit card says "Guest".
+- **Guest units (teal)**: a map's `guests` fight on your side for that map only; never join the army, their deaths don't count, the unit card says "Guest". They're teal (map sprite, token, minimap, unit list), can't trade, and whatever they get (chests, villages, drops, steals, shops, forage) goes straight to the convoy; outside a campaign they keep it. Recruiting one makes it a regular unit.
 - **Snapshots at a fall**: a falling player unit's state is recorded so a unit that comes back (retreat/wounded rules) keeps what it gained.
 
 ## 4. Classes

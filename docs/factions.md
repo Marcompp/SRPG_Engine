@@ -51,6 +51,21 @@ Phases with no units are skipped. Each has a banner ("Ally Phase"...).
   hostile to your side, and they fight you on their phase. (Only your side's
   attacks provoke; red attacking them doesn't change anything.)
 
+## Teal guests
+
+- A map's `guests` (and `@guest`, or `"guest": true` on a spawned entry) are on the
+  player's side and played on the player phase, for that map only (`Unit.guest`).
+  They're teal: map sprites (the `teal` faction ramps, placeholders for now), the
+  token, the minimap ("Guests"), the unit list and UI panels (`Factions.color_of`).
+- No trading with them, either way. Shove, Dance, Rescue and the rest work as for
+  any unit of the player's side.
+- Whatever they get goes straight to the convoy, even with room to carry it: chests,
+  villages, drops, steals, shop buys, forage (`BattleActions._stow`). Outside a
+  campaign there's no convoy, so they keep it like anyone else.
+- They never join the army and their deaths aren't the army's. Recruiting one
+  (`@recruit`, `@side X, player`) makes it a regular unit.
+- In the demo: the ferrymen of chapter 4, Old Moss and Tilly.
+
 ## Map, danger zone and objectives
 
 - Unit colors per faction (body, status screen portrait, info panel name).

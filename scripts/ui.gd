@@ -536,7 +536,7 @@ func update_info(unit: Unit, terrain: Dictionary, cursor_cell: Vector2i, tile_hp
 
 func _fill_card(unit: Unit) -> void:
 	var face_style := StyleBoxFlat.new()
-	face_style.bg_color = Factions.COLORS[unit.team].darkened(0.25)
+	face_style.bg_color = Factions.color_of(unit).darkened(0.25)
 	face_style.border_color = UiTheme.GOLD
 	face_style.set_border_width_all(1)
 	_face.add_theme_stylebox_override("panel", face_style)

@@ -357,7 +357,7 @@ func _render_left() -> void:
 	var portrait := Panel.new()
 	portrait.custom_minimum_size = PORTRAIT
 	var style := StyleBoxFlat.new()
-	style.bg_color = Factions.COLORS[unit.team].darkened(0.3)
+	style.bg_color = Factions.color_of(unit).darkened(0.3)
 	portrait.add_theme_stylebox_override("panel", style)
 	frame.add_child(portrait)
 	var icon := ClassIcon.for_class(unit.unit_class)

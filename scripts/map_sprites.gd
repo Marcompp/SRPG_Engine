@@ -108,7 +108,7 @@ static func sprite_name(class_id: String, species := "") -> String:
 
 
 ## A unit's look: which ramp each role is painted from, by its "set_by" key: "faction"
-## (its side's color), its colors (skin, hair, eye_l, eye_r, wings), its mount's (fur,
+## (its side's color, or teal for a guest), its colors (skin, hair, eye_l, eye_r, wings), its mount's (fur,
 ## mane, steed_eye) and its equipped weapon's (shaft, edge). Keys it has no color for are
 ## left out, so their roles keep the art's own colors. "variants": the ones it's in, in
 ## [variants] order (unarmed: no equipped weapon; its weapon's type, its gender and its
@@ -120,9 +120,7 @@ static func look_for(unit: Unit) -> Dictionary:
 		return v == "unarmed" and unit.weapon.is_empty() or on.has(v))
 	if not variants.is_empty():
 		look["variants"] = variants
-	for alias: String in Factions.ALIASES:
-		if Factions.ALIASES[alias] == unit.team:
-			look["faction"] = alias
+	look["faction"] = Factions.ramp_key(unit)
 	var colors: Dictionary = unit.colors.merged(_steed_colors(unit.mount)).merged(Weapons.colors(unit.weapon))
 	for key: String in colors:
 		if colors[key] != "":
@@ -143,9 +141,7 @@ static func steed_name(species: String) -> String:
 ## the mount's colors.
 static func steed_look(mount: Dictionary, team: Unit.Team) -> Dictionary:
 	var look := {}
-	for alias: String in Factions.ALIASES:
-		if Factions.ALIASES[alias] == team:
-			look["faction"] = alias
+	look["faction"] = Factions.ramp_key_of(team)
 	var colors := _steed_colors(mount)
 	for key: String in colors:
 		if colors[key] != "":

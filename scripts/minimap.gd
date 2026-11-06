@@ -2,7 +2,7 @@ class_name Minimap
 extends Control
 ## A level drawn small (the prep screen's preview; reusable wherever a map needs a
 ## glance): each cell its terrain's color (BattleMap.TERRAIN), with markers for the
-## deploy cells, the Lord's start (if the army has one), units (enemies, allies and guests, neutrals, others;
+## deploy cells, the Lord's start (if the army has one), units (enemies, allies, guests, neutrals, others;
 ## bosses ringed),
 ## chests and the objective's cells. Cells are square, as large as fit, centered.
 ## legend() lists the markers it drew, for a key beside it. With a `board` (board_of a
@@ -20,7 +20,7 @@ const TERRAIN_DIM := 0.25
 ## Marker names, translated where shown.
 const LEGEND := {  # i18n
 	"lord": "Your Leader", "player": "Your units", "deploy": "Deploy cells", "enemy": "Enemies", "boss": "Boss",
-	"ally": "Allies", "neutral": "Neutral", "other": "Others", "chest": "Chests", "marked": "Objective",
+	"ally": "Allies", "guest": "Guests", "neutral": "Neutral", "other": "Others", "chest": "Chests", "marked": "Objective",
 }
 
 var level: Dictionary:
@@ -69,14 +69,16 @@ class _Marker extends Control:
 
 
 ## Unit lists of a level, and the marker for each.
-const UNIT_KEYS := {"allies": "ally", "guests": "ally", "neutrals": "neutral", "others": "other", "enemies": "enemy"}
+const UNIT_KEYS := {"allies": "ally", "guests": "guest", "neutrals": "neutral", "others": "other", "enemies": "enemy"}
 const MARKER_TEAMS := {"enemy": Unit.Team.ENEMY, "ally": Unit.Team.ALLY, "neutral": Unit.Team.NEUTRAL,
 	"other": Unit.Team.OTHER, "player": Unit.Team.PLAYER}
 const FOCUS := UiTheme.GOLD_BRIGHT
 
 
-## The marker for a unit of `team` (a boss, the Leader: their own).
-static func unit_key(team: int, boss: bool, lord: bool) -> String:
+## The marker for a unit of `team` (a boss, the Leader, a guest: their own).
+static func unit_key(team: int, boss: bool, lord: bool, guest := false) -> String:
+	if team == Unit.Team.PLAYER and guest:
+		return "guest"
 	if team == Unit.Team.PLAYER:
 		return "lord" if lord else "player"
 	if team == Unit.Team.ENEMY and boss:
@@ -91,7 +93,7 @@ static func unit_key(team: int, boss: bool, lord: bool) -> String:
 static func board_of(battle: Battle, focus: Unit = null) -> Dictionary:
 	var units := []
 	for u in battle.units():
-		units.append({"cell": u.cell, "key": unit_key(u.team, u.is_boss, u.is_lord), "focus": u == focus})
+		units.append({"cell": u.cell, "key": unit_key(u.team, u.is_boss, u.is_lord, u.guest), "focus": u == focus})
 	return {"grid": battle.map.grid.duplicate(), "units": units, "chests": _closed_chests(battle.map.objects)}
 
 
@@ -102,7 +104,8 @@ static func board_from_save(data: Dictionary) -> Dictionary:
 		var carried: Variant = d.get("carried_by")
 		if d.get("hp", 0) <= 0 or d.get("escaped", false) or (carried is Dictionary and carried.get("__unit", -1) >= 0):
 			continue
-		units.append({"cell": d.cell, "key": unit_key(d.team, d.get("is_boss", false), d.get("is_lord", false)), "focus": false})
+		units.append({"cell": d.cell, "key": unit_key(d.team, d.get("is_boss", false), d.get("is_lord", false),
+			d.get("guest", false)), "focus": false})
 	return {"grid": data.grid, "units": units, "chests": _closed_chests(data.get("objects", []))}
 
 
@@ -123,7 +126,7 @@ static func draw_marker(canvas: CanvasItem, key: String, rect: Rect2) -> void:
 			var box := Rect2(rect.position + Vector2.ONE * 2, rect.size - Vector2.ONE * 4)
 			canvas.draw_rect(box, DEPLOY_FILL)
 			canvas.draw_rect(box, DEPLOY_EDGE, false, 2.0)
-		"enemy", "ally", "neutral", "other", "player":
+		"enemy", "ally", "guest", "neutral", "other", "player":
 			canvas.draw_circle(c, r * 0.55, _team_color(key))
 		"boss":
 			canvas.draw_circle(c, r * 0.75, LORD)
@@ -137,7 +140,7 @@ static func draw_marker(canvas: CanvasItem, key: String, rect: Rect2) -> void:
 
 
 static func _team_color(key: String) -> Color:
-	return Factions.COLORS[MARKER_TEAMS[key]].lightened(0.15)
+	return (Factions.TEAL if key == "guest" else Factions.COLORS[MARKER_TEAMS[key]]).lightened(0.15)
 
 
 ## The terrain rows drawn: the board's, else the level's.

@@ -232,7 +232,8 @@ Sasori: For the low, low price of 3000G I will fight for you.
 - **Joining mid-map:** a spawned entry with `"team": "player"` joins the army
   when the chapter is won (Ted, Terry, Borivoj). `@guest Landbert`, or `"guest":
   true` on an entry: the player controls a unit for this map only, without it
-  joining (`Unit.guest`). `@side X, player` still recruits.
+  joining (`Unit.guest`; a teal unit, see docs/factions.md). `@side X, player` and
+  `@recruit` still recruit, a guest too (it stops being one).
 - **Clearing the map** (built, 2026-10-29): `@clear enemy` (any side, by name or
   color), `@clear group cafe_ambush` (the units spawned from it, `Unit.group`) or
   `@clear all`, with `| except Iris, Justin` and `| warp` (all at once). An army unit

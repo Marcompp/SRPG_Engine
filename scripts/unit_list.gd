@@ -159,8 +159,9 @@ func _render() -> void:
 		var u := units[row]
 		var y := TOP + (row - _scroll) * ROW_H
 		var color: Color = ENEMY_TEXT if u.team == Unit.Team.ENEMY \
-			else (Factions.COLORS[u.team].lightened(0.4) if u.team != Unit.Team.PLAYER \
-			else (ACTED_TEXT if u.has_acted else PLAYER_TEXT))
+			else (ACTED_TEXT if u.team == Unit.Team.PLAYER and u.has_acted \
+			else (PLAYER_TEXT if u.team == Unit.Team.PLAYER and not u.guest \
+			else Factions.color_of(u).lightened(0.4)))
 		var values := [u.unit_name, u.unit_class, u.level, "%d/%d" % [u.hp, u.max_hp],
 			u.strength, u.dexterity, u.agility, u.defense, u.mov_text()]
 		var text_color := ACTED_TEXT if u.team == Unit.Team.PLAYER and u.has_acted else UiTheme.TEXT

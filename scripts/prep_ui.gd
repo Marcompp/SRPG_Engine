@@ -154,7 +154,7 @@ static func item_row(parent: Control, item: Dictionary, rect: Rect2, note := "",
 ## A unit's map token: its idle map sprite, or its class icon (or initial) on its team
 ## color when its class has no sprite. `dim` greys it (benched, can't).
 static func token(parent: Control, u: Unit, rect: Rect2, dim := false) -> void:
-	var back := box(parent, rect, Factions.COLORS[u.team].darkened(0.45 if not dim else 0.7), Color(1, 1, 1, 0.15))
+	var back := box(parent, rect, Factions.color_of(u).darkened(0.45 if not dim else 0.7), Color(1, 1, 1, 0.15))
 	back.clip_contents = true
 	var sprite_name := MapSprites.sprite_name(u.unit_class, u.mount.get("species", ""))
 	if sprite_name != "":
@@ -193,7 +193,7 @@ static func sprite(parent: Control, frames: Dictionary, team: Unit.Team, rect: R
 ## A portrait placeholder in a gilded frame, until units have portraits: team color with
 ## the class icon (or initial), as on the status screen.
 static func portrait(parent: Control, u: Unit, rect: Rect2) -> void:
-	var frame := box(parent, rect, Factions.COLORS[u.team].darkened(0.3), Color(UiTheme.GOLD, 0.6))
+	var frame := box(parent, rect, Factions.color_of(u).darkened(0.3), Color(UiTheme.GOLD, 0.6))
 	var pixels := ClassIcon.for_class(u.unit_class)
 	if not pixels.is_empty():
 		var side := minf(rect.size.x, rect.size.y) * 0.55

@@ -1203,7 +1203,7 @@ func _draw() -> void:
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE * px)
 	else:
 		draw_set_transform(Vector2(0, -_bob) * px, 0.0, Vector2.ONE * px)
-		var body: Color = ACTED_COLOR if has_acted else Factions.COLORS[team]
+		var body: Color = ACTED_COLOR if has_acted else Factions.color_of(self)
 		draw_rect(Rect2(2, 1, 12, 11), body)
 		draw_rect(Rect2(2, 1, 12, 11), Color.BLACK, false, 1.0)
 		# Its class's icon (the marks below stay on top), or its initial if it has none.
@@ -1227,8 +1227,8 @@ func _draw() -> void:
 		i += 1
 	var aboard: Unit = carrying if carrying else (passengers[0] if not passengers.is_empty() else null)
 	if aboard:
-		# Small flag in the carried unit's team color.
-		var flag: Color = Factions.COLORS[aboard.team]
+		# Small flag in the carried unit's color.
+		var flag: Color = Factions.color_of(aboard)
 		draw_rect(Rect2(3, 2, 3, 3), Color.WHITE)
 		draw_rect(Rect2(3.5, 2.5, 2, 2), flag.lightened(0.3))
 	if _flash > 0.0 and _sprite.is_empty():

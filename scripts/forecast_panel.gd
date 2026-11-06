@@ -444,7 +444,7 @@ func fill(attacker: Unit, defender: Unit, f: Dictionary, atk_label := "", magic 
 func _fill_side(i: int, u: Unit, foe: Unit, stats: Dictionary, can_attack: bool, spell: String, cost: int,
 		guarding: bool) -> void:
 	var s: Dictionary = _sides[i]
-	var color: Color = Factions.COLORS[u.team]
+	var color: Color = Factions.color_of(u)
 	s.name.text = u.unit_name
 	if s.plate:
 		s.plate.add_theme_stylebox_override("panel", _plate_style(color, i == 1, layout == "cards"))
@@ -517,7 +517,7 @@ func _fill_side(i: int, u: Unit, foe: Unit, stats: Dictionary, can_attack: bool,
 		var dmg: StatCell = s.stats.dmg
 		var strikes: int = stats.get("strikes", 1)
 		if strikes > 1:
-			dmg.set_mark("×%d" % strikes, Factions.COLORS[u.team].lightened(0.45))
+			dmg.set_mark("×%d" % strikes, Factions.color_of(u).lightened(0.45))
 		if effective:
 			dmg.number.add_theme_color_override("font_color", BattleUI.EFFECTIVE)
 			dmg.glow = true

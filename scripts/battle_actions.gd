@@ -48,16 +48,18 @@ func castable_spells(u: Unit) -> Array[String]:
 
 ## Adjacent units on the same team; trading is allowed even if they already acted.
 ## A carried unit trades too: with its carrier, or anyone next to the carrier (each
-## carried unit comes right after its carrier).
+## carried unit comes right after its carrier). Teal units (guests) don't trade.
 func trade_partners(u: Unit) -> Array[Unit]:
 	var result: Array[Unit] = []
+	if Factions.is_teal(u):
+		return result
 	var near: Array[Unit] = [u]
 	for ally in battle.units_of(u.team):
 		if ally != u and BattleMap.distance(u.cell, ally.cell) == 1:
 			near.append(ally)
 	for ally in near:
 		for partner: Unit in ([ally] if ally != u else []) + ([ally.carrying] if ally.carrying else []):
-			if partner.team == u.team and not (u.items.is_empty() and partner.items.is_empty()):
+			if partner.team == u.team and not Factions.is_teal(partner) 					and not (u.items.is_empty() and partner.items.is_empty()):
 				result.append(partner)
 	return result
 
@@ -211,11 +213,20 @@ func receive_item(u: Unit, item_name: String) -> void:
 ## Returns the popup text.
 func give_item(u: Unit, item_name: String) -> String:
 	Sound.play("item")
-	if u.items.size() < Unit.MAX_ITEMS:
-		u.items.append(Items.make(item_name))
-		return tr("Got {item}").format({"item": item_name})
+	return _stow(u, Items.make(item_name), tr("Got {item}"))
+
+
+## Where an item `u` gets goes: the convoy for a teal unit (a guest's finds are the
+## army's), else its inventory, or the convoy when that's full. The convoy is a
+## campaign's; outside one, a teal unit keeps it like anyone, and with no room it's
+## lost. Returns the popup text: `got` ("Got {item}") when `u` keeps it.
+func _stow(u: Unit, item: Dictionary, got: String) -> String:
+	var item_name: String = item.name
+	if u.items.size() < Unit.MAX_ITEMS and not (Factions.is_teal(u) and Campaign.active):
+		u.items.append(item)
+		return got.format({"item": item_name})
 	if Campaign.active:
-		Campaign.convoy.append(Items.make(item_name))
+		Campaign.convoy.append(item)
 		return tr("{item} to convoy").format({"item": item_name})
 	return tr("No room: {item}").format({"item": item_name})
 
@@ -358,12 +369,7 @@ func do_steal(u: Unit, foe: Unit, index: int) -> void:
 	foe.items.remove_at(index)
 	item.erase("drops")
 	await u.lunge(foe.cell)
-	if u.items.size() < Unit.MAX_ITEMS:
-		u.items.append(item)
-		await announce(u, tr("Stole {item}").format({"item": item.name}), Color.GOLD, ClassIcon.for_item(item))
-	else:
-		Campaign.convoy.append(item)
-		await announce(u, tr("{item} to convoy").format({"item": item.name}), Color.GOLD, ClassIcon.for_item(item))
+	await announce(u, _stow(u, item, tr("Stole {item}")), Color.GOLD, ClassIcon.for_item(item))
 	await get_tree().create_timer(0.5).timeout
 	u.face_clear()
 	foe.face_clear()
@@ -1213,19 +1219,13 @@ func _remove_dead_and_award(involved: Array[Unit], awards: Array, how := "Fell")
 
 
 ## Item drops: a foe's marked item (Unit "drops") goes to the player unit that
-## defeated it, or the convoy when it's full (outside a campaign, it's lost).
+## defeated it, or the convoy (see _stow; outside a campaign, with no room, it's lost).
 func _take_drop(u: Unit, item: Dictionary) -> void:
 	item.erase("drops")
 	Sound.play("item")
-	var icon := ClassIcon.for_item(item)
-	if u.items.size() < Unit.MAX_ITEMS:
-		u.items.append(item)
-		await announce(u, tr("Got {item}").format({"item": item.name}), Color.GOLD, icon)
-	elif Campaign.active:
-		Campaign.convoy.append(item)
-		await announce(u, tr("{item} to convoy").format({"item": item.name}), Color.GOLD, icon)
-	else:
-		await announce(u, tr("No room: {item}").format({"item": item.name}), Color.LIGHT_GRAY, icon)
+	var kept := u.items.size() < Unit.MAX_ITEMS and not (Factions.is_teal(u) and Campaign.active)
+	var text := _stow(u, item, tr("Got {item}"))
+	await announce(u, text, Color.GOLD if kept or Campaign.active else Color.LIGHT_GRAY, ClassIcon.for_item(item))
 	await get_tree().create_timer(0.5).timeout
 
 

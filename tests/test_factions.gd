@@ -452,6 +452,47 @@ func test_ferry_guests_cross_the_river() -> void:
 	Levels.selected = "river_crossing"
 
 
+func test_ferry_guests_are_teal() -> void:
+	Campaign.select("princess")
+	await start_chapter(3)
+	Levels.selected = Chapters.ORDER[3]
+	var moss := unit_named("Old Moss")
+	var tilly := unit_named("Tilly")
+	var rosalind := unit_named("Rosalind")
+	check(Factions.is_teal(tilly) and not Factions.is_teal(rosalind), "guests are teal")
+	check_eq(Factions.color_of(tilly), Factions.TEAL, "and drawn teal")
+	check_eq(MapSprites.look_for(tilly).faction, "teal", "their map sprites use the teal ramps")
+	check_eq(Minimap.unit_key(tilly.team, false, false, tilly.guest), "guest", "the minimap marks them apart")
+	# No trading with them, either way.
+	moss.set_cell(Vector2i(13, 3))
+	rosalind.set_cell(tilly.cell + Vector2i(0, -1))
+	check(not b.actions.trade_partners(rosalind).has(tilly), "a player unit can't trade with a guest")
+	check(b.actions.trade_partners(tilly).is_empty(), "and a guest trades with no one")
+	# What a guest gets goes to the convoy, even with room to carry it.
+	var carried := tilly.items.size()
+	var convoy := Campaign.convoy.size()
+	check(b.actions.give_item(tilly, "Potion").contains("convoy"), "a guest's find says it went to the convoy")
+	check_eq(tilly.items.size(), carried, "the guest doesn't keep it")
+	check_eq(Campaign.convoy.size(), convoy + 1, "the convoy does")
+	check_eq(Campaign.convoy[-1].name, "Potion", "the item itself")
+	var drop := Items.make("Cheap Sword")
+	await b.actions._take_drop(tilly, drop)
+	check_eq(tilly.items.size(), carried, "a foe's drop goes to the convoy too")
+	check_eq(Campaign.convoy[-1].name, "Cheap Sword", "the dropped item")
+	Levels.selected = "river_crossing"
+
+
+func test_teal_outside_a_campaign_keeps_items() -> void:
+	var guest := _spawn(Unit.Team.PLAYER, Vector2i(2, 2), "Visitor")
+	guest.guest = true
+	guest.items.clear()
+	check(not Campaign.active, "a test map has no convoy")
+	b.actions.give_item(guest, "Potion")
+	check_eq(guest.items.size(), 1, "with no convoy, a guest keeps what it gets")
+	b.events.recruit(guest)
+	check(not guest.guest and not Factions.is_teal(guest), "a recruited guest is a regular unit")
+
+
 func test_ferry_guard_and_phases() -> void:
 	Campaign.select("princess")
 	await start_chapter(3)

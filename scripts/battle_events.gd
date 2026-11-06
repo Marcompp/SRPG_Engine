@@ -1079,8 +1079,9 @@ func _cast(unit_name: String, cell: Vector2i) -> void:
 ## The unit `u` switches to the player's side for good (it joins the campaign army
 ## when the chapter is won). It can't act until the next player phase.
 func recruit(u: Unit) -> void:
-	# It can act the turn it joins.
+	# It can act the turn it joins (a guest stops being one: it's the army's now).
 	u.team = Unit.Team.PLAYER
+	u.guest = false
 	u.has_acted = false
 	# It leaves its post: its AI's temporary skills (Anchored, Dormant) go; the map's own stay.
 	for skill: String in u.ai.get("temporary", []) + ["Dormant"]:
@@ -1144,7 +1145,7 @@ func _bring_back(u: Unit) -> void:
 func _speaker(speaker_name: String) -> Dictionary:
 	for u in battle.all_units():
 		if u.unit_name == speaker_name:
-			var color: Color = Factions.COLORS[u.team]
+			var color: Color = Factions.color_of(u)
 			return {"name": speaker_name, "color": color, "letter": u.token_letter()}
 	var label := tr(speaker_name)
 	return {"name": label, "color": Color(0.45, 0.45, 0.5), "letter": label.left(1)}

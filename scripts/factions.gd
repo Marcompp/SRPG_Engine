@@ -29,6 +29,9 @@ const COLORS := {PLAYER: Color("3a6fd8"), ALLY: Color("3aa848"), ENEMY: Color("d
 	NEUTRAL: Color("d0a830")}
 const BANNER_COLORS := {PLAYER: Color("2850b0"), ALLY: Color("28803a"), ENEMY: Color("b02828"), OTHER: Color("6a2ab0"),
 	NEUTRAL: Color("a08018")}
+## Guests (Unit.guest) are teal: on the player's side and played by the player, but
+## only for this map (see is_teal).
+const TEAL := Color("2aa8a0")
 ## Who each side attacks by default. The player can attack neutrals (provoking them),
 ## but neutrals attack nobody.
 const DEFAULT_HOSTILE := {
@@ -76,6 +79,30 @@ static func set_hostile(a: Unit.Team, b: Unit.Team, on: bool) -> void:
 		relations[a].append(b)
 	elif not on:
 		relations[a].erase(b)
+
+
+## A guest on the player's side: played like the player's units, but it can't trade,
+## and what it gets goes to the convoy (BattleActions.give_item).
+static func is_teal(u: Unit) -> bool:
+	return u.guest and u.team == PLAYER
+
+
+## `u`'s color on the map and in the UI: its side's, or teal for a guest.
+static func color_of(u: Unit) -> Color:
+	return TEAL if is_teal(u) else COLORS[u.team]
+
+
+## `u`'s faction ramp key for map sprites (map_sprite_ramps.cfg): its side's color, or
+## "teal".
+static func ramp_key(u: Unit) -> String:
+	return "teal" if is_teal(u) else ramp_key_of(u.team)
+
+
+static func ramp_key_of(side: Unit.Team) -> String:
+	for alias: String in ALIASES:
+		if ALIASES[alias] == side:
+			return alias
+	return ""
 
 
 static func key(side: Unit.Team) -> String:
