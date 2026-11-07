@@ -20,8 +20,13 @@ func test_data_loads_like_constants() -> void:
 		var info: Dictionary = Chapters.CAMPAIGNS[campaign]
 		check(info.has("name") and not info.chapters.is_empty(), "campaign %s: a name and chapters" % campaign)
 		for key: String in info:
-			check(key in ["name", "description", "chapters", "start_gold"] or Campaign.RULES.has(key),
+			check(key in ["name", "description", "chapters", "start_gold", "ranch"] or Campaign.RULES.has(key),
 				"campaign %s: unknown key %s" % [campaign, key])
+		for species: String in info.get("ranch", {}).get("random", {}).get("species", []):
+			check(Mounts.SPECIES.has(species), "campaign %s: ranch species %s exists" % [campaign, species])
+		for chapter: String in info.chapters:
+			for species: String in Levels.get_level(chapter).get("ranch", {}).get("random", {}).get("species", []):
+				check(Mounts.SPECIES.has(species), "chapter %s: ranch species %s exists" % [chapter, species])
 		for key: String in Campaign.RULE_VALUES:
 			check(Campaign.RULE_VALUES[key].has(Campaign.rule(key, campaign)), "campaign %s: a known %s rule" % [campaign, key])
 		_check_campaign_levels(campaign)
@@ -130,6 +135,8 @@ func test_data_references_exist() -> void:
 			check(BattleMap.TERRAIN.has(sp.terraform), "spell %s: unknown terrain %s" % [id, sp.terraform])
 	for id: String in Items.PRICES:
 		item.call(id, "prices")
+	for id: String in Ranch.PRICES:
+		check(Mounts.SPECIES.has(id) or Mounts.FAMILIES.has(id), "mount price: %s is a species or family" % id)
 	for id: String in Shop.DEFAULT_STOCK:
 		check(Items.cost(id) > 0, "default shop stock: %s has a price" % id)
 	for species: String in Mounts.SPECIES:

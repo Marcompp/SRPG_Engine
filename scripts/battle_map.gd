@@ -101,8 +101,9 @@ var arrow_path: Array[Vector2i] = []:
 		arrow_path = value
 		queue_redraw()
 ## Map objects from the level's "objects": dictionaries with "type" ("village",
-## "chest" or "shop"), "cell", "item" and/or "gold" (the reward; see docs/economy.md),
-## "stock" (a shop's item names), "loot_gold" (a village's gold for a player's Loot)
+## "chest", "shop" or "ranch"), "cell", "item" and/or "gold" (the reward; see
+## docs/economy.md), "stock" (a shop's item names; a ranch's offers, rolled here from its
+## spec, see Ranch), "loot_gold" (a village's gold for a player's Loot)
 ## and "state": "intact", "visited" (village a player visited), "looted" (village
 ## destroyed by Loot) or "opened" (chest).
 var objects: Array = []
@@ -212,6 +213,8 @@ func load_objects(list: Array, objective: Dictionary) -> void:
 	for o in list:
 		var copy: Dictionary = o.duplicate()
 		copy["state"] = copy.get("state", "intact")
+		if copy.get("type", "") == "ranch" and not copy.has("stock"):
+			copy["stock"] = Ranch.roll(copy)
 		objects.append(copy)
 	objective_type = objective.type
 	objective_cells = Objectives.marked_cells(objective)
@@ -227,9 +230,9 @@ func object_at(cell: Vector2i) -> Dictionary:
 	return {}
 
 
-## Villages not yet visited or looted, and chests not yet opened (not shops).
+## Villages not yet visited or looted, and chests not yet opened (not shops or ranches).
 func lootable_objects() -> Array:
-	return objects.filter(func(o): return o.state == "intact" and o.type != "shop")
+	return objects.filter(func(o): return o.state == "intact" and o.type != "shop" and o.type != "ranch")
 
 
 func in_bounds(cell: Vector2i) -> bool:
@@ -521,6 +524,12 @@ func _draw_objects() -> void:
 				draw_rect(Rect2(p + Vector2(2, 2), Vector2(12, 3)), Color("3a6fd8"))
 				draw_rect(Rect2(p + Vector2(2, 2), Vector2(12, 3)), Color.BLACK, false, 1.0)
 				draw_circle(p + Vector2(8, 10), 2.5, Color("f0c030"))
+			"ranch":  # a fence with a gold coin
+				draw_rect(Rect2(p + Vector2(2, 5), Vector2(12, 2)), Color("8b5a2b"))
+				draw_rect(Rect2(p + Vector2(2, 9), Vector2(12, 2)), Color("8b5a2b"))
+				for x: int in [3, 7, 11]:
+					draw_rect(Rect2(p + Vector2(x, 3), Vector2(2, 10)), Color("6a4320"))
+				draw_circle(p + Vector2(8, 8), 2.0, Color("f0c030"))
 			"chest":
 				var body := Color("8b5a2b")
 				draw_rect(Rect2(p + Vector2(4, 7), Vector2(8, 6)), body)

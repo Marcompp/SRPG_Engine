@@ -6,6 +6,9 @@ extends MenuScreen
 ## has a save, which asks first). Debug builds add Chapter Select, which lists its
 ## chapters and starts a new run at any of them (Campaign.start_at). X goes back a step.
 
+## Chapter Select's runs start with this much more gold, to try the shops with.
+const CHAPTER_SELECT_GOLD := 3000
+
 ## The campaign whose actions are listed ("" while listing campaigns).
 var campaign_id := ""
 ## True while listing campaign_id's chapters (Chapter Select).
@@ -75,6 +78,7 @@ func _list_actions() -> void:
 func _list_chapters() -> void:
 	heading.text = tr("Chapter Select")
 	var about := tr("Start a new run here, with everyone who has joined by then at their starting levels.")
+	about += " " + tr("Comes with %dG extra.") % CHAPTER_SELECT_GOLD
 	if Campaign.has_save():
 		about += " " + tr("Overwrites your progress in it.")
 	for i in Chapters.ORDER.size():
@@ -121,16 +125,16 @@ func _choose(choice: Dictionary) -> void:
 						_start_new())
 
 
-## A new run of campaign_id from chapter `at` (Chapter Select) or the first.
-func _start_new(at := 0) -> void:
+## A new run of campaign_id: from chapter `at` (Chapter Select), else a plain New Game.
+func _start_new(at := -1) -> void:
 	# A suspended chapter of the old run can't be resumed into the new one.
 	var suspended := SaveGame.read_suspend()
 	if suspended.get("campaign", false) and suspended.get("campaign_id", "") == campaign_id:
 		SaveGame.delete_suspend()
-	if at == 0:
+	if at < 0:
 		Campaign.start_new()
 	else:
-		Campaign.start_at(at)
+		Campaign.start_at(at, CHAPTER_SELECT_GOLD)
 	get_tree().change_scene_to_file(PREP_SCENE)
 
 

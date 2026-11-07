@@ -31,6 +31,9 @@ var passenger_choices: Array[Unit] = []
 ## unit bought or sold anything this visit (then leaving ends its turn).
 var shop_stock: Array = []
 var shop_used := false
+## A ranch here: its offers (see Ranch), and the one being bought.
+var ranch_stock: Array = []
+var ranch_offer := {}
 
 
 func _init(owner: BattleInput) -> void:
@@ -49,6 +52,8 @@ func open(menu: String, options: Array[String], title := "", disabled := {}) -> 
 		battle.ui.hide_items()
 	# The rewind menu previews each turn's board.
 	battle.ui.menu_board = _rewind_board if menu == "rewind" else Callable()
+	# A ranch previews the highlighted steed, and the one being bought after that.
+	battle.ui.menu_steed = _steed_preview if menu in ["ranch", "ranch_how", "ranch_class"] else Callable()
 	battle.ui.show_menu(options, at, title, disabled)
 	# The items: the Items list in place of the menu, kept up (on that item) while
 	# the item's commands are open.
@@ -108,6 +113,8 @@ func open_unit_menu() -> void:
 		options.append("Open")  # i18n
 	if here.get("type", "") == "shop":
 		options.append("Shop")  # i18n
+	if here.get("type", "") == "ranch" and not here.stock.is_empty():
+		options.append("Ranch")  # i18n
 	if not battle.actions.adjacent_doors(selected).is_empty() and battle.actions.can_open_chest(selected):
 		options.append("Open Door")  # i18n
 	if battle.actions.can_attack_any(selected):
@@ -371,6 +378,9 @@ func accept() -> void:
 				"Shop":
 					shop_used = false
 					open_shop_menu()
+				"Ranch":
+					shop_used = false
+					open_ranch()
 				"Attack":
 					open_attack_menu()
 				"Break":
@@ -426,6 +436,21 @@ func accept() -> void:
 			_buy(shop_stock[battle.ui.menu_index])
 		"shop_sell":
 			_sell(battle.ui.menu_index)
+		"ranch":
+			ranch_offer = ranch_stock[battle.ui.menu_index]
+			_open_ranch_how()
+		"ranch_how":
+			if battle.ui.menu_index == 1:
+				_buy_steed()
+			else:
+				var options: Array[String] = []
+				options.assign(selected.mount_options(ranch_offer.mount.species))
+				if options.size() > 1:
+					open("ranch_class", options, tr("Ride as:"))
+				else:
+					_buy_steed(options[0])
+		"ranch_class":
+			_buy_steed(battle.ui.menu_choice())
 		"attack":
 			selected.equip(weapon_choices[battle.ui.menu_index])
 			targeting.start_units("attack", battle.actions.enemies_in_range(selected, selected.weapon))
@@ -507,10 +532,69 @@ func cancel() -> void:
 				open_unit_menu()
 		"shop_buy", "shop_sell":
 			open_shop_menu()
+		"ranch":
+			# As in a shop: buying ends the turn, just looking doesn't.
+			if shop_used:
+				input.finish_action()
+			else:
+				open_unit_menu()
+		"ranch_how":
+			open_ranch(ranch_stock.find(ranch_offer))
+		"ranch_class":
+			_open_ranch_how()
 		"steal":
 			input.targeting.start_units("steal", battle.actions.steal_targets(selected))
 		"repair":
 			open_item_menu(repair_kit)
+
+
+# --- Ranch on the map (see Ranch) -----------------------------------------------
+
+## The steeds for sale, each previewed beside the list; `at`: the entry to start on.
+## With none left (the last was just bought), the unit's turn is over.
+func open_ranch(at := 0) -> void:
+	ranch_stock = battle.map.object_at(selected.cell).stock
+	if ranch_stock.is_empty():
+		input.finish_action()
+		return
+	var options: Array[String] = []
+	var disabled := {}
+	for i in ranch_stock.size():
+		options.append(Ranch.label(ranch_stock[i]))
+		if ranch_stock[i].price > battle.gold:
+			disabled[i] = tr("Not enough gold")
+	open("ranch", options, tr("Ranch  Gold %d") % battle.gold, disabled)
+	battle.ui.menu_select(at)
+
+
+## Whether the steed being bought goes under this unit or to the stable.
+func _open_ranch_how() -> void:
+	var options: Array[String] = ["Ride", "Send to Stable"]  # i18n
+	var disabled := {}
+	var cant_ride := Ranch.ride_problem(selected, ranch_offer.mount)
+	if cant_ride != "":
+		disabled[0] = cant_ride
+	if Ranch.stable_problem() != "":
+		disabled[1] = Ranch.stable_problem()
+	open("ranch_how", options, tr("Buy {mount}?").format({"mount": ranch_offer.mount.name}), disabled)
+	if disabled.has(0) and not disabled.has(1):
+		battle.ui.menu_select(1)
+
+
+## The offer the preview shows: the one being bought, else the highlighted one.
+func _steed_preview(index: int) -> Dictionary:
+	return ranch_stock[index] if context == "ranch" else ranch_offer
+
+
+## `pick`: the class to ride as; "" sends it to the stable.
+func _buy_steed(pick := "") -> void:
+	var m: Dictionary = ranch_offer.mount
+	battle.actions.buy_steed(selected, ranch_offer, pick)
+	var text := tr("{unit} rides {mount}") if pick != "" else tr("{mount} to stable")
+	selected.popup(text.format({"unit": selected.unit_name, "mount": m.name}), Color.GOLD)
+	shop_used = true
+	input.move_committed = true
+	open_ranch()
 
 
 # --- Shop on the map (see Shop) -------------------------------------------------

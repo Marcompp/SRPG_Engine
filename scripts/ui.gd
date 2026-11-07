@@ -67,10 +67,17 @@ var _spell_label: Label
 ## A map preview beside the menu, for the highlighted entry (the rewind menu's turns):
 ## (index) -> [caption, Minimap board]. Unset: no preview.
 var menu_board := Callable()
+const STEED_CARD := Rect2(0, 0, 456, 530)
+## The gold a steed preview marks its price against.
+var battle_gold := func() -> int: return 0
+## A steed preview beside the menu (a ranch): (index) -> an offer (see Ranch). Unset: none.
+var menu_steed := Callable()
 ## Called with the highlighted entry's index whenever it changes (and when the menu
 ## opens): the battle menus show that action's range on the map.
 var menu_highlight := Callable()
 var _board_panel: PanelContainer
+var _steed_panel: PanelContainer
+var _steed_card: Control
 var _board_caption: Label
 var _board_map: Minimap
 ## The Items list and the Trade window (ItemWindow).
@@ -165,6 +172,7 @@ func _ready() -> void:
 	combat_hud = CombatHud.new()
 	_hd.root.add_child(combat_hud)
 	_board_panel = _make_board_panel()
+	_steed_panel = _make_steed_panel()
 	item_window = ItemWindow.new()
 	_hd.root.add_child(item_window)
 	_hd.root.move_child(item_window, _menu.get_index())  # the item's commands go over it
@@ -618,6 +626,7 @@ func show_menu(options: Array[String], cursor_cell: Vector2i, title := "", disab
 	_refresh_menu()
 	_place(_menu, _away_right(cursor_cell), false)
 	_refresh_board()
+	_refresh_steed()
 
 
 ## Puts the selection on entry `index` (show_menu starts at the first).
@@ -641,8 +650,10 @@ func hide_menu() -> void:
 	_menu.visible = false
 	hide_items()
 	menu_board = Callable()
+	menu_steed = Callable()
 	menu_highlight = Callable()
 	_board_panel.visible = false
+	_steed_panel.visible = false
 
 
 ## The Objective window: the text, and the map as it stands beside it with the legend.
@@ -674,6 +685,24 @@ func _make_board_panel() -> PanelContainer:
 	_board_map.custom_minimum_size = Vector2(600, 380)
 	column.add_child(_board_map)
 	return _make_panel(column)
+
+
+func _make_steed_panel() -> PanelContainer:
+	_steed_card = Control.new()
+	_steed_card.custom_minimum_size = STEED_CARD.size
+	return _make_panel(_steed_card)
+
+
+## The menu_steed preview for the highlighted entry, on the side away from the menu.
+func _refresh_steed() -> void:
+	if not menu_steed.is_valid():
+		_steed_panel.visible = false
+		return
+	for child in _steed_card.get_children():
+		child.free()
+	var offer: Dictionary = menu_steed.call(menu_index)
+	PrepUi.mount_card(_steed_card, offer.mount, STEED_CARD, offer.price, battle_gold.call(), menu_disabled.get(menu_index, ""))
+	_place(_steed_panel, not _menu.anchor_left > 0.5, false)
 
 
 ## The menu_board preview for the highlighted entry, on the side away from the menu.
@@ -761,6 +790,7 @@ func _refresh_menu() -> void:
 		_refresh_items()
 	if _menu.visible or menu_board.is_valid():
 		_refresh_board()
+		_refresh_steed()
 	if menu_highlight.is_valid():
 		menu_highlight.call(menu_index)
 

@@ -151,6 +151,62 @@ static func item_row(parent: Control, item: Dictionary, rect: Rect2, note := "",
 			n.add_theme_color_override("font_color", WARN)
 
 
+## A steed's full record in `rect` (the Stable, and the preview at a Ranch): name, species,
+## gender and level, its `price` (with `gold` to pay it; -1: not for sale), its stats with
+## MOV, its skills and its picture, and a `note` under that (why it can't be had).
+static func mount_card(parent: Control, m: Dictionary, rect: Rect2, price := -1, gold := 0, note := "") -> void:
+	var say := TranslationServer.translate
+	var x := rect.position.x + 26
+	var width := rect.size.x - 52
+	var y := rect.position.y + 20
+	label(parent, m.name, Vector2(x, y), &"NameLabel", 28)
+	label(parent, "%s, %s · %s" % [say.call(m.species), say.call(m.gender), say.call("Lv %d") % m.level],
+		Vector2(x, y + 40), &"SubLabel", 18)
+	if price >= 0:
+		var cost := label_right(parent, "%dG" % price, x + width, y + 6, &"NameLabel", 22)
+		if price > gold:
+			cost.add_theme_color_override("font_color", WARN)
+	y += 76
+	# Two columns of stats: MOV (the species') closes the second.
+	var rows: Array = Mounts.STATS.map(func(s: String) -> Array:
+		return [Experience.STAT_LABELS.get(s, s.capitalize()), int(m.stats[s])])
+	rows.append(["MOV", int(Mounts.species_data(m.species).get("mov", 0))])
+	var col := (width - 24) / 2.0
+	for i in rows.size():
+		var cx := x + (i % 2) * (col + 24)
+		var cy := y + (i / 2) * 32
+		label(parent, say.call(rows[i][0]), Vector2(cx, cy + 6), &"CaptionLabel", 14)
+		label_right(parent, str(rows[i][1]), cx + col, cy, &"", 20)
+		rule(parent, Vector2(cx, cy + 28), col, 0.15)
+	y += 32 * ceili(rows.size() / 2.0) + 8
+	label(parent, say.call("Skills"), Vector2(x, y), &"CaptionLabel")
+	y += 22
+	var skills := Mounts.skills_of(m)
+	if skills.is_empty():
+		label(parent, say.call("None"), Vector2(x, y), &"SubLabel", 17)
+	# In a column, which knows how tall each wrapped description came out.
+	var column := VBoxContainer.new()
+	column.position = Vector2(x, y)
+	column.custom_minimum_size.x = width
+	column.add_theme_constant_override("separation", 4)
+	parent.add_child(column)
+	for skill: String in skills:
+		var line := Label.new()
+		line.theme_type_variation = &"SubLabel"
+		line.add_theme_font_size_override("font_size", 16)
+		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		# A command's description already opens with its name ("Steal: take an item...").
+		var about: String = say.call(Skills.get_data(skill).get("description", ""))
+		line.text = about if about.begins_with(say.call(skill) + ":") else "%s: %s" % [say.call(skill), about]
+		column.add_child(line)
+	var steed := MapSprites.steed_name(m.species)
+	if steed != "":
+		sprite(parent, MapSprites.frames(steed, MapSprites.steed_look(m, Unit.Team.PLAYER), "idle"),
+			Unit.Team.PLAYER, Rect2(rect.position.x, rect.end.y - 170, rect.size.x, 130), 2.0)
+	if note != "":
+		label(parent, note, Vector2(x, rect.end.y - 34), &"", 17).add_theme_color_override("font_color", WARN)
+
+
 ## A unit's map token: its idle map sprite, or its class icon (or initial) on its team
 ## color when its class has no sprite. `dim` greys it (benched, can't).
 static func token(parent: Control, u: Unit, rect: Rect2, dim := false) -> void:

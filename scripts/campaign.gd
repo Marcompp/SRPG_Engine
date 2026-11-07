@@ -111,6 +111,9 @@ static var placement: Dictionary = {}
 static var checking_map := false
 ## Mounts nobody is riding (see Mounts); ridden ones live on their rider's record.
 static var stable: Array = []
+## The prep screen's Ranch: its offers (see Ranch) and the chapter they were rolled for.
+static var ranch_stock: Array = []
+static var ranch_chapter := -1
 ## Campaign flags ({name: value}): events' "campaign.<name>" (see BattleEvents), as of
 ## the last chapter won.
 static var flags: Dictionary = {}
@@ -184,6 +187,8 @@ static func start_new() -> void:
 	resting = {}
 	recruited = []
 	stable = []
+	ranch_stock = []
+	ranch_chapter = -1
 	flags = {}
 	intros_seen = []
 	intro_flags = {}
@@ -194,9 +199,11 @@ static func start_new() -> void:
 
 ## Debug (title screen > Campaign > Chapter Select): a new run that starts at chapter
 ## `index`, with every recruit and mount up to it as they joined. Nothing the earlier
-## chapters would have given (levels, items, gold, flags) carries over.
-static func start_at(index: int) -> void:
+## chapters would have given (levels, items, gold, flags) carries over. `extra_gold`:
+## on top of the campaign's starting funds.
+static func start_at(index: int, extra_gold := 0) -> void:
 	start_new()
+	gold += extra_gold
 	for i in range(1, index + 1):
 		chapter = i
 		add_recruits()
@@ -207,7 +214,7 @@ static func save() -> void:
 	var file := FileAccess.open(save_path(), FileAccess.WRITE)
 	file.store_var({"version": SAVE_VERSION, "campaign": id, "chapter": chapter, "gold": gold, "army": army, "convoy": convoy,
 		"fallen": fallen, "resting": resting, "recruited": recruited, "stable": stable,
-		"flags": flags, "intros_seen": intros_seen, "intro_flags": intro_flags})
+		"ranch_stock": ranch_stock, "ranch_chapter": ranch_chapter, "flags": flags, "intros_seen": intros_seen, "intro_flags": intro_flags})
 
 
 ## Loads the saved campaign (the state before the current chapter). False if none.
@@ -232,6 +239,10 @@ static func load_save() -> bool:
 		resting = saved_resting
 	recruited = data.recruited
 	stable = data.get("stable", [])
+	ranch_stock = data.get("ranch_stock", [])
+	ranch_chapter = data.get("ranch_chapter", -1)
+	for offer: Dictionary in ranch_stock:
+		SaveGame.migrate_mount(offer.mount)
 	flags = data.get("flags", {})
 	intros_seen = data.get("intros_seen", [])
 	intro_flags = data.get("intro_flags", {})
@@ -277,12 +288,18 @@ static func all_mounts() -> Array:
 ## reclass_problem).
 static func ride_problem(unit_name: String, mount: Dictionary, forced := false) -> String:
 	var u := SaveGame.unit_from_dict(army_unit(unit_name))
+	var problem := unit_ride_problem(u, mount, forced)
+	u.free()
+	return problem
+
+
+## ride_problem for a unit itself (one on the map, at a ranch).
+static func unit_ride_problem(u: Unit, mount: Dictionary, forced := false) -> String:
 	var problem := _inseparable_problem(u)
 	if problem == "":
 		problem = u.ride_problem(mount.species)
 	if problem == "" and not forced and not u.mount_options(mount.species).has(u.unit_class):
 		problem = reclass_problem(u)
-	u.free()
 	return problem
 
 
@@ -390,6 +407,34 @@ static func chapter_id() -> String:
 
 static func chapter_data() -> Dictionary:
 	return Levels.get_level(chapter_id())
+
+
+## What the prep screen's Ranch sells now (see _ranch_spec), rolled the first time it's
+## asked for in a chapter and then kept.
+static func ranch_offers() -> Array:
+	if ranch_chapter != chapter:
+		ranch_chapter = chapter
+		ranch_stock = Ranch.roll(_ranch_spec())
+		save()
+	return ranch_stock
+
+
+## The "ranch" of the latest chapter so far to set one, else the campaign's, else nothing.
+static func _ranch_spec() -> Dictionary:
+	for i in range(chapter, -1, -1):
+		var data: Dictionary = Levels.get_level(Chapters.ORDER[i])
+		if data.has("ranch"):
+			return data.ranch
+	return info().get("ranch", {})
+
+
+## Buys one of ranch_offers() into the stable and returns the mount.
+static func buy_steed(offer: Dictionary) -> Dictionary:
+	gold -= offer.price
+	ranch_stock.erase(offer)
+	stable.append(offer.mount)
+	save()
+	return offer.mount
 
 
 ## Adds the current chapter's recruits to the army, and its mounts to the stable
@@ -510,6 +555,7 @@ static func default_deployment() -> Array:
 ## apply. Then the campaign moves to the next chapter and saves.
 static func finish_chapter(battle: Battle) -> void:
 	var name: String = chapter_data().name
+	stable.append_array(battle.stable_arrivals)
 	var survivors := {}
 	for u in battle.all_units():
 		if u.team == Unit.Team.PLAYER and not u.guest or battle.lent.has(u):

@@ -71,6 +71,7 @@ static func capture(battle: Battle, with_history := true) -> Dictionary:
 		"event_themes": battle.events.themes.duplicate(),
 		"relations": Factions.to_save(),
 		"gold": battle.gold,
+		"stable_arrivals": battle.stable_arrivals.duplicate(true),
 	}
 	if with_history:
 		data["history"] = battle.turn_history.duplicate()
@@ -87,6 +88,9 @@ static func restore(battle: Battle, data: Dictionary) -> void:
 	battle.turn = data.turn
 	battle.campaign_deaths.assign(data.campaign_deaths)
 	battle.fallen_names.assign(data.get("fallen_names", []))
+	battle.stable_arrivals.assign(data.get("stable_arrivals", []))
+	for m: Dictionary in battle.stable_arrivals:
+		migrate_mount(m)
 	var all: Array[Unit] = []
 	for entry in data.units:
 		var u := Unit.new()
@@ -135,12 +139,17 @@ static func unit_from_dict(data: Dictionary) -> Unit:
 
 
 ## Older mount records: a renamed species takes its new name (Mounts.current_species);
+## one from before mounts had HP and MP gets its species' average for its level;
 ## one from before colors (or before a color key, like hooves) rolls the ones it's
 ## missing (the unit's, like wings, are rolled in unit_from_dict).
 static func migrate_mount(record: Dictionary) -> void:
 	if record.is_empty():
 		return
 	record["species"] = Mounts.current_species(record.species)
+	for s in Mounts.POOLS:
+		if not record.stats.has(s):
+			record.stats[s] = Mounts.average_stat(record.species, s, record.level)
+			record.growths[s] = Mounts.species_data(record.species).growths.get(s, 0)
 	if not Mounts.COLOR_KEYS.all(func(k): return record.get("colors", {}).has(k)):
 		record["colors"] = Mounts.roll_colors(record.species, record.get("colors", {}))
 
@@ -199,12 +208,16 @@ static func _migrate_names(data: Dictionary) -> void:
 			data[key][level] = rename.call(data[key][level])
 
 
-## Map objects' items (chests, shop stock) under their current names.
+## Map objects' items (chests, shop stock) and steeds (ranch stock) under their current
+## names.
 static func migrate_objects(objects: Array) -> void:
 	for o: Dictionary in objects:
 		if o.has("item"):
 			o.item = Items.current_id(o.item)
-		if o.has("stock"):
+		if o.get("type", "") == "ranch":
+			for offer: Dictionary in o.get("stock", []):
+				migrate_mount(offer.mount)
+		elif o.has("stock"):
 			o.stock = o.stock.map(Items.current_id)
 
 

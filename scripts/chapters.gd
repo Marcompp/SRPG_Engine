@@ -5,6 +5,8 @@ extends RefCounted
 ##   name, description: shown on the Campaign menu.
 ##   chapters:        chapter ids, in play order (files in its chapters/ folder).
 ##   start_gold:      the army's funds when it starts (default Campaign.START_GOLD).
+##   ranch:           what the prep screen's Ranch sells (a spec, see Ranch) until a
+##                    chapter sets its own "ranch"; neither: nothing.
 ## A chapter is played by the campaign's one persistent army. Same format as Levels,
 ## plus:
 ##   deploy:          player starting cells, in order (the Lord, if any, takes the first);
@@ -25,6 +27,8 @@ extends RefCounted
 ##   objective:       see Objectives.
 ##   objects:         villages, chests and shops (see BattleMap.objects).
 ##   reward:          gold for winning the chapter (docs/economy.md).
+##   ranch:           what the prep screen's Ranch sells from this chapter on, until
+##                    another chapter sets its own ({}: nothing).
 ##   shop:            what the prep screen's Shop sells before it (default:
 ##                    Shop.DEFAULT_STOCK).
 ##   reinforcements:  [{"turn": N, "units": [enemy roster entries]}]; they appear at

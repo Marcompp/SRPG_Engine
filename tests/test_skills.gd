@@ -1285,7 +1285,7 @@ func test_mounted_class_skills() -> void:
 	# Dressage: indoor tiles cost a horse 1 (1.5 without); on foot, still 1.
 	var floor_cell := Vector2i(5, 4)
 	b.map.set_terrain(floor_cell, "_")
-	ride(lord, "Horse", "Swordsman")
+	ride(lord, "Rouncey", "Swordsman")
 	check_eq(b.map.unit_cost(lord, floor_cell), 1.5, "a floor costs a horse 1.5")
 	lord.learned.assign(["Dressage"])
 	check_eq(b.map.unit_cost(lord, floor_cell), 1.0, "Dressage: 1")
@@ -1293,7 +1293,7 @@ func test_mounted_class_skills() -> void:
 	check_eq(b.map.unit_cost(lord, floor_cell), 1.0, "on foot, nothing changes")
 	b.map.set_terrain(floor_cell, ".")
 	# Rough Rider: 0.9 on rough ground, stacking with other terrain skills.
-	ride(lord, "Horse", "Swordsman")
+	ride(lord, "Rouncey", "Swordsman")
 	lord.learned.assign(["Rough Rider"])
 	check_eq(b.map.unit_cost(lord, Vector2i(4, 5)), 3.6, "Rough Rider: a forest costs a horse 3.6")
 	lord.learned.assign(["Rough Rider", "Forester"])
@@ -1349,7 +1349,7 @@ func test_mounted_class_skills() -> void:
 	# Brace: +4 DEF against mounted foes.
 	lord.learned.assign(["Brace"])
 	check_eq(Skills.battle_mods(lord, brig, b.map, false).def, 0, "Brace: nothing against a foot foe")
-	ride(brig, "Horse", "Brute")
+	ride(brig, "Rouncey", "Brute")
 	check_eq(Skills.battle_mods(lord, brig, b.map, false).def, 4, "+4 DEF against a mounted one")
 	brig.dismount()
 	brig.set_class("Brute")

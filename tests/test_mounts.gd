@@ -7,7 +7,7 @@ func test_mounted_classes_and_stats() -> void:
 	var lord := unit_named("Lord")  # a Swordsman
 	var base_hp := lord.max_hp
 	lord.strength = 9
-	var horse := Mounts.generate("Horse", 1, {"name": "Bayard"})
+	var horse := Mounts.generate("Rouncey", 1, {"name": "Bayard"})
 	lord.mount_up(horse)
 	check_eq(lord.unit_class, "Gallant", "a Swordsman on a horse is an Gallant")
 	check_eq(lord.foot_class(), "Swordsman", "and remembers its foot class")
@@ -26,20 +26,20 @@ func test_mounted_classes_and_stats() -> void:
 	check_eq(knight.unit_class, "Flier", "a Footman on a pegasus is a Flier")
 	check(knight.move_type == "flying" and knight.tags.has("flying") and not knight.tags.has("horse"),
 		"the species decides movement and tags")
-	ride(knight, "Horse", "Footman")
+	ride(knight, "Rouncey", "Footman")
 	check_eq(knight.unit_class, "Jouster", "and on a horse, a Jouster")
 	# Innate skills: the mounted class's, not the foot class's (a mounted Swordsmaster
 	# is a Chevalier, without the Swordsmaster's Crit).
 	var rogue := unit_named("Archer")
 	rogue.set_class("Rogue")
-	rogue.mount_up(Mounts.generate("Horse", 1, {"skills": ["Loyal"]}))
+	rogue.mount_up(Mounts.generate("Rouncey", 1, {"skills": ["Loyal"]}))
 	check(not Skills.has(rogue, "Steal") and not Skills.has(rogue, "Lockpick"), "a mounted Rogue doesn't steal")
 	check(Skills.has(rogue, "Canto") and Skills.has(rogue, "Loyal"), "the mounted class's and the mount's skills count")
 	rogue.dismount()
 	check(Skills.has(rogue, "Steal"), "back on foot, it steals again")
 	var tracker := Unit.create("Tracker", Unit.Team.PLAYER, Vector2i.ZERO, {"class": "Tracker", "items": [],
 		"hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5, "mov": 5})
-	tracker.mount_up(Mounts.generate("Horse", 1))
+	tracker.mount_up(Mounts.generate("Rouncey", 1))
 	check(not Skills.has(tracker, "Forester"), "and a mounted Tracker isn't a Forester")
 	tracker.free()
 
@@ -50,7 +50,7 @@ func test_status_screen_mount_page() -> void:
 	b.ui.show_status(lord)
 	check(not screen.pages().has("Mount"), "no Mount page on foot")
 	b.ui.hide_status()
-	lord.mount_up(Mounts.generate("Horse", 3, {"name": "Bayard", "skills": ["Loyal"]}))
+	lord.mount_up(Mounts.generate("Rouncey", 3, {"name": "Bayard", "skills": ["Loyal"]}))
 	b.ui.show_status(lord)
 	check_eq(screen.pages(), ["Stats", "Items", "Skills", "Mount", "Bio", "Map"] as Array[String], "riders get a Mount page")
 	screen.page = screen.pages().find("Mount")
@@ -69,24 +69,24 @@ func test_status_screen_mount_page() -> void:
 	b.ui.hide_status()
 	# Enemies: no Bio, but Mount when riding.
 	var brig := unit_named("Brigand", Unit.Team.ENEMY)
-	ride(brig, "Horse", "Axeman")
+	ride(brig, "Rouncey", "Axeman")
 	b.ui.show_status(brig)
 	check_eq(screen.pages(), ["Stats", "Items", "Skills", "Mount", "Map"] as Array[String], "mounted enemy pages")
 	b.ui.hide_status()
 
 
 func test_who_can_ride() -> void:
-	check(Mounts.ride_problem({"class": "Guard", "race": "Human", "gender": "male"}, "Horse") != "", "heavy armor can't ride")
+	check(Mounts.ride_problem({"class": "Guard", "race": "Human", "gender": "male"}, "Rouncey") != "", "heavy armor can't ride")
 	check(Mounts.ride_problem({"class": "Swordsman", "race": "Human", "gender": "female"}, "Pegasus") != "", "pegasi take spear users only")
 	check(Mounts.ride_problem({"class": "Footman", "race": "Human", "gender": "female"}, "Drake") != "", "drakes take axe users only")
-	check(Mounts.ride_problem({"class": "Galley", "race": "Human", "gender": "male"}, "Horse") != "", "ships don't ride")
-	check(Mounts.ride_problem({"class": "Footman", "race": "Ghost", "gender": "male"}, "Horse") != "", "spirits don't ride")
-	check(Mounts.ride_problem({"class": "Footman", "race": "Centaur", "gender": "male"}, "Horse") != "", "Centaurs don't ride")
-	check(Mounts.ride_problem({"class": "Footman", "race": "Naga", "gender": "male"}, "Horse") != "", "races banned from mounted classes")
+	check(Mounts.ride_problem({"class": "Galley", "race": "Human", "gender": "male"}, "Rouncey") != "", "ships don't ride")
+	check(Mounts.ride_problem({"class": "Footman", "race": "Ghost", "gender": "male"}, "Rouncey") != "", "spirits don't ride")
+	check(Mounts.ride_problem({"class": "Footman", "race": "Centaur", "gender": "male"}, "Rouncey") != "", "Centaurs don't ride")
+	check(Mounts.ride_problem({"class": "Footman", "race": "Naga", "gender": "male"}, "Rouncey") != "", "races banned from mounted classes")
 	var why := Mounts.ride_problem({"class": "Footman", "race": "Human", "gender": "male"}, "Pegasus")
 	check(why.contains("female"), "pegasi say why they refuse: %s" % why)
 	check_eq(Mounts.ride_problem({"class": "Footman", "race": "Human", "gender": "female"}, "Pegasus"), "", "a female Footman can")
-	check_eq(Mounts.ride_problem({"class": "Mage", "race": "Elf", "gender": "male"}, "Horse"), "", "casters can ride")
+	check_eq(Mounts.ride_problem({"class": "Mage", "race": "Elf", "gender": "male"}, "Rouncey"), "", "casters can ride")
 	check(Mounts.ride_problem({"class": "Farmhand", "race": "Human", "gender": "female"}, "Pegasus") != "", "trainees ride nothing")
 	# Class lines: every line names a mounted class; mounted classes promote into
 	# mounted classes; a tier 1 target is tier 1 unless the line is for promoted riders.
@@ -111,7 +111,7 @@ func test_families_and_variants() -> void:
 	check_eq(hippogryph.tags, ["flying", "beast", "horse"], "its tags add to the family's")
 	check_eq(hippogryph.base.str, Mounts.species_data("Gryphon").base.str - 1, "its stats adjust the family's")
 	check_eq(hippogryph.line, Mounts.FAMILIES.Gryphon.line, "the rest is inherited")
-	check(Array(Mounts.species_data("Horse").skills).has("Canto"), "Canto comes from the family")
+	check(Array(Mounts.species_data("Rouncey").skills).has("Canto"), "Canto comes from the family")
 	check(not Array(Mounts.species_data("Warg").get("skills", [])).has("Canto"), "Beasts have none")
 	check_eq(Mounts.species_data("Pegasus").riders.refuse_tags, Mounts.DEFAULT_REFUSED, "default refused tags")
 	check(Mounts.species_data("Bear").riders.tier == "promoted" and Mounts.species_data("Bear").riders.refuse_tags.size() > 0,
@@ -119,14 +119,59 @@ func test_families_and_variants() -> void:
 	# Gender: 50/50 unless the species says otherwise.
 	var genders := {}
 	for i in 60:
-		genders[Mounts.generate("Horse").gender] = true
+		genders[Mounts.generate("Rouncey").gender] = true
 	check(genders.has("male") and genders.has("female") and genders.size() == 2, "horses are male or female")
 	check_eq(Races.pick_gender({"none": 1}), "none", "a ratio with one gender always gives it")
 
 
+func test_horse_breeds() -> void:
+	var breeds := Mounts.SPECIES.keys().filter(func(s: String) -> bool: return Mounts.family(s) == "Horse")
+	check_eq(breeds.size(), 14, "fourteen horse breeds")
+	check(not Mounts.SPECIES.has("Horse") and Mounts.family_species("Horse") == "Rouncey",
+		"no breed is just \"Horse\": the Rouncey stands for the family")
+	var rouncey := Mounts.species_data("Rouncey")
+	check_eq([rouncey.base, rouncey.growths], [Mounts.FAMILIES.Horse.base, Mounts.FAMILIES.Horse.growths],
+		"the Rouncey is the family as it is")
+	for breed: String in breeds:
+		var data := Mounts.species_data(breed)
+		check_eq([data.line, data.move, data.mov, data.skills], [rouncey.line, rouncey.move, rouncey.mov, rouncey.skills],
+			breed + ": same classes, movement and skills as any horse")
+		check_eq(Mounts.cap(breed, "lck"), Mounts.cap("Rouncey", "lck"), breed + ": the same LCK cap")
+		for s in Mounts.STATS + Mounts.POOLS:
+			check(data.base[s] >= 0, "%s: no negative base %s" % [breed, s])
+	check(Mounts.species_data("Destrier").base.str > rouncey.base.str, "Destriers start stronger")
+	check_eq([Mounts.cap("Donkey", "int"), Mounts.cap("Zebra", "int"), Mounts.cap("Zonkey", "int"), Mounts.cap("Mule", "int"),
+		Mounts.cap("Zorse", "int")], [5, 6, 6, 8, 8], "donkeys, zebras and their crosses are hardly magical")
+	var hp: Array = breeds.map(func(s: String) -> int: return Mounts.species_data(s).base.hp)
+	check_eq(Mounts.species_data("Donkey").base.hp, hp.max(), "the donkey has the most HP")
+	for i in 20:
+		check_eq(Mounts.generate("Gelding").gender, "male", "geldings are male")
+	check(Ranch.price(Mounts.generate("Donkey")) < Ranch.price(Mounts.generate("Rouncey"))
+		and Ranch.price(Mounts.generate("Rouncey")) < Ranch.price(Mounts.generate("Destrier")), "priced by breed")
+
+
+func test_mount_hp_and_mp() -> void:
+	var horse := Mounts.generate("Rouncey", 1)
+	check_eq([horse.stats.hp, horse.stats.mp], [20, 0], "a steed's own HP and MP")
+	check_eq(Mounts.cap("Rouncey", "hp"), Classes.DEFAULT_CAPS.hp, "capped as units are")
+	var lord := unit_named("Lord")
+	var hp := lord.max_hp
+	lord.mount_up(Mounts.generate("Donkey", 5))
+	check_eq(lord.max_hp, hp, "they don't add to the rider's")
+	lord.dismount()
+	horse.growths.hp = 100
+	horse.growths.mp = 0
+	Mounts.gain_exp(horse, Mounts.EXP_PER_LEVEL)
+	check_eq([horse.stats.hp, horse.stats.mp], [21, 0], "they grow on level-ups")
+	var old := {"species": "Horse", "level": 3, "stats": {"str": 2}, "growths": {"str": 40}, "colors": {}}
+	SaveGame.migrate_mount(old)
+	check_eq([old.species, old.stats.hp, old.growths.hp], ["Rouncey", Mounts.average_stat("Rouncey", "hp", 3), 60],
+		"an old Horse is a Rouncey, with its average HP for its level")
+
+
 func test_mount_exp_shows() -> void:
 	var lord: Unit = (await _duel())[0]
-	lord.mount_up(Mounts.generate("Horse", 1, {"name": "Bayard"}))
+	lord.mount_up(Mounts.generate("Rouncey", 1, {"name": "Bayard"}))
 	lord.exp_points = 10
 	lord.mount.exp = 90
 	var stats: Dictionary = lord.mount.stats.duplicate()
@@ -166,7 +211,7 @@ func test_mount_exp_and_loyal() -> void:
 	var lord: Unit = pair[0]
 	var brig: Unit = pair[1]
 	_spawn_enemy(Vector2i(14, 9))
-	lord.mount_up(Mounts.generate("Horse", 1, {"name": "Bayard", "skills": ["Loyal"]}))
+	lord.mount_up(Mounts.generate("Rouncey", 1, {"name": "Bayard", "skills": ["Loyal"]}))
 	lord.mount.exp = 90
 	await b.actions.gain_exp(lord, 30, 15)
 	check_eq(lord.mount.level, 2, "the mount levels up from its own EXP")
@@ -176,10 +221,10 @@ func test_mount_exp_and_loyal() -> void:
 	var foe := _spawn_enemy(Vector2i(14, 8))
 	foe.level = 10
 	lord.level = 18
-	var young := Mounts.generate("Horse", 1)
+	var young := Mounts.generate("Rouncey", 1)
 	check(Experience.mount_combat_exp(young, foe, true, true) > Experience.combat_exp(lord, foe, true, true) * 5,
 		"the Lv 1 horse gains far more than its Lv 18 rider")
-	var old := Mounts.generate("Horse", 10)
+	var old := Mounts.generate("Rouncey", 10)
 	check(Experience.mount_combat_exp(old, foe, true, true) < Experience.mount_combat_exp(young, foe, true, true),
 		"and an old mount less than a young one")
 	lord.level = 1
@@ -194,7 +239,7 @@ func test_mount_exp_and_loyal() -> void:
 	check(lord.hp <= 0, "only once: no mount left to save it")
 	# Enemy mounts from rosters scale with the rider's level.
 	var nomad := Unit.create("Outrider", Unit.Team.ENEMY, Vector2i.ZERO, {"class": "Archer", "items": ["Cheap Bow"],
-		"lv": 8, "hp": 20, "str": 6, "dex": 6, "agi": 6, "lck": 2, "def": 4, "mov": 5, "mount": {"species": "Horse"}})
+		"lv": 8, "hp": 20, "str": 6, "dex": 6, "agi": 6, "lck": 2, "def": 4, "mov": 5, "mount": {"species": "Rouncey"}})
 	check_eq(nomad.mount.level, 4, "level 8 rider, level 4 horse")
 	check_eq(nomad.unit_class, "Outrider", "an Archer on a horse is a Outrider")
 	nomad.free()
@@ -205,7 +250,7 @@ func test_inseparable() -> void:
 	var lord: Unit = pair[0]
 	var brig: Unit = pair[1]
 	_spawn_enemy(Vector2i(14, 9))
-	lord.mount_up(Mounts.generate("Horse", 1, {"name": "Bayard", "skills": ["Loyal"]}))
+	lord.mount_up(Mounts.generate("Rouncey", 1, {"name": "Bayard", "skills": ["Loyal"]}))
 	check(Skills.has(lord, "Loyal") and Skills.excluded(lord, "Inseparable"), "Loyal: Inseparable can't be given")
 	lord.personal_skills.append("Inseparable")
 	check(Skills.has(lord, "Inseparable") and not Skills.has(lord, "Loyal"), "with both, Inseparable switches Loyal off")
@@ -223,7 +268,7 @@ func test_inseparable() -> void:
 	Campaign.army_unit("Rider").personal_skills.append("Inseparable")
 	check(Campaign.inseparable("Rider"), "the Rider is bound to its horse")
 	check(Campaign.dismount_problem("Rider").contains("inseparable"), "it can't get off")
-	check(Campaign.ride_problem("Rider", Mounts.generate("Horse", 1)) != "", "or switch mounts")
+	check(Campaign.ride_problem("Rider", Mounts.generate("Rouncey", 1)) != "", "or switch mounts")
 	check(not Campaign.inseparable("Fighter"), "a unit on foot isn't")
 
 
@@ -308,9 +353,9 @@ func test_mount_rules_and_held_stats() -> void:
 	Campaign.overrides = {"promotion": "reset"}
 	check_eq(Mounts.level_cap(), 2 * Mounts.LEVEL_CAP, "reset: Lv 20")
 	Campaign.overrides = {"stat_caps": "class"}
-	check_eq([Mounts.cap("Horse", "agi"), Campaign.GBA_MOUNT_CAP], [12, 12], "class caps: mounts cap at 12")
+	check_eq([Mounts.cap("Rouncey", "agi"), Campaign.GBA_MOUNT_CAP], [12, 12], "class caps: mounts cap at 12")
 	Campaign.overrides = {"mount_level_cap": 15, "mount_cap": 11}
-	check_eq([Mounts.level_cap(), Mounts.cap("Horse", "agi")], [15, 11], "the campaign's mount level and stat caps")
+	check_eq([Mounts.level_cap(), Mounts.cap("Rouncey", "agi")], [15, 11], "the campaign's mount level and stat caps")
 	Campaign.overrides = {}
 	# A variant's cap change moves a family cap, or else the campaign's.
 	var merged := Mounts.merge({"Fam": {"caps": {"def": 12}}}, {"Var": {"family": "Fam", "cap_change": {"def": 1, "agi": 2}}})
@@ -410,7 +455,7 @@ func test_promoted_units_pick_branches() -> void:
 	lancer.promote("Hoplite")
 	check_eq([lancer.base_class, lancer.branches], ["Footman", {"foot": "Hoplite"}], "promoted on foot")
 	check_eq(lancer.mount_options("Pegasus"), ["Whitewing", "Skysinger"], "the Flier's promotions to pick from")
-	check_eq(lancer.mount_options("Horse"), ["Chevalier", "Paladin", "Hussar"], "and the Jouster's")
+	check_eq(lancer.mount_options("Rouncey"), ["Chevalier", "Paladin", "Hussar"], "and the Jouster's")
 	lancer.mount_up(Mounts.generate("Pegasus"), "Skysinger")
 	check_eq(lancer.unit_class, "Skysinger", "picked on mounting")
 	check(lancer.weapon_types.has("staff") and lancer.weapon_types.has("spear"), "with its weapons")
@@ -422,11 +467,11 @@ func test_promoted_units_pick_branches() -> void:
 	# Specials don't promote, mounted or not; a roster can pair a unit its own way.
 	var dancer := unit_named("Archer")
 	dancer.set_class("Performer")
-	dancer.mount_up(Mounts.generate("Horse"))
+	dancer.mount_up(Mounts.generate("Rouncey"))
 	check(dancer.promotion_options().is_empty(), "a mounted Performer doesn't promote")
 	var odd := Unit.create("Odd", Unit.Team.PLAYER, Vector2i.ZERO, {"class": "Hoplite", "mounts": {"Horse": "Outrider"},
 		"items": [], "lv": 5, "hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5, "mov": 5,
-		"mount": {"species": "Horse"}})
+		"mount": {"species": "Rouncey"}})
 	check_eq([odd.base_class, odd.unit_class], ["Footman", "Hussar"], "a pre-promote rides its own pairing's promotion")
 	odd.free()
 
@@ -452,7 +497,7 @@ func test_old_saves_get_mounts() -> void:
 		data.erase(key)
 	data.unit_class = "Gendarme"
 	data.foot_class = "Swordsmaster"
-	data.mount = Mounts.generate("Horse")
+	data.mount = Mounts.generate("Rouncey")
 	u = SaveGame.unit_from_dict(data)
 	check_eq([u.base_class, u.branches, u.unit_class], ["Swordsman", {"foot": "Swordmaster", "Horse": "Chevalier"}, "Chevalier"],
 		"an old mounted Swordmaster")

@@ -123,7 +123,7 @@ func test_supporting_green_allies() -> void:
 	check(ally.hp > 5, "healed")
 	fighter.set_cell(Vector2i(4, 3))
 	check(not b.actions.trade_partners(cleric).has(ally), "but not trade with them")
-	ride(fighter, "Horse")
+	ride(fighter, "Rouncey")
 	ally.set_cell(Vector2i(5, 3))
 	check(b.actions.rescue_targets(fighter).has(ally), "and you can rescue them")
 	check(not b.actions.shove_targets(fighter).has(ally), "not shove them")

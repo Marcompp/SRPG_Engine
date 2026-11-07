@@ -12,7 +12,7 @@ and per-campaign feature toggles.
 |---|---|---|
 | `weapons.cfg` | `Weapons.DATA` | weapons |
 | `items.cfg` | `Items.CONSUMABLES` | consumables and held items (rings) |
-| `economy.cfg` | `Items.PRICES`, `Shop.DEFAULT_STOCK` | `[prices]`, `[shop]` default stock |
+| `economy.cfg` | `Items.PRICES`, `Shop.DEFAULT_STOCK`, `Ranch.PRICES` | `[prices]`, `[shop]` default stock, `[mount_prices]` |
 | `classes.cfg` | `Classes.DATA` | classes |
 | `icons.cfg` | `ClassIcon.ICONS` | placeholder class icons (7x7 pixel rows) |
 | `class_stats.cfg` | `Classes.DEFAULT_CAPS`, `DEFAULT_PROMOTION_BONUS` | `[default_caps]`, `[default_promotion_bonus]` |

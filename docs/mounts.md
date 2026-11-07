@@ -112,8 +112,13 @@ Name, species, gender, level, EXP, stats, growths, skills, current rider.
 - **Who mounts:** every foot class, including casters, rogues and the specials; heavy
   armor (Guard, Sentry, Juggernaut) can't. Race bans and species rules still apply.
 - **Stats:** STR, INT, DEX, AGI, LCK and DEF use rider / 2 + mount. **HP and MP stay
-  the rider's own** (no HP/MP on mounts), which also settles dismounting (Loyal):
-  the rider keeps its own HP pool. MOV comes from the mount.
+  the rider's own** while mounted (the mount's don't add to them), which also settles
+  dismounting (Loyal): the rider keeps its own HP pool. MOV comes from the mount.
+  Mounts still have their own HP and MP (sharing the units' global caps), used when
+  a steed is on the map without a rider; steeds are very weak alone (around 20 base
+  HP, MP base 0). *Corrected 2026-11-07. Built as data: records carry them and they
+  grow on level-ups (`Mounts.POOLS`), but no screen shows them and nothing puts a
+  steed on the map alone yet.*
 - **First version:** species (Horse, Pegasus, Drake with a new `drake` move type),
   mount records (name, species, gender, level, EXP, growths, stats, skills), the
   stable in prep (assign, unassign, rename), the stat formula, mount EXP and
@@ -306,8 +311,8 @@ Only **pygmy drakes** are planned for now.
 
 | Family | Variant | Changes | Colors |
 |---|---|---|---|
-| Horse | Destrier, Gelding, Warhorse... (3+) | Stats, maybe a skill each | Realistic: brown, grey, white, beige... |
-| Horse | Mule, Donkey, Zebra | Stats, maybe skills | Natural |
+| Horse | Rouncey, Cob, Destrier, Courser, Thoroughbred, Palfrey, Gelding, Mustang (built, see Horse breeds) | Stats only | Realistic: brown, grey, white, beige... |
+| Horse | Pony, Mule, Donkey, Zebra, Zorse, Zonkey (built, see Horse breeds) | Stats; maybe MOV and skills later | Natural; stripes (Zebra, and the crosses' legs) need art |
 | Horse | Deer, Elk, Reindeer | Stats; horn attack; custom sprite | Natural |
 | Horse | Twinkling Reindeer | Very rare, gentle, fairly tame magical creature from snowy regions; flying; horn attack; custom sprite | Glowing nose |
 | Horse | Skeleton horse (name tbd) | Undead tags, own stats | White, fiery purple mane |
@@ -327,6 +332,66 @@ Only **pygmy drakes** are planned for now.
 | Beast | Bear | Heavy, slow | – |
 | Beast | Jaguar, Tiger... (maybe) | – | – |
 | Warg | – | High AGI; very hard to tame | – |
+
+### Horse breeds
+
+*Decided and built 2026-11-07 (numbers are placeholders to tune).* Every horse class
+takes every breed. No breed is just "Horse": the plain one is the **Rouncey**, the
+family as it is. The ordinary breeds differ from it only slightly (caps ±1–2,
+growths ±10–20, bases ±2–4, before each horse's own variance) and never in move, MOV
+or skills. Pony, Mule, Donkey, Zebra, Zorse and Zonkey stray further.
+
+What the stats mean for a steed (guidelines): **STR** strength and aggression;
+**INT** intelligence, temperament and how well it suits mages; **DEX** trainability
+and control; **AGI** speed and agility; **DEF** and **HP** hardiness, stamina and
+size (HP also health and lifespan). **LCK** is divine favor and circumstance, not
+breeding, so its cap is the same for every breed (bases and growths may vary).
+Mount levels cap at 10, so bases weigh more than growths, and caps rarely bind.
+
+| Breed | Role | Price |
+|---|---|---|
+| Rouncey | The default | 1500 (the family's) |
+| Cob | Slow and tanky (armor units); more lopsided than the Destrier | 1000 |
+| Destrier | The best physical horse, but rare; the best bases, slightly worse growths | 3500 |
+| Courser | Agile, less lopsided than the Thoroughbred (nomads, swordsmen) | 2000 |
+| Thoroughbred | Frail and fast | 3000 |
+| Palfrey | Mages and support units | 2000 |
+| Gelding | A less specialized mage option; always male | 1200 |
+| Mustang | Nomads, bandits | 1500 |
+| Pony | Not in the others' weight class; small riders later | 1000 |
+| Mule | Very good stats, little magic | 1500 |
+| Donkey | Tankier than any horse, by far the most HP, no magic to speak of | 800 |
+| Zebra | A boss killer (STR, AGI), hard to train, hardly magical | 3500 |
+| Zorse | Horse × zebra: strong and fast, tamer than a zebra | 3000 |
+| Zonkey | Donkey × zebra: a brute, strong and tough, hard to train | 3000 |
+
+Changes from the Rouncey (base / growth / cap). The Rouncey: STR 2/40, INT 0/5, DEX
+2/35, AGI 3/45, LCK 1/30, DEF 2/35, caps the campaign's mount cap; HP 20/60, MP 0/5,
+capped at the units' global caps. MP growth is given in full.
+
+| Breed | STR | INT | DEX | AGI | DEF | HP | MP growth |
+|---|---|---|---|---|---|---|---|
+| Cob | +1/+10/+1 | 0/−5/−2 | −1/−10/0 | −3/−20/−2 | +3/+20/+2 | +3/+10 | 2 |
+| Destrier | +3/−5/+1 | 0/−5/−1 | +2/−5/0 | +1/−5/0 | +3/−5/+1 | +4/−10 | 3 |
+| Courser | – | – | +1/+5/0 | +2/+10/+1 | −1/−5/0 | −1/0 | 5 |
+| Thoroughbred | −1/0/0 | – | – | +3/+20/+2 | −2/−15/−1 | −3/−10 | 5 |
+| Palfrey | −2/−10/−1 | +2/+15/+2 | +1/+5/0 | – | 0/+5/0 | – | 10 |
+| Gelding | −1/−5/0 | +1/+5/+1 | +1/+5/0 | – | – | – | 7 |
+| Mustang | 0/+5/0 | 0/−5/0 | −2/−10/0 | +2/+10/+1 | +1/+10/0 | +2/+10 | 8 |
+| Pony | −2/−10/−2 | – | – | +2/+10/+1 | −2/−10/−2 | −4/−10 | 8 |
+| Mule | +2/+10/+1 | 0/−5/−2 | – | −1/−5/0 | +3/+15/+1 | +5/+20 | 2 |
+| Donkey | +2/+5/0 | 0/−5/−5 | −2/−15/−2 | −3/−15/−2 | +4/+20/+2 | +10/+30 | 0 |
+| Zebra | +3/+15/+2 | 0/−5/−4 | −2/−15/−2 | +3/+15/+2 | −1/−5/0 | – | 2 |
+| Zorse | +2/+10/+1 | 0/−5/−2 | −1/−5/0 | +2/+10/+1 | – | +1/+5 | 2 |
+| Zonkey | +3/+15/+2 | 0/−5/−4 | −2/−15/−2 | – | +3/+15/+1 | +6/+20 | 1 |
+
+Crosses keep the best of both parents with milder extremes (the Mule, the Zorse), but
+a weakness both parents share stays (the Zonkey's DEX).
+
+The Donkey's and Zebra's DEX base changes are −2, not the −3 first drafted: a base of
+2 can't go lower than 0. Open: less MOV and maybe a skill for the Donkey and Mule, a
+skill for the Zebra, the Pony's small riders, the infertility of the Mule, the zebra crosses and the Gelding
+(with breeding), and how rare the Destrier, the Zebra and its crosses are (no rarity field yet).
 
 ### Undead mounts
 
@@ -392,7 +457,7 @@ table of crosses. Recorded here for later; not in the data yet.
 
 | Breeding group | Members | Infertile |
 |---|---|---|
-| Horse | Horse breeds, Donkey, Zebra, Unicorn?, Kelpie? | Mule, Gelding, Night Mare, Magitek Horse, undead |
+| Horse | Horse breeds, Donkey, Zebra, Unicorn?, Kelpie? | Mule, Zorse, Zonkey, Gelding, Night Mare, Magitek Horse, undead |
 | Pegasus | Pegasus variants | Pegahorse |
 | Drake | All drakes | – |
 | Gryphon | Gryphon, Hippogryph? | – |
@@ -403,6 +468,8 @@ table of crosses. Recorded here for later; not in the data yet.
 | Cross | Result |
 |---|---|
 | Horse + Donkey | Mule (infertile) |
+| Horse + Zebra | Zorse (infertile) |
+| Donkey + Zebra | Zonkey (infertile) |
 | Pegasus + Horse | Pegahorse (infertile) |
 | Gryphon + Horse | Hippogryph |
 
@@ -504,11 +571,9 @@ Needs more work. Options so far:
   back later as a separate "vehicle" idea tied to Rescue.
 - **Raising** between chapters (training in the stable, feed items). Each feed item
   gives its own EXP; the first one gives a full level (decided 2026-11-05).
-- **Buying** (decided 2026-11-05): **stables** found on maps sell unique individual
-  mounts, set by hand or generated from the shop's criteria (which variants, a level
-  range...). Buying with a unit asks whether to mount it (if compatible) or send it
-  to the convoy. A **mount shop in prep** works the same with a much worse
-  selection: one or two level 1 horses, changing per chapter.
+- **Buying** (built 2026-11-06): **Ranches** on maps and in prep sell unique steeds with a
+  full preview; a buyer on the map can ride one or send it to the stable (see
+  [economy.md](economy.md)).
 - **Breeding** (possible later; compatibility rules in the species roster proposal): two mounts produce a foal that inherits growths or
   skills. Mount gender would then matter.
 - **Mount skills** depend on the skill system from the feature list.

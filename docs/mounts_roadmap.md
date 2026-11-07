@@ -63,10 +63,11 @@ family and may override anything except the family-only fields.
 | One of a kind | variant only | |
 | Rarity, price | variant only | |
 
-**Names:** each family keeps a plain variant with the family's name (Horse, Pegasus,
-Drake, Gryphon, Thestral, Elephant), so rosters and saves keep saying
-`"species": "Horse"`. Breeds like the Destrier are added next to it later. The Beast
-family has no plain variant: Bear and Warg.
+**Names:** each family keeps a plain variant with the family's name (Pegasus,
+Drake, Gryphon, Thestral, Elephant). The Horse family has none since the breeds
+came in (2026-11-07): its plain horse is the Rouncey, and old saves' `"Horse"`
+mounts become Rouncey (renames.cfg). The Beast family has no plain variant either:
+Bear and Warg.
 
 **Class lines** (decided 2026-10-19). Mount compatibility comes from the mounts, so
 a new foot class rides whatever matches its weapons with nothing to pair by hand.
@@ -212,7 +213,7 @@ a new foot class rides whatever matches its weapons with nothing to pair by hand
 ### 11. [ ] Mounted class learned skills (optional here)
 
 - Mounted classes have no Lv 10 skills yet; classes.md also proposes Lv 20 mastery
-  skills. Could include Bond as a mastery skill.
+  skills. (Inseparable, once called Bond, isn't one: decided 2026-11-05.)
 
 ## Phase 4: variants
 
@@ -253,14 +254,12 @@ Needs steps 1 to 4, and 6 and 9 for some. Data first; sprites come as you draw t
 - Training: benched mounts gain EXP between chapters, on their own or assigned.
 - *Ask then:* prices, whether training needs a slot or a trainer unit.
 
-### 16. [ ] Buying mounts
+### 16. [x] Buying mounts
 
-- **Map stables** (decided 2026-11-05): a map shop selling unique individual mounts,
-  set by hand or generated from per-shop criteria (variants, level range...). Buying
-  with a unit asks whether to mount it (if compatible) or send it to the convoy.
-- **Prep mount shop:** the same, with a much worse selection (one or two level 1
-  horses), changing per chapter.
-- *Ask then:* prices by level and variant.
+Built 2026-11-06 as Ranches (design and data: [economy.md](economy.md)): map ranches and
+the prep screen's Ranch sell unique steeds, set by hand or rolled from per-shop criteria,
+with a full preview. Bought steeds go to the stable (or under the buyer). Prices are
+placeholders.
 
 ## Parked
 

@@ -52,7 +52,7 @@ Nothing open right now; new gaps go here as campaigns find them.
 - [ ] The info button should work for any sort of menu or selection, giving help text on every option, etc
 - [ ] The list menu should be organised by faction
 - [~] Mounts: phases 3 to 5 are open (Bond, natural attacks, Drag Back, variant species,
-  capture, raising, buying), each waiting on design answers ([docs/mounts_roadmap.md](docs/mounts_roadmap.md))
+  capture, raising), each waiting on design answers ([docs/mounts_roadmap.md](docs/mounts_roadmap.md))
 - [ ] Find some utility for Int for non-magic users
 - [~] Permadeath mechanics. Death rules and the fallen record are built; necromancy is
   designed and not built yet ([docs/permadeath.md](docs/permadeath.md))

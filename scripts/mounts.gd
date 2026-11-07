@@ -10,14 +10,19 @@ extends RefCounted
 ## and innate skills. While mounted:
 ##   effective STR/INT/DEX/AGI/LCK/DEF = rider's stat / 2 (rounded down) + mount's;
 ##   HP and MP stay the rider's own; MOV is the species'.
+## A mount also has its own HP and MP (POOLS), for when it's on the map without a
+## rider; they never add to the rider's.
 ## In the campaign, mounts live in the stable (Campaign.stable) or on their rider.
 
 ## The default level cap (see level_cap). Mount EXP and roster mounts' levels keep
 ## its ratio to Experience.LEVEL_CAP: one mount level per two rider levels.
 const LEVEL_CAP := 10
 const EXP_PER_LEVEL := 100
-## Mount stats (no HP/MP: those stay the rider's own).
+## The stats a mount adds to its rider's (see Unit.ridden).
 const STATS: Array[String] = ["str", "int", "dex", "agi", "lck", "def"]
+## The mount's own HP and MP: they don't add to the rider's, and cap at the units'
+## global caps (class_stats.cfg [default_caps]), not the mount cap.
+const POOLS: Array[String] = ["hp", "mp"]
 ## Every stat caps at this unless the campaign ("mount_cap") or the species says
 ## otherwise (a rider's stat caps at 20, so rider / 2 + mount tops out at 20 too).
 const DEFAULT_CAP := 10
@@ -139,6 +144,8 @@ static func _with_changes(base: Array, changes: Array) -> Array:
 ## A species' cap for `stat`: its own, or the campaign's mount cap changed by its
 ## cap_change.
 static func cap(species: String, stat: String) -> int:
+	if stat in POOLS:
+		return Classes.DEFAULT_CAPS[stat]
 	var data := species_data(species)
 	if data.get("caps", {}).has(stat):
 		return data.caps[stat]
@@ -173,8 +180,8 @@ static func generate(species: String, level := 1, extra := {}) -> Dictionary:
 	var data := species_data(species)
 	level = clampi(level, 1, level_cap())
 	var stats := {}
-	for s in STATS:
-		stats[s] = mini(data.base[s] + floori(data.growths[s] * (level - 1) / 100.0), cap(species, s))
+	for s in STATS + POOLS:
+		stats[s] = average_stat(species, s, level)
 	stats.merge(extra.get("stats", {}), true)
 	return {
 		"name": extra.get("name", NAMES.pick_random()),
@@ -187,6 +194,22 @@ static func generate(species: String, level := 1, extra := {}) -> Dictionary:
 		"skills": extra.get("skills", []).duplicate(),
 		"colors": roll_colors(species, extra.get("colors", {})),
 	}
+
+
+## A `species` mount's `stat` at `level` on average: base plus growth x levels gained
+## (rounded down), within its cap.
+static func average_stat(species: String, stat: String, level: int) -> int:
+	var data := species_data(species)
+	return mini(data.base.get(stat, 0) + floori(data.growths.get(stat, 0) * (level - 1) / 100.0), cap(species, stat))
+
+
+## Every skill a mount gives its rider: its own, then its species'.
+static func skills_of(mount: Dictionary) -> Array:
+	var skills: Array = mount.get("skills", []).duplicate()
+	for skill: String in species_data(mount.species).get("skills", []):
+		if not skills.has(skill):
+			skills.append(skill)
+	return skills
 
 
 ## A mount's colors (COLOR_KEYS): what `given` sets, the rest picked from the species'
@@ -297,8 +320,8 @@ static func gain_exp(mount: Dictionary, amount: int) -> Array:
 		mount.exp -= EXP_PER_LEVEL
 		mount.level += 1
 		var gains := {}
-		for s in STATS:
-			if mount.stats[s] < cap(mount.species, s) and randi_range(0, 99) < mount.growths.get(s, 0):
+		for s in STATS + POOLS:
+			if mount.stats.get(s, 0) < cap(mount.species, s) and randi_range(0, 99) < mount.growths.get(s, 0):
 				mount.stats[s] += 1
 				gains[s] = 1
 		level_ups.append(gains)

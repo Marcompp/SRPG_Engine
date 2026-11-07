@@ -231,6 +231,24 @@ func _stow(u: Unit, item: Dictionary, got: String) -> String:
 	return tr("No room: {item}").format({"item": item_name})
 
 
+## `u` buys `offer` from the ranch it stands on: with a `pick` (one of its mount_options),
+## it rides the steed, and a mount it was riding goes to the stable; without one, the
+## steed goes there. The stable gets them when the chapter is won (Battle.stable_arrivals).
+func buy_steed(u: Unit, offer: Dictionary, pick := "") -> void:
+	Sound.play("item")
+	battle.gold -= offer.price
+	battle.map.object_at(u.cell).stock.erase(offer)
+	if pick == "":
+		battle.stable_arrivals.append(offer.mount)
+		return
+	var old_class := u.unit_class
+	var before := u.mount_up(offer.mount, pick)
+	u.class_changed(old_class, false)
+	if not before.is_empty():
+		battle.stable_arrivals.append(before)
+	u.queue_redraw()
+
+
 ## `u` Waits without having acted: its skills' "rest" effects (see Skills). A forage
 ## finds an item on an unspent tile of its terrain, which is then spent.
 func rest(u: Unit) -> void:

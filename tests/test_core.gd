@@ -699,7 +699,7 @@ func test_danger_zone_drops_a_kill_before_canto() -> void:
 	isolate([lord, fighter, brig])  # the Brigand stays, so the kill isn't a Victory
 	await process_frame
 	lord.set_cell(Vector2i(0, 0))
-	ride(fighter, "Horse")
+	ride(fighter, "Rouncey")
 	give_weapon(fighter, "Cheap Spear")
 	fighter.dexterity = 50  # can't miss
 	fighter.set_cell(Vector2i(5, 6))

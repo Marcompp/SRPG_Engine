@@ -190,7 +190,7 @@ func problems() -> Array[String]:
 	var all := merged()
 	for s: String in all:
 		for key in ["base", "growths"]:
-			for stat in Mounts.STATS:
+			for stat in Mounts.STATS + Mounts.POOLS:
 				if not all[s].get(key, {}).has(stat):
 					result.append("%s: no %s %s (its family should set every stat)" % [s, stat, key])
 	return result
@@ -207,8 +207,10 @@ func _check_entry(result: Array[String], id: String, e: Dictionary, fields: Arra
 		if not Skills.DATA.has(name.trim_prefix("-")):
 			say.call("unknown skill %s" % name.trim_prefix("-"))
 	for key in ["base", "growths", "caps", "base_change", "growth_change", "cap_change"]:
+		# HP and MP cap at the units' global caps, not per species.
+		var known: Array = Mounts.STATS if key.begins_with("cap") else Mounts.STATS + Mounts.POOLS
 		for stat in e.get(key, {}):
-			if not Mounts.STATS.has(stat):
+			if not known.has(stat):
 				say.call("unknown stat %s in %s" % [stat, key])
 			elif not e[key][stat] is int:
 				say.call("%s %s must be a whole number" % [key, stat])

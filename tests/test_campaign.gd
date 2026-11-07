@@ -49,7 +49,7 @@ func test_all_chapters_are_valid() -> void:
 			# A village can give its reward through its visit event instead.
 			var visit := EventScript.load_file(BattleEvents.EVENTS_DIR + id + ".txt").any(
 				func(e): return e.trigger == "visit" and e.args[0].has(o.cell))
-			check(o.type == "shop" or o.has("item") or o.has("gold") or visit, "%s: object at %s gives something" % [id, o.cell])
+			check(o.type == "shop" or o.type == "ranch" or o.has("item") or o.has("gold") or visit, "%s: object at %s gives something" % [id, o.cell])
 		var obj := Objectives.of(level)
 		for c in Objectives.marked_cells(obj):
 			check(inside.call(c) and BattleMap.cost_for(at.call(c), "foot") >= 0, "%s: objective tile %s reachable" % [id, c])
@@ -911,4 +911,8 @@ func test_start_at_chapter() -> void:
 	check_eq(Campaign.army.map(func(u): return u.unit_name), expected, "with every recruit up to it")
 	Campaign.load_save()
 	check_eq(Campaign.chapter, 2, "and saves")
+	var funds: int = Campaign.gold
+	Campaign.start_at(2, 3000)
+	Campaign.load_save()
+	check_eq(Campaign.gold, funds + 3000, "extra gold, saved")
 	Campaign.delete_save()

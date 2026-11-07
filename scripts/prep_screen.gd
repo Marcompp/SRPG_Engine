@@ -37,13 +37,14 @@ extends Control
 const BATTLE_SCENE := "res://scenes/main.tscn"
 const SIZE := Vector2(1280, 720)
 ## Entries are ids, translated where shown.
-const MENU: Array[String] = ["Pick Units", "Items", "Shop", "Stable", "Promote", "Status", "Check Map", "Fight!",  # i18n
+const MENU: Array[String] = ["Pick Units", "Items", "Shop", "Ranch", "Stable", "Promote", "Status", "Check Map", "Fight!",  # i18n
 	"Quit"]
 ## What each menu entry is for (the footer).
 const MENU_HELP := {  # i18n
 	"Pick Units": "Choose who fights. {lord} always deploys.",  # (PICK_HELP_NO_LORD without one)
 	"Items": "Trade, use the convoy, and find any item in the army.",
 	"Shop": "Buy, sell and repair.",
+	"Ranch": "Buy a steed.",
 	"Stable": "Choose who rides which mount.",
 	"Promote": "Units at Lv {lv} can change into a stronger class.",
 	"Status": "Every unit's full details.",
@@ -79,7 +80,7 @@ const CONVOY_CHIP := Color8(160, 112, 60)
 const CONVOY_TEXT := Color8(226, 196, 138)
 
 ## "menu", "pick", "items_unit", "items_cmd", "items" (Convoy), "list", "trade_partner",
-## "trade", "shop", "repair", "stable", "stable_rider", "stable_class", "promote_unit",
+## "trade", "shop", "repair", "ranch", "stable", "stable_rider", "stable_class", "promote_unit",
 ## "promote_class", "status_unit", "status"
 var mode := "menu"
 var index := 0
@@ -104,6 +105,8 @@ var _screen: Control
 var _view: Control
 var _status: StatusScreen
 var _status_unit: Unit
+## Where the Stable's rider choice goes when it's done: "stable", or "ranch" after a buy.
+var _ride_return := "stable"
 ## Where X on the status screen goes back to.
 var _status_return := "status_unit"
 ## Item help (D on an item); any key closes it.
@@ -317,7 +320,10 @@ func _accept() -> void:
 				"Shop":
 					column = 0
 					_enter("shop")
+				"Ranch":
+					_enter("ranch")
 				"Stable":
+					_ride_return = "stable"
 					_enter("stable")
 				"Promote":
 					_enter("promote_unit")
@@ -363,6 +369,8 @@ func _accept() -> void:
 			_shop()
 		"repair":
 			_repair()
+		"ranch":
+			_buy_steed()
 		"stable":
 			var mounts := Campaign.all_mounts()
 			if index < mounts.size():
@@ -478,7 +486,7 @@ func _back() -> void:
 			_enter("promote_unit")
 			index = maxi(0, _army_names().find(current_unit))
 		"stable_rider":
-			_enter("stable")
+			_enter(_ride_return)
 		"stable_class":
 			_enter("stable" if _mount.is_empty() else "stable_rider")
 		_:
@@ -487,7 +495,7 @@ func _back() -> void:
 				Campaign.put_first(picked)
 			_enter("menu")
 			index = maxi(0, MENU.find({"pick": "Pick Units", "items_unit": "Items", "shop": "Shop", "repair": "Shop",
-				"stable": "Stable", "promote_unit": "Promote", "status_unit": "Status"}.get(from, "")))
+				"ranch": "Ranch", "stable": "Stable", "promote_unit": "Promote", "status_unit": "Status"}.get(from, "")))
 
 
 func _enter(new_mode: String) -> void:
@@ -723,6 +731,22 @@ func _shop() -> void:
 	Campaign.save()
 
 
+## Ranch: buys the highlighted steed into the stable, then asks who rides it (X: nobody yet).
+func _buy_steed() -> void:
+	var stock := Campaign.ranch_offers()
+	if index >= stock.size():
+		return
+	var offer: Dictionary = stock[index]
+	if offer.price > Campaign.gold:
+		message = tr("Not enough gold for {mount}.").format({"mount": offer.mount.name})
+		Sound.play("invalid")
+		return
+	_mount = Campaign.buy_steed(offer)
+	_ride_return = "ranch"
+	_enter("stable_rider")
+	message = tr("Bought {mount}: who rides? (X: leave it in the stable.)").format({"mount": _mount.name})
+
+
 func _repair() -> void:
 	var list := _repairables()
 	if index >= list.size():
@@ -807,7 +831,7 @@ func _switch(pick: String) -> void:
 	Campaign.save()
 	if pick != "":
 		message = tr("{unit} is now a {class}!").format({"unit": current_unit, "class": pick})
-	_enter("stable")
+	_enter(_ride_return)
 
 
 ## Why the highlighted menu entry or item command can't be used now ("" if it can):
@@ -816,6 +840,9 @@ func _unavailable(i := index) -> String:
 	match mode:
 		"menu":
 			match MENU[i]:
+				"Ranch":
+					if Campaign.ranch_offers().is_empty():
+						return tr("No steeds for sale.")
 				"Stable":
 					if Campaign.all_mounts().is_empty():
 						return tr("The army has no mounts.")
@@ -866,6 +893,8 @@ func _row_count() -> int:
 			return Shop.stock_for(Campaign.chapter_data()).size() if column == 0 else Campaign.convoy.size()
 		"repair":
 			return _repairables().size()
+		"ranch":
+			return Campaign.ranch_offers().size()
 		"stable":
 			return Campaign.all_mounts().size()
 		"stable_class":
@@ -917,7 +946,7 @@ func _render() -> void:
 	var titles := {  # i18n
 		"menu": "Battle Preparations", "pick": "Pick Units", "items_unit": "Items", "items_cmd": "Items",
 		"items": "Convoy", "list": "List", "trade_partner": "Trade", "trade": "Trade", "shop": "Shop",
-		"repair": "Shop", "stable": "Stable", "stable_rider": "Stable", "stable_class": "Stable",
+		"repair": "Shop", "ranch": "Ranch", "stable": "Stable", "stable_rider": "Stable", "stable_class": "Stable",
 		"promote_unit": "Promote", "promote_class": "Promote", "status_unit": "Status",
 	}
 	var title := PrepUi.label(_view, tr(titles.get(mode, "")), Vector2(40, 22), &"NameLabel", 34)
@@ -939,6 +968,8 @@ func _render() -> void:
 			_render_trade()
 		"shop", "repair":
 			_render_shop()
+		"ranch":
+			_render_ranch()
 		"stable":
 			_render_stable()
 		"stable_class", "promote_class":
@@ -991,6 +1022,8 @@ func _hints() -> Array:
 				["X", "Back" if held.x < 0 else "Put back"]]
 		"shop", "repair":
 			return [["←→", "Buy / Sell / Repair"], ["Z", SHOP_TABS[2 if mode == "repair" else column]], ["D", "Help"], ["X", "Leave"]]
+		"ranch":
+			return [["Z", "Buy"], ["X", "Back"]]
 		"stable":
 			return [["Z", "Assign / Unassign"], ["D", "Rename"], ["X", "Back"]]
 	return [["Z", "Choose"], ["X", "Back"]]
@@ -1524,25 +1557,36 @@ func _render_stable() -> void:
 	PrepUi.panel(_view, SIDE_PANEL)
 	if index >= mounts.size():
 		return
-	var m: Dictionary = mounts[index].mount
-	var x := SIDE_PANEL.position.x + 26
-	var y := SIDE_PANEL.position.y + 24
-	PrepUi.label(_view, m.name, Vector2(x, y), &"NameLabel", 28)
-	PrepUi.label(_view, "%s, %s · %s" % [tr(m.species), tr(m.gender), tr("Lv %d") % m.level], Vector2(x, y + 40), &"SubLabel", 18)
-	var steed := MapSprites.steed_name(m.species)
-	if steed != "":
-		PrepUi.sprite(_view, MapSprites.frames(steed, MapSprites.steed_look(m, Unit.Team.PLAYER), "idle"),
-			Unit.Team.PLAYER, Rect2(SIDE_PANEL.position.x, SIDE_PANEL.end.y - 170, SIDE_PANEL.size.x, 140), 2.0)
-	y += 84
-	for s: String in Mounts.STATS:
-		PrepUi.label(_view, tr(Experience.STAT_LABELS.get(s, s.capitalize())), Vector2(x, y + 6), &"CaptionLabel", 14)
-		PrepUi.label_right(_view, str(m.stats[s]), x + 404, y, &"", 20)
-		PrepUi.rule(_view, Vector2(x, y + 30), 404, 0.15)
-		y += 34
-	var skills: Array = m.get("skills", [])
-	if not skills.is_empty():
-		PrepUi.label(_view, tr("Skills"), Vector2(x, y + 10), &"CaptionLabel")
-		PrepUi.wrapped(_view, ", ".join(skills.map(func(k): return tr(k))), Vector2(x, y + 32), 404, &"", 19)
+	PrepUi.mount_card(_view, mounts[index].mount, SIDE_PANEL)
+
+
+## The Ranch: the steeds for sale, the highlighted one's full record beside them.
+func _render_ranch() -> void:
+	var panel := Rect2(40, 96, 720, 560)
+	PrepUi.panel(_view, panel)
+	PrepUi.label(_view, tr("Gold"), panel.position + Vector2(30, 26), &"CaptionLabel")
+	PrepUi.label_right(_view, _thousands(Campaign.gold), panel.end.x - 30, panel.position.y + 18, &"NameLabel", 26)
+	var stock := Campaign.ranch_offers()
+	var rect := Rect2(panel.position.x + 56, panel.position.y + 70, panel.size.x - 82, 460)
+	if stock.is_empty():
+		PrepUi.label(_view, tr("Sold out."), rect.position + Vector2(0, 8), &"SubLabel")
+	_list(0, rect, stock.size(), index, _ranch_row.bind(stock), 56.0)
+	PrepUi.panel(_view, SIDE_PANEL)
+	if index < stock.size():
+		PrepUi.mount_card(_view, stock[index].mount, SIDE_PANEL, stock[index].price, Campaign.gold)
+
+
+## Row i of the Ranch: the steed, its species and level, and its price (greyed if it's too
+## much).
+func _ranch_row(i: int, r: Rect2, stock: Array) -> void:
+	var m: Dictionary = stock[i].mount
+	var labels := [
+		PrepUi.label(_view, m.name, Vector2(r.position.x, r.position.y + 6), &"NameLabel", 21),
+		PrepUi.label(_view, "%s · %s" % [tr(m.species), tr("Lv %d") % m.level], Vector2(r.position.x + 220, r.position.y + 10), &"SubLabel", 18),
+		PrepUi.label_right(_view, "%dG" % stock[i].price, r.end.x, r.position.y + 10, &"", 18)]
+	if stock[i].price > Campaign.gold:
+		for l: Label in labels:
+			l.add_theme_color_override("font_color", UiTheme.DIM)
 
 
 ## Row i of the Stable: the mount, its species and level, and its rider. Greyed when

@@ -155,6 +155,8 @@ Design: [status_effects.md](status_effects.md). Data: `data/statuses.cfg`.
 Design: [mounts.md](mounts.md), roadmap: [mounts_roadmap.md](mounts_roadmap.md).
 
 - **Families and species**: Horse, Pegasus, Drake, Camel, Thestral, Gryphon/Hippogryph, Elephant, Bear, Warg; species are variants of a family.
+- **Horse breeds**: Rouncey (the plain horse), Cob, Destrier, Courser, Thoroughbred, Palfrey, Gelding, Mustang, plus Pony, Mule, Donkey, Zebra, Zorse and Zonkey; they differ only in stats and price.
+- **Steeds' own HP and MP**: for a steed on the map without a rider (not shown anywhere yet); they never add to the rider's.
 - **Rider rules** per family: refused/required tags, tier, gender.
 - **Combined stats**: rider / 2 + mount for most stats; HP and MP stay the rider's; MOV is the species'.
 - **Mounts are characters**: their own levels (cap 10), growths, EXP formula, their own EXP bar under the rider's and level-up window, gender, colors and skills.
@@ -198,6 +200,7 @@ Costs: `data/terrain.cfg` (table in the README).
 - **Doors** (20 HP): open like a chest, or break.
 - **Breakable tiles**: Cracked Wall, Cracked Fence, Trunk (falls into water as a bridge of up to 3 tiles). Break always hits for Attack, no counter, crit or EXP, uses durability; tile HP shows on hover.
 - **Shops** on the map.
+- **Ranches** on the map: unique steeds, previewed in full, ridden at once or sent to the stable.
 - **Throne** tiles for Seize; **escape** cells.
 
 ## 13. Factions
@@ -273,6 +276,7 @@ Design: [economy.md](economy.md). Prices: `data/economy.cfg`.
 - **Income**: chapter rewards, villages, chests, enemy gold (defeat or Steal), Loot, selling at half value.
 - **Item drops**: roster `"drops": [item names]` marks items a unit carries (green, "Drops" on its status screen); a player unit that defeats it gets them (the convoy when its bag is full). Other deaths lose them; a stolen one is no longer marked.
 - **Shops**: prep screen and map shops; worn items are worth their uses left.
+- **Ranches**: prep screen and map ranches selling unique steeds, set by hand or rolled from per-shop criteria (docs/economy.md).
 - **Repair** costs the price of the uses restored.
 
 ## 20. Death and the fallen

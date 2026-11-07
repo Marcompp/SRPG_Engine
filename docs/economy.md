@@ -52,6 +52,32 @@ nothing (it isn't your army's purse).
   Sell; on the prep screen, one screen with Buy, Sell and Repair tabs (Left/Right),
   how many of each item the army owns, who can use it and the gold left after.
 
+## Ranches
+
+Shops that sell steeds (`scripts/ranch.gd`). Each steed is a unique mount, so a stock is
+rolled once and kept: bought steeds don't come back, and reloading can't reroll them.
+
+- **A stock's spec:** `"mounts"` (set by hand: `species`, `level`, optional `price`, and
+  anything a roster mount takes, such as `name`, `gender`, `skills`) and/or `"random"`
+  (`{"species": [...], "levels": [lowest, highest], "count": 2 or [1, 2]}`; repeat a
+  species for weight).
+- **On the map:** `{"type": "ranch", "cell": ..., "mounts": [...], "random": {...}}`
+  gives a unit standing on it a Ranch command. The list shows each steed's name, species,
+  level and price, with its full record beside it. Picking one asks: Ride (the unit's
+  mount from now on; the mount it rode goes to the stable) or Send to Stable. X backs out
+  without paying. Whatever can't be picked is greyed, and the record says why.
+  Buying ends the unit's turn, but a steed with Canto can still use the MOV left.
+- **Where bought steeds wait:** in `Battle.stable_arrivals`, saved with the battle, until
+  the chapter is won. A rewind or a resume gets them right along with the gold.
+- **Guests and test maps:** a guest can only send a steed to the stable. A map outside a
+  campaign has no stable: steeds can only be ridden there, and not by a unit already
+  mounted.
+- **Prep screen:** the Ranch entry, from the `"ranch"` spec of the latest chapter so far to
+  set one, else the campaign's (neither: greyed). Rolled once per chapter and saved. Buying puts the steed in the
+  stable and asks who rides it; X leaves it there.
+- **Prices (placeholders):** `[mount_prices]` in `economy.cfg` by species or family, plus
+  a quarter per level past the first; a spec's `price` overrides that.
+
 ## Services
 
 - **Repair** (the prep screen Shop's third tab) costs the price of the uses it restores: cost times

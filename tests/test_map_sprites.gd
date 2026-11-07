@@ -830,15 +830,15 @@ func test_mounts_roll_their_colors() -> void:
 	var pools: Dictionary = Mounts.SPECIES.Pegasus.colors
 	check(pools.fur.has(m.colors.fur) and pools.mane.has(m.colors.mane) and pools.eye.has(m.colors.eye),
 		"rolled from the species' pools")
-	var set := Mounts.generate("Horse", 1, {"colors": {"fur": "red"}})
-	check(set.colors.fur == "red" and Mounts.SPECIES.Horse.colors.mane.has(set.colors.mane), "hand-set and rolled")
+	var set := Mounts.generate("Rouncey", 1, {"colors": {"fur": "red"}})
+	check(set.colors.fur == "red" and Mounts.SPECIES.Rouncey.colors.mane.has(set.colors.mane), "hand-set and rolled")
 
 
 func test_steeds_on_their_own() -> void:
-	check_eq(MapSprites.steed_name("Horse"), "Horse", "a species drawn as itself")
+	check_eq(MapSprites.steed_name("Rouncey"), "Horse", "a breed drawn as its family")
 	check_eq(MapSprites.steed_name("Warg"), "Beast", "else its family's")
 	check_eq(MapSprites.steed_name("Hippogryph"), "Gryphon", "a variant named apart from its family")
-	var m := Mounts.generate("Horse", 1, {"colors": {"fur": "grey", "mane": "white", "eye": "black", "hoof": "tan"}})
+	var m := Mounts.generate("Rouncey", 1, {"colors": {"fur": "grey", "mane": "white", "eye": "black", "hoof": "tan"}})
 	check_eq(MapSprites.steed_look(m, Unit.Team.PLAYER), {"faction": "blue", "fur": "grey", "mane": "white",
 		"steed_eye": "black", "hoof": "tan"}, "its side's tack and its own colors")
 	var colors := _colors(MapSprites.compose("Horse", MapSprites.steed_look(m, Unit.Team.PLAYER)))
@@ -849,7 +849,7 @@ func test_units_wear_their_colors() -> void:
 	var stats := {"class": "Footman", "items": ["Cheap Spear", "Silver Spear"], "gender": "male", "hp": 20, "str": 5,
 		"dex": 5, "agi": 5, "lck": 5, "def": 5, "mov": 5,
 		"colors": {"skin": "dark", "hair": "red", "eye_l": "green", "eye_r": "blue"},
-		"mount": {"species": "Horse", "colors": {"fur": "grey", "mane": "white", "eye": "black", "hoof": "tan"}}}
+		"mount": {"species": "Rouncey", "colors": {"fur": "grey", "mane": "white", "eye": "black", "hoof": "tan"}}}
 	var u := Unit.create("Rider", Unit.Team.PLAYER, Vector2i.ZERO, stats)
 	check_eq(MapSprites.look_for(u), {"faction": "blue", "skin": "dark", "hair": "red", "eye_l": "green",
 		"eye_r": "blue", "fur": "grey", "mane": "white", "steed_eye": "black", "hoof": "tan", "shaft": "wood", "edge": "iron",
@@ -871,7 +871,7 @@ func test_units_wear_their_colors() -> void:
 	data.erase("colors")
 	data.mount.erase("colors")
 	var old := SaveGame.unit_from_dict(data)
-	check(Races.DATA.Human.colors.hair.has(old.colors.hair) and Mounts.SPECIES.Horse.colors.fur.has(old.mount.colors.fur),
+	check(Races.DATA.Human.colors.hair.has(old.colors.hair) and Mounts.SPECIES.Rouncey.colors.fur.has(old.mount.colors.fur),
 		"an old save rolls them")
 	data.colors = {"skin": "dark", "hair": "red", "eye_l": "green", "eye_r": "blue"}
 	var before_wings := SaveGame.unit_from_dict(data)

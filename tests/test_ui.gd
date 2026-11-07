@@ -1031,7 +1031,7 @@ func test_markers_effective_and_crit_warnings() -> void:
 	var lancer := Unit.create("Lancer", Unit.Team.PLAYER, Vector2i(2, 6), stats.merged({"class": "Footman",
 		"items": ["Cheap Spear", "Pike"]}))
 	var rider := Unit.create("Rider", Unit.Team.ENEMY, Vector2i(8, 6), stats.merged({"class": "Swordsman",
-		"mount": {"species": "Horse"}, "items": ["Cheap Sword"]}))
+		"mount": {"species": "Rouncey"}, "items": ["Cheap Sword"]}))
 	for u in [lancer, rider]:
 		b.units_root.add_child(u)
 	check(MapMarkers.is_effective(lancer, rider) and not MapMarkers.is_effective(lancer, archer),
@@ -1088,7 +1088,7 @@ Lord: Hello.
 	b.ui.hide_status()
 	# Riding: the mount's name and what it carries; its type in the left column; the
 	# mount's effect on each stat on its bar.
-	lord.mount_up(Mounts.generate("Horse", 3, {"name": "Bayard"}))
+	lord.mount_up(Mounts.generate("Rouncey", 3, {"name": "Bayard"}))
 	b.ui.show_status(lord)
 	texts = _texts(screen)
 	check(texts.has("Mount") and texts.has("Bayard"), "riders show their mount")

@@ -31,6 +31,8 @@ built one uses the Pick Units grid).
   The side panel shows the item's numbers, notes and whether the unit can use it.
 - **Trade:** the two units' portraits and items side by side; the held item stays
   outlined where it was, and a strip warns when the receiver can't use the weapon.
+- **Ranch:** the chapter's steeds for sale, the highlighted one's full record beside the
+  list; buying one asks who rides it (docs/economy.md).
 - **Shop:** Buy, Sell and Repair as tabs, a line that shows what just happened, gold and
   the gold after, how many of each item the army owns, and who can use the highlighted
   one.

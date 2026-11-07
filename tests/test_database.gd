@@ -140,7 +140,7 @@ func test_mount_tables() -> void:
 	check_eq(db.problems(), [] as Array[String], "the shipped mounts have no problems")
 	check_eq(db.merged(), Mounts.SPECIES, "merged as the game loads them")
 	check_eq(db.species_of("Beast"), ["Bear", "Warg"] as Array[String], "a family's variants")
-	check_eq(db.family_of("Horse"), "Horse", "a plain variant's family is the one named like it")
+	check_eq(db.family_of("Pegasus"), "Pegasus", "a plain variant's family is the one named like it")
 	db.set_field(false, "Warg", "mov", 8)
 	check_eq(db.merged().Warg.mov, 8, "a variant's change shows in the preview")
 	db.set_field(false, "Warg", "mov", null)
@@ -161,7 +161,7 @@ func test_mount_renames() -> void:
 	var castle: String = texts.get("res://data/levels/castle_keep.cfg", "")
 	check(castle.contains("\"species\": \"Skyhorse\"") and castle.contains("\"name\": \"Pegasus\""),
 		"rosters ride it under its new name; a unit named Pegasus keeps its name")
-	check(ClassDatabase.parsed(texts[ClassDatabase.RENAMES_FILE]).species == {"Pegasus": "Skyhorse"}, "saves follow")
+	check(ClassDatabase.parsed(texts[ClassDatabase.RENAMES_FILE]).species == {"Horse": "Rouncey", "Pegasus": "Skyhorse"}, "saves follow")
 	check(db.species.has_section("Pegasus") and not db.dirty, "a dry run changes nothing")
 	result = db.rename("Gryphon", "Griffin", true, true)
 	check_eq(result.errors, [], "renaming a family: no errors")

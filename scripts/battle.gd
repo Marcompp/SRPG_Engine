@@ -60,6 +60,7 @@ func _ready() -> void:
 	Text.manual(self)  # the code translates what it shows
 	Skills.field = units  # auras and adjacency conditions look at the units on the map
 	Skills.funds = func() -> int: return gold  # Golden Lance
+	ui.battle_gold = func() -> int: return gold
 	Skills.battle_turn = func() -> int: return turn  # Eager
 	input = _add_part(BattleInput.new(), "Input")
 	actions = _add_part(BattleActions.new(), "Actions")
@@ -233,6 +234,10 @@ func units() -> Array[Unit]:
 ## The army's funds during this battle (docs/economy.md): the campaign's when the
 ## battle starts, written back to it when the chapter is won.
 var gold := 0
+## Mounts for the stable when the chapter is won: bought on this map, or swapped out for
+## a new steed. Kept here, and saved with the battle, so a rewind or a resume gets them
+## right along with the gold (Campaign.finish_chapter moves them).
+var stable_arrivals: Array = []
 
 
 ## Adds `amount` to the funds, with a popup on `at`.
