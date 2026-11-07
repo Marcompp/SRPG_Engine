@@ -393,6 +393,55 @@ The Donkey's and Zebra's DEX base changes are −2, not the −3 first drafted: 
 skill for the Zebra, the Pony's small riders, the infertility of the Mule, the zebra crosses and the Gelding
 (with breeding), and how rare the Destrier, the Zebra and its crosses are (no rarity field yet).
 
+### Individual steeds
+
+*Decided and built 2026-11-07 (`Mounts.generate`, `roll_traits`, `with_traits`).*
+Every steed is an individual: two of the same breed and level differ.
+
+- **Traits**, rolled once when a steed is made and saved on its record (`"traits"`),
+  for breeding to use later (offspring could inherit them). Each is −2 to +2 on a
+  bell curve (2d3 − 4: 0 a third of the time, ±2 one time in nine):
+  - **Aptitude**, one per stat (HP and MP too): ±1 base and ±5 growth per point.
+  - **Talent**, one per steed: every base −1 at −2, +1 at +2 (nothing at ±1).
+  - **Potential**, one per steed: every growth ±5 per point.
+  - Talent and potential are rolled apart, so they grade a steed's overall quality;
+    an early or late bloomer is a mismatch of the two, not a roll of its own.
+  - **HP, MP and LCK count double** for both, since breed barely shapes them.
+- **Floors:** a base of 0 never changes. A growth of 0 only goes up, by half the
+  change (a clever Mule can grow some INT). Nothing else goes below 1. Final bases
+  stay within the caps; a growth may pass 100 (a +2 chance is a separate todo item).
+- **Levels:** a steed made past level 1 rolls each level-up, like any level-up.
+  A roster's hand-set `stats` are kept as set; a roster entry can also set `traits`.
+- **Old saves:** steeds from before traits get neutral ones (their stats are already set).
+- **Personality** (`Mounts.personality`): a vague summary for the stable and ranch
+  screens (not shown yet): a grade from talent and potential, then the one or two
+  strongest aptitudes, with "very" at ±2. "Late bloomer, very stubborn, aggressive."
+  For the grade, each roll counts as high or low at ±2, or at ±1 when the other
+  isn't 0:
+
+| | Potential low | Potential average | Potential high |
+|---|---|---|---|
+| **Talent high** | early bloomer | gifted | prodigy |
+| **Talent average** | set in its ways | – | promising |
+| **Talent low** | hopeless | clumsy | late bloomer |
+
+  The aptitude words:
+
+| Stat | + | − |
+|---|---|---|
+| STR | aggressive | meek |
+| INT | clever | dull |
+| DEX | biddable | stubborn |
+| AGI | energetic | lazy |
+| LCK | lucky | ill-starred |
+| DEF | sturdy | delicate |
+| HP | robust | sickly |
+| MP | uncanny | – |
+
+Open: re-rolling. Roster and enemy steeds are made when a chapter starts, so
+restarting a chapter rolls them again (a resumed battle keeps them; ranch stock is
+rolled once and saved).
+
 ### Undead mounts
 
 Bond resurrects the mount with the rider, so any rideable species can become undead:

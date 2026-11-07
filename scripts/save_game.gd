@@ -139,7 +139,8 @@ static func unit_from_dict(data: Dictionary) -> Unit:
 
 
 ## Older mount records: a renamed species takes its new name (Mounts.current_species);
-## one from before mounts had HP and MP gets its species' average for its level;
+## one from before mounts had HP and MP gets its species' average for its level, and
+## one from before traits gets neutral ones;
 ## one from before colors (or before a color key, like hooves) rolls the ones it's
 ## missing (the unit's, like wings, are rolled in unit_from_dict).
 static func migrate_mount(record: Dictionary) -> void:
@@ -150,6 +151,9 @@ static func migrate_mount(record: Dictionary) -> void:
 		if not record.stats.has(s):
 			record.stats[s] = Mounts.average_stat(record.species, s, record.level)
 			record.growths[s] = Mounts.species_data(record.species).growths.get(s, 0)
+	# From before traits: an unremarkable one, since its stats are already set.
+	if not record.has("traits"):
+		record["traits"] = {"aptitude": {}, "talent": 0, "potential": 0}
 	if not Mounts.COLOR_KEYS.all(func(k): return record.get("colors", {}).has(k)):
 		record["colors"] = Mounts.roll_colors(record.species, record.get("colors", {}))
 

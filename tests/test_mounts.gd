@@ -151,7 +151,8 @@ func test_horse_breeds() -> void:
 
 
 func test_mount_hp_and_mp() -> void:
-	var horse := Mounts.generate("Rouncey", 1)
+	var neutral := {"aptitude": {}, "talent": 0, "potential": 0}
+	var horse := Mounts.generate("Rouncey", 1, {"traits": neutral})
 	check_eq([horse.stats.hp, horse.stats.mp], [20, 0], "a steed's own HP and MP")
 	check_eq(Mounts.cap("Rouncey", "hp"), Classes.DEFAULT_CAPS.hp, "capped as units are")
 	var lord := unit_named("Lord")
@@ -167,6 +168,62 @@ func test_mount_hp_and_mp() -> void:
 	SaveGame.migrate_mount(old)
 	check_eq([old.species, old.stats.hp, old.growths.hp], ["Rouncey", Mounts.average_stat("Rouncey", "hp", 3), 60],
 		"an old Horse is a Rouncey, with its average HP for its level")
+	check_eq(old.traits, neutral, "and unremarkable traits")
+
+
+func test_individual_steeds() -> void:
+	seed(7)
+	var neutral := {"aptitude": {}, "talent": 0, "potential": 0}
+	var plain := Mounts.generate("Rouncey", 1, {"traits": neutral})
+	check_eq([plain.stats.str, plain.growths.str], [2, 40], "neutral traits: the breed's own values")
+	# Aptitude: +/-1 base and +/-5 growth a point; HP, MP and LCK count double.
+	var gifted := {"aptitude": {"str": 2, "lck": 1, "hp": -1}}
+	var m := Mounts.generate("Rouncey", 1, {"traits": gifted})
+	check_eq([m.stats.str, m.growths.str], [4, 50], "a gifted stat")
+	check_eq([m.stats.lck, m.growths.lck], [3, 40], "LCK counts double")
+	check_eq([m.stats.hp, m.growths.hp], [18, 50], "and so does HP")
+	# Talent: every base, at +/-2 only. Potential: every growth, 5 a point. Apart.
+	var gifted_now := Mounts.generate("Rouncey", 1, {"traits": {"talent": 2}})
+	check_eq([gifted_now.stats.str, gifted_now.growths.str, gifted_now.stats.hp], [3, 40, 22], "talent: bases only")
+	var a_bit := Mounts.generate("Rouncey", 1, {"traits": {"talent": 1}})
+	check_eq(a_bit.stats.str, 2, "a little talent changes nothing")
+	var promising := Mounts.generate("Rouncey", 1, {"traits": {"potential": -1}})
+	check_eq([promising.stats.str, promising.growths.str, promising.growths.hp], [2, 35, 50], "potential: growths only")
+	# Floors: a 0 base stays 0, a 0 growth only rises (by half), nothing else under 1.
+	var magic := Mounts.generate("Donkey", 1, {"traits": {"aptitude": {"int": 2, "mp": 2}}})
+	check_eq([magic.stats.int, magic.growths.int, magic.stats.mp, magic.growths.mp], [0, 5, 0, 10],
+		"a donkey's zero INT and MP: bases stay, growths rise by half")
+	var dull := Mounts.generate("Donkey", 1, {"traits": {"aptitude": {"int": -2, "dex": -2, "lck": -2}, "talent": 2, "potential": -2}})
+	check_eq([dull.growths.int, dull.stats.dex, dull.growths.dex, dull.stats.lck], [0, 0, 1, 1],
+		"and never fall below 0; nothing else below 1")
+	var strong := Mounts.generate("Zebra", 1, {"traits": {"aptitude": {"str": 2}, "talent": 2}})
+	check_eq(strong.stats.str, 8, "a strong early bloomer")
+	Campaign.overrides = {"mount_cap": 5}
+	strong = Mounts.generate("Zebra", 1, {"traits": strong.traits})
+	check_eq(strong.stats.str, 7, "bases within the caps")
+	Campaign.overrides = {}
+	# Rolled traits and levels: individuals.
+	var traits := Mounts.roll_traits()
+	check(traits.aptitude.keys().size() == 8 and traits.aptitude.values().all(func(v): return v >= -2 and v <= 2),
+		"an aptitude per stat, -2 to +2")
+	var looks := {}
+	var zeros := 0
+	for i in 90:
+		var t := Mounts.roll_traits()
+		zeros += t.aptitude.values().count(0)
+		looks[str(Mounts.generate("Rouncey", 5, {"traits": neutral}).stats)] = true
+	check(zeros > 90 * 8 / 4 and zeros < 90 * 8 / 2, "average is the most common (about a third)")
+	check(looks.size() > 10, "each level is rolled, so same-trait steeds differ")
+	check_eq(Mounts.generate("Rouncey", 5, {"stats": {"str": 9}}).stats.str, 9, "a roster's stats are kept")
+	# Personality.
+	check_eq(Mounts.personality({"traits": {"aptitude": {"dex": -2, "agi": 1, "str": 1, "def": 1}, "talent": -1, "potential": 2}}),
+		"Late bloomer, very stubborn, aggressive", "the grade, then the strongest aptitudes")
+	check_eq(Mounts.personality({"traits": {"aptitude": {"mp": -2, "agi": 1}, "talent": 1, "potential": 0}}), "Energetic",
+		"words only where there are any: a little talent alone isn't a grade")
+	check_eq(Mounts.personality({"traits": {"talent": 1, "potential": 1}}), "Prodigy", "but a little of both is")
+	check_eq(Mounts.personality({"traits": {"talent": 2, "potential": -1}}), "Early bloomer", "talent over potential")
+	check_eq(Mounts.personality({"traits": {"talent": 0, "potential": -2}}), "Set in its ways", "no potential")
+	check_eq(Mounts.personality({"traits": neutral}), "", "an unremarkable steed")
 
 
 func test_mount_exp_shows() -> void:

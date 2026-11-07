@@ -3,8 +3,9 @@ extends RefCounted
 ## Mounts: creatures units ride into battle (design: docs/mounts.md).
 ##
 ## A mount is a record (a Dictionary): {"name", "species", "gender" (visible, for
-## flavor), "level", "exp", "stats": {STATS}, "growths": {STATS}, "skills", "colors":
-## {COLOR_KEYS: color names its sprites are painted with}}.
+## flavor), "level", "exp", "stats": {STATS + POOLS}, "growths": {STATS + POOLS},
+## "traits" (see roll_traits), "skills", "colors": {COLOR_KEYS: color names its
+## sprites are painted with}}.
 ## Mounting reclasses the rider into the class its family's line gives for its
 ## weapons (see Classes.mount_options); the species supplies move type, tags, MOV
 ## and innate skills. While mounted:
@@ -28,6 +29,28 @@ const POOLS: Array[String] = ["hp", "mp"]
 const DEFAULT_CAP := 10
 ## A mount's colors (its record's "colors").
 const COLOR_KEYS: Array[String] = ["fur", "mane", "eye", "hoof"]
+
+## Each point of a trait (see roll_traits): an aptitude moves its stat's base by
+## APTITUDE_BASE and growth by APTITUDE_GROWTH; potential moves every growth by
+## POTENTIAL_GROWTH; talent moves every base by 1, at +/-2 only.
+const APTITUDE_BASE := 1
+const APTITUDE_GROWTH := 5
+const POTENTIAL_GROWTH := 5
+## Stats breeds barely shape: their traits count double.
+const DOUBLED_TRAITS: Array[String] = ["hp", "mp", "lck"]
+## The personality words for an aptitude: [positive, negative] ("" for none).
+## A mount's overall grade, by its (talent, potential), each -1 low, 0 or 1 high (see
+## personality).
+const GRADE_WORDS := {  # i18n
+	Vector2i(1, -1): "early bloomer", Vector2i(1, 0): "gifted", Vector2i(1, 1): "prodigy",
+	Vector2i(0, -1): "set in its ways", Vector2i(0, 1): "promising",
+	Vector2i(-1, -1): "hopeless", Vector2i(-1, 0): "clumsy", Vector2i(-1, 1): "late bloomer",
+}
+const TRAIT_WORDS := {  # i18n
+	"str": ["aggressive", "meek"], "int": ["clever", "dull"], "dex": ["biddable", "stubborn"],
+	"agi": ["energetic", "lazy"], "lck": ["lucky", "ill-starred"], "def": ["sturdy", "delicate"],
+	"hp": ["robust", "sickly"], "mp": ["uncanny", ""],
+}
 
 ## Families (data/mount_families.cfg) hold the defaults; each species
 ## (data/mount_species.cfg) is a variant of one, inheriting everything and listing only
@@ -172,35 +195,119 @@ static func default_level(rider: Unit) -> int:
 	return clampi(lv * LEVEL_CAP / Experience.LEVEL_CAP, 1, level_cap())
 
 
-## A mount of `species` at `level`, with average stats for that level (base plus
-## growth x levels gained, rounded down), so roster and enemy mounts are predictable.
-## `extra` (a roster "mount" entry) can set "name", "gender", "skills", "stats" and
-## "colors" (any of COLOR_KEYS; the rest are rolled).
+## A new mount of `species` at `level`, an individual: its traits (roll_traits) shape
+## its species' bases and growths (with_traits), then each level past the first is
+## rolled as a level-up. `extra` (a roster "mount" entry) can set "name", "gender",
+## "skills", "traits", "stats" (kept as set, past the rolls) and "colors" (any of
+## COLOR_KEYS; the rest are rolled).
 static func generate(species: String, level := 1, extra := {}) -> Dictionary:
 	var data := species_data(species)
-	level = clampi(level, 1, level_cap())
+	var traits: Dictionary = extra.get("traits", {}).duplicate(true)
+	if traits.is_empty():
+		traits = roll_traits()
 	var stats := {}
+	var growths := {}
 	for s in STATS + POOLS:
-		stats[s] = average_stat(species, s, level)
-	stats.merge(extra.get("stats", {}), true)
-	return {
+		stats[s] = mini(with_traits(data.base.get(s, 0), s, traits, false), cap(species, s))
+		growths[s] = with_traits(data.growths.get(s, 0), s, traits, true)
+	var mount := {
 		"name": extra.get("name", NAMES.pick_random()),
 		"species": species,
 		"gender": extra.get("gender", Races.pick_gender(data.get("gender_ratio", Races.DEFAULT_GENDER_RATIO))),
-		"level": level,
+		"level": 1,
 		"exp": 0,
 		"stats": stats,
-		"growths": data.growths.duplicate(),
+		"growths": growths,
+		"traits": traits,
 		"skills": extra.get("skills", []).duplicate(),
 		"colors": roll_colors(species, extra.get("colors", {})),
 	}
+	for i in clampi(level, 1, level_cap()) - 1:
+		mount.level += 1
+		_roll_level_up(mount)
+	stats.merge(extra.get("stats", {}), true)
+	return mount
+
+
+## A new mount's traits, each rolled -2 to +2 on a bell curve (2d3 - 4: 0 a third of
+## the time, +/-2 one time in nine): {"aptitude": {stat: how gifted it is in it, for
+## STATS + POOLS}, "talent": its bases overall, "potential": its growths overall}.
+## Kept on the record, for breeding to come.
+static func roll_traits() -> Dictionary:
+	var aptitude := {}
+	for s in STATS + POOLS:
+		aptitude[s] = _bell()
+	return {"aptitude": aptitude, "talent": _bell(), "potential": _bell()}
+
+
+static func _bell() -> int:
+	return randi_range(1, 3) + randi_range(1, 3) - 4
+
+
+## A species' base (or with `growth`, growth) `value` for `stat`, changed by `traits`
+## (see the trait constants; DOUBLED_TRAITS count double). A base of 0 stays 0; a
+## growth of 0 only goes up, by half the change. Nothing else goes under 1.
+static func with_traits(value: int, stat: String, traits: Dictionary, growth: bool) -> int:
+	var aptitude: int = traits.get("aptitude", {}).get(stat, 0)
+	var change: int
+	if growth:
+		change = APTITUDE_GROWTH * aptitude + POTENTIAL_GROWTH * int(traits.get("potential", 0))
+	else:
+		change = APTITUDE_BASE * aptitude + int(traits.get("talent", 0) / 2.0)
+	if stat in DOUBLED_TRAITS:
+		change *= 2
+	if value == 0:
+		return maxi(0, floori(change / 2.0)) if growth else 0
+	return maxi(1, value + change)
+
+
+## A vague picture of a mount's traits, as the stable and ranch can show it ("Late
+## bloomer, very stubborn"): its grade (GRADE_WORDS: talent and potential, each
+## counted at +/-2, or at +/-1 when the other isn't 0), then its one or two strongest
+## aptitudes ("very" at +/-2); "" for an unremarkable mount.
+static func personality(mount: Dictionary) -> String:
+	var traits: Dictionary = mount.get("traits", {})
+	var words: Array[String] = []
+	var talent: int = traits.get("talent", 0)
+	var potential: int = traits.get("potential", 0)
+	var grade := Vector2i(_grade(talent, potential), _grade(potential, talent))
+	if GRADE_WORDS.has(grade):
+		words.append(String(TranslationServer.translate(GRADE_WORDS[grade])))
+	var order: Array[String] = STATS + POOLS
+	var ranked := []  # [stat, aptitude]
+	for s in order:
+		var value: int = traits.get("aptitude", {}).get(s, 0)
+		if value != 0 and TRAIT_WORDS[s][0 if value > 0 else 1] != "":
+			ranked.append([s, value])
+	ranked.sort_custom(func(a: Array, b: Array) -> bool:
+		return absi(a[1]) > absi(b[1]) or (absi(a[1]) == absi(b[1]) and order.find(a[0]) < order.find(b[0])))
+	for pair: Array in ranked.slice(0, 2):
+		var word := String(TranslationServer.translate(TRAIT_WORDS[pair[0]][0 if pair[1] > 0 else 1]))
+		words.append(String(TranslationServer.translate("very %s")) % word if absi(pair[1]) == 2 else word)
+	var text := ", ".join(words)
+	return text.left(1).to_upper() + text.substr(1)
 
 
 ## A `species` mount's `stat` at `level` on average: base plus growth x levels gained
-## (rounded down), within its cap.
+## (rounded down), within its cap. For old records missing a stat (SaveGame.migrate_mount).
 static func average_stat(species: String, stat: String, level: int) -> int:
 	var data := species_data(species)
 	return mini(data.base.get(stat, 0) + floori(data.growths.get(stat, 0) * (level - 1) / 100.0), cap(species, stat))
+
+
+## -1, 0 or 1: `value`'s sign at +/-2, or at +/-1 when `other` isn't 0.
+static func _grade(value: int, other: int) -> int:
+	return signi(value) if absi(value) == 2 or other != 0 else 0
+
+
+## Rolls one level-up's stat gains ({stat: 1}) into `mount`, against its growths.
+static func _roll_level_up(mount: Dictionary) -> Dictionary:
+	var gains := {}
+	for s in STATS + POOLS:
+		if mount.stats.get(s, 0) < cap(mount.species, s) and randi_range(0, 99) < mount.growths.get(s, 0):
+			mount.stats[s] = mount.stats.get(s, 0) + 1
+			gains[s] = 1
+	return gains
 
 
 ## Every skill a mount gives its rider: its own, then its species'.
@@ -319,12 +426,7 @@ static func gain_exp(mount: Dictionary, amount: int) -> Array:
 	while mount.exp >= EXP_PER_LEVEL and mount.level < level_cap():
 		mount.exp -= EXP_PER_LEVEL
 		mount.level += 1
-		var gains := {}
-		for s in STATS + POOLS:
-			if mount.stats.get(s, 0) < cap(mount.species, s) and randi_range(0, 99) < mount.growths.get(s, 0):
-				mount.stats[s] += 1
-				gains[s] = 1
-		level_ups.append(gains)
+		level_ups.append(_roll_level_up(mount))
 	if mount.level >= level_cap():
 		mount.exp = 0
 	return level_ups
