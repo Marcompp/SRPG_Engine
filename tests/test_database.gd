@@ -130,9 +130,11 @@ func test_renamed_items_spells_and_skills_load() -> void:
 	check_eq(u.personal_skills, ["Coup de Grâce"] as Array[String], "and skills")
 	check(u.learn_table[20] == "Coup de Grâce" and u.spell_table[5] == "Spark", "and the level-up tables")
 	u.free()
-	var objects := [{"type": "chest", "item": "Killing Edge"}, {"type": "shop", "stock": ["Antitoxin", "Potion"]}]
+	var objects := [{"type": "chest", "item": "Killing Edge"}, {"type": "shop", "stock": ["Antitoxin", "Potion"]},
+		{"type": "shop", "stock": [{"item": "Antitoxin", "count": 0}]}]
 	SaveGame.migrate_objects(objects)
 	check(objects[0].item == "Lethal Sword" and objects[1].stock == ["Antidote", "Potion"], "chests and shops in a suspend")
+	check_eq(objects[2].stock, [{"item": "Antidote", "count": 0}], "limited stock too, with what's left")
 
 
 func test_mount_tables() -> void:

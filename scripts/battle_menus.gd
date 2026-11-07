@@ -27,13 +27,6 @@ var steal_choices: Array[int] = []
 var item_index := -1
 ## Passengers behind the Unload menu's entries.
 var passenger_choices: Array[Unit] = []
-## Shop on the map: the item names behind the Buy menu's entries, and whether the
-## unit bought or sold anything this visit (then leaving ends its turn).
-var shop_stock: Array = []
-var shop_used := false
-## A ranch here: its offers (see Ranch), and the one being bought.
-var ranch_stock: Array = []
-var ranch_offer := {}
 
 
 func _init(owner: BattleInput) -> void:
@@ -52,8 +45,6 @@ func open(menu: String, options: Array[String], title := "", disabled := {}) -> 
 		battle.ui.hide_items()
 	# The rewind menu previews each turn's board.
 	battle.ui.menu_board = _rewind_board if menu == "rewind" else Callable()
-	# A ranch previews the highlighted steed, and the one being bought after that.
-	battle.ui.menu_steed = _steed_preview if menu in ["ranch", "ranch_how", "ranch_class"] else Callable()
 	battle.ui.show_menu(options, at, title, disabled)
 	# The items: the Items list in place of the menu, kept up (on that item) while
 	# the item's commands are open.
@@ -376,11 +367,9 @@ func accept() -> void:
 					input.last_action = "open"
 					_act(battle.actions.do_open.bind(selected))
 				"Shop":
-					shop_used = false
-					open_shop_menu()
+					input.shop.open()
 				"Ranch":
-					shop_used = false
-					open_ranch()
+					input.ranch.open()
 				"Attack":
 					open_attack_menu()
 				"Break":
@@ -427,30 +416,6 @@ func accept() -> void:
 						targeting.start_ability(choice)
 		"canto":
 			input.finish_action(true)
-		"shop":
-			if battle.ui.menu_choice() == "Buy":
-				open_shop_buy()
-			else:
-				open_shop_sell()
-		"shop_buy":
-			_buy(shop_stock[battle.ui.menu_index])
-		"shop_sell":
-			_sell(battle.ui.menu_index)
-		"ranch":
-			ranch_offer = ranch_stock[battle.ui.menu_index]
-			_open_ranch_how()
-		"ranch_how":
-			if battle.ui.menu_index == 1:
-				_buy_steed()
-			else:
-				var options: Array[String] = []
-				options.assign(selected.mount_options(ranch_offer.mount.species))
-				if options.size() > 1:
-					open("ranch_class", options, tr("Ride as:"))
-				else:
-					_buy_steed(options[0])
-		"ranch_class":
-			_buy_steed(battle.ui.menu_choice())
 		"attack":
 			selected.equip(weapon_choices[battle.ui.menu_index])
 			targeting.start_units("attack", battle.actions.enemies_in_range(selected, selected.weapon))
@@ -524,133 +489,10 @@ func cancel() -> void:
 			open_items_menu(item_index)
 		"discard":
 			open_item_menu(item_index)
-		"shop":
-			# Buying or selling ends the turn; just looking doesn't.
-			if shop_used:
-				input.finish_action()
-			else:
-				open_unit_menu()
-		"shop_buy", "shop_sell":
-			open_shop_menu()
-		"ranch":
-			# As in a shop: buying ends the turn, just looking doesn't.
-			if shop_used:
-				input.finish_action()
-			else:
-				open_unit_menu()
-		"ranch_how":
-			open_ranch(ranch_stock.find(ranch_offer))
-		"ranch_class":
-			_open_ranch_how()
 		"steal":
 			input.targeting.start_units("steal", battle.actions.steal_targets(selected))
 		"repair":
 			open_item_menu(repair_kit)
-
-
-# --- Ranch on the map (see Ranch) -----------------------------------------------
-
-## The steeds for sale, each previewed beside the list; `at`: the entry to start on.
-## With none left (the last was just bought), the unit's turn is over.
-func open_ranch(at := 0) -> void:
-	ranch_stock = battle.map.object_at(selected.cell).stock
-	if ranch_stock.is_empty():
-		input.finish_action()
-		return
-	var options: Array[String] = []
-	var disabled := {}
-	for i in ranch_stock.size():
-		options.append(Ranch.label(ranch_stock[i]))
-		if ranch_stock[i].price > battle.gold:
-			disabled[i] = tr("Not enough gold")
-	open("ranch", options, tr("Ranch  Gold %d") % battle.gold, disabled)
-	battle.ui.menu_select(at)
-
-
-## Whether the steed being bought goes under this unit or to the stable.
-func _open_ranch_how() -> void:
-	var options: Array[String] = ["Ride", "Send to Stable"]  # i18n
-	var disabled := {}
-	var cant_ride := Ranch.ride_problem(selected, ranch_offer.mount)
-	if cant_ride != "":
-		disabled[0] = cant_ride
-	if Ranch.stable_problem() != "":
-		disabled[1] = Ranch.stable_problem()
-	open("ranch_how", options, tr("Buy {mount}?").format({"mount": ranch_offer.mount.name}), disabled)
-	if disabled.has(0) and not disabled.has(1):
-		battle.ui.menu_select(1)
-
-
-## The offer the preview shows: the one being bought, else the highlighted one.
-func _steed_preview(index: int) -> Dictionary:
-	return ranch_stock[index] if context == "ranch" else ranch_offer
-
-
-## `pick`: the class to ride as; "" sends it to the stable.
-func _buy_steed(pick := "") -> void:
-	var m: Dictionary = ranch_offer.mount
-	battle.actions.buy_steed(selected, ranch_offer, pick)
-	var text := tr("{unit} rides {mount}") if pick != "" else tr("{mount} to stable")
-	selected.popup(text.format({"unit": selected.unit_name, "mount": m.name}), Color.GOLD)
-	shop_used = true
-	input.move_committed = true
-	open_ranch()
-
-
-# --- Shop on the map (see Shop) -------------------------------------------------
-
-func open_shop_menu() -> void:
-	var options: Array[String] = ["Buy", "Sell"]  # i18n
-	open("shop", options, tr("Shop  Gold %d") % battle.gold)
-
-
-func open_shop_buy() -> void:
-	shop_stock = battle.map.object_at(selected.cell).get("stock", [])
-	var options: Array[String] = []
-	for item_name: String in shop_stock:
-		options.append(Shop.buy_label(item_name, battle.gold))
-	if options.is_empty():
-		open_shop_menu()
-		return
-	open("shop_buy", options, tr("Buy  Gold %d") % battle.gold)
-
-
-func open_shop_sell() -> void:
-	var options: Array[String] = []
-	for item in selected.items:
-		options.append(Shop.sell_label(item))
-	if options.is_empty():
-		open_shop_menu()
-		return
-	open("shop_sell", options, tr("Sell  Gold %d") % battle.gold)
-
-
-## Into the unit's inventory, or the campaign's convoy when it's full.
-func _buy(item_name: String) -> void:
-	var full := selected.items.size() >= Unit.MAX_ITEMS
-	if not Shop.can_afford(item_name, battle.gold):
-		selected.popup(tr("Not enough gold"), Color.LIGHT_GRAY)
-	elif full and not Campaign.active:
-		selected.popup(tr("No room"), Color.LIGHT_GRAY)
-	else:
-		battle.gold -= Items.cost(item_name)
-		selected.popup(battle.actions.give_item(selected, item_name), Color.GOLD)
-		shop_used = true
-		input.move_committed = true
-	open_shop_buy()
-
-
-func _sell(index: int) -> void:
-	var price := Items.sell_price(selected.items[index])
-	if price <= 0:
-		selected.popup(tr("Can't sell"), Color.LIGHT_GRAY)
-	else:
-		battle.gold += price
-		selected.items.remove_at(index)
-		selected.popup(tr("+%d gold") % price, Color.GOLD)
-		shop_used = true
-		input.move_committed = true
-	open_shop_sell()
 
 
 ## A scroll or spellbook is used up (and ends the turn) only if its skill or spell

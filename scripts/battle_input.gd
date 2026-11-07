@@ -15,6 +15,8 @@ var battle: Battle
 var menus := BattleMenus.new(self)
 var targeting := BattleTargeting.new(self)
 var trade := BattleTrade.new(self)
+var shop := BattleShop.new(self)
+var ranch := BattleRanch.new(self)
 var formation := BattleFormation.new(self)
 
 ## The selected unit bobs faster while it's selected (Unit.lifted).
@@ -240,6 +242,24 @@ func _unhandled_input(event: InputEvent) -> void:
 				trade.accept()
 			elif cancel:
 				trade.cancel()
+		Battle.State.SHOP:
+			if dir != Vector2i.ZERO:
+				shop.move(dir)
+			elif accept:
+				shop.accept()
+			elif cancel:
+				shop.cancel()
+			elif danger:
+				shop.toggle()
+		Battle.State.RANCH:
+			if dir != Vector2i.ZERO:
+				ranch.move(dir)
+			elif accept:
+				ranch.accept()
+			elif cancel:
+				ranch.cancel()
+			elif danger:
+				ranch.toggle()
 		Battle.State.GAME_OVER:
 			# A won map's outro plays first.
 			if accept:
@@ -298,6 +318,10 @@ func _accept_valid() -> bool:
 			return battle.ui.unit_list.selected_unit() != null
 		Battle.State.MENU:
 			return not battle.ui.menu_disabled.has(battle.ui.menu_index)
+		Battle.State.SHOP:
+			return shop.can_accept()
+		Battle.State.RANCH:
+			return ranch.can_accept()
 	return true
 
 

@@ -163,7 +163,7 @@ static func mount_card(parent: Control, m: Dictionary, rect: Rect2, price := -1,
 	label(parent, "%s, %s · %s" % [say.call(m.species), say.call(m.gender), say.call("Lv %d") % m.level],
 		Vector2(x, y + 40), &"SubLabel", 18)
 	if price >= 0:
-		var cost := label_right(parent, "%dG" % price, x + width, y + 6, &"NameLabel", 22)
+		var cost := label_right(parent, "%sG" % thousands(price), x + width, y + 6, &"NameLabel", 22)
 		if price > gold:
 			cost.add_theme_color_override("font_color", WARN)
 	y += 76
@@ -184,10 +184,11 @@ static func mount_card(parent: Control, m: Dictionary, rect: Rect2, price := -1,
 	var skills := Mounts.skills_of(m)
 	if skills.is_empty():
 		label(parent, say.call("None"), Vector2(x, y), &"SubLabel", 17)
-	# In a column, which knows how tall each wrapped description came out.
+	# In a column, which knows how tall each wrapped description came out; the
+	# picture beside it.
 	var column := VBoxContainer.new()
 	column.position = Vector2(x, y)
-	column.custom_minimum_size.x = width
+	column.custom_minimum_size.x = width - 136
 	column.add_theme_constant_override("separation", 4)
 	parent.add_child(column)
 	for skill: String in skills:
@@ -202,7 +203,7 @@ static func mount_card(parent: Control, m: Dictionary, rect: Rect2, price := -1,
 	var steed := MapSprites.steed_name(m.species)
 	if steed != "":
 		sprite(parent, MapSprites.frames(steed, MapSprites.steed_look(m, Unit.Team.PLAYER), "idle"),
-			Unit.Team.PLAYER, Rect2(rect.position.x, rect.end.y - 170, rect.size.x, 130), 2.0)
+			Unit.Team.PLAYER, Rect2(x + width - 124, y - 22, 124, 124), 1.5)
 	if note != "":
 		label(parent, note, Vector2(x, rect.end.y - 34), &"", 17).add_theme_color_override("font_color", WARN)
 
@@ -318,14 +319,8 @@ static func key_hint(parent: Control, key: String, text: String, pos: Vector2) -
 ## Returns where the details end.
 static func item_detail(parent: Control, it: Dictionary, rect: Rect2, where := "", u: Unit = null) -> float:
 	var x := rect.position.x + 26
-	var y := rect.position.y + 24
 	var w := rect.size.x - 52
-	box(parent, Rect2(x, y, 52, 52), Color(UiTheme.GOLD, 0.12), Color(UiTheme.GOLD, 0.4))
-	icon(parent, ClassIcon.for_item(it), Vector2(x + 8.5, y + 8.5), 35)
-	label(parent, it.name, Vector2(x + 66, y), &"TitleLabel", 24)
-	var kind := TranslationServer.translate(str(it.type).capitalize()) if Items.is_weapon(it) else TranslationServer.translate("Item")
-	label(parent, kind + (" · " + where if where != "" else ""), Vector2(x + 66, y + 30), &"SubLabel", 17)
-	y += 72
+	var y := item_head(parent, it, Vector2(x, rect.position.y + 24), where)
 	if Items.is_weapon(it):
 		weapon_cells(parent, it, Vector2(x, y), w)
 		y += 70
@@ -345,4 +340,144 @@ static func item_detail(parent: Control, it: Dictionary, rect: Rect2, where := "
 		var n := wrapped(parent, note.format({"unit": u.unit_name, "type": TranslationServer.translate(str(it.type))}), Vector2(x, y), w, &"", 18)
 		n.add_theme_color_override("font_color", GOOD if can else WARN)
 		y += text_height(n)
+	return y
+
+
+## An item's icon, name and kind (with `where` it is, if given) at `pos`. Returns where
+## it ends.
+static func item_head(parent: Control, it: Dictionary, pos: Vector2, where := "") -> float:
+	box(parent, Rect2(pos.x, pos.y, 52, 52), Color(UiTheme.GOLD, 0.12), Color(UiTheme.GOLD, 0.4))
+	icon(parent, ClassIcon.for_item(it), Vector2(pos.x + 8.5, pos.y + 8.5), 35)
+	label(parent, it.name, Vector2(pos.x + 66, pos.y), &"TitleLabel", 24)
+	var kind := TranslationServer.translate(str(it.type).capitalize()) if Items.is_weapon(it) else TranslationServer.translate("Item")
+	label(parent, kind + (" · " + where if where != "" else ""), Vector2(pos.x + 66, pos.y + 30), &"SubLabel", 17)
+	return pos.y + 72
+
+
+## The name strip at the top of a unit's inventory window: map token, name, class and
+## how full the bag is, over a rule at `rect`'s y + `height`.
+static func unit_head(parent: Control, u: Unit, rect: Rect2, height := 76.0) -> void:
+	token(parent, u, Rect2(rect.position.x + 22, rect.position.y + 16, 48, 48))
+	label(parent, u.unit_name, rect.position + Vector2(84, 12), &"NameLabel", 24)
+	label(parent, TranslationServer.translate(u.unit_class), rect.position + Vector2(84, 44), &"SubLabel", 16)
+	label_right(parent, "%d / %d" % [u.items.size(), Unit.MAX_ITEMS], rect.end.x - 24, rect.position.y + 24,
+		&"SubLabel", 18)
+	rule(parent, Vector2(rect.position.x + 20, rect.position.y + height), rect.size.x - 40, 0.25)
+
+
+## `u`'s item slots from `pos`, `width` wide and `slot` tall each (E on the equipped
+## weapon); `incoming`, an item about to be added ({}: none), outlined in the first empty
+## slot. Returns where they end.
+static func inventory(parent: Control, u: Unit, pos: Vector2, width: float, slot := 40.0, incoming := {}) -> float:
+	var equipped := u.equipped_index()
+	for i in Unit.MAX_ITEMS:
+		var r := Rect2(pos.x + 30, pos.y + i * slot, width - 30, slot)
+		if i < u.items.size():
+			var it: Dictionary = u.items[i]
+			var note: String = TranslationServer.translate("E") if i == equipped else wear_note(it)
+			item_row(parent, it, r, note, Items.is_weapon(it) and not u.can_wield(it))
+		elif i == u.items.size() and not incoming.is_empty():
+			box(parent, Rect2(r.position.x - 8, r.position.y + 2, r.size.x + 8, r.size.y - 4), Color(UiTheme.GOLD, 0.1),
+				Color(UiTheme.GOLD_PALE, 0.6))
+			item_row(parent, incoming, r, TranslationServer.translate("new"))
+		else:
+			item_row(parent, {}, r)
+	return pos.y + Unit.MAX_ITEMS * slot
+
+
+## A shop's strip in `rect`: its keeper's portrait (standing up out of the strip) and
+## name, and `text` (what it says, or `news` of what just happened, in gold). A shop
+## with no keeper ({}) has just the text.
+static func shop_strip(parent: Control, rect: Rect2, keeper: Dictionary, text: String, news := false) -> void:
+	panel(parent, rect)
+	var x := rect.position.x + 28
+	var y := rect.position.y + 22
+	if keeper.has("name"):
+		var face := Rect2(rect.position.x + 16, rect.position.y - 32, 100, rect.size.y + 26)
+		var frame := box(parent, face, Factions.COLORS[Factions.NEUTRAL].darkened(0.45), Color(UiTheme.GOLD, 0.6))
+		var letter := label(frame, keeper.name.left(1), Vector2.ZERO, &"NameLabel", 48)
+		letter.size = face.size
+		letter.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		letter.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		x = face.end.x + 22
+		label(parent, TranslationServer.translate(keeper.name), Vector2(x, rect.position.y + 10), &"CaptionLabel")
+		y = rect.position.y + 32
+	var said := wrapped(parent, text, Vector2(x, y), rect.end.x - 28 - x, &"", 22)
+	if news:
+		said.add_theme_color_override("font_color", UiTheme.GOLD_BRIGHT)
+
+
+## The funds in `rect`, and what they'd be after `change` (0: no line), in WARN when
+## they'd go below 0.
+static func gold_box(parent: Control, rect: Rect2, gold: int, change := 0) -> void:
+	panel(parent, rect)
+	label(parent, TranslationServer.translate("Gold"), rect.position + Vector2(24, 18), &"CaptionLabel")
+	label_right(parent, thousands(gold), rect.end.x - 24, rect.position.y + 10, &"NameLabel", 30)
+	if change != 0:
+		var after := label_right(parent, TranslationServer.translate("after: %s") % thousands(gold + change), rect.end.x - 24,
+			rect.position.y + 46, &"SubLabel", 17)
+		after.add_theme_color_override("font_color", WARN if gold + change < 0 else GOOD if change > 0 else UiTheme.DIM)
+
+
+## 12,345.
+static func thousands(n: int) -> String:
+	var s := str(absi(n))
+	var out := ""
+	while s.length() > 3:
+		out = "," + s.right(3) + out
+		s = s.left(s.length() - 3)
+	return ("-" if n < 0 else "") + s + out
+
+
+## Weapon `w`'s numbers beside `held`'s (the one a unit would set it next to), from
+## `pos`, `width` wide: lighter is better for Weight, more reach for Range. Returns
+## where it ends.
+static func compare(parent: Control, w: Dictionary, held: Dictionary, pos: Vector2, width: float) -> float:
+	var reach := func(x: Dictionary) -> String:
+		return str(x.min_rng) if x.min_rng == x.max_rng else "%d-%d" % [x.min_rng, x.max_rng]
+	var rows := [  # i18n
+		["Might", str(w.mt), str(held.mt), w.mt - held.mt],
+		["Hit", str(w.hit), str(held.hit), w.hit - held.hit],
+		["Crit", str(w.crit), str(held.crit), w.crit - held.crit],
+		["Weight", str(w.wt), str(held.wt), held.wt - w.wt],
+		["Range", reach.call(w), reach.call(held), signi(w.max_rng - held.max_rng) if w.max_rng != held.max_rng
+			else signi(held.min_rng - w.min_rng), false],
+	]
+	return compare_rows(parent, rows, held.name, "Holds", pos, width)
+
+
+## Steed `m`'s stats and MOV beside `rides`' (the mount a unit rides now), from `pos`,
+## `width` wide. Returns where it ends.
+static func mount_compare(parent: Control, m: Dictionary, rides: Dictionary, pos: Vector2, width: float) -> float:
+	var rows := []
+	for s: String in Mounts.STATS:
+		rows.append([Experience.STAT_LABELS.get(s, s.capitalize()), str(int(m.stats[s])), str(int(rides.stats[s])),
+			int(m.stats[s]) - int(rides.stats[s])])
+	var mov := func(x: Dictionary) -> int: return int(Mounts.species_data(x.species).get("mov", 0))
+	rows.append(["MOV", str(mov.call(m)), str(mov.call(rides)), mov.call(m) - mov.call(rides)])
+	return compare_rows(parent, rows, rides.name, "Rides", pos, width)
+
+
+## A comparison table from `pos`, `width` wide, headed "vs `other`": a row per
+## [label, this, other's, how much better this is (+) or worse (-), and optionally false
+## to show only ▲/▼ without the amount], `caption` over the other's column.
+static func compare_rows(parent: Control, rows: Array, other: String, caption: String, pos: Vector2, width: float) -> float:
+	var say := TranslationServer.translate
+	var col_new := pos.x + width - 190
+	var col_other := pos.x + width - 96
+	label(parent, say.call("vs %s") % other, pos, &"CaptionLabel", 12)
+	label_right(parent, say.call("This"), col_new, pos.y, &"CaptionLabel", 12)
+	label_right(parent, say.call(caption), col_other, pos.y, &"CaptionLabel", 12)
+	var y := pos.y + 22
+	for r: Array in rows:
+		label(parent, say.call(r[0]), Vector2(pos.x, y + 3), &"CaptionLabel", 14)
+		label_right(parent, r[1], col_new, y, &"", 20)
+		label_right(parent, r[2], col_other, y, &"SubLabel", 20)
+		var change: int = r[3]
+		var amount: bool = r[4] if r.size() > 4 else true
+		var text := "–" if change == 0 else ("▲" if change > 0 else "▼") + (" %d" % absi(change) if amount else "")
+		var c := label_right(parent, text, pos.x + width, y + 1, &"", 18)
+		c.add_theme_color_override("font_color", UiTheme.DIM if change == 0 else GOOD if change > 0 else WARN)
+		rule(parent, Vector2(pos.x, y + 26), width, 0.12)
+		y += 28
 	return y

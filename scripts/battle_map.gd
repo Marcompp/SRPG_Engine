@@ -102,8 +102,9 @@ var arrow_path: Array[Vector2i] = []:
 		queue_redraw()
 ## Map objects from the level's "objects": dictionaries with "type" ("village",
 ## "chest", "shop" or "ranch"), "cell", "item" and/or "gold" (the reward; see
-## docs/economy.md), "stock" (a shop's item names; a ranch's offers, rolled here from its
-## spec, see Ranch), "loot_gold" (a village's gold for a player's Loot)
+## docs/economy.md), "stock" (a shop's entries, see Shop, copied here to count down as
+## they sell; a ranch's offers, rolled here from its spec, see Ranch), "keeper" (a
+## shop's, see Shop), "loot_gold" (a village's gold for a player's Loot)
 ## and "state": "intact", "visited" (village a player visited), "looted" (village
 ## destroyed by Loot) or "opened" (chest).
 var objects: Array = []
@@ -215,6 +216,8 @@ func load_objects(list: Array, objective: Dictionary) -> void:
 		copy["state"] = copy.get("state", "intact")
 		if copy.get("type", "") == "ranch" and not copy.has("stock"):
 			copy["stock"] = Ranch.roll(copy)
+		elif copy.get("type", "") == "shop":
+			copy["stock"] = Shop.entries(copy.get("stock", []))  # its own, to sell from
 		objects.append(copy)
 	objective_type = objective.type
 	objective_cells = Objectives.marked_cells(objective)

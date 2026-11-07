@@ -199,8 +199,8 @@ Costs: `data/terrain.cfg` (table in the README).
 - **Chests** (Lockpick, Loot or a Small Key).
 - **Doors** (20 HP): open like a chest, or break.
 - **Breakable tiles**: Cracked Wall, Cracked Fence, Trunk (falls into water as a bridge of up to 3 tiles). Break always hits for Attack, no counter, crit or EXP, uses durability; tile HP shows on hover.
-- **Shops** on the map.
-- **Ranches** on the map: unique steeds, previewed in full, ridden at once or sent to the stable.
+- **Shops** on the map: a shop screen with the shopper's items always in view, weapons compared (C) with what it holds, limited stock and a keeper.
+- **Ranches** on the map: unique steeds on the shop's screen, previewed in full or compared (C) with the unit's mount, ridden at once or sent to the stable.
 - **Throne** tiles for Seize; **escape** cells.
 
 ## 13. Factions
@@ -265,7 +265,7 @@ Design: [prep_screen.md](prep_screen.md).
 - **GBA-style menu** at 16:9: the objective with a minimap of the chapter (start, deploy cells, enemies, boss, chests) and counts for deployed, gold, enemies and convoy. Entries and commands that can't be used are greyed out and say why.
 - **Unit grid** with map sprites under Pick Units (the Leader always deploys; resting units can't; closing it puts the picked units first, for later chapters too), Items, Trade, Status, Stable and Promote.
 - **Items**: Trade (visual, warns when the receiver can't use a weapon), Convoy, List (every item in the army and convoy by type, with its holder and a name search) and Give All.
-- **Shop** with Buy, Sell and Repair tabs, owned counts, who can use an item and the gold after; **Stable**, **Promote**, **Status**, **Info** key, **Fight!** Every action reports what happened.
+- **Shop** with Buy (for the convoy or a unit; C compares a weapon with a user's, Q/E for the next), Sell (from the convoy or any unit) and Repair tabs, owned counts, who can use an item, the gold after, limited stock and a keeper; **Stable**, **Promote**, **Status**, **Info** key, **Fight!** Every action reports what happened.
 - **Check Map**: browse the map with all battle tools, and swap units between deploy cells; the layout holds for the battle, restarts and retries.
 
 ## 19. Economy
@@ -275,8 +275,8 @@ Design: [economy.md](economy.md). Prices: `data/economy.cfg`.
 - **One purse** for the army; a battle works on a copy kept only on victory.
 - **Income**: chapter rewards, villages, chests, enemy gold (defeat or Steal), Loot, selling at half value.
 - **Item drops**: roster `"drops": [item names]` marks items a unit carries (green, "Drops" on its status screen); a player unit that defeats it gets them (the convoy when its bag is full). Other deaths lose them; a stolen one is no longer marked.
-- **Shops**: prep screen and map shops; worn items are worth their uses left.
-- **Ranches**: prep screen and map ranches selling unique steeds, set by hand or rolled from per-shop criteria (docs/economy.md).
+- **Shops**: prep screen and map shops, with limited stock (sold out stays sold out) and keepers; worn items are worth their uses left.
+- **Ranches**: prep screen and map ranches selling unique steeds, set by hand or rolled from per-shop criteria, with keepers and "who rides it?" before paying (docs/economy.md).
 - **Repair** costs the price of the uses restored.
 
 ## 20. Death and the fallen

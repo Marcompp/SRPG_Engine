@@ -1019,6 +1019,17 @@ func test_stat_caps() -> void:
 	lord.spells.clear()
 	check(not lord.is_caster(), "not a caster")
 	check(Experience.roll_level_up(lord).has("int"), "a non-caster still rolls INT")
+	# Growths past 100%: a sure point per full 100%, the rest a chance at one more.
+	check_eq(Experience.roll_growth(200), 2, "200% is +2")
+	check_eq(Experience.roll_growth(0), 0, "0% is nothing")
+	var rolls := {}
+	for i in 200:
+		rolls[Experience.roll_growth(150)] = true
+	check_eq(rolls.keys().size(), 2, "150% is +1 or +2")
+	check(rolls.has(1) and rolls.has(2), "150% gives both")
+	lord.strength = 19
+	lord.growths = {"str": 300}
+	check_eq(Experience.roll_level_up(lord).get("str"), 1, "a gain stops at the cap")
 	# The status screen draws capped stats in the glowing color.
 	b.cursor.cell = lord.cell
 	await press(KEY_D)

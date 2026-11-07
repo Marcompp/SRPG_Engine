@@ -30,8 +30,8 @@ keeps the rest.
 - [~] Sometimes the placeholder sprites appear before the real map sprites load
 - [~] The camera can be jarring. Long jumps now pan and ease in
 - [ ] The choice UI is bad
-- [ ] The shop functionality in the prep screen needs work
-- [ ] The in-map shopping screen needs a lot of work
+- [ ] Shopkeepers for the demo's shops (chapter 3's stall, chapter 10's harbour, the prep
+  shop): names and lines, once the shops are playtested
 - [ ] (low priority) AI planning: attack scoring is most of what's left; skipping units without
   auras in Skills.battle_mods would cut it further
 - [ ] Spells should be able to damage breakable terrain
@@ -50,7 +50,7 @@ Nothing open right now; new gaps go here as campaigns find them.
 ## Mechanics
 
 - [ ] Ranch prices should take a steed's current stats into account somewhat (design open)
-- [ ] Growths over 100% - guaranteed at least +1 in the stat, plus a chance at +2. The same logic goes if the growth is over 200% or 300%, etc (though this will likely never happen)
+- [X] Growths over 100% - guaranteed at least +1 in the stat, plus a chance at +2. The same logic goes if the growth is over 200% or 300%, etc (though this will likely never happen)
 - [ ] The info button should work for any sort of menu or selection, giving help text on every option, etc
 - [ ] The list menu should be organised by faction
 - [~] Mounts: phases 3 to 5 are open (Bond, natural attacks, Drag Back, variant species,

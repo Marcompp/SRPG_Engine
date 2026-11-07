@@ -36,7 +36,7 @@ func show_items(u: Unit, highlight: int, right: bool, screen: Vector2, details :
 	var list := Rect2(x, BattleUI.MARGIN, WIDTH, HEAD + Unit.MAX_ITEMS * ROW + 20)
 	list_rect = list
 	PrepUi.panel(self, list)
-	_head(u, list)
+	PrepUi.unit_head(self, u, list, HEAD)
 	var equipped := u.equipped_index()
 	for i in Unit.MAX_ITEMS:
 		var r := Rect2(list.position.x + 56, list.position.y + HEAD + 8 + i * ROW, WIDTH - 82, ROW)
@@ -52,16 +52,6 @@ func show_items(u: Unit, highlight: int, right: bool, screen: Vector2, details :
 	var back := PrepUi.panel(self, detail)
 	var bottom := PrepUi.item_detail(self, u.items[highlight], detail, "", u)
 	back.size.y = bottom - detail.position.y + 24
-
-
-## The name strip at the top of a window: map token, name, class and how full the bag is.
-func _head(u: Unit, rect: Rect2) -> void:
-	PrepUi.token(self, u, Rect2(rect.position.x + 22, rect.position.y + 16, 48, 48))
-	PrepUi.label(self, u.unit_name, rect.position + Vector2(84, 12), &"NameLabel", 24)
-	PrepUi.label(self, TranslationServer.translate(u.unit_class), rect.position + Vector2(84, 44), &"SubLabel", 16)
-	PrepUi.label_right(self, "%d / %d" % [u.items.size(), Unit.MAX_ITEMS], rect.end.x - 24, rect.position.y + 24,
-		&"SubLabel", 18)
-	PrepUi.rule(self, Vector2(rect.position.x + 20, rect.position.y + HEAD), rect.size.x - 40, 0.25)
 
 
 ## Trade: `left`'s and `right`'s items side by side, centered at the bottom of the
@@ -83,7 +73,7 @@ func show_trade(left: Unit, right: Unit, cursor: Vector2i, held: Vector2i, scree
 		var u := sides[side]
 		var panel := Rect2(x0 + side * (TRADE_WIDTH + gap), y, TRADE_WIDTH, height)
 		PrepUi.panel(self, panel)
-		_head(u, panel)
+		PrepUi.unit_head(self, u, panel, HEAD)
 		for i in Unit.MAX_ITEMS:
 			var r := Rect2(panel.position.x + 56, panel.position.y + HEAD + 8 + i * ROW, TRADE_WIDTH - 82, ROW)
 			if cursor == Vector2i(side, i):

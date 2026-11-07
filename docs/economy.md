@@ -40,17 +40,38 @@ nothing (it isn't your army's purse).
 
 ## Shops
 
-- **Prep screen:** a Shop entry. Buy puts the item in the convoy; Sell sells from the
-  convoy. The stock is the chapter's `"shop"` list (a default list if unset).
-- **On the map:** shop objects (`{"type": "shop", "cell", "stock": [...]}`, drawn like
-  villages) give a unit standing on them a Shop command: buy into that unit's
-  inventory (full: the campaign's convoy, outside it no room means no buying), sell
-  from its inventory. Buying or selling ends the unit's turn; leaving without one goes
-  back to the unit menu.
-- Prices and the funds are shown; items you can't afford are marked (x) on the map
-  and greyed on the prep screen. On the map the shop is the unit menu's Shop > Buy /
-  Sell; on the prep screen, one screen with Buy, Sell and Repair tabs (Left/Right),
-  how many of each item the army owns, who can use it and the gold left after.
+- **Prep screen:** a Shop entry. Buy asks who gets the item: the convoy (first, so Z Z
+  buys as before) or a unit with room, units who can use it listed first, with the
+  chosen one's items and where the purchase goes. Sell sells from the convoy or any
+  unit (Q/E), and warns when an item is a unit's last usable weapon (a warning, not a
+  block). The stock is the chapter's `"shop"` list (a default list if unset).
+- **On the map:** shop objects (`{"type": "shop", "cell", "stock": [...], "keeper"}`,
+  drawn like villages) give a unit standing on them a Shop command, which opens the
+  shop screen over the map: buy into that unit's inventory (full, or a guest: the
+  campaign's convoy; outside a campaign no room means no buying), sell from its
+  inventory. Its items stay in view the whole time, with where a purchase would go.
+  Buying or selling ends the unit's turn when it leaves; leaving without one goes back
+  to the unit menu. The screen says which applies.
+- **Comparing (C):** the side panel shows a weapon's details; C switches it to the
+  weapon set beside the one a unit holds (its equipped one if it's the same type, else
+  its first usable one of the type, else its equipped one): each number, the change, ▲
+  better and ▼ worse. On the map, the shopper; on the prep screen, a unit who can use
+  it (Q/E for the next).
+- **Limited stock:** a stock entry is an item name (no limit) or
+  `{"item": name, "count": n}`. What's left counts down as it sells and shows as "2
+  left" or "sold out" (greyed). Sold out stays sold out: a map shop's stock lives on
+  the map object (saved with suspends and rewinds; a retried chapter starts full), the
+  prep shop's is kept per chapter like the Ranch's (`Campaign.shop_offers`) and fills
+  again at the next chapter's prep.
+- **Keepers:** a shop can have someone running it: a map shop's `"keeper"`, a chapter's
+  `"shop_keeper"` for the prep shop: `{"name", "buy", "sell", "repair"}`, the lines
+  said on each tab (defaults in `Shop.DEFAULT_LINES`). Its portrait stands up out of
+  the shop's top strip (a placeholder with its initial until units have portraits);
+  after a purchase or sale the strip says what happened.
+- Prices and the funds are shown, with the gold after the highlighted purchase or
+  sale; what can't be had is greyed. Both shops are one screen with tabs (Left/Right):
+  Buy and Sell, and Repair on the prep screen, with how many of each item the army
+  owns and who can use it there.
 
 ## Ranches
 
@@ -61,11 +82,17 @@ rolled once and kept: bought steeds don't come back, and reloading can't reroll 
   anything a roster mount takes, such as `name`, `gender`, `skills`) and/or `"random"`
   (`{"species": [...], "levels": [lowest, highest], "count": 2 or [1, 2]}`; repeat a
   species for weight).
+- **Looks like a shop:** the shop's screen (keeper strip and funds on top, the gold after
+  the highlighted purchase), with the steeds on the left and the steed's full record on
+  the right. A ranch can have a keeper like a shop (`"keeper"` on a map ranch, inside the
+  `"ranch"` spec for the prep screen); it only needs its `"buy"` line (default:
+  `Ranch.DEFAULT_LINE`). **C** switches the record to the steed against the mount the
+  unit rides now (each stat and MOV, ▲ better, ▼ worse), and back.
 - **On the map:** `{"type": "ranch", "cell": ..., "mounts": [...], "random": {...}}`
-  gives a unit standing on it a Ranch command. The list shows each steed's name, species,
-  level and price, with its full record beside it. Picking one asks: Ride (the unit's
-  mount from now on; the mount it rode goes to the stable) or Send to Stable. X backs out
-  without paying. Whatever can't be picked is greyed, and the record says why.
+  gives a unit standing on it a Ranch command, which opens the ranch screen over the
+  map. Picking a steed asks, in the same panel: Ride (the unit's mount from now on, as
+  the class it picks when there's a choice; the mount it rode goes to the stable) or Send
+  to Stable, each saying what it does, or why it can't. X backs out without paying.
   Buying ends the unit's turn, but a steed with Canto can still use the MOV left.
 - **Where bought steeds wait:** in `Battle.stable_arrivals`, saved with the battle, until
   the chapter is won. A rewind or a resume gets them right along with the gold.
@@ -73,8 +100,11 @@ rolled once and kept: bought steeds don't come back, and reloading can't reroll 
   campaign has no stable: steeds can only be ridden there, and not by a unit already
   mounted.
 - **Prep screen:** the Ranch entry, from the `"ranch"` spec of the latest chapter so far to
-  set one, else the campaign's (neither: greyed). Rolled once per chapter and saved. Buying puts the steed in the
-  stable and asks who rides it; X leaves it there.
+  set one, else the campaign's (neither: greyed). Rolled once per chapter and saved.
+  Picking a steed asks who rides it before paying: the stable first, then the units that
+  can (with the class each would ride as and where its current mount goes), then the
+  rest, greyed with why. A class choice comes after, when there is one; X there leaves
+  the steed in the stable.
 - **Prices (placeholders):** `[mount_prices]` in `economy.cfg` by species or family, plus
   a quarter per level past the first; a spec's `price` overrides that.
 

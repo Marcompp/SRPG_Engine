@@ -11,6 +11,10 @@ extends RefCounted
 ##   random:  steeds rolled from {"species": [picked from, repeat one for weight],
 ##            "levels": [lowest, highest], "count": a number or [fewest, most]}.
 
+## What a ranch's keeper says when it doesn't say otherwise (a keeper's "buy" line, see
+## Shop).
+const DEFAULT_LINE := "Looking for a steed?"  # i18n
+
 ## Gold for a level 1 steed, by species, else its family, else DEFAULT_PRICE.
 static var PRICES := GameData.section("economy", "mount_prices")
 const DEFAULT_PRICE := 3000
@@ -47,6 +51,11 @@ static func label(offer: Dictionary) -> String:
 	var m: Dictionary = offer.mount
 	return "%s  %s %s  %dG" % [m.name, TranslationServer.translate(m.species),
 		TranslationServer.translate("Lv %d") % m.level, offer.price]
+
+
+## What `keeper` ({} for none) says over the steeds.
+static func keeper_line(keeper: Dictionary) -> String:
+	return TranslationServer.translate(keeper.get("buy", DEFAULT_LINE))
 
 
 ## Why `u` can't ride `mount` off the map's ranch, or "". A guest leaves with the map, so

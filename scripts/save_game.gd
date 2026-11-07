@@ -222,7 +222,8 @@ static func migrate_objects(objects: Array) -> void:
 			for offer: Dictionary in o.get("stock", []):
 				migrate_mount(offer.mount)
 		elif o.has("stock"):
-			o.stock = o.stock.map(Items.current_id)
+			o.stock = o.stock.map(func(e: Variant) -> Variant:
+				return Items.current_id(e) if e is String else e.merged({"item": Items.current_id(e.item)}, true))
 
 
 static func _migrate_mount(u: Unit) -> void:

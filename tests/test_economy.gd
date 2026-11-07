@@ -100,13 +100,17 @@ func test_prep_shop() -> void:
 	Campaign.convoy.clear()
 	prep.column = 0
 	prep._enter("shop")
-	var stock := Shop.stock_for(Campaign.chapter_data())
-	prep.index = stock.find("Cheap Sword")
+	var stock := Campaign.shop_offers()
+	prep.index = stock.map(func(e): return e.item).find("Cheap Sword")
 	prep._shop()
+	check_eq(prep.mode, "shop_who", "Z asks who gets it")
+	check_eq(prep._recipients()[prep.index], "", "the convoy first")
+	prep._buy_for()
 	check_eq(Campaign.gold, 40, "buying costs its price")
 	check(Campaign.convoy.size() == 1 and Campaign.convoy[0].name == "Cheap Sword", "into the convoy")
+	check_eq(prep.mode, "shop", "back on the stock")
 	prep._shop()
-	check_eq(Campaign.convoy.size(), 1, "not without the gold")
+	check(prep.mode == "shop" and Campaign.convoy.size() == 1, "not without the gold")
 	prep.column = 1
 	prep.index = 0
 	prep._shop()
@@ -119,10 +123,16 @@ func test_prep_shop() -> void:
 	prep.queue_free()
 
 
+func _shop_at(cell: Vector2i, stock: Array, keeper := {}) -> void:
+	var objects: Array = b.map.objects.duplicate()
+	objects.append({"type": "shop", "cell": cell, "stock": stock, "keeper": keeper})
+	b.map.load_objects(objects, Objectives.of(Levels.get_level(Levels.selected)))
+
+
 func test_map_shop() -> void:
 	var lord := unit_named("Lord")
 	var shop_cell := Vector2i(4, 2)
-	b.map.objects.append({"type": "shop", "cell": shop_cell, "stock": ["Potion", "Masterwork Sword"], "state": "intact"})
+	_shop_at(shop_cell, ["Potion", "Masterwork Sword"])
 	check(not b.map.lootable_objects().any(func(o): return o.type == "shop"), "enemies don't loot shops")
 	b.gold = 500
 	lord.set_cell(shop_cell)
@@ -130,35 +140,142 @@ func test_map_shop() -> void:
 	# Just looking doesn't use up the turn.
 	await open_menu_in_place(lord)
 	await pick("Shop")
-	await pick("Buy")
-	check(b.ui.menu_options.has("Masterwork Sword  1500G  (x)"), "what you can't afford is marked")
-	await press(KEY_X)
+	check_eq(b.state, Battle.State.SHOP, "the shop screen opens")
+	check(b.ui.shop_window.visible, "over the map")
+	b.input.shop.index = 1
+	check(not b.input.shop.can_accept(), "what you can't afford can't be bought")
+	await press(KEY_Z)
+	check_eq(b.gold, 500, "and isn't")
 	await press(KEY_X)
 	check_eq(b.input.menus.context, "unit", "leaving without buying: back to the unit menu")
+	check(not b.ui.shop_window.visible, "the screen closes")
 	# Buying, then selling.
 	await pick("Shop")
-	await pick("Buy")
-	await pick("Potion  300G")
+	await press(KEY_Z)
 	check_eq(b.gold, 200, "bought")
 	check(lord.items.any(func(it): return it.name == "Potion"), "into the unit's inventory")
-	await press(KEY_X)
-	await pick("Sell")
-	await pick("Cheap Sword 46  230G")
+	b.input.shop.index = 1
+	b.input.shop._refresh()
+	check(_window_texts().has("Masterwork Sword") and not _window_texts().has("vs Cheap Sword"), "a weapon's details")
+	await press(KEY_C)
+	check(_window_texts().has("vs Cheap Sword"), "C: against the sword it holds")
+	await press(KEY_RIGHT)
+	check_eq(b.input.shop.tab, 1, "Right: Sell")
+	await press(KEY_Z)
 	check_eq(b.gold, 430, "sold")
-	await press(KEY_X)
+	check(not lord.items.any(func(it): return it.name == "Cheap Sword"), "out of its inventory")
 	await press(KEY_X)
 	check(lord.has_acted, "shopping ends the turn")
+
+
+func test_map_shop_limited_stock() -> void:
+	var lord := unit_named("Lord")
+	var shop_cell := Vector2i(4, 2)
+	var level_objects: Array = Levels.get_level(Levels.selected).get("objects", [])
+	_shop_at(shop_cell, [{"item": "Potion", "count": 1}, "Antidote"], {"name": "Hessa", "buy": "Hello, dear."})
+	b.gold = 5000
+	lord.set_cell(shop_cell)
+	lord.items.assign([Items.make("Cheap Sword")])
+	await open_menu_in_place(lord)
+	await pick("Shop")
+	var shop: Dictionary = b.map.object_at(shop_cell)
+	await press(KEY_Z)
+	check_eq(Shop.left(shop.stock[0]), 0, "a limited item counts down")
+	check_eq(b.gold, 4700, "bought")
+	await press(KEY_Z)
+	check_eq(b.gold, 4700, "sold out: not again")
+	check(b.input.shop.news.contains("sold out"), "the shop says so")
+	check_eq(Shop.left(shop.stock[1]), -1, "an item with no count never runs out")
+	check_eq(Levels.get_level(Levels.selected).get("objects", []), level_objects, "the level's own stock is untouched")
+	var saved := SaveGame.capture(b, false)
+	var stock: Array = saved.objects.filter(func(o): return o.get("type", "") == "shop")[0].stock
+	check_eq(Shop.left(stock[0]), 0, "sold out in a suspend too")
+	await press(KEY_X)
+
+
+func test_shop_rules() -> void:
+	check_eq(Shop.entries(["Potion", {"item": "Ether", "count": 2}]), [{"item": "Potion"}, {"item": "Ether", "count": 2}],
+		"a stock as entries")
+	var entry := {"item": "Ether", "count": 1}
+	check_eq(Shop.buy_problem(entry, 0), "Not enough gold for Ether.", "too dear")
+	Shop.take(entry)
+	check(Shop.sold_out(entry) and Shop.buy_problem(entry, 9999) == "Ether is sold out.", "sold out")
+	check_eq(Shop.keeper_line({}, "buy"), "What'll it be?", "a shop with no keeper")
+	check_eq(Shop.keeper_line({"name": "Hessa", "buy": "Hello, dear."}, "buy"), "Hello, dear.", "a keeper's own line")
+	check_eq(Shop.keeper_line({"name": "Hessa"}, "sell"), Shop.DEFAULT_LINES.sell, "and the default for the rest")
+	var lord := unit_named("Lord")
+	lord.items.assign([Items.make("Potion"), Items.make("Cheap Sword")])
+	check_eq(Shop.compare_with(lord, Items.make("Masterwork Sword")).name, "Cheap Sword", "a sword beside the sword it holds")
+	check(Shop.last_weapon(lord, 1), "selling its only sword leaves it unarmed")
+	check(not Shop.last_weapon(lord, 0), "selling a Potion doesn't")
+	lord.items.append(Items.make("Cheap Sword"))
+	check(not Shop.last_weapon(lord, 1), "with a spare, it isn't its last")
+
+
+func test_prep_shop_for_units() -> void:
+	await start_chapter(1)
+	var prep: Control = load("res://scenes/prep.tscn").instantiate()
+	root.add_child(prep)
+	Campaign.gold = 5000
+	Campaign.shop_stock = Shop.entries(["Cheap Sword", {"item": "Potion", "count": 1}])
+	Campaign.shop_chapter = Campaign.chapter
+	var lord_data := Campaign.army_unit("Lord")
+	lord_data.items = [Items.make("Cheap Sword")]
+	prep.column = 0
+	prep._enter("shop")
+	prep.index = 1
+	prep._shop()
+	prep.index = prep._recipients().find("Lord")
+	prep._buy_for()
+	check_eq(lord_data.items.map(func(it): return it.name), ["Cheap Sword", "Potion"], "bought for a unit")
+	check_eq(Shop.left(Campaign.shop_offers()[1]), 0, "the last one")
+	check_eq(prep.shop_for, "Lord", "the next purchase asks starting on the same unit")
+	prep.index = 1
+	prep._shop()
+	check(prep.mode == "shop" and prep.message.contains("sold out"), "sold out")
+	check(Campaign.load_save() and Shop.left(Campaign.shop_offers()[1]) == 0, "and saved so")
+	lord_data = Campaign.army_unit("Lord")
+	# Weapons: compared with a user's, Q/E for the next user.
+	prep.index = 0
+	prep._render()
+	check(prep._users(prep._highlighted_item()).has("Lord"), "the Lord can use the sword")
+	check_eq(prep._compared(prep._users(prep._highlighted_item())), prep._users(prep._highlighted_item())[0], "compared with the first user")
+	# Selling from a unit.
+	prep.column = 1
+	prep._cycle_shop(1)
+	check_eq(prep.sell_from, prep._army_names()[0], "Q/E: sell from a unit")
+	prep.sell_from = "Lord"
+	prep.index = 1
+	prep._shop()
+	check_eq(lord_data.items.map(func(it): return it.name), ["Cheap Sword"], "sold from the unit")
+	prep.index = 0
+	prep._render()
+	check(Shop.last_weapon(prep._unit("Lord"), 0), "its last weapon is flagged")
+	# A full unit can't take another.
+	lord_data.items = [Items.make("Potion"), Items.make("Potion"), Items.make("Potion"), Items.make("Potion"), Items.make("Potion")]
+	prep.column = 0
+	prep.index = 0
+	prep._render()
+	prep._shop()
+	prep.index = prep._recipients().find("Lord")
+	var gold := Campaign.gold
+	prep._buy_for()
+	check(Campaign.gold == gold and prep.mode == "shop_who", "no room: no sale")
+	prep._back()
+	check_eq(prep.mode, "shop", "X: back to the stock")
+	prep.queue_free()
 
 
 func test_campaign_economy_data() -> void:
 	for id in Chapters.ORDER:
 		var ch: Dictionary = Chapters.DATA[id]
 		check(ch.get("reward", 0) > 0, "%s has a reward" % id)
-		for item_name: String in Shop.stock_for(ch):
-			check(Items.cost(item_name) > 0, "%s's shop: %s has a price" % [id, item_name])
+		for entry: Variant in Shop.stock_for(ch):
+			check(Items.cost(Shop.item_of(entry)) > 0, "%s's shop: %s has a price" % [id, Shop.item_of(entry)])
 		for o: Dictionary in ch.get("objects", []):
-			for item_name: String in o.get("stock", []):
-				check(Items.cost(item_name) > 0, "%s's map shop: %s has a price" % [id, item_name])
+			if o.get("type", "") == "shop":
+				for entry: Variant in o.get("stock", []):
+					check(Items.cost(Shop.item_of(entry)) > 0, "%s's map shop: %s has a price" % [id, Shop.item_of(entry)])
 	await start_chapter(2)
 	var lord := unit_named("Lord")
 	lord.set_cell(Vector2i(6, 7))
@@ -185,6 +302,11 @@ func test_ranch_prices_and_stock() -> void:
 	check_eq(Ranch.roll({"random": {"species": ["Rouncey"], "count": [1, 1]}}).size(), 1, "a count can be a range")
 
 
+## The texts on the map's shop/ranch screen.
+func _window_texts() -> Array:
+	return b.ui.shop_window.find_children("*", "Label", true, false).map(func(c): return str(c.text))
+
+
 func _ranch_at(cell: Vector2i, spec: Dictionary) -> void:
 	var objects: Array = b.map.objects.duplicate()
 	objects.append(spec.merged({"type": "ranch", "cell": cell}))
@@ -197,35 +319,40 @@ func test_map_ranch_preview_and_stable() -> void:
 	var lord := unit_named("Rosalind")
 	var cell := lord.cell
 	_ranch_at(cell, {"mounts": [{"species": "Pegasus", "name": "Clover", "gender": "female", "level": 2},
-		{"species": "Rouncey", "name": "Dobbin", "gender": "male", "level": 9}]})
+		{"species": "Rouncey", "name": "Dobbin", "gender": "male", "level": 9}], "keeper": {"name": "Bram", "buy": "They bite."}})
 	check(not b.map.lootable_objects().any(func(o): return o.type == "ranch"), "enemies don't loot ranches")
 	var offers: Array = b.map.object_at(cell).stock
 	b.gold = offers[0].price
 	await open_menu_in_place(lord)
 	await pick("Ranch")
-	check_eq(b.ui.menu_options[0], Ranch.label(offers[0]), "the list names each steed")
-	check(b.ui.menu_disabled.has(1), "a steed too dear is greyed")
-	check(b.ui._steed_panel.visible, "the highlighted steed is previewed")
-	var shown: Array = b.ui._steed_card.find_children("*", "Label", true, false).map(func(c): return str(c.text))
-	for wanted: String in ["Clover", "Pegasus, female · Lv 2", str(int(offers[0].mount.stats.agi)), "MOV", "Skills"]:
-		check(shown.has(wanted), "the preview shows %s" % wanted)
+	check_eq(b.state, Battle.State.RANCH, "the ranch screen opens")
+	var shown := _window_texts()
+	for wanted: String in ["Bram", "They bite.", "Clover", "Dobbin", "Pegasus, female · Lv 2", str(int(offers[0].mount.stats.agi)), "MOV",
+			"Skills"]:
+		check(shown.has(wanted), "the screen shows %s" % wanted)
 	check(shown.any(func(t): return t.begins_with("Canto: ")), "and the species' skills")
+	b.input.ranch.index = 1
+	check(not b.input.ranch.can_accept(), "a steed too dear can't be bought")
 	# Backing out costs nothing.
-	await pick(b.ui.menu_options[0])
-	check_eq(b.input.menus.context, "ranch_how", "it asks where the steed goes")
+	b.input.ranch.index = 0
+	await press(KEY_Z)
+	check_eq(b.input.ranch.step, "how", "it asks where the steed goes")
 	await press(KEY_X)
 	await press(KEY_X)
 	check_eq(b.input.menus.context, "unit", "just looking: back to the unit menu")
+	check(not b.ui.shop_window.visible, "the screen closes")
 	check_eq(offers.size(), 2, "nothing bought")
 	# To the stable, which gets it when the chapter is won, not before.
 	await pick("Ranch")
-	await pick(b.ui.menu_options[0])
+	await press(KEY_Z)
+	b.input.ranch.index = 1
 	var stable_before := Campaign.stable.size()
-	await pick("Send to Stable")
+	await press(KEY_Z)
 	check_eq(b.gold, 0, "paid")
 	check_eq(offers.size(), 1, "one of a kind: gone from the stock")
 	check_eq(Campaign.stable.size(), stable_before, "not in the stable yet")
 	check_eq(b.stable_arrivals.size(), 1, "on its way")
+	check(_window_texts().has("Clover goes to the stable."), "the strip says so")
 	# A suspend keeps it, and the sold steed stays sold.
 	var data: Dictionary = SaveGame.capture(b, false)
 	check_eq(data.stable_arrivals[0].name, "Clover", "saved with the battle")
@@ -239,7 +366,6 @@ func test_map_ranch_preview_and_stable() -> void:
 	check(Campaign.stable.any(func(m): return m.name == "Clover"), "the stable has it after the chapter")
 	Levels.selected = "river_crossing"
 
-
 func test_map_ranch_ride() -> void:
 	Campaign.select("princess")
 	await start_chapter(1)
@@ -251,24 +377,32 @@ func test_map_ranch_ride() -> void:
 		{"species": "Pegasus", "name": "Clover", "gender": "female", "level": 1}]})
 	var offers: Array = b.map.object_at(rider.cell).stock
 	b.gold = 10000
+	var ranch: BattleRanch = b.input.ranch
 	check(Ranch.ride_problem(rider, offers[2].mount) != "", "a pegasus refuses him")
 	await open_menu_in_place(rider)
 	await pick("Ranch")
-	b.ui.menu_select(2)
+	ranch.index = 2
+	ranch._refresh()
+	check(_window_texts().has(Ranch.ride_problem(rider, offers[2].mount)), "the record says why he can't ride it")
 	await press(KEY_Z)
-	check_eq(b.input.menus.context, "ranch_how", "Clover: where does it go?")
-	check(b.ui.menu_disabled.has(0) and b.ui.menu_index == 1, "Ride greyed: it starts on the stable")
-	check_eq(b.ui.menu_disabled.get(0, ""), Ranch.ride_problem(rider, offers[2].mount), "and knows why")
-	b.ui.menu_select(0)
-	var said: Array = b.ui._steed_card.find_children("*", "Label", true, false).map(func(c): return str(c.text))
-	check(said.has(Ranch.ride_problem(rider, offers[2].mount)), "and the preview says why")
+	check_eq(ranch.step, "how", "Clover: where does it go?")
+	check(ranch._rows()[0][2] != "" and ranch.index == 1, "Ride greyed: it starts on the stable")
+	check_eq(ranch._rows()[0][2], Ranch.ride_problem(rider, offers[2].mount), "and knows why")
 	await press(KEY_X)
-	check_eq(b.ui.menu_index, 2, "X: back on the same steed")
-	# Riding through the menu.
-	b.ui.menu_select(0)
+	check(ranch.step == "list" and ranch.index == 2, "X: back on the same steed")
+	# Riding.
+	ranch.index = 0
 	await press(KEY_Z)
-	await pick("Ride")
-	check_eq(rider.mount.name, "Dobbin", "bought and ridden through the menu")
+	await press(KEY_Z)
+	check_eq(rider.mount.name, "Dobbin", "bought and ridden")
+	check(_window_texts().has("Buyer rides Dobbin."), "the strip says so")
+	# C: the next steed against the one he rides.
+	ranch.index = 0
+	await press(KEY_C)
+	var shown := _window_texts()
+	check(shown.has("vs Dobbin") and shown.has("Rides"), "C compares Bess with Dobbin")
+	await press(KEY_C)
+	check(_window_texts().has("Skills"), "C again: the record")
 	await press(KEY_X)
 	check(not rider.has_acted, "its new steed's Canto offers the MOV it has left")
 	b.input.finish_action(true)
@@ -287,7 +421,6 @@ func test_map_ranch_ride() -> void:
 	check_eq(b.stable_arrivals.map(func(m): return m.name), ["Dobbin"], "and the old one goes to the stable")
 	check(Skills.of(rider).has("Canto"), "the steed's skills apply")
 	Levels.selected = "river_crossing"
-
 
 func test_map_ranch_guest_and_no_campaign() -> void:
 	var cell := Vector2i(2, 2)
@@ -311,7 +444,8 @@ func test_prep_ranch() -> void:
 	check(Campaign.ranch_offers().is_empty(), "no Ranch before Brightwater")
 	await start_chapter(6)
 	var stocked: Dictionary = b.map.objects.filter(func(o): return o.type == "ranch")[0]
-	check(stocked.stock.size() == 3 and stocked.stock[0].mount.species == "Pegasus", "Brightwater sells on the map: a pegasus and two horses")
+	check_eq(stocked.stock.map(func(o): return o.mount.species), ["Pegasus", "Cob", "Courser", "Destrier", "Donkey"],
+		"Brightwater sells on the map: a pegasus and four steeds")
 	var prep: Control = load("res://scenes/prep.tscn").instantiate()
 	root.add_child(prep)
 	await process_frame
@@ -328,20 +462,42 @@ func test_prep_ranch() -> void:
 	prep._enter("ranch")
 	prep._render()
 	var shown: Array = prep._view.find_children("*", "Label", true, false).map(func(c): return str(c.text))
-	for wanted: String in [offer.mount.name, "MOV", "Skills", "%dG" % offer.price]:
+	for wanted: String in [offer.mount.name, "MOV", "Skills", "%sG" % PrepUi.thousands(offer.price)]:
 		check(shown.has(wanted), "the Ranch shows %s" % wanted)
-	prep._buy_steed()
-	check_eq(Campaign.ranch_stock.size(), count, "not without the gold")
+	prep._pick_steed()
+	check(prep.mode == "ranch" and Campaign.ranch_stock.size() == count, "not without the gold")
 	Campaign.gold = offer.price
 	var stable_before := Campaign.stable.size()
 	prep.index = 0
+	prep._pick_steed()
+	check_eq(prep.mode, "ranch_who", "Z asks who rides it")
+	check_eq(prep._ranch_riders()[0], "", "the stable first")
+	prep._back()
+	check(prep.mode == "ranch" and Campaign.gold == offer.price, "X: nothing bought")
+	prep._pick_steed()
 	prep._buy_steed()
 	check_eq(Campaign.gold, 0, "paid")
 	check_eq(Campaign.ranch_stock.size(), count - 1, "one of a kind")
 	check_eq(Campaign.stable.size(), stable_before + 1, "in the stable")
-	check_eq(prep.mode, "stable_rider", "it asks who rides")
-	prep._back()
-	check_eq(prep.mode, "ranch", "X: back at the Ranch, left in the stable")
+	check_eq(prep.mode, "ranch", "back at the Ranch")
+	# For a rider: a steed someone can ride, compared (C) with what it rides.
+	Campaign.ranch_stock.append({"mount": Mounts.generate("Rouncey", 1, {"name": "Trot"}), "price": 10})
+	Campaign.gold = 10
+	prep.index = Campaign.ranch_stock.size() - 1
+	prep._pick_steed()
+	var riders: Array = prep._ranch_riders()
+	var able: Array = riders.filter(func(n: String) -> bool: return n != "" and Campaign.ride_problem(n, Campaign.ranch_stock[-1].mount) == "")
+	check(not able.is_empty(), "someone can ride a horse")
+	prep.index = riders.find(able[0])
+	prep.comparing = true
+	prep._render()
+	check(prep._view.find_children("*", "Label", true, false).any(func(c): return str(c.text) in ["on foot now", "Rides"]),
+		"C: against what that unit rides")
+	prep._buy_steed()
+	if prep.mode == "stable_class":
+		prep._accept()
+	check_eq(Campaign.army_unit(able[0]).mount.get("name", ""), "Trot", "bought and ridden")
+	check_eq(prep.mode, "ranch", "back at the Ranch")
 	# On to a new chapter's stock: a chapter's "ranch" lasts.
 	Campaign.chapter += 1
 	var sold: Array = Campaign.ranch_stock.duplicate()

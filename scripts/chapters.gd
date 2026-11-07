@@ -30,7 +30,9 @@ extends RefCounted
 ##   ranch:           what the prep screen's Ranch sells from this chapter on, until
 ##                    another chapter sets its own ({}: nothing).
 ##   shop:            what the prep screen's Shop sells before it (default:
-##                    Shop.DEFAULT_STOCK).
+##                    Shop.DEFAULT_STOCK): item names, or {"item", "count"} for a
+##                    limited one (see Shop).
+##   shop_keeper:     who runs it ({"name", "buy", "sell", "repair"}, see Shop).
 ##   reinforcements:  [{"turn": N, "units": [enemy roster entries]}]; they appear at
 ##                    the start of enemy phase N and act from the next one (a group
 ##                    spawned by a turn event, see BattleEvents and below).

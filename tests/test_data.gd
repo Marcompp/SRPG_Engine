@@ -223,9 +223,12 @@ func _check_map(id: String, skill: Callable, item: Callable) -> void:
 	for set_name: String in level.get("tile_changes", {}):
 		for change: Dictionary in level.tile_changes[set_name]:
 			check(BattleMap.TERRAIN.has(change.terrain), "%s: tile_changes %s: unknown terrain %s" % [id, set_name, change.terrain])
-	for it: String in level.get("shop", []):
+	for entry: Variant in level.get("shop", []):
+		var it := Shop.item_of(entry)
 		item.call(it, "%s: prep shop" % id)
 		check(Items.cost(it) > 0, "%s: prep shop sells %s, which has no price" % [id, it])
+		check(entry is String or int(entry.get("count", 1)) > 0, "%s: prep shop: %s's count is above 0" % [id, it])
 	for o: Dictionary in level.get("objects", []):
-		for it: String in ([o.item] if o.has("item") else []) + o.get("stock", []):
+		var stock: Array = o.get("stock", []) if o.get("type", "") == "shop" else []
+		for it: String in ([o.item] if o.has("item") else []) + stock.map(Shop.item_of):
 			item.call(it, "%s: %s" % [id, o.type])

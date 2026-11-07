@@ -72,16 +72,27 @@ static func spell_exp(base: int, spell: Dictionary) -> int:
 	return clampi(roundi(base * spell_factor(spell)), 1, EXP_PER_LEVEL)
 
 
-## Rolls each stat against the unit's growth rates. Returns {growth_key: 1} for stats that rose.
-## Capped stats never roll, so they can't trigger (or absorb) the empty-level reroll.
+## Points one level-up gives from a `growth` rate: one per full 100%, plus one more
+## at the remainder's chance (so 130% is +1, or +2 three times in ten).
+static func roll_growth(growth: int) -> int:
+	if growth <= 0:
+		return 0
+	return growth / 100 + (1 if randi_range(0, 99) < growth % 100 else 0)
+
+
+## Rolls each stat against the unit's growth rates. Returns {growth_key: points} for
+## stats that rose, never past their caps. Capped stats never roll, so they can't
+## trigger (or absorb) the empty-level reroll.
 static func roll_level_up(unit: Unit) -> Dictionary:
 	var gains := {}
 	for attempt in EMPTY_LEVEL_REROLLS + 1:
 		for key in STATS:
 			if unit.is_capped(key):
 				continue
-			if randi_range(0, 99) < unit.growth_rate(key):
-				gains[key] = 1
+			var room: int = unit.stat_cap(key) - unit.get(STATS[key])
+			var points := mini(roll_growth(unit.growth_rate(key)), room)
+			if points > 0:
+				gains[key] = points
 		if not gains.is_empty():
 			break
 	return gains

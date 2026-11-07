@@ -300,13 +300,15 @@ static func _grade(value: int, other: int) -> int:
 	return signi(value) if absi(value) == 2 or other != 0 else 0
 
 
-## Rolls one level-up's stat gains ({stat: 1}) into `mount`, against its growths.
+## Rolls one level-up's stat gains ({stat: points}) into `mount`, against its growths.
 static func _roll_level_up(mount: Dictionary) -> Dictionary:
 	var gains := {}
 	for s in STATS + POOLS:
-		if mount.stats.get(s, 0) < cap(mount.species, s) and randi_range(0, 99) < mount.growths.get(s, 0):
-			mount.stats[s] = mount.stats.get(s, 0) + 1
-			gains[s] = 1
+		var room: int = cap(mount.species, s) - mount.stats.get(s, 0)
+		var points := mini(Experience.roll_growth(mount.growths.get(s, 0)), room)
+		if points > 0:
+			mount.stats[s] = mount.stats.get(s, 0) + points
+			gains[s] = points
 	return gains
 
 

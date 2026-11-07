@@ -114,6 +114,10 @@ static var stable: Array = []
 ## The prep screen's Ranch: its offers (see Ranch) and the chapter they were rolled for.
 static var ranch_stock: Array = []
 static var ranch_chapter := -1
+## The prep screen's Shop: its entries (see Shop), counting down as they sell, and the
+## chapter they're for.
+static var shop_stock: Array = []
+static var shop_chapter := -1
 ## Campaign flags ({name: value}): events' "campaign.<name>" (see BattleEvents), as of
 ## the last chapter won.
 static var flags: Dictionary = {}
@@ -189,6 +193,8 @@ static func start_new() -> void:
 	stable = []
 	ranch_stock = []
 	ranch_chapter = -1
+	shop_stock = []
+	shop_chapter = -1
 	flags = {}
 	intros_seen = []
 	intro_flags = {}
@@ -214,7 +220,8 @@ static func save() -> void:
 	var file := FileAccess.open(save_path(), FileAccess.WRITE)
 	file.store_var({"version": SAVE_VERSION, "campaign": id, "chapter": chapter, "gold": gold, "army": army, "convoy": convoy,
 		"fallen": fallen, "resting": resting, "recruited": recruited, "stable": stable,
-		"ranch_stock": ranch_stock, "ranch_chapter": ranch_chapter, "flags": flags, "intros_seen": intros_seen, "intro_flags": intro_flags})
+		"ranch_stock": ranch_stock, "ranch_chapter": ranch_chapter, "shop_stock": shop_stock, "shop_chapter": shop_chapter,
+		"flags": flags, "intros_seen": intros_seen, "intro_flags": intro_flags})
 
 
 ## Loads the saved campaign (the state before the current chapter). False if none.
@@ -243,6 +250,10 @@ static func load_save() -> bool:
 	ranch_chapter = data.get("ranch_chapter", -1)
 	for offer: Dictionary in ranch_stock:
 		SaveGame.migrate_mount(offer.mount)
+	shop_stock = data.get("shop_stock", [])
+	shop_chapter = data.get("shop_chapter", -1)
+	for entry: Dictionary in shop_stock:
+		entry.item = Items.current_id(entry.item)
 	flags = data.get("flags", {})
 	intros_seen = data.get("intros_seen", [])
 	intro_flags = data.get("intro_flags", {})
@@ -417,6 +428,21 @@ static func ranch_offers() -> Array:
 		ranch_stock = Ranch.roll(_ranch_spec())
 		save()
 	return ranch_stock
+
+
+## What the prep screen's Shop sells now (Shop.stock_for the chapter), as entries that
+## count down: a limited one sold out stays so until the next chapter's prep.
+static func shop_offers() -> Array:
+	if shop_chapter != chapter:
+		shop_chapter = chapter
+		shop_stock = Shop.entries(Shop.stock_for(chapter_data()))
+		save()
+	return shop_stock
+
+
+## Who runs the prep screen's Ranch: its spec's "keeper" (see Shop), or {}.
+static func ranch_keeper() -> Dictionary:
+	return _ranch_spec().get("keeper", {})
 
 
 ## The "ranch" of the latest chapter so far to set one, else the campaign's, else nothing.
