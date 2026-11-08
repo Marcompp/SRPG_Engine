@@ -214,6 +214,8 @@ func _check_map(id: String, skill: Callable, item: Callable) -> void:
 			var role: String = {"eye": "eye_l"}.get(key, key)
 			check(Races.COLOR_KEYS.has(role) and MapSprites.RAMPS[role].has(u.colors[key]),
 				"%s: color %s %s has a ramp" % [where, key, u.colors[key]])
+		for family: String in u.get("mounts", {}):
+			check(Mounts.FAMILIES.has(family), "%s: unknown mount family %s in \"mounts\"" % [where, family])
 		if u.has("mount"):
 			check(Mounts.SPECIES.has(u.mount.species), "%s: unknown mount species" % where)
 			for key: String in u.mount.get("colors", {}):

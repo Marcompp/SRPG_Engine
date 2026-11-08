@@ -371,6 +371,8 @@ static func create(p_name: String, p_team: Team, p_cell: Vector2i, stats: Dictio
 	u.spell_table = stats.get("learn_spells", {})
 	u.base_class = stats.get("base_class", "")
 	u.mount_classes = stats.get("mounts", {})
+	for family: String in u.mount_classes:
+		assert(Mounts.FAMILIES.has(family), "%s: unknown mount family %s in \"mounts\"" % [p_name, family])
 	u.set_class(stats["class"])
 	u.anchor = p_cell
 	u.level = stats.get("lv", 1)
