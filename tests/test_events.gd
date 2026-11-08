@@ -824,3 +824,31 @@ Lord: Let's go home.
 		await process_frame
 	check(b.events.flags.has("won"), "the whole scene played")
 	DialogueBox.auto_advance = true
+
+
+func test_skip_fades_until_in_place() -> void:
+	var ev: BattleEvents = b.events
+	var lord := unit_named("Lord")
+	var start: Vector2i = b.cursor.cell
+	DialogueBox.auto_advance = false
+	ev.run([["say", "Lord", "One."], ["say", "Lord", "Two."], ["move", "Lord", lord.cell + Vector2i(1, 0)],
+		["fade", "in", 0.0], ["set", "done", "=", true]])
+	await process_frame
+	check_eq(b.state, b.State.DIALOGUE, "the scene plays")
+	ev.skip()
+	await process_frame
+	check(b.ui.backdrop.fade_amount() > 0.0, "the skip fades out")
+	var frames := 0
+	while not ev.flags.has("done") and frames < 600:
+		frames += 1
+		await process_frame
+	check(b.ui.backdrop.fade_amount() > 0.9, "@fade in doesn't show the rest of the skipped scene")
+	while ev._in_scene and frames < 1200:
+		frames += 1
+		await process_frame
+	check(ev.flags.has("done"), "the whole scene ran")
+	check_eq(b.cursor.cell, start, "the cursor is back")
+	check(b.camera.is_settled(), "the camera is in place before the screen comes back")
+	check_eq(b.ui.backdrop.fade_amount(), 0.0, "and the screen comes back")
+	check(not ev.skipping, "skip over")
+	DialogueBox.auto_advance = true

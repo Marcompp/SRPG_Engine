@@ -59,6 +59,14 @@ var _in_scene := false
 const MAX_DEPTH := 32
 ## Set by the skip key: the rest of the scene runs without waiting.
 var skipping := false
+## The skip fades the screen to black while the rest of the scene runs, so nothing is
+## seen jumping into place; it fades back in once the camera and cursor are where the
+## scene leaves them (see _unfade_after_skip).
+const SKIP_FADE := 0.25
+## True from the skip key until the screen is back.
+var _skip_faded := false
+## True while the skip's fade out is still going (the scene waits for it).
+var _skip_fading := false
 ## Which speaker spoke last (for picking portrait sides).
 var _last_side := 1
 ## While a @stage shows: the real map's state, put back when it ends ({} otherwise).
@@ -351,12 +359,14 @@ func run(script: Array) -> void:
 		_in_flag_events = true
 		var next := _next_flag_event()
 		while not next.is_empty():
+			await _unfade_after_skip()
 			await _scene(next.script)
 			next = _next_flag_event()
 		_in_flag_events = false
 	# Back to where the player was looking (the camera pans back with it), or on to
 	# return_cell.
 	battle.cursor.cell = return_cell if return_cell.x >= 0 else cursor_was
+	await _unfade_after_skip()
 	skipping = false
 	_in_scene = false
 	battle.state = previous
@@ -380,13 +390,16 @@ func _scene(script: Array) -> void:
 	if not _interlude and backdrop.background != "" and backdrop.fade_amount() == 0.0:
 		await backdrop.fade(true, 0.0 if skipping else 0.3)
 	backdrop.show_background("black" if _interlude else "")
-	if backdrop.fade_amount() > 0.0:
+	# A skipped scene stays black until run() has the camera in place.
+	if backdrop.fade_amount() > 0.0 and not _skip_faded:
 		await backdrop.fade(false, 0.0 if skipping else 0.3)
 
 
 ## Runs commands in order, into @if branches and @run scenes, until the end or a @stop.
 func _exec(script: Array) -> void:
 	for command in script:
+		while _skip_fading:
+			await get_tree().process_frame
 		if _stopping:
 			return
 		match command[0]:
@@ -412,8 +425,14 @@ func _exec(script: Array) -> void:
 				for o in command[2]:
 					options.append(tr(o))
 				battle.ui.dialogue.hide_box()
+				# A choice still needs the player, skipping or not: the screen comes back
+				# for it, and goes dark again after.
+				var was_faded := _skip_faded
+				await _unfade_after_skip()
 				var index: int = await battle.input.choose(options, tr(command[1]))
 				choice = command[2][index]
+				if was_faded:
+					await _fade_for_skip()
 			_:
 				await _focus_for(command)
 				await _run_command(command)
@@ -454,9 +473,40 @@ func _unface() -> void:
 
 ## The skip key: finish the scene without waiting (commands still take effect).
 func skip() -> void:
+	var first := not skipping
 	skipping = true
+	if first:
+		# The scene waits at its next command until the screen is dark.
+		_skip_fading = true
 	battle.ui.dialogue.advance()
 	battle.ui.dialogue.advance()
+	if first:
+		_fade_for_skip()
+
+
+## Fades to black for a skip (see SKIP_FADE). Already black (an intro, a @fade out):
+## it just stays so.
+func _fade_for_skip() -> void:
+	_skip_faded = true
+	_skip_fading = true
+	battle.ui.dialogue.hide_box()
+	var backdrop := battle.ui.backdrop
+	if backdrop.fade_amount() < 1.0:
+		await backdrop.fade(true, SKIP_FADE)
+	_skip_fading = false
+
+
+## After a skip: puts the camera and cursor where they're headed at once, then fades
+## back in. Does nothing if there was no skip.
+func _unfade_after_skip() -> void:
+	if not _skip_faded:
+		return
+	while _skip_fading:
+		await get_tree().process_frame
+	_skip_faded = false
+	battle.camera.snap(battle.cursor.cell)
+	battle.cursor.snap()
+	await battle.ui.backdrop.fade(false, SKIP_FADE)
 
 
 ## Commands that are about a unit on the map: the camera goes to it first.
@@ -575,7 +625,9 @@ func _run_command(c: Array) -> void:
 			battle.ui.backdrop.show_background(c[1])
 		"fade":
 			battle.ui.dialogue.hide_box()
-			await battle.ui.backdrop.fade(c[1] == "out", 0.0 if skipping else c[2])
+			# A skip keeps the screen black until the scene is over.
+			if not _skip_faded:
+				await battle.ui.backdrop.fade(c[1] == "out", 0.0 if skipping else c[2])
 		"shake":
 			if not skipping:
 				var left: float = c[1]

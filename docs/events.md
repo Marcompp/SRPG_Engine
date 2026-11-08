@@ -61,7 +61,8 @@ on a plate, and text typed out letter by letter.
 - **Z:** finishes the line, then advances.
 - **Hold X:** fast-forwards.
 - **A skip key:** skips the whole scene; commands still run, so the map ends up
-  the same.
+  the same. The screen fades to black meanwhile (a @fade in waits for the end), and
+  comes back once the camera and cursor are where the scene leaves them.
 
 **Camera:** before a line from a unit on the map, and before a command about one
 (move, spawn, remove, recruit, give, status, cure, side, face), the cursor goes to

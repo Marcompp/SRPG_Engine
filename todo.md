@@ -37,7 +37,6 @@ keeps the rest.
 - [ ] Spells should be able to damage breakable terrain
 - [ ] Start-of-turn healing and poison are very hard to notice (maybe have something like FE, where each unit gets focused on individually?)
 - [ ] Thrones/Forts/etc should recover a little MP as well as HP
-- [ ] Skipping an event should fade out the screen until the event is done and the camera/cursor is in place
 - [ ] House events/dialogue seem to take a while to load
 
 ## Events

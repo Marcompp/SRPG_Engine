@@ -245,7 +245,7 @@ Design: [events.md](events.md); format in `scripts/event_script.gd`.
 - **Triggers**: start, turn (any phase or color), talk, battle (boss quotes), death, wake, area, visit, caught (a pursuer reached the Leader), victory, defeat.
 - **Conditions**: flags (`if` / `unless`), once or `repeat`.
 - **Commands**: say, `@narrate`, `@move`, `@spawn`, `@remove`, `@clear` (a side, a group or everyone; army units stay in the army and can come back), `@recruit`, `@give`, `@status`, `@cure`, `@hostile`, `@peace`, `@side`, `@face`, `@camera`, `@wait`, `@flag`, `@banner`, `@music`, `@sound`.
-- **Dialogue box**: GBA-style, two portrait slots (placeholders), Z advances, hold X types faster, S skips the scene (the box shows the keys).
+- **Dialogue box**: GBA-style, two portrait slots (placeholders), Z advances, hold X types faster, S skips the scene (the box shows the keys): the screen fades to black while the rest runs, and back once the camera and cursor are in place (a choice still shows).
 - **Scene camera**: before a line or a command about a unit, the cursor goes to it and the view scrolls, only if needed, to show it clear of the box; for a unit on the map's last rows the box moves to the top of the screen. The cursor goes back after the scene.
 - **Saved** with suspends and rewinds; parse errors name the line.
 
