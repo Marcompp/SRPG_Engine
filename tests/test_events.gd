@@ -559,6 +559,8 @@ func test_presentation_runs() -> void:
 	await ev._run_command(["background", "tavern"])
 	await ev._run_command(["fade", "out", 0.0])
 	check(b.ui.backdrop.background == "tavern" and b.ui.backdrop.fade_amount() == 1.0, "@background, @fade out")
+	check_eq(b.ui.backdrop._fade.size, b.ui._hd.root.size, "the fade covers the screen")
+	check_eq(b.ui.backdrop._color.size, b.ui._hd.root.size, "and so does the background")
 	await ev.run([["shake", 0.1], ["fade", "out", 0.1]])
 	check(b.ui.backdrop.background == "" and b.ui.backdrop.fade_amount() == 0.0, "both cleared after a scene")
 	# Warp.
