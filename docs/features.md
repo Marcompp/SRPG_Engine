@@ -56,7 +56,7 @@ For numbers and tables (terrain costs, class lists, race tags, AI settings) see
 - **Lords**: a map is lost when a Lord falls. An army can have none (Ragefest's mercenaries): then
   nothing loses for a Lord, and its chapters keep to objectives that don't need one (no Seize,
   Escape or `caught_by`; `protect` names who must live).
-- **Fort tiles** heal 20% max HP at the start of the occupant's phase; terrain gives DEF and Avoid.
+- **Fort and Throne tiles** restore 20% of max HP and MP at the start of the occupant's phase; terrain gives DEF and Avoid.
 - **Start-of-phase healing and poison** show one unit at a time: the camera goes to each (scrolling only when it's near the edge), with its popup, sound and HP bar.
 
 ## 2. Combat

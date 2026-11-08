@@ -88,7 +88,8 @@ const TURN_EFFECT_PAUSE := 0.45
 
 ## Healing tiles (e.g. Forts), regeneration (Trolls) and allies' Prayer restore a
 ## share of max HP to `team`'s units at the start of that team's phase; Skysong adds
-## HP equal to a stat. One unit at a time, the camera going to each, as in FE.
+## HP equal to a stat. Healing tiles with `mp_heal` (Forts, Thrones) restore a share
+## of max MP too. One unit at a time, the camera going to each, as in FE.
 func heal_on_tiles(team: Unit.Team) -> void:
 	for u in battle.units_of(team):
 		var rate: float = battle.map.terrain_heal(u.cell) + Skills.turn_heal(u)
@@ -99,11 +100,19 @@ func heal_on_tiles(team: Unit.Team) -> void:
 		var amount := 0
 		if (rate > 0.0 or flat > 0) and u.hp < u.max_hp:
 			amount = mini(ceili(u.max_hp * rate) + flat, u.max_hp - u.hp)
-		if amount == 0:
+		var mp_rate := battle.map.terrain_mp_heal(u.cell)
+		var mp_amount := 0
+		if mp_rate > 0.0 and u.mp < u.max_mp:
+			mp_amount = mini(ceili(u.max_mp * mp_rate), u.max_mp - u.mp)
+		if amount == 0 and mp_amount == 0:
 			continue
 		await _focus_on(u)
-		u.heal(amount)
-		u.popup("+%d" % amount, Color.PALE_GREEN)
+		if amount > 0:
+			u.heal(amount)
+			u.popup("+%d" % amount, Color.PALE_GREEN)
+		if mp_amount > 0:
+			u.regen_mp(mp_amount)
+			u.popup(tr("+%d MP") % mp_amount, Unit.MP_COLOR, 10.0 if amount > 0 else 0.0)
 		Sound.play("heal")
 		await get_tree().create_timer(TURN_EFFECT_PAUSE).timeout
 

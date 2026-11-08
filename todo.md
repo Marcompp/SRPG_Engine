@@ -35,7 +35,6 @@ keeps the rest.
 - [ ] (low priority) AI planning: attack scoring is most of what's left; skipping units without
   auras in Skills.battle_mods would cut it further
 - [ ] Spells should be able to damage breakable terrain
-- [ ] Thrones/Forts/etc should recover a little MP as well as HP
 - [ ] House events/dialogue seem to take a while to load
 
 ## Events

@@ -21,8 +21,8 @@ const MOVE_TYPES: Array[String] = ["foot", "heavy", "horse", "drake", "camel", "
 const NO_TERRAIN_BONUS: Array[String] = ["flying", "spirit"]
 const IMPASSABLE := -1.0
 
-## Terrain: DEF/AVO bonuses, `heal` (fraction of max HP restored at the start of the
-## occupant's phase) and `cost`: MOV spent to enter, by move type. "*" is the cost for
+## Terrain: DEF/AVO bonuses, `heal` and `mp_heal` (fractions of max HP and MP restored
+## at the start of the occupant's phase) and `cost`: MOV spent to enter, by move type. "*" is the cost for
 ## every type not listed; -1 = impassable. Fliers pay 1 wherever they aren't listed,
 ## and spirits always pay 1 (see cost_for()).
 static var TERRAIN := GameData.entries("terrain")
@@ -287,6 +287,11 @@ func unit_terrain_avoid(u: Unit) -> int:
 ## Fraction of max HP this cell restores at the start of its occupant's phase.
 func terrain_heal(cell: Vector2i) -> float:
 	return terrain_at(cell).get("heal", 0.0)
+
+
+## Fraction of max MP this cell restores at the start of its occupant's phase.
+func terrain_mp_heal(cell: Vector2i) -> float:
+	return terrain_at(cell).get("mp_heal", 0.0)
 
 
 func healing_cells() -> Array[Vector2i]:

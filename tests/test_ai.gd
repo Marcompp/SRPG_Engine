@@ -287,6 +287,12 @@ func test_fort_heal_and_boss_threat() -> void:
 	lord.hp = 10
 	await b.phases.heal_on_tiles(Unit.Team.PLAYER)
 	check_eq(lord.hp, 14, "Fort heals ceil(18 * 0.2) = 4 at phase start")
+	var cleric := unit_named("Cleric")
+	isolate([cleric])
+	cleric.set_cell(Vector2i(1, 9))
+	cleric.mp = 0
+	await b.phases.heal_on_tiles(Unit.Team.PLAYER)
+	check_eq(cleric.mp, ceili(cleric.max_mp * 0.2), "and 20% of max MP")
 
 
 func test_ai_enemy_killed_by_counter_on_its_turn() -> void:
