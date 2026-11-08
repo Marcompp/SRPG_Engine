@@ -82,49 +82,59 @@ func clear_inspire(team: Unit.Team) -> void:
 			Statuses.end_at_phase_start(u)
 
 
+## Seconds the view stays on each unit healed or hurt at the start of its phase.
+const TURN_EFFECT_PAUSE := 0.45
+
+
 ## Healing tiles (e.g. Forts), regeneration (Trolls) and allies' Prayer restore a
 ## share of max HP to `team`'s units at the start of that team's phase; Skysong adds
-## HP equal to a stat.
+## HP equal to a stat. One unit at a time, the camera going to each, as in FE.
 func heal_on_tiles(team: Unit.Team) -> void:
-	var healed := false
 	for u in battle.units_of(team):
 		var rate: float = battle.map.terrain_heal(u.cell) + Skills.turn_heal(u)
 		for ally in battle.units_of(team):
 			if ally != u and BattleMap.distance(ally.cell, u.cell) == 1:
 				rate += Skills.ally_turn_heal(ally)
 		var flat := Skills.turn_heal_flat(u)
+		var amount := 0
 		if (rate > 0.0 or flat > 0) and u.hp < u.max_hp:
-			var amount := mini(ceili(u.max_hp * rate) + flat, u.max_hp - u.hp)
-			u.heal(amount)
-			u.popup("+%d" % amount, Color.PALE_GREEN)
-			healed = true
-	if healed:
-		await get_tree().create_timer(0.5).timeout
+			amount = mini(ceili(u.max_hp * rate) + flat, u.max_hp - u.hp)
+		if amount == 0:
+			continue
+		await _focus_on(u)
+		u.heal(amount)
+		u.popup("+%d" % amount, Color.PALE_GREEN)
+		Sound.play("heal")
+		await get_tree().create_timer(TURN_EFFECT_PAUSE).timeout
 
 
-## Statuses at the start of `team`'s phase (see Statuses): tick damage (Poison), then
-## units that can't act (Sleep, Petrify) start the phase as having acted. A unit
-## killed by a tick falls with no EXP for anyone.
+## Statuses at the start of `team`'s phase (see Statuses): tick damage (Poison), shown
+## one unit at a time like healing, then units that can't act (Sleep, Petrify) start
+## the phase as having acted. A unit killed by a tick falls there, with no EXP for
+## anyone.
 func tick_statuses(team: Unit.Team) -> void:
-	var shown := false
-	var dead: Array[Unit] = []
 	for u in battle.units_of(team):
 		if u.statuses.is_empty():
 			continue
 		var damage := Statuses.tick_damage(u)
 		if damage > 0:
+			await _focus_on(u)
 			u.take_damage(damage)
 			u.popup("-%d" % damage, Color("b050e0"))
-			shown = true
+			Sound.play("status")
+			await get_tree().create_timer(TURN_EFFECT_PAUSE).timeout
 			if u.hp <= 0:
-				dead.append(u)
+				await battle.actions.remove_dead([u], "Succumbed to poison")
 				continue
 		if Statuses.restricts(u, "act"):
 			u.has_acted = true
-	if shown:
-		await get_tree().create_timer(0.5).timeout
-	if not dead.is_empty():
-		await battle.actions.remove_dead(dead, "Succumbed to poison")
+
+
+## Brings `u` into view (scrolling only if it's near the edge) and puts the cursor on it.
+func _focus_on(u: Unit) -> void:
+	battle.cursor.cell = u.cell
+	battle.camera.follow(u.cell)
+	await battle.camera.settle()
 
 
 ## Berserk units of `team` take their turn under AI control (see EnemyAI); the
