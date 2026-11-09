@@ -610,6 +610,12 @@ func _draw_tile(cell: Vector2i) -> void:
 			for tx in [4, 11]:
 				draw_colored_polygon(PackedVector2Array([o + Vector2(tx, 1), o + Vector2(tx + 4, 9), o + Vector2(tx - 4, 9)]), Color("173a18"))
 				draw_colored_polygon(PackedVector2Array([o + Vector2(tx, 6), o + Vector2(tx + 4, 14), o + Vector2(tx - 4, 14)]), Color("173a18"))
+		"E":
+			# A clipped block of hedge, lit along the top.
+			draw_rect(Rect2(o + Vector2(1, 3), Vector2(14, 12)), Color("1d4a26"))
+			draw_rect(Rect2(o + Vector2(1, 3), Vector2(14, 3)), Color("4a9a52"))
+			for dot in [Vector2(3, 8), Vector2(8, 7), Vector2(12, 9), Vector2(5, 12), Vector2(11, 13)]:
+				draw_rect(Rect2(o + dot, Vector2(1, 1)), Color("3a7f44"))
 		"h":
 			draw_arc(o + Vector2(8, 14), 7.0, PI, TAU, 10, Color("6f7a3a"), 2.0)
 		"L":

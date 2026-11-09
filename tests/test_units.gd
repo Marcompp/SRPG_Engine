@@ -73,6 +73,7 @@ func test_move_type_costs() -> void:
 		"D": [1.5, 1.5, 3, 2, 4, 1, 1],
 		"F": [2, 2, 4, 3, 10, 1, 1],
 		"#": [10, 10, 20, 10, 20, 1, 1],
+		"E": [8, 8, 16, 8, 20, 1, 1],
 		"h": [4, 10, 10, 10, 20, 1, 1],
 		"M": [7, 15, 15, 15, 20, 1, 1],
 		"~": [6, 8, 8, 1, 1, 1, 1],
@@ -386,6 +387,30 @@ func test_class_weapon_restrictions() -> void:
 	await press(KEY_Z)
 	await pick("Items")
 	check(b.ui.menu_options[0].ends_with("(x)"), "unusable weapon is marked (x)")
+
+
+func test_hedge() -> void:
+	var m: BattleMap = b.map
+	var brig := unit_named("Brigand", Unit.Team.ENEMY)
+	isolate([brig])
+	var hedge := Vector2i(4, 5)
+	m.set_terrain(hedge, "E")
+	brig.set_cell(hedge + Vector2i.UP)
+	brig.set_class("Axeman")
+	brig.mov = 5
+	check_eq(m.unit_cost(brig, hedge), 8.0, "a hedge costs a foot unit 8")
+	check(not m.get_reachable(brig, b.units()).cells.has(hedge), "more than a MOV 5 foot unit has")
+	brig.mov = 8
+	check(m.get_reachable(brig, b.units()).cells.has(hedge), "but enough MOV boosts get it in")
+	brig.mov = 5
+	brig.set_class("Tracker")
+	check_eq(m.unit_cost(brig, hedge), 8.0, "Forester doesn't count hedges as forests")
+	check_eq(BattleMap.cost_for("E", "heavy"), 8.0, "armor pays what foot pays")
+	for move in ["horse", "camel", "drake"]:
+		check_eq(BattleMap.cost_for("E", move), 16.0, "%s pays double" % move)
+	check_eq(BattleMap.cost_for("E", "flying"), 1.0, "fliers cross a hedge for 1")
+	check_eq([m.terrain_def(hedge), m.terrain_avoid(hedge)], [3, 30], "good cover")
+	m.set_terrain(hedge, "F")
 
 
 func test_swim_and_climb_costs() -> void:

@@ -234,6 +234,7 @@ Movement types: **foot** (most units), **heavy** (armor), **horse**, **mermaid**
 | Dune `D` | | +15 | 1.5 | 1.5 | 3 | 2 | 4 | 1 |
 | Forest `F` | +1 | +20 | 2 | 2 | 4 | 3 | 10 | 1 |
 | Thicket `#` | +2 | +30 | 10 | 10 | 20 | 10 | 20 | 1 |
+| Hedge `E` (not a forest to skills) | +3 | +30 | 8 | 8 | 16 | 8 | 20 | 1 |
 | Hill `h` | +2 | +20 | 4 | 10 | 10 | 10 | 20 | 1 |
 | Mountain `M` | +3 | +30 | 7 | 15 | 15 | 15 | 20 | 1 |
 | River `~` / Lake `L` / Sea `W` | | +10 | 6 | 8 | 8 | 1 | 1 | 1 |
