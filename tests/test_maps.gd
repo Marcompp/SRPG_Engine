@@ -337,3 +337,41 @@ func test_camera_zoom() -> void:
 func test_great_valley_phases_run_without_errors() -> void:
 	await start_level("great_valley")
 	await run_enemy_phases()
+
+
+# --- Wild Trials --------------------------------------------------------------
+
+
+func test_wild_trials_shows_what_it_says() -> void:
+	await start_level("wild_trials")
+	var ring := Vector2i(6, 8)
+	var chest := Vector2i(8, 6)
+	var wolf := unit_named("Fenrick")
+	check_eq(b.map.terrain_key(ring), "E", "the ring is Hedge")
+	check(not b.map.get_reachable(wolf, b.units()).cells.has(ring), "a human can't push through it")
+	wolf.transform()
+	check(b.map.get_reachable(wolf, b.units()).cells.has(ring), "a wolf can")
+	wolf.revert_form()
+	check(b.map.get_reachable(unit_named("Skree"), b.units()).cells.has(chest), "a flier reaches the chest")
+	for pair in [["Sizzik", "Fang"], ["Grum", "Tusk"], ["Mara", "Horn"], ["Kesh", "Fang"], ["Odo", "Tusk"], ["Rhea", "Fang"]]:
+		var names: Array = unit_named(pair[0]).weapons().map(func(w): return w.name)
+		check(names.has(pair[1]), "%s has its %s" % pair)
+	check_eq(unit_named("Bruin").weapon.name, "Fang", "a Beast fights with its natural weapon")
+	check_eq(unit_named("Skree").weapon.name, "Talon", "a Gryphon too")
+	for u: Unit in b.units():
+		if Classes.get_data(u.unit_class).get("skills", []).has("Feral"):
+			check(not u.weapon.is_empty(), "%s, a Beast, has something to fight with" % u.unit_name)
+	check_eq(unit_named("Clover").weapon, {}, "a Steed has nothing to fight with")
+	check_eq(MapSprites.sprite_of(unit_named("Skree")), "Gryphon", "creatures draw as their species")
+	check(unit_named("Sister Ines").guest, "a guest")
+	var vargas := unit_named("Vargas", Unit.Team.ENEMY)
+	check_eq([vargas.unit_class, vargas.own_class(), vargas.weapon.name], ["Beast", "Swordmaster", "Fang"], "the boss starts in form")
+	check(Skills.has(unit_named("Old Bear", Unit.Team.ENEMY), "Dormant"), "the sleeper reads as Dormant")
+	check(unit_named("Warg", Unit.Team.ENEMY) != null, "generic creatures go by their species")
+
+
+func test_wild_trials_plays() -> void:
+	await start_level("wild_trials")
+	var lupa := unit_named("Lupa", Unit.Team.ENEMY)
+	await run_enemy_phases()
+	check(not is_instance_valid(lupa) or lupa.hp <= 0 or lupa.transformed_from != "", "the enemy Werewolf transforms as it closes in")

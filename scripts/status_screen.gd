@@ -408,7 +408,7 @@ func _render_left() -> void:
 ## The unit's idle map sprite at 2x, its right edge at `at.x`, centered between the
 ## class and race rows (from `at.y`); nothing while its class has no sprite.
 func _render_sprite(at: Vector2) -> void:
-	var sprite_name := MapSprites.sprite_name(unit.unit_class, unit.mount.get("species", ""))
+	var sprite_name := MapSprites.sprite_of(unit)
 	if sprite_name == "":
 		return
 	var view := MapSpriteView.new()
@@ -543,6 +543,13 @@ func _render_situation() -> void:
 			_entry(talk, tr("Can Talk with: %s.") % ", ".join(names))
 
 
+## A weapon's Uses column: "--" for a natural weapon, which has none.
+func _uses_text(w: Dictionary) -> String:
+	if Weapons.is_natural(w):
+		return "--"
+	return tr("broken") if Weapons.is_broken(w) else "%d/%d" % [w.uses, Weapons.max_uses(w)]
+
+
 ## The equipped weapon (name, type, uses), then its combat numbers (before terrain and
 ## the weapon triangle) in a row across the page, under a rule at `top`.
 func _render_battle_numbers(top: float) -> void:
@@ -553,8 +560,7 @@ func _render_battle_numbers(top: float) -> void:
 		mark.add_theme_color_override("font_color", UiTheme.GOLD_BRIGHT)
 		_entry(_label(_page, unit.weapon.name, Vector2(30, top)), Glossary.item(unit.weapon))
 		_cell(tr(str(unit.weapon.type).capitalize()), 400.0, top, true)
-		_cell(tr("broken") if Weapons.is_broken(unit.weapon) else "%d/%d" % [unit.weapon.uses, Weapons.max_uses(unit.weapon)],
-			560.0, top)
+		_cell(_uses_text(unit.weapon), 560.0, top)
 	else:
 		_label(_page, tr("Unarmed"), Vector2(30, top), &"SubLabel")
 	top += 44
@@ -620,11 +626,12 @@ func _render_items() -> void:
 	_render_weapon_types()
 	_headers(ITEM_COLUMNS, 50.0, "Item")
 	var top := 84.0
-	if unit.items.is_empty():
+	var rows := unit.item_rows()
+	if rows.is_empty():
 		_label(_page, tr("No items"), Vector2(30, top), &"SubLabel")
-	var equipped := unit.equipped_index()
-	for i in unit.items.size():
-		var it := unit.items[i]
+	var equipped := unit.equipped_row()
+	for i in rows.size():
+		var it := rows[i]
 		var y := top + i * ROW
 		if i == equipped:
 			var mark := _label(_page, tr("E"), Vector2(0, y + 6), &"CaptionLabel")
@@ -638,8 +645,7 @@ func _render_items() -> void:
 			tag.add_theme_color_override("font_color", UiTheme.HP_FROM)
 		if Items.is_weapon(it):
 			_cell(tr(str(it.type).capitalize()), ITEM_COLUMNS[0][1], y, true)
-			_cell(tr("broken") if Weapons.is_broken(it) else "%d/%d" % [it.uses, Weapons.max_uses(it)],
-				ITEM_COLUMNS[1][1], y)
+			_cell(_uses_text(it), ITEM_COLUMNS[1][1], y)
 		elif it.has("uses"):
 			_cell(str(it.uses), ITEM_COLUMNS[-1][1], y)
 

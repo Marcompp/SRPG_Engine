@@ -78,7 +78,8 @@ static func stat(key: String, unit: Unit) -> String:
 static func unit_class(unit: Unit) -> String:
 	var data := Classes.get_data(unit.unit_class)
 	var text := TranslationServer.translate("{class}. Weapons: {weapons}. Movement: {movement}.").format({"class": unit.unit_class,
-		"weapons": ", ".join(data.weapons.map(func(w): return str(w).capitalize())),
+		"weapons": ", ".join(data.weapons.map(func(w): return str(w).capitalize())) if not data.weapons.is_empty()
+			else TranslationServer.translate("None"),
 		"movement": unit.move_type.capitalize()})
 	if not unit.mount.is_empty():
 		text += " " + TranslationServer.translate("Riding {mount} ({species}, Lv {level}); on foot: {class}.").format({"mount": unit.mount.name,
@@ -138,8 +139,11 @@ static func race(unit: Unit) -> String:
 
 static func item(it: Dictionary) -> String:
 	if Items.is_weapon(it):
-		var base: Dictionary = Weapons.DATA[it.name]
 		var rng := str(it.min_rng) if it.min_rng == it.max_rng else "%d-%d" % [it.min_rng, it.max_rng]
+		if Weapons.is_natural(it):
+			return TranslationServer.translate("%s (%s). Mt %d  Hit %d  Crit %d  Wt %d  Rng %s. Part of its body: takes no item slot and never breaks.") % [
+				it.name, str(it.type).capitalize(), it.mt, it.hit, it.crit, it.wt, rng]
+		var base: Dictionary = Weapons.DATA[it.name]
 		var text := TranslationServer.translate("%s (%s). Mt %d  Hit %d  Crit %d  Wt %d  Rng %s  Uses %d/%d.") % [
 			it.name, str(it.type).capitalize(), it.mt, it.hit, it.crit, it.wt, rng, it.uses, base.uses]
 		var notes := weapon_notes(it)

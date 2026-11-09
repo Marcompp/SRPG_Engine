@@ -28,7 +28,7 @@ func test_map_sprite_data() -> void:
 		for sprite: String in MapSprites.SHEETS[sheet].sprites:
 			if sheet == "steeds":
 				check(Mounts.SPECIES.has(sprite) or Mounts.FAMILIES.has(sprite), "steeds: %s is a mount species or family" % sprite)
-				check(not Classes.DATA.has(sprite), "steeds: %s isn't also a class" % sprite)
+				check(not Classes.DATA.has(sprite) or Classes.is_creature(sprite), "steeds: %s isn't also a class" % sprite)
 				continue
 			var parts := sprite.split("/")
 			check(Classes.DATA.has(parts[0]), "%s: %s is a class" % [sheet, parts[0]])
@@ -426,7 +426,7 @@ func test_map_sprite_variants() -> void:
 		var seen := {}
 		for data: Dictionary in level[side]:
 			var unit := Unit.create(data.name, Unit.Team.PLAYER, data.cell, data)
-			check(unit.weapon.is_empty(), "%s %s: unarmed" % [side, data.name])
+			check(MapSprites.look_for(unit).get("variants", []).has("unarmed"), "%s %s: unarmed" % [side, data.name])
 			var pegasus := not unit.mount.is_empty() and Mounts.family(unit.mount.species) == "Pegasus"
 			var gender := "female" if side == "enemies" or pegasus else "male"
 			check_eq(unit.gender, gender, "%s %s: its gender" % [side, data.name])
@@ -776,6 +776,8 @@ func test_color_names_have_ramps() -> void:
 			for name: String in pools.get(key, []):
 				check(MapSprites.RAMPS[_MOUNT_ROLES[key][0]].has(name), "%s %s: %s has a ramp" % [species, key, name])
 	for weapon: String in Weapons.DATA:
+		if Weapons.is_natural(Weapons.DATA[weapon]):
+			continue  # drawn as part of the body
 		var colors: Dictionary = Weapons.DATA[weapon].get("colors", {})
 		for role in ["shaft", "edge"]:
 			check(MapSprites.RAMPS[role].has(colors.get(role, "")), "%s: a %s color with a ramp" % [weapon, role])

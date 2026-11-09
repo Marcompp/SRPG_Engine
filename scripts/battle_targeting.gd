@@ -69,9 +69,9 @@ func _start(target_mode: String, units: Array[Unit]) -> void:
 	targets = units
 	_arsenal = []
 	if mode == "attack":
-		for item in selected.items:
-			if selected.can_wield(item) and not battle.actions.enemies_in_range(selected, item).is_empty():
-				_arsenal.append(item)
+		for w in selected.weapons():
+			if not battle.actions.enemies_in_range(selected, w).is_empty():
+				_arsenal.append(w)
 	elif mode == "spell" and not Spells.is_support(active_spell):
 		for s in battle.actions.castable_spells(selected):
 			if not Spells.is_support(s) and Spells.get_spell(s).target != "area":
@@ -121,7 +121,7 @@ func cycle_weapon(dir: int) -> bool:
 	var current: Variant = selected.weapon if mode == "attack" else active_spell
 	var next: Variant = choices[wrapi(choices.find(current) + dir, 0, choices.size())]
 	if mode == "attack":
-		selected.equip(selected.items.find(next))
+		selected.wield(next)
 		targets = battle.actions.enemies_in_range(selected, selected.weapon)
 	else:
 		active_spell = next

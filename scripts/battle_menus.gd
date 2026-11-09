@@ -14,7 +14,7 @@ var selected: Unit:
 ## Which menu is open ("map", "unit", "attack", "items"...): decides what accept and cancel do.
 var context := ""
 ## Inventory indices behind each entry of the attack weapon menu.
-var weapon_choices: Array[int] = []
+var weapon_choices: Array[Dictionary] = []
 ## Spell names behind each entry of the magic menu.
 var spell_choices: Array[String] = []
 ## Repair Kit: its inventory index, and the weapon indices behind the Repair menu's entries.
@@ -74,7 +74,7 @@ func _preview_range(index: int) -> void:
 			elif Skills.abilities(selected).has(option):
 				ranges = input.spell_reach(selected, [option])
 		"attack", "break":
-			ranges = input.weapon_reach(selected, selected.items[weapon_choices[index]])
+			ranges = input.weapon_reach(selected, weapon_choices[index])
 		"magic":
 			ranges = input.spell_reach(selected, [spell_choices[index]])
 	if ranges.is_empty():
@@ -143,7 +143,9 @@ func open_unit_menu() -> void:
 		options.append("Board")  # i18n
 	if not battle.actions.unloadable(selected).is_empty():
 		options.append("Unload")  # i18n
-	if not selected.items.is_empty():
+	if selected.can_transform():
+		options.append("Transform")  # i18n
+	if not selected.items.is_empty() or selected.natural_weapons().size() > 1:
 		options.append("Items")  # i18n
 	options.append("Wait")  # i18n
 	open("unit", options)
@@ -159,10 +161,10 @@ func open_canto_menu() -> void:
 func open_attack_menu() -> void:
 	var options: Array[String] = []
 	weapon_choices = []
-	for i in selected.items.size():
-		if selected.can_wield(selected.items[i]) and not battle.actions.enemies_in_range(selected, selected.items[i]).is_empty():
-			options.append(Items.label(selected.items[i]))
-			weapon_choices.append(i)
+	for w in selected.weapons():
+		if not battle.actions.enemies_in_range(selected, w).is_empty():
+			options.append(Items.label(w))
+			weapon_choices.append(w)
 	open("attack", options)
 
 
@@ -170,11 +172,10 @@ func open_attack_menu() -> void:
 func open_break_menu() -> void:
 	var options: Array[String] = []
 	weapon_choices = []
-	for i in selected.items.size():
-		var it := selected.items[i]
-		if Items.is_weapon(it) and selected.can_wield(it) and not battle.actions.breakable_cells(selected, it).is_empty():
-			options.append(Items.label(it))
-			weapon_choices.append(i)
+	for w in selected.weapons():
+		if not battle.actions.breakable_cells(selected, w).is_empty():
+			options.append(Items.label(w))
+			weapon_choices.append(w)
 	open("break", options)
 
 
@@ -187,19 +188,24 @@ func open_magic_menu() -> void:
 
 
 ## Inventory view: picking an item opens its submenu (open_item_menu). Weapons the
-## unit's class can't wield are marked (x). `index` is the entry to start on.
+## unit's class can't wield are marked (x); natural weapons follow the items. `index`
+## is the entry to start on.
 func open_items_menu(index := 0) -> void:
 	var options: Array[String] = []
-	var equipped := selected.equipped_index()
-	for i in selected.items.size():
-		var item := selected.items[i]
+	var disabled := {}
+	var equipped := selected.equipped_row()
+	var rows := selected.item_rows()
+	for i in rows.size():
+		var item := rows[i]
 		var mark := ""
 		if i == equipped:
 			mark = "  " + tr("(E)")
+			if Weapons.is_natural(item):
+				disabled[i] = tr("Part of its body: already in use")
 		elif Items.is_weapon(item) and not selected.can_wield(item):
 			mark = "  " + tr("(x)")
 		options.append(Items.label(item) + mark)
-	open("items", options)
+	open("items", options, "", disabled)
 	battle.ui.menu_select(clampi(index, 0, options.size() - 1))
 
 
@@ -207,9 +213,9 @@ func open_items_menu(index := 0) -> void:
 ## Equipping doesn't end the turn; using does; discarding commits the move.
 func open_item_menu(index: int) -> void:
 	item_index = index
-	var item := selected.items[index]
+	var item := selected.item_rows()[index]
 	var options: Array[String] = []
-	if selected.can_wield(item) and index != selected.equipped_index():
+	if selected.can_wield(item) and index != selected.equipped_row():
 		options.append("Equip")  # i18n
 	var disabled := {}
 	if not Items.is_weapon(item) and Items.can_use(selected, item):
@@ -217,7 +223,8 @@ func open_item_menu(index: int) -> void:
 		# A scroll whose skill can't go with one the unit has (Inseparable and Loyal).
 		if item.get("kind", "") == "scroll" and Skills.excluded(selected, item.skill):
 			disabled[options.size() - 1] = tr("Can't be learned alongside a skill it has")
-	options.append("Discard")  # i18n
+	if not Weapons.is_natural(item):
+		options.append("Discard")  # i18n
 	open("item", options, "", disabled)  # the Items list keeps the item highlighted above
 
 
@@ -382,6 +389,8 @@ func accept() -> void:
 					targeting.start_units("dance", battle.actions.dance_targets(selected))
 				"Inspire":
 					targeting.start_units("inspire", [selected])
+				"Transform":
+					_act(battle.actions.do_transform.bind(selected))
 				"Board":
 					targeting.start_units("board", battle.actions.board_targets(selected))
 				"Unload":
@@ -417,10 +426,10 @@ func accept() -> void:
 		"canto":
 			input.finish_action(true)
 		"attack":
-			selected.equip(weapon_choices[battle.ui.menu_index])
+			selected.wield(weapon_choices[battle.ui.menu_index])
 			targeting.start_units("attack", battle.actions.enemies_in_range(selected, selected.weapon))
 		"break":
-			selected.equip(weapon_choices[battle.ui.menu_index])
+			selected.wield(weapon_choices[battle.ui.menu_index])
 			targeting.start_cells("break", battle.actions.breakable_cells(selected, selected.weapon))
 		"magic":
 			targeting.start_spell(spell_choices[battle.ui.menu_index])
@@ -437,11 +446,11 @@ func accept() -> void:
 		"items":
 			open_item_menu(battle.ui.menu_index)
 		"item":
-			var item := selected.items[item_index]
+			var item := selected.item_rows()[item_index]
 			match battle.ui.menu_choice():
 				"Equip":
-					selected.equip(item_index)
-					open_items_menu(selected.items.find(item))
+					selected.wield(item)
+					open_items_menu(selected.item_rows().find(item))
 				"Use":
 					if item.get("kind", "") in ["scroll", "spellbook"]:
 						_read_scroll(item_index)

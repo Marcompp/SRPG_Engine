@@ -157,8 +157,9 @@ Mounts on their own (no rider) are drawn on the `steeds` sheet, a cell per famil
 (Horse, Beast, Drake, Elephant, Pegasus, Thestral, Gryphon; 2026-10-28; Camel 2026-10-31), named after it;
 a species drawn apart from its family gets a cell under its own name, which wins
 (`MapSprites.steed_name`). They're painted from the mount record's colors and its side's
-faction (`MapSprites.steed_look`). The Stable shows the highlighted mount's; riderless
-mounts on the map (Unhorse, capture) will use them too.
+faction (`MapSprites.steed_look`). The Stable shows the highlighted mount's. Units in a
+creature class (Beast, Steed) use them too, by the species in their race
+(`MapSprites.sprite_of`); one with no cell draws as a token.
 
 ### Variants
 

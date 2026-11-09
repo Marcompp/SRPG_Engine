@@ -25,7 +25,7 @@ func test_all_levels_are_valid() -> void:
 					check(cls.weapons.has(Weapons.DATA[item_name].type),
 						"%s: %s (%s) can wield its %s" % [id, data.name, data["class"], item_name])
 			var race: String = data.get("race", "Human")
-			check(Races.DATA.has(race), "%s: %s has a known race" % [id, data.name])
+			check(Races.exists(race), "%s: %s has a known race" % [id, data.name])
 			if not Races.DATA.has(race):
 				continue
 			check(Races.allows(race, data["class"]), "%s: %s can be a %s" % [id, race, data["class"]])
@@ -347,7 +347,7 @@ func test_class_data_is_consistent() -> void:
 	for id in Classes.DATA:
 		var c: Dictionary = Classes.DATA[id]
 		check(BattleMap.MOVE_TYPES.has(c.move), "%s: known move type %s" % [id, c.move])
-		check(not c.weapons.is_empty(), "%s: wields something" % id)
+		check(not c.weapons.is_empty() or c.get("creature", false), "%s: wields something" % id)
 		for t in c.weapons:
 			check(Weapons.DATA.values().any(func(w): return w.type == t), "%s: weapon type %s exists" % [id, t])
 		var trainee := Classes.is_trainee(id)
@@ -984,6 +984,7 @@ func test_dragon_and_fire_breath() -> void:
 	check_eq(lord.mp, mp, "no MP spent")
 	# The AI breathes too: an unarmed enemy Dragon attacks with it.
 	brig.set_race("Dragon")
+	brig.transform()  # already in form: otherwise it would spend the turn changing
 	brig.items.clear()
 	brig.has_acted = false
 	lord.hp = lord.max_hp
@@ -994,3 +995,135 @@ func test_dragon_and_fire_breath() -> void:
 	brig.dexterity = 100
 	await EnemyAI.take_turn(brig, b)
 	check(lord.hp < hp_before, "the enemy Dragon breathed on the Lord")
+
+
+
+# --- Transforming -------------------------------------------------------------
+
+
+func _shifter(race: String, extra := {}) -> Unit:
+	return Unit.create(race, Unit.Team.PLAYER, Vector2i(5, 7), {"class": "Swordsman", "race": race,
+		"items": ["Cheap Sword"], "hp": 20, "str": 5, "int": 4, "dex": 5, "agi": 5, "lck": 5, "def": 5, "mov": 5}.merged(extra, true))
+
+
+func test_transform_command() -> void:
+	var lord := unit_named("Lord")
+	var wolf := _shifter("Werewolf")
+	clear_board([lord])
+	b.units_root.add_child(wolf)
+	await process_frame
+	var str_before := wolf.combat_str()
+	var agi_before := wolf.combat_agi()
+	var mov_before := wolf.mov
+	await open_menu_in_place(wolf)
+	await pick("Transform")
+	await get_tree_timer(0.7)
+	check_eq(wolf.unit_class, "Beast", "it's a Beast")
+	check(wolf.has_acted, "and the turn is spent")
+	check_eq(wolf.weapon.name, "Claw", "it fights with a Claw")
+	check_eq(wolf.items.size(), 1, "its sword stays in the inventory")
+	check(not wolf.can_wield(wolf.items[0]), "but can't be used")
+	check_eq(wolf.combat_str(), str_before + 3, "STR")
+	check_eq(wolf.combat_agi(), agi_before + 3, "AGI")
+	check_eq(wolf.mov, mov_before + 1, "MOV")
+	check(wolf.tags.has("beast"), "it counts as a beast")
+	check(Skills.has(wolf, "Feral"), "with the Beast's skill")
+	check_eq(wolf.base_class, "Swordsman", "its class line is untouched")
+	wolf.has_acted = false
+	await open_menu_in_place(wolf)
+	await pick("Transform")
+	await get_tree_timer(0.7)
+	check_eq(wolf.unit_class, "Swordsman", "back to what it was")
+	check_eq(wolf.weapon.name, "Cheap Sword", "armed again")
+	check_eq(wolf.combat_str(), str_before, "the boost is gone")
+	check(not wolf.tags.has("beast"), "and the beast tag")
+	check(wolf.natural_weapons().is_empty(), "and the Claw")
+	check(not Skills.has(wolf, "Feral"), "and the Beast's skill")
+	wolf.queue_free()
+
+
+func get_tree_timer(seconds: float) -> void:
+	await b.get_tree().create_timer(seconds).timeout
+
+
+func test_forms_differ() -> void:
+	var dragon := _shifter("Dragon", {"spells": ["Spark"], "transformed": true})
+	check_eq(dragon.unit_class, "Beast", "a roster can start it in form")
+	check_eq(dragon.transformed_from, "Swordsman", "remembering what it was")
+	check_eq(dragon.weapon.name, "Fang", "a dragon gets a Fang")
+	check(Skills.abilities(dragon).has("Fire Breath"), "keeps Fire Breath")
+	check_eq(dragon.move_type, "flying", "keeps flying")
+	check(dragon.spells.has("Spark") and dragon.attack_spells().has("Spark"), "and its spells")
+	check_eq(dragon.combat_def(), 5 + 4, "DEF")
+	dragon.revert_form()
+	check(dragon.natural_weapons().is_empty(), "no Fang in human form")
+	check(Skills.abilities(dragon).has("Fire Breath"), "Fire Breath stays")
+	dragon.free()
+	var human := _shifter("Human")
+	check(not human.can_transform(), "other races can't")
+	human.free()
+	var rider := _shifter("Dragon", {"mount": {"species": "Rouncey"}})
+	check(not rider.can_transform(), "not while mounted")
+	rider.free()
+	var wolf := _shifter("Werewolf", {"transformed": true})
+	check(wolf.ride_problem("Rouncey") != "", "and it can't mount in form")
+	wolf.free()
+
+
+func test_form_keeps_its_class_progress() -> void:
+	var wolf := _shifter("Werewolf", {"class": "Swordmaster", "transformed": true})
+	check_eq(wolf.own_class(), "Swordmaster", "its real class")
+	check_eq(wolf.stat_cap("str"), Classes.caps("Swordmaster").str, "its caps")
+	check_eq(wolf.level_cap(), Classes.level_cap("Swordmaster"), "its level cap")
+	var swordmaster_skill: Array = Classes.learn_table("Swordmaster").values()
+	if not swordmaster_skill.is_empty():
+		var lv: int = Classes.learn_table("Swordmaster").keys()[0]
+		check(wolf.skills_learned_at(lv, lv).has(swordmaster_skill[0]), "what its class teaches")
+	var back := SaveGame.unit_from_dict(SaveGame.unit_to_dict(wolf))
+	check_eq(back.unit_class, "Beast", "saved in form")
+	check_eq(back.transformed_from, "Swordmaster", "with what it was")
+	back.revert_form()
+	check_eq(back.unit_class, "Swordmaster", "and turns back after loading")
+	check_eq(back.branches.get("foot", ""), "Swordmaster", "with its branch")
+	back.free()
+	wolf.free()
+
+
+func test_form_ends_with_the_map() -> void:
+	var wolf := _shifter("Werewolf", {"transformed": true})
+	Campaign._reset_for_next_map(wolf)
+	check_eq(wolf.unit_class, "Swordsman", "changes back when the map ends")
+	check_eq(wolf.transformed_from, "", "with nothing left over")
+	wolf.free()
+
+
+func test_death_in_form_is_recorded_as_its_class() -> void:
+	var wolf := _shifter("Werewolf", {"transformed": true})
+	b.units_root.add_child(wolf)
+	await process_frame
+	var deaths: int = b.campaign_deaths.size()
+	b.actions._record_death(wolf, "Fell")
+	check_eq(b.campaign_deaths.size(), deaths + 1, "recorded")
+	check_eq(b.campaign_deaths[-1].unit.unit_class, "Swordsman", "under the class it really was")
+	b.campaign_deaths.pop_back()
+	b.fallen_names.pop_back()
+	wolf.queue_free()
+
+
+func test_ai_transforms_when_a_foe_is_close() -> void:
+	var lord := unit_named("Lord")
+	var dragon := _shifter("Dragon")
+	dragon.team = Unit.Team.ENEMY
+	clear_board([lord])
+	b.units_root.add_child(dragon)
+	await process_frame
+	dragon.set_cell(lord.cell + Vector2i(3, 0))
+	await EnemyAI.take_turn(dragon, b)
+	check_eq(dragon.unit_class, "Beast", "takes its form as the fight nears")
+	check(dragon.has_acted, "which spends its turn")
+	var cell := dragon.cell
+	dragon.has_acted = false
+	await EnemyAI.take_turn(dragon, b)
+	check_eq(dragon.unit_class, "Beast", "and never changes back")
+	check(dragon.cell != cell or lord.hp < lord.max_hp, "it fights on as a beast")
+	dragon.queue_free()

@@ -69,7 +69,7 @@ For numbers and tables (terrain costs, class lists, race tags, AI settings) see
 - **Weapon choice on attack**; Z on an enemy while moving picks a cell to attack from and opens the weapon menu targeting it.
 - **Durability**: a weapon at 0 uses breaks but stays, usable at half Mt (and Mys), -30 Hit, no Crit, labeled "broken", until repaired.
 - **Kill counts** per unit and per weapon (spell kills count for the unit only).
-- **Racial attacks**: e.g. the Dragon's Fire Breath (fire, range 1-2, STR + 6 vs DEF, no MP, its own menu entry).
+- **Racial attacks**: e.g. the Dragon's Fire Breath (fire, range 1-2, STR + 6 vs DEF, no MP, its own menu entry). **Natural weapons** (Claw, Fang, Talon, Antler, Horn, Tusk) are innate weapons from a skill: no item slot, no uses, outside the triangle, listed after the items and in the Q/E cycle. Lizals, Trolls and Minotaurs have one, and so do riders of Drakes, Beasts, Gryphons and Elephants. **Transform** (Werewolf, Dragon): a command that makes the unit a Beast with its form's stats and weapon, costs the turn, and ends with the map.
 - **Combat window** during a fight (GBA's numbers without the animation): a window per fighter with name, weapon, an HP bar that drains as hits land, and HIT, DMG and CRT; the player's side on the right, the striker's window lit.
 - **Units face each other** for the exchange, and keep facing the way they last turned. Picking a target turns the unit toward it, and whoever is stolen from, danced for, healed or traded with turns back.
 - **Hit feedback**: a "No damage" popup and sound, wall damage popping up over the wall.
@@ -405,7 +405,7 @@ All run from Godot (`godot --path . res://tools/<tool>.tscn`, or `--headless --s
 - **Campaigns**:
   - *The Princess Is Out* (demo, 10 chapters, wounded rule): Over the Wall, Honest Work, Market Day, The Ferry, The Haunted Manor, The Tourney, Wings, The Wandering Lights, The Kidnapping, The Sea. Outline: [demo_outline.md](demo_outline.md).
   - *The Border March* (5 chapters, the tests' campaign): Border Village, Hill Fort, The Bandit King, The Siege, Flight from the Keep.
-- **Test maps**: River Crossing, Coastal Raid, Desert Outpost, Frozen Pass, Castle Keep, Ruined Fort, Great Valley, Loyal Steeds, Status Trials, Three Armies, Royal Pursuit, Mastery Grounds, Unarmed Parade.
+- **Test maps**: River Crossing, Coastal Raid, Desert Outpost, Frozen Pass, Castle Keep, Ruined Fort, Great Valley, Loyal Steeds, Status Trials, Three Armies, Royal Pursuit, Mastery Grounds, Unarmed Parade, Wild Trials.
 
 ## 36. Designed, not built yet
 

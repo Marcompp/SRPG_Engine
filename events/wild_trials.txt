@@ -1,0 +1,13 @@
+# Wild Trials: a tour of creatures, Transform and natural weapons.
+# Format: scripts/event_script.gd (and docs/events.md).
+
+== intro ==
+@narrate The old hedge garden, at the edge of the wilds. Things have moved in.
+@narrate Its keeper left behind a chest no one has opened since.
+
+== start ==
+Warden: Vargas holds the throne to the northeast, and it isn't wearing its human shape.
+Fenrick: That ring of hedges is too thick to push through. As a wolf, though...
+Ember: A transformation costs the whole turn, both ways. Mind when you change.
+Sizzik: My bow is useless up close. Leave my Fang out and I can bite back, but then I can't shoot back.
+Warden: The Fort restores MP as well as health, Ember. And the ranch has steeds, if you have the gold.

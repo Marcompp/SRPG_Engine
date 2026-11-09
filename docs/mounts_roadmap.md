@@ -50,7 +50,7 @@ family and may override anything except the family-only fields.
 | Innate skills | family default | adds; `"-Skill"` removes one (pygmy drakes add one per color) |
 | Canto | family default | replaces |
 | Rider rules: gender, tier, refused/required tags | family default | per rule: a variant sets only the rules it changes (Bear: tier promoted) |
-| Natural attack | family default | replaces (Deer: Horns in the Horse family) |
+| Natural attack | family default | replaces (Deer: Antler in the Horse family) |
 | Gender ratio | family default (50/50/0) | replaces (Gelding, Night Mare, Magitek Horse) |
 | `exp_rate` | family default | replaces |
 | Stats: base, growths, caps | family baseline | adjustments only (`base_change={"str": 1, "agi": -1}`, `growth_change`, `cap_change`) |
@@ -190,15 +190,27 @@ a new foot class rides whatever matches its weapons with nothing to pair by hand
   mounts refused, with the reason). Unhorse immunity waits for step 14; no random
   skill grants exist yet.
 
-### 9. [ ] Natural attacks
+### 9. [~] Natural attacks
 
-- Racial attacks split into magical (breath; Silence blocks it) and physical (horns,
-  tusks, fangs; not blocked).
-- Mount attacks offered next to the rider's weapon, not replacing it: Fangs (Drakes,
-  Beasts), Horns (deer family), Tusks plus Trample (area; Elephants).
-- Also the natural attacks for the planned Beast class (Trolls, Minotaurs).
-- *Ask then:* which stat they use, their range and power, and whether they count as a
-  weapon type for the weapon triangle.
+- Designed 2026-11-09 (rules and stats in [mounts.md](mounts.md)): innate weapons of
+  type `natural`, granted by a skill, with no uses, no item slot and no place in the
+  triangle. Breath stays an ability that Silence blocks.
+- Mount attacks offered next to the rider's weapon, not replacing it: Fang (Drakes,
+  Beasts), Antler (deer family), Tusk plus Trample (area; Elephants).
+- Races too (Troll: Tusk, Minotaur: Horn, Lizal: Fang), and the Beast class, which
+  adds Mt to them.
+- Built 2026-11-09: the six weapons and skills; Fang (Lizal, Drake and Beast
+  families), Talon (Gryphon family), Tusk (Troll, Elephant family), Horn (Minotaur). Claw and Antler have no
+  owner yet (no deer species exist).
+- Built 2026-11-09: the Beast and Steed classes (`creature`, no promotion). A creature's
+  race is its mount species (`"race": "Warg"`; Races.is_species): that gives it the
+  family's movement, tags and skills, and its sprite is the species' on the steeds
+  sheet (MapSprites.sprite_of). Beast's innate skill is Feral (+3 Atk with natural
+  weapons; the name is provisional).
+- Still to do: Trample; which family's riderless steeds are Beasts and which Steeds
+  (step 14), with their level and stats copied from the mount record; creatures that
+  aren't mounts (Wyvern, Sea Serpent) and transformed forms, which need a cell and,
+  for the first two, a species nobody can ride.
 
 ### 10. [ ] Drag Back and Beastmaster skills
 

@@ -213,7 +213,7 @@ static func mount_card(parent: Control, m: Dictionary, rect: Rect2, price := -1,
 static func token(parent: Control, u: Unit, rect: Rect2, dim := false) -> void:
 	var back := box(parent, rect, Factions.color_of(u).darkened(0.45 if not dim else 0.7), Color(1, 1, 1, 0.15))
 	back.clip_contents = true
-	var sprite_name := MapSprites.sprite_name(u.unit_class, u.mount.get("species", ""))
+	var sprite_name := MapSprites.sprite_of(u)
 	if sprite_name != "":
 		var view := sprite(back, MapSprites.frames(sprite_name, MapSprites.look_for(u), "idle"), u.team, Rect2(Vector2.ZERO, rect.size))
 		if dim:

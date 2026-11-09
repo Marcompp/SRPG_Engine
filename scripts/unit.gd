@@ -38,6 +38,8 @@ var is_lord := false
 ## Class name, a key of Classes.DATA. set_class() copies what the class and race
 ## decide (move type, tags, mounted, weapon types, abilities) into the fields below.
 var unit_class := ""
+## The class a unit that transforms is in, while it is.
+const FORM_CLASS := "Beast"
 ## Movement type: one of BattleMap.MOVE_TYPES. Decides terrain costs and
 ## whether terrain bonuses apply. The class (or mount) and the unit's body skills
 ## each propose one, and the highest wins (see Races.winning_move).
@@ -46,7 +48,8 @@ var move_type := "foot"
 ## skills' tags. Weapons are
 ## effective against these, and Combat.TAG_TRAITS gives weaknesses/resistances.
 var tags: Array[String] = []
-## Race: a key of Races.DATA (roster "race", default "Human").
+## Race: a key of Races.DATA (roster "race", default "Human"), or a creature's mount
+## species (Races.is_species).
 var race := "Human"
 ## Possible values of `gender` ("none": races without gender, like Ents).
 const GENDERS: Array[String] = ["male", "female", "none"]
@@ -170,6 +173,11 @@ var status_stacks := {}
 ## command its menu offers (besides Wait) while it's taking it.
 var bonus_used := false
 var bonus_only := ""
+## The natural weapon it has chosen over what it carries, or "" for what it carries.
+var natural_held := ""
+## While in its beast form (Transform, class FORM_CLASS): the class it changes back
+## into. "" otherwise.
+var transformed_from := ""
 ## Enemy behavior (see AIProfiles), resolved from the roster's "ai" entry.
 var ai: Dictionary = AIProfiles.resolve({})
 ## Galeforce-style skills: it may act again once this action is done, and it already
@@ -278,7 +286,13 @@ var items: Array[Dictionary] = []
 var weapon: Dictionary:
 	get:
 		var i := equipped_index()
-		return items[i] if i >= 0 else {}
+		if i >= 0:
+			return items[i]
+		var natural := natural_weapons()
+		for w in natural:
+			if w.name == natural_held:
+				return w
+		return natural[0] if not natural.is_empty() else {}
 ## Equipped weapon's range; 0 when unarmed.
 var min_range: int:
 	get:
@@ -348,14 +362,14 @@ static func create(p_name: String, p_team: Team, p_cell: Vector2i, stats: Dictio
 	u.team = p_team
 	u.is_lord = stats.get("lord", false)
 	u.race = stats.get("race", "Human")
-	assert(Races.DATA.has(u.race), "unknown race: " + u.race)
+	assert(Races.exists(u.race), "unknown race: " + u.race)
 	u.gold = stats.get("gold", 0)
 	u.gender = stats.get("gender", Races.roll_gender(u.race))
 	assert(GENDERS.has(u.gender), "unknown gender: " + u.gender)
 	u.colors = Races.roll_colors(u.race, stats.get("colors", {}))
 	u.generic = stats.get("generic", false)
 	if u.generic:
-		u.unit_name = Names.random(u.race, u.gender)
+		u.unit_name = u.race if Races.is_species(u.race) else Names.random(u.race, u.gender)
 	u.is_boss = stats.get("boss", false) or stats.get("ai", {}).get("preset", "") == "boss"
 	u.biography.assign(stats.get("bio", []))
 	u.personal_skills.assign(stats.get("skills", []))
@@ -419,6 +433,10 @@ static func create(p_name: String, p_team: Team, p_cell: Vector2i, stats: Dictio
 		for spell in u.spells_learned_at(lv, lv):
 			if not u.spells.has(spell):
 				u.spells.append(spell)
+	# Roster "transformed": it starts in its beast form.
+	if stats.get("transformed", false):
+		assert(u.can_transform(), "%s can't transform" % p_name)
+		u.transform()
 	u.set_cell(p_cell)
 	return u
 
@@ -439,7 +457,7 @@ func set_class(class_id: String) -> void:
 	var data := Classes.get_data(class_id)
 	assert(Races.allows(race, class_id), "%s can't be a %s" % [race, class_id])
 	unit_class = class_id
-	if mount.is_empty() and not Classes.is_mounted(class_id):
+	if mount.is_empty() and not Classes.is_mounted(class_id) and not Classes.is_creature(class_id):
 		if data.get("promoted", false):
 			branches["foot"] = class_id
 			var bases := Classes.bases_of(class_id)
@@ -450,9 +468,10 @@ func set_class(class_id: String) -> void:
 			branches = {}
 	var own_move: String = data.move
 	var class_tag: String = data.move
-	if not mount.is_empty():
-		# The species decides how a mounted unit moves and what it counts as.
-		var species := Mounts.species_data(mount.species)
+	var body: String = mount.get("species", race if Races.is_species(race) else "")
+	if body != "":
+		# The species decides how a mounted unit or creature moves and what it counts as.
+		var species := Mounts.species_data(body)
 		own_move = species.move
 		class_tag = species.get("tags", [species.move])[0]
 	move_type = Races.winning_move([own_move] + Skills.moves(self))
@@ -469,6 +488,34 @@ func set_class(class_id: String) -> void:
 	weapon_types.assign(data.weapons)
 	abilities.assign(data.get("abilities", []))
 	queue_redraw()
+
+
+## The class it really is in: while transformed, the one it changes back into. What
+## lasts past the form (levels, caps, what it learns, records) goes by this.
+func own_class() -> String:
+	return transformed_from if transformed_from != "" else unit_class
+
+
+## Whether it can use the Transform command, in either direction.
+func can_transform() -> bool:
+	return mount.is_empty() and Skills.commands(self).has("transform")
+
+
+## Takes its beast form: FORM_CLASS until it changes back.
+func transform() -> void:
+	transformed_from = unit_class
+	natural_held = ""
+	set_class(FORM_CLASS)
+
+
+## Back to the class it transformed from; nothing if it isn't transformed.
+func revert_form() -> void:
+	if transformed_from == "":
+		return
+	var back := transformed_from
+	transformed_from = ""
+	natural_held = ""
+	set_class(back)
 
 
 ## Drops its chapter-only skills, and what their body effects (move, tags) gave it.
@@ -527,6 +574,8 @@ func rider_tags() -> Array:
 
 ## Why it can't ride `species` (translated), or "".
 func ride_problem(species: String) -> String:
+	if transformed_from != "":
+		return tr("It can't ride in this form.")
 	return Mounts.ride_problem({"class": _foot_now(), "race": race, "gender": gender, "tags": rider_tags(),
 		"promoted": is_promoted(), "options": mount_options(species)}, species)
 
@@ -633,13 +682,13 @@ func has_ability(ability: String) -> bool:
 ## Skills its class's learn table teaches at class level `lv`, and its own at
 ## `total` (see total_level).
 func skills_learned_at(lv: int, total: int) -> Array[String]:
-	return _taught([[Classes.learn_table(unit_class), lv], [learn_table, total]])
+	return _taught([[Classes.learn_table(own_class()), lv], [learn_table, total]])
 
 
 ## Spells its class's and its own spell tables ("learn_spells") teach, as in
 ## skills_learned_at.
 func spells_learned_at(lv: int, total: int) -> Array[String]:
-	return _taught([[Classes.get_data(unit_class).get("learn_spells", {}), lv], [spell_table, total]])
+	return _taught([[Classes.get_data(own_class()).get("learn_spells", {}), lv], [spell_table, total]])
 
 
 ## What each [table, level] pair teaches, once each.
@@ -668,7 +717,7 @@ func internal_level() -> int:
 		"keep":
 			return level
 		"reset":
-			return level + Classes.lower_tier_levels(unit_class)
+			return level + Classes.lower_tier_levels(own_class())
 	return total_level + level_offset
 
 
@@ -715,12 +764,12 @@ func class_changed(old_class: String, promoted: bool, forced := false) -> void:
 
 ## Cap for a stat (keys as in Experience.STATS): the class's, changed by the race's.
 func stat_cap(key: String) -> int:
-	return Classes.caps(unit_class)[key] + Races.cap_change(race, key)
+	return Classes.caps(own_class())[key] + Races.cap_change(race, key)
 
 
 ## The highest level it can reach in its class (see Classes.level_cap).
 func level_cap() -> int:
-	return Classes.level_cap(unit_class)
+	return Classes.level_cap(own_class())
 
 
 ## Growth rate for a stat (%): its own, plus its race's and skills' changes.
@@ -778,7 +827,7 @@ func cargo_space() -> int:
 
 ## Whether the unit's class can equip this item.
 func can_wield(item: Dictionary) -> bool:
-	return Items.is_weapon(item) and weapon_types.has(item.type)
+	return Items.is_weapon(item) and (weapon_types.has(item.type) or Weapons.is_natural(item))
 
 
 ## Stats as used in combat: skill bonuses (Skills "stats"), plus an Inspire bonus
@@ -882,30 +931,62 @@ func can_attack_at(dist: int) -> bool:
 
 
 ## Index of the equipped weapon (the first one the unit can wield) in `items`,
-## or -1 when unarmed.
+## or -1 when unarmed or fighting with a natural weapon.
 func equipped_index() -> int:
+	if natural_held != "" and Skills.natural_weapons(self).has(natural_held):
+		return -1
 	for i in items.size():
 		if can_wield(items[i]):
 			return i
 	return -1
 
 
-## Weapons the unit can wield (it may carry others it can't).
+## Weapons the unit can wield (it may carry others it can't), its natural ones last.
 func weapons() -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	for item in items:
 		if can_wield(item):
 			result.append(item)
+	result.append_array(natural_weapons())
 	return result
+
+
+func natural_weapons() -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for w in Skills.natural_weapons(self):
+		result.append(Weapons.natural(w))
+	return result
+
+
+## The rows of an inventory list: what it carries, then its natural weapons.
+func item_rows() -> Array[Dictionary]:
+	var result := items.duplicate()
+	result.append_array(natural_weapons())
+	return result
+
+
+## The item_rows() row of the equipped weapon, or -1 when unarmed.
+func equipped_row() -> int:
+	var i := equipped_index()
+	return i if i >= 0 or weapon.is_empty() else items.size() + natural_weapons().find(weapon)
 
 
 ## Moves items[index] to the front, making it the equipped weapon.
 func equip(index: int) -> void:
 	if index < 0 or not can_wield(items[index]):
 		return
+	natural_held = ""
 	var w := items[index]
 	items.remove_at(index)
 	items.push_front(w)
+
+
+## Equips `w`, one of weapons().
+func wield(w: Dictionary) -> void:
+	if Weapons.is_natural(w):
+		natural_held = w.name
+	else:
+		equip(items.find(w))
 
 
 ## Spends one use of a consumable and applies it. Removes it when used up.
@@ -1064,10 +1145,11 @@ func take_damage(amount: int) -> void:
 ## Spends one use of the equipped weapon. Returns true if it broke
 ## (it is removed, and the next item becomes equipped).
 ## Spends one use of the equipped weapon. Returns true when that broke it (it stays,
-## weakened: see Weapons.is_broken); a broken weapon doesn't lose more uses.
+## weakened: see Weapons.is_broken); a broken weapon doesn't lose more uses, and a
+## natural one has none to lose.
 func use_weapon() -> bool:
-	var w := items[equipped_index()]
-	if Weapons.is_broken(w):
+	var w := weapon
+	if Weapons.is_natural(w) or Weapons.is_broken(w):
 		return false
 	w.uses -= 1
 	return w.uses <= 0
@@ -1170,7 +1252,7 @@ func _process(delta: float) -> void:
 ## Picks up its map sprite when its class, mount, side, colors, weapon or animation
 ## changes. True if it did.
 func _update_sprite() -> bool:
-	var name := MapSprites.sprite_name(unit_class, mount.get("species", ""))
+	var name := MapSprites.sprite_of(self)
 	var look := MapSprites.look_for(self)
 	_anim = animation()
 	var made_for := "%s|%s|%s" % [name, var_to_str(look), _anim]

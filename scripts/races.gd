@@ -21,6 +21,7 @@ extends RefCounted
 ##             hair ramp too. "wings" only for races with wings (Wings@race layers).
 
 static var DATA := GameData.entries("races")
+static var _species_races := {}
 
 ## Classes with terrain skills (scouts, climbers, swimmers) count as foot classes.
 const FOOT_MOVES: Array[String] = ["foot"]
@@ -39,9 +40,34 @@ const COLOR_KEYS: Array[String] = ["skin", "hair", "eye_l", "eye_r", "wings"]
 const ODD_EYES_CHANCE := 0.05
 
 
+## Whether `race` is a mount species rather than an entry of DATA: a creature in a
+## creature class (Classes "creature") has its species as its race.
+static func is_species(race: String) -> bool:
+	return not DATA.has(race) and Mounts.SPECIES.has(race)
+
+
+static func exists(race: String) -> bool:
+	return DATA.has(race) or Mounts.SPECIES.has(race)
+
+
 static func get_data(race: String) -> Dictionary:
+	if is_species(race):
+		return _species_race(race)
 	assert(DATA.has(race), "unknown race: " + race)
 	return DATA[race]
+
+
+## What species `species` gives as a race. Kept out of DATA, so nothing that lists the
+## races offers them.
+static func _species_race(species: String) -> Dictionary:
+	if not _species_races.has(species):
+		var data := Mounts.species_data(species)
+		var race := {"skills": data.get("skills", []), "tags": data.get("tags", []),
+			"description": data.get("description", data.family)}
+		if data.has("gender_ratio"):
+			race["gender_ratio"] = data.gender_ratio
+		_species_races[species] = race
+	return _species_races[species]
 
 
 ## Whether a unit of `race` can take `class_id`.
@@ -108,8 +134,13 @@ static func pick_gender(ratio: Dictionary) -> String:
 ## A unit's colors (COLOR_KEYS): what `given` sets (a roster's "colors"; "eye" sets both
 ## eyes), the rest picked from the race's pools. Eyes are a pair: set either one and the
 ## other matches; rolled, they differ ODD_EYES_CHANCE of the time. An empty pool gives ""
-## (the art's own colors).
+## (the art's own colors). A species has no skin or hair: its colors are a mount's.
 static func roll_colors(race: String, given := {}) -> Dictionary:
+	if is_species(race):
+		var body := Mounts.roll_colors(race, given)
+		for key in COLOR_KEYS:
+			body[key] = ""
+		return body
 	var pools: Dictionary = get_data(race).get("colors", {})
 	var colors := {"skin": given.get("skin", pick_color(pools.get("skin", [])))}
 	colors["wings"] = given.get("wings", pick_color(pools.get("wings", [])))

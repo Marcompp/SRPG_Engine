@@ -287,17 +287,46 @@ steps back one tile, away from an adjacent target, and the target follows into t
 tile it left. It can't be used if the tile behind the unit (opposite the target) is
 blocked. Built: allies only (ones that can be Shoved), and it ends the unit's turn.
 
-**Natural attacks.** Some mounts let the unit fight unarmed, as mount skills that
-work like the racial attacks already built (Fire Breath, in `spells.cfg`):
+**Natural attacks** (decided 2026-11-09). Innate weapons: `type="natural"` in
+`weapons.cfg`, with no uses, so they never break and can't be traded, stolen, sold or
+repaired. They take no item slot and have no place in the weapon triangle. STR + Mt
+against DEF at range 1; spirits halve them like any non-silver weapon.
+
+- **Source:** a visible skill grants each one, as the Fire Breath skill grants its
+  ability (skill Claw, weapon Claw). A race, mount family, class or transformation can
+  have the skill; a mount's attack leaves with the mount.
+- **Equipped like any weapon:** a held weapon is the default, and they're offered next
+  to it (Q/E, the Equip command). The unit counters only with what's equipped, so a
+  Lizal Archer holding its bow still can't strike back at range 1, unless it was left
+  with its Fang equipped, and then it can't strike back at range 2.
+- **Breath and Trample stay abilities**: discrete actions, not body parts. Silence
+  blocks breath but not Trample, which needs its own flag (`physical` only says STR
+  against DEF, and Fire Breath has it too).
+
+| Weapon | Mt | Hit | Crit | Wt | Identity |
+|---|---|---|---|---|---|
+| Claw | 3 | 90 | 10 | 0 | accurate |
+| Fang | 4 | 80 | 15 | 0 | crits; a venomous version can use `inflict` |
+| Talon | 4 | 85 | 10 | 0 | a little of everything |
+| Antler | 4 | 85 | 5 | 0 | steady |
+| Horn | 5 | 75 | 5 | 0 | stronger, less accurate |
+| Tusk | 6 | 65 | 5 | 4 | heaviest hit, least accurate |
+
+Starting numbers, untested.
 
 | Mounts | Attack |
 |---|---|
-| Deer, Elk, Reindeer... | Horns |
-| Elephant, Mammoth | Tusks, plus **Trample** (an AoE attack) |
-| Drakes, Beasts, Wargs | Fangs (claws?) |
+| Deer, Elk, Reindeer... | Antler |
+| Elephant, Mammoth | Tusk, plus **Trample** (an AoE attack) |
+| Drakes, Beasts, Wargs | Fang |
+| Gryphon, Hippogryph | Talon |
 
-These could also be the natural attacks the planned Beast class needs for Trolls and
-Minotaurs ([classes.md](classes.md)).
+Races get theirs the same way, in whatever class they're in (Troll: Tusk, Minotaur:
+Horn, Lizal: Fang). They don't improve at shops, so the Beast class's innate skill
+adds Mt to natural weapons: about +3 ([classes.md](classes.md)).
+
+Idea for later: natural weapons whose Mt rises at set user levels (Mt 3 at Lv 1, up
+to 6 at Lv 20).
 
 ### Variants
 
@@ -493,8 +522,11 @@ riders.
   follows the branch-picking rule in [classes.md](classes.md) (mounting or
   dismounting picks among the other configuration's promotions).
 - Resurrection itself isn't designed yet; Bond's revive-together rule depends on it.
-- Natural attacks: STR-based like Fire Breath? Do they stack with the rider's
-  weapon, or replace it?
+- A steed without a rider is a creature: race = its species, class Beast or Steed
+  (built 2026-11-09). Proposed: per family, with variants able to override it: Beast
+  for dangerous animals (Wargs, Bears, Drakes), the non-combat Steed for the rest
+  (Horses, Camels, Pegasi), and a Deer overriding to Beast. To settle by step 14 in
+  [mounts_roadmap.md](mounts_roadmap.md).
 - Warg taming ties into capture, which is still open below.
 - Naga have no legs, so they can't ride any mount, aquatic ones included. This is
   permanent.
@@ -554,10 +586,11 @@ How the proposal maps onto the built code (`scripts/mounts.gd`,
 - **Stat caps:** 20 is the global cap for humans for now, and things can nudge caps a
   little. Effective stats aren't hard-clamped at 20; a mount with nudged caps may
   push slightly past it.
-- **Natural attacks:** racial attacks split into **magical** (breath; blocked by
-  Silence) and **physical** (horns, tusks, fangs; not blocked). They're an option
-  next to the rider's weapon, not a replacement. Area attacks already exist, so
-  Trample needs no new support.
+- **Natural attacks:** innate weapons, not abilities (see Natural attacks above), so
+  they counter, double and crit through the normal combat code. Silence doesn't stop
+  them; it does stop breath, which stays an ability. They're an option next to the
+  rider's weapon, not a replacement. Trample still needs area targeting for abilities
+  (`start_ability` is single-target; only spells have area targeting).
 - **Bond and death:** a bonded mount stays attached to the dead rider's record, so
   any resurrection brings both back (and an undead one makes both undead). Future
   edge cases where the rider dies but the mount doesn't are left open. Bond vs

@@ -17,8 +17,12 @@ extends RefCounted
 ## colors:    {"shaft", "edge"}: color names its sprites are painted with
 ##            (map_sprite_ramps.cfg [shaft]: hilts, shafts, bow arcs; [edge]: blades,
 ##            heads, gems, strings, arrows).
+## type "natural" (Claw, Fang...): part of the body, granted by a skill's
+##            "natural_weapons" and never carried. No uses, so they never break; no item
+##            slot; outside the weapon triangle.
 
 static var DATA := GameData.entries("weapons")
+static var _natural := {}
 
 
 ## Returns a fresh copy (so each unit tracks its own uses).
@@ -63,3 +67,16 @@ static func make(weapon_name: String) -> Dictionary:
 	var w: Dictionary = DATA[weapon_name].duplicate()
 	w.name = weapon_name
 	return w
+
+
+static func is_natural(w: Dictionary) -> bool:
+	return w.get("type", "") == "natural"
+
+
+## Natural weapon `weapon_name`: one read-only copy, as nothing about it changes.
+static func natural(weapon_name: String) -> Dictionary:
+	if not _natural.has(weapon_name):
+		var w := make(weapon_name)
+		w.make_read_only()
+		_natural[weapon_name] = w
+	return _natural[weapon_name]

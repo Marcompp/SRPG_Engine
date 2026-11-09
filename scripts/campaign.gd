@@ -710,6 +710,7 @@ static func _reset_for_next_map(u: Unit) -> void:
 	u.escaped = false
 	u.group = ""
 	Statuses.clear_for_next_map(u)
+	u.revert_form()
 	u.clear_temporary_skills()
 	u.was_attacked = false
 	u.retreating = false

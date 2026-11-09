@@ -63,6 +63,9 @@ extends RefCounted
 ##             Casting; the highest counts). Only "spell" for now.
 ## abilities:  racial attacks it can use (Spells entries with "ability"): each gets
 ##             its own unit menu entry.
+## natural_weapons: natural weapons it has (Weapons type "natural"), offered next to
+##             what it carries. Only from its own skills, not ones from equipment. Its
+##             "if" conditions on the unit alone count (a form's only while in it).
 ## exp:        multiplier on EXP earned.
 ## immune:     statuses it can't be given (see Statuses): ["Poison"], or ["all"].
 ## battle:     combat modifiers while fighting: {"atk", "def", "res" (magic defense),
@@ -194,13 +197,13 @@ const PROC_EFFECTS: Array[String] = ["pierce", "drain", "damage_bonus", "lethal"
 const CONDITIONS: Array[String] = ["initiating", "defending", "phase", "hp_below", "hp_above", "range",
 	"weapon_type", "foe_weapon_type", "foe_tag", "terrain", "foe_terrain_bonus", "adjacent_ally", "no_adjacent_ally",
 	"adjacent_gender", "killed", "mounted", "foe_casting", "first_defense", "foe_hp_below", "carrying", "turn",
-	"foe_promoted", "foe_mounted", "foe_cant_counter", "casting", "foe_slower"]
+	"foe_promoted", "foe_mounted", "foe_cant_counter", "casting", "foe_slower", "transformed"]
 ## Conditions on the unit alone, with no fight: the ones "stats" heed.
-const UNIT_CONDITIONS: Array[String] = ["hp_below", "hp_above", "mounted", "carrying", "turn"]
+const UNIT_CONDITIONS: Array[String] = ["hp_below", "hp_above", "mounted", "carrying", "turn", "transformed"]
 const EFFECT_KEYS: Array[String] = ["description", "stats", "command", "turn_start", "exp", "immune", "battle",
 	"rules", "proc", "after_combat", "map", "aura", "growths", "terrain_ratios", "range", "range_factor", "weight_relief", "triangle", "hp_per_mp", "crit_factor", "crit_per_missing_mp", "precision", "crit_per_foe_hp", "effective",
 	"status_spell_hit", "spell_cost", "heal_factor", "inspire_range", "rally_status", "miss_crit", "auto_weapon", "bonus_action",
-	"abilities", "if", "rides", "aura_immune", "weapon_immunity", "crit_immune", "no_effective",
+	"abilities", "natural_weapons", "if", "rides", "aura_immune", "weapon_immunity", "crit_immune", "no_effective",
 	"hidden", "excludes", "no_move", "move", "tags", "foot_mov", "handling", "canto_after", "overlooked", "per_gold", "damage_mp", "sturdy", "oblivious", "per_foe",
 	"rest", "per_tile_moved", "foe_battle", "no_carry_penalty", "lower_defense", "effective_tiles", "shared_heal",
 	"weapon_mp", "ranged_bonus", "ignore_terrain", "pierce", "strike_reduction", "mana_burn", "weapon_element",
@@ -411,6 +414,8 @@ static func unit_conditions_met(skill: String, u: Unit) -> bool:
 		var span: Array = cond.turn if cond.turn is Array else [cond.turn, cond.turn]
 		if turn < span[0] or turn > span[1]:
 			return false
+	if cond.has("transformed") and (u.transformed_from != "") != bool(cond.transformed):
+		return false
 	return not cond.has("mounted") or u.is_mounted() == bool(cond.mounted)
 
 
@@ -605,6 +610,20 @@ static func abilities(u: Unit) -> Array[String]:
 	return result
 
 
+## The natural weapons `u` has, by name. Unit.weapon asks this, so it can't go through
+## of(), which asks what's equipped.
+static func natural_weapons(u: Unit) -> Array[String]:
+	var result: Array[String] = []
+	for pair in _source_lists(u, false):
+		for skill: String in pair[0]:
+			if not get_data(skill).has("natural_weapons") or not unit_conditions_met(skill, u):
+				continue
+			for w: String in get_data(skill).natural_weapons:
+				if not result.has(w):
+					result.append(w)
+	return result
+
+
 ## Extra MP recovered at the start of its phase: flat "mp" plus "mp_fraction" of max
 ## MP (rounded up).
 ## Damage `u` takes from a strike of `dmg`, after its "sturdy" skills (Unbreakable):
@@ -672,6 +691,8 @@ static func moves(u: Unit) -> Array[String]:
 static func body_tags(u: Unit) -> Array[String]:
 	var result: Array[String] = []
 	for skill in innate(u):
+		if not unit_conditions_met(skill, u):
+			continue
 		for tag: String in get_data(skill).get("tags", []):
 			if not result.has(tag):
 				result.append(tag)
@@ -729,7 +750,7 @@ static func conditions_met(skill: String, u: Unit, foe: Unit, map: BattleMap, in
 				if foe.hp > foe.max_hp * float(v):
 					return false
 			"foe_promoted":
-				if Classes.get_data(foe.unit_class).get("promoted", false) != bool(v):
+				if Classes.get_data(foe.own_class()).get("promoted", false) != bool(v):
 					return false
 			"carrying", "turn":
 				if not unit_conditions_met(skill, u):
@@ -1150,6 +1171,9 @@ static func problems_in(skill: String, d: Dictionary) -> Array[String]:
 	for a: String in d.get("abilities", []):
 		if not Spells.DATA.has(a) or not Spells.DATA[a].get("ability", false):
 			problems.append("%s: %s isn't an ability in Spells" % [skill, a])
+	for w: String in d.get("natural_weapons", []):
+		if not Weapons.DATA.has(w) or not Weapons.is_natural(Weapons.DATA[w]):
+			problems.append("%s: %s isn't a natural weapon" % [skill, w])
 	for key: String in d.get("growths", {}):
 		if not Experience.STATS.has(key) and key != "all":
 			problems.append("%s: unknown growth %s" % [skill, key])

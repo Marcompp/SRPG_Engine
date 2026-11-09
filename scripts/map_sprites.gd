@@ -107,21 +107,30 @@ static func sprite_name(class_id: String, species := "") -> String:
 	return ""
 
 
+## A unit's sprite: a creature class's is its species' on the steeds sheet, whatever the
+## class; any other's is its class's. "" if it has none yet.
+static func sprite_of(unit: Unit) -> String:
+	if Classes.is_creature(unit.unit_class):
+		return steed_name(unit.race) if Races.is_species(unit.race) else ""
+	return sprite_name(unit.unit_class, unit.mount.get("species", ""))
+
+
 ## A unit's look: which ramp each role is painted from, by its "set_by" key: "faction"
 ## (its side's color, or teal for a guest), its colors (skin, hair, eye_l, eye_r, wings), its mount's (fur,
 ## mane, steed_eye) and its equipped weapon's (shaft, edge). Keys it has no color for are
 ## left out, so their roles keep the art's own colors. "variants": the ones it's in, in
-## [variants] order (unarmed: no equipped weapon; its weapon's type, its gender and its
+## [variants] order (unarmed: no equipped weapon, or a natural one; its weapon's type, its gender and its
 ## race, lowercase, if those are ones).
 static func look_for(unit: Unit) -> Dictionary:
 	var look := {}
 	var on := [unit.weapon.get("type"), unit.gender, unit.race.to_lower()]
 	var variants := VARIANTS.keys().filter(func(v: String) -> bool:
-		return v == "unarmed" and unit.weapon.is_empty() or on.has(v))
+		return v == "unarmed" and (unit.weapon.is_empty() or Weapons.is_natural(unit.weapon)) or on.has(v))
 	if not variants.is_empty():
 		look["variants"] = variants
 	look["faction"] = Factions.ramp_key(unit)
-	var colors: Dictionary = unit.colors.merged(_steed_colors(unit.mount)).merged(Weapons.colors(unit.weapon))
+	var steed: Dictionary = {"colors": unit.colors} if Races.is_species(unit.race) else unit.mount
+	var colors: Dictionary = unit.colors.merged(_steed_colors(steed)).merged(Weapons.colors(unit.weapon))
 	for key: String in colors:
 		if colors[key] != "":
 			look[key] = colors[key]

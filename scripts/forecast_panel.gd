@@ -456,7 +456,7 @@ func _fill_side(i: int, u: Unit, foe: Unit, stats: Dictionary, can_attack: bool,
 	# Weapon line.
 	var weapon := u.weapon
 	if spell == "" and stats.has("weapon"):  # Master at Arms: the weapon it'll switch to
-		for item in u.items:
+		for item in u.weapons():
 			if item.get("name", "") == stats.weapon:
 				weapon = item
 				break

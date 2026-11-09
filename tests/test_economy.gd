@@ -13,7 +13,10 @@ func test_prices() -> void:
 	check_eq(Items.sell_price(sword), 0, "a broken weapon sells for nothing")
 	check_eq(Items.value(Items.make("Power Ring")), 2500, "items that never run out keep their price")
 	for name in Weapons.DATA.keys() + Items.CONSUMABLES.keys():
-		check(Items.cost(name) > 0, "%s has a price" % name)
+		if Weapons.DATA.has(name) and Weapons.is_natural(Weapons.DATA[name]):
+			check_eq(Items.cost(name), 0, "%s is never for sale" % name)
+		else:
+			check(Items.cost(name) > 0, "%s has a price" % name)
 
 
 func test_funds_and_income() -> void:
@@ -298,7 +301,7 @@ func test_ranch_prices_and_stock() -> void:
 	check_eq(stock[0].mount.skills, ["Loyal"], "its own skills")
 	check(stock[1].mount.species == "Camel" and stock[1].mount.level >= 2 and stock[1].mount.level <= 3, "rolled by the criteria")
 	check_eq(Mounts.skills_of(stock[0].mount), ["Loyal", "Canto"], "a steed's skills include its species'")
-	check_eq(Mounts.skills_of(Mounts.generate("Warg", 1, {"skills": ["Forester"]})), ["Forester", "Drag Back"], "without repeats")
+	check_eq(Mounts.skills_of(Mounts.generate("Warg", 1, {"skills": ["Forester"]})), ["Forester", "Drag Back", "Fang"], "without repeats")
 	check_eq(Ranch.roll({"random": {"species": ["Rouncey"], "count": [1, 1]}}).size(), 1, "a count can be a range")
 
 

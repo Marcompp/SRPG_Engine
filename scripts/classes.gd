@@ -35,6 +35,8 @@ extends RefCounted
 ##              classes, its skips_to promoted ones (skipping tier 1), each from the
 ##              campaign's promotion level for it (see promotion_level). Its units
 ##              ride nothing.
+## creature:    a body, not a job (Beast, Steed): the unit is drawn as its race, the
+##              steeds sheet's cell for its species (see MapSprites.sprite_of).
 ## promotes_to: classes this one can promote into: foot classes into foot classes,
 ##              mounted into mounted ones. Promotion happens in the
 ##              battle prep screen and keeps the unit's level.
@@ -68,6 +70,10 @@ const TIERS: Array[String] = ["trainee", "tier1", "tier2", "special"]
 
 static func is_trainee(class_id: String) -> bool:
 	return DATA.get(class_id, {}).get("trainee", false)
+
+
+static func is_creature(class_id: String) -> bool:
+	return DATA.get(class_id, {}).get("creature", false)
 
 
 ## "trainee", "tier1", "tier2" (promoted), or "special": neither trainee nor promoted,

@@ -83,12 +83,13 @@ static func is_effective(attacker: Unit, target: Unit) -> bool:
 static func _max_crit(foe: Unit, target: Unit, spells: Array[String]) -> int:
 	var best := 0
 	var saved := foe.items.duplicate()
-	for i in foe.items.size():
-		if foe.can_wield(saved[i]):
-			foe.items.assign(saved)
-			foe.equip(i)
-			best = maxi(best, Combat.crit_chance(foe, target))
+	var natural_held := foe.natural_held
+	for w in foe.weapons():
+		foe.items.assign(saved)
+		foe.wield(w)
+		best = maxi(best, Combat.crit_chance(foe, target))
 	foe.items.assign(saved)
+	foe.natural_held = natural_held
 	for s in spells:
 		best = maxi(best, Combat.spell_crit_chance(foe, target, Spells.get_spell(s)))
 	return best

@@ -28,7 +28,7 @@ const MENTION_FILES: Array[String] = ["res://README.md"]
 const ABILITIES: Array[String] = ["ship"]
 ## Every field a class can have (see Classes), in the order a changed class writes them.
 const FIELDS: Array[String] = ["icon", "weapons", "move", "tags", "abilities", "capacity",
-	"skills", "learn", "promoted", "trainee", "promotes_to", "skips_to", "caps"]
+	"skills", "learn", "promoted", "trainee", "creature", "promotes_to", "skips_to", "caps"]
 
 var doc := CfgDocument.open(CLASSES_FILE)
 ## Changes not saved yet (renames and deletes save at once).
@@ -142,11 +142,11 @@ func families() -> Array[String]:
 	return result
 
 
-## Weapon types the weapons use.
+## Weapon types the weapons use, except "natural": a skill grants those, not a class.
 static func weapon_types() -> Array[String]:
 	var result: Array[String] = []
 	for w: String in Weapons.DATA:
-		if not result.has(Weapons.DATA[w].type):
+		if not result.has(Weapons.DATA[w].type) and not Weapons.is_natural(Weapons.DATA[w]):
 			result.append(Weapons.DATA[w].type)
 	return result
 

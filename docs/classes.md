@@ -660,10 +660,14 @@ classes):
 
 ## Planned and missing
 
-- **Beast:** a class with no weapons, using racial attacks and spells only, for
-  monster units. Also a base for mid-map transformations (see races.md). Open: races
-  without a racial attack (Troll, Minotaur) need a natural attack (claws, gore) to
-  fight in it.
+- **Steed** (built 2026-11-09): the same kind of class, for riderless mounts that don't
+  fight. No skills; a mount with no natural weapon can't attack or counter.
+- **Beast** (built 2026-11-09): a special class with no weapon types and no promotion, not one a unit reclasses into. For
+  actual non-humanoid monsters and animals (wild Bears, Wyverns, Drakes, Sea Serpents)
+  and transformed states (Werewolves, Dragons). They fight with natural weapons
+  ([mounts.md](mounts.md)), racial attacks and spells; an innate skill adds Mt to
+  natural weapons (Feral, +3 Atk; name provisional). Their race is their species
+  (`"race": "Warg"`), which sets their movement, tags, skills and sprite.
 - **A mounted armored class:** Cataphract (built). Open: can Guard and Sentry mount (today
   armor can't)?
 - **The full promotion tree**, if split promotions happen.

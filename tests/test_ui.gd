@@ -1141,3 +1141,40 @@ Lord: Hello.
 	brig.gold = 100
 	check(MapMarkers.has_loot(brig), "gold: loot")
 	check(not MapMarkers.has_loot(lord), "never on player units")
+
+
+func test_forecast_cycles_to_natural_weapon() -> void:
+	var lord := unit_named("Lord")
+	var brig := unit_named("Brigand", Unit.Team.ENEMY)
+	clear_board([lord, brig])
+	brig.set_cell(lord.cell + Vector2i.RIGHT)
+	lord.items.assign([Items.make("Cheap Sword")])
+	lord.personal_skills.assign(["Fang"])
+	b.cursor.cell = lord.cell
+	await press(KEY_Z)
+	await press(KEY_Z)
+	await pick("Attack")
+	check_eq(b.ui.menu_options, ["Cheap Sword  46", "Fang"] as Array[String], "the weapon list offers it")
+	await press(KEY_Z)
+	var panel: ForecastPanel = b.ui._forecast
+	await _cycle_key(KEY_E)
+	check_eq([lord.weapon.name, panel.weapon_text(0)], ["Fang", "Fang"], "E reaches the natural weapon")
+	await _cycle_key(KEY_E)
+	check_eq(lord.weapon.name, "Cheap Sword", "and wraps back to the sword")
+	await press(KEY_X)
+	await press(KEY_X)
+
+
+func test_status_screen_shows_natural_weapon() -> void:
+	var lord := unit_named("Lord")
+	lord.personal_skills.assign(["Fang"])
+	var screen: StatusScreen = b.ui.status_screen
+	b.cursor.cell = lord.cell
+	await press(KEY_D)
+	await press(KEY_RIGHT)
+	check(_texts(screen).has("Fang"), "the Items page lists it")
+	await press(KEY_X)
+	lord.items.clear()
+	await press(KEY_D)
+	check(_texts(screen).has("Fang"), "and the Stats page shows it as equipped")
+	await press(KEY_X)

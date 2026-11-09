@@ -568,7 +568,7 @@ func _fill_card(unit: Unit) -> void:
 	if armed:
 		_weapon_icon.pixels = ClassIcon.for_item(unit.weapon)
 		_weapon_name.text = unit.weapon.name
-		_weapon_uses.text = tr("broken") if Weapons.is_broken(unit.weapon) else str(unit.weapon.uses)
+		_weapon_uses.text = tr("broken") if Weapons.is_broken(unit.weapon) else str(unit.weapon.get("uses", ""))
 	elif not unit.spells.is_empty():
 		_weapon_icon.pixels = ClassIcon.for_item({"kind": "spellbook"})
 		_weapon_name.text = unit.spells[0]

@@ -53,24 +53,21 @@ static func _triangle_of(a: Dictionary, b: Dictionary, dist: int) -> int:
 	return result
 
 
-## Master at Arms: the item index of the weapon `u` switches to when `foe` attacks it
-## (the best in the triangle among those that can strike back from where `foe`
-## stands), or -1 to keep its weapon (no such skill, or nothing better).
-static func triangle_weapon(u: Unit, foe: Unit, map: BattleMap = null) -> int:
+## Master at Arms: the weapon `u` switches to when `foe` attacks it (the best in the
+## triangle among those that can strike back from where `foe` stands), or {} to keep
+## its weapon (no such skill, or nothing better).
+static func triangle_weapon(u: Unit, foe: Unit, map: BattleMap = null) -> Dictionary:
 	if Skills.highest(u, "auto_weapon", 0) == 0 or foe.weapon.is_empty():
-		return -1
+		return {}
 	var dist := BattleMap.distance(u.cell, foe.cell)
-	var best := -1
+	var best := {}
 	var best_score := _triangle_of(u.weapon, foe.weapon, dist) if can_counter(foe, u, map) else -2
-	for i in u.items.size():
-		var w := u.items[i]
-		if not Items.is_weapon(w) or not u.can_wield(w):
-			continue
+	for w in u.weapons():
 		if dist < w.min_rng or dist > w.max_rng + Skills.range_bonus(u, w.type, w.max_rng):
 			continue
 		var score := _triangle_of(w, foe.weapon, dist)
 		if score > best_score:
-			best = i
+			best = w
 			best_score = score
 	return best
 
@@ -600,9 +597,10 @@ static func forecast(attacker: Unit, defender: Unit, map: BattleMap) -> Dictiona
 	# Master at Arms: the defender fights with the weapon it'll switch to.
 	var switch := triangle_weapon(defender, attacker, map)
 	var kept := defender.items.duplicate()
+	var kept_natural := defender.natural_held
 	var held_weapon: String = defender.weapon.get("name", "")
-	if switch >= 0:
-		defender.equip(switch)
+	if not switch.is_empty():
+		defender.wield(switch)
 	var counts := strike_counts(attacker, defender, map)
 	var atk := side_stats(attacker, defender, map, attacker)
 	var def := side_stats(defender, attacker, map, attacker)
@@ -616,8 +614,9 @@ static func forecast(attacker: Unit, defender: Unit, map: BattleMap) -> Dictiona
 	var after := hp_after(attacker, defender, strike_order(attacker, defender, map), atk.dmg, def.dmg)
 	atk.hp_after = after.x
 	def.hp_after = after.y
-	if switch >= 0:
+	if not switch.is_empty():
 		def["weapon"] = defender.weapon.name
 		def["switched_from"] = held_weapon
 		defender.items = kept
+		defender.natural_held = kept_natural
 	return {"atk": atk, "def": def, "can_counter": counts.y > 0}

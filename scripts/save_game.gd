@@ -177,6 +177,7 @@ static func _migrate_classes(u: Unit, data: Dictionary) -> void:
 				table[now] = table[family]
 				table.erase(family)
 	u.unit_class = Classes.current_id(u.unit_class)
+	u.transformed_from = Classes.current_id(u.transformed_from) if u.transformed_from != "" else ""
 	u.base_class = Classes.current_id(u.base_class)
 	for config in u.branches:
 		u.branches[config] = Classes.current_id(u.branches[config])

@@ -274,6 +274,12 @@ static func take_turn(enemy: Unit, battle: Battle) -> void:
 		_finish(enemy)
 		return
 
+	if _should_transform(enemy, players):
+		await _pan(enemy, battle)
+		await battle.actions.do_transform(enemy)
+		_finish(enemy)
+		return
+
 	var plan := _best_attack(enemy, battle, allowed) if enemy.ai.attack else {}
 	if not plan.is_empty():
 		await _execute_attack(enemy, battle, plan, reach.parents)
@@ -394,7 +400,7 @@ static func _best_attack_on(enemy: Unit, battle: Battle, cells: Dictionary, play
 	var home := enemy.cell
 	var original: Dictionary = enemy.weapon
 	for w in enemy.weapons():
-		enemy.equip(enemy.items.find(w))
+		enemy.wield(w)
 		for p in players:
 			for cell in cells:
 				if not enemy.can_attack_at(BattleMap.distance(cell, p.cell)):
@@ -407,7 +413,7 @@ static func _best_attack_on(enemy: Unit, battle: Battle, cells: Dictionary, play
 					best_score = score
 					best = {"target": p, "cell": cell, "weapon": w, "spell": ""}
 	if not original.is_empty():
-		enemy.equip(enemy.items.find(original))
+		enemy.wield(original)
 
 	for s in enemy.attack_spells():
 		if Spells.is_support(s) or not Spells.can_afford(enemy, s):
@@ -464,11 +470,19 @@ static func _best_attack_on(enemy: Unit, battle: Battle, cells: Dictionary, play
 	return best
 
 
+## Whether it takes its beast form this turn: it isn't in it, and a foe is close enough
+## that the fight is about to start. It never changes back.
+static func _should_transform(enemy: Unit, foes: Array[Unit]) -> bool:
+	if not enemy.ai.attack or enemy.transformed_from != "" or not enemy.can_transform():
+		return false
+	return foes.any(func(f: Unit) -> bool: return BattleMap.distance(enemy.cell, f.cell) <= enemy.mov + 1)
+
+
 static func _execute_attack(enemy: Unit, battle: Battle, plan: Dictionary, parents: Dictionary) -> void:
 	var map: BattleMap = battle.map
 	await _pan(enemy, battle)
 	if plan.spell == "":
-		enemy.equip(enemy.items.find(plan.weapon))
+		enemy.wield(plan.weapon)
 	await enemy.move_along(map.build_path(parents, enemy.cell, plan.cell))
 	if plan.spell == "":
 		battle.cursor.cell = plan.target.cell
@@ -565,17 +579,17 @@ static func _try_breach(u: Unit, battle: Battle, reach: Dictionary) -> bool:
 	return true
 
 
-## The weapon that hits tiles hardest: {"index", "damage"} (index -1 if unarmed).
+## The weapon that hits tiles hardest: {"weapon", "damage"} (weapon {} if unarmed).
 static func _best_tile_weapon(u: Unit) -> Dictionary:
-	var best := {"index": -1, "damage": 0}
+	var best := {"weapon": {}, "damage": 0}
 	var original: Dictionary = u.weapon
 	for w in u.weapons():
-		u.equip(u.items.find(w))
+		u.wield(w)
 		var damage := Combat.base_attack(u)
 		if damage > best.damage:
-			best = {"index": u.items.find(w), "damage": damage}
+			best = {"weapon": w, "damage": damage}
 	if not original.is_empty():
-		u.equip(u.items.find(original))
+		u.wield(original)
 	return best
 
 
@@ -598,10 +612,10 @@ static func _clear_obstacle(u: Unit, battle: Battle, field: Dictionary) -> bool:
 		battle.cursor.cell = best
 		await battle.actions.do_open_door(u, best)
 		return true
-	var weapon: Dictionary = _best_tile_weapon(u)
-	if weapon.index < 0:
+	var weapon: Dictionary = _best_tile_weapon(u).weapon
+	if weapon.is_empty():
 		return false
-	u.equip(weapon.index)
+	u.wield(weapon)
 	for cell in battle.actions.breakable_cells(u, u.weapon):
 		if field.get(cell, INF) < field.get(u.cell, INF) and (best == Vector2i(-1, -1) or field[cell] < field[best]):
 			best = cell

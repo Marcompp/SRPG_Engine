@@ -701,6 +701,19 @@ func do_unload(ship: Unit, passenger: Unit, cell: Vector2i) -> void:
 
 # --- Support ------------------------------------------------------------------
 
+## Transform: into its beast form, or back out of it.
+func do_transform(u: Unit) -> void:
+	battle.map.clear_ranges()
+	if u.transformed_from != "":
+		u.revert_form()
+	else:
+		u.transform()
+	u.flash()
+	u.popup(tr("Transform"), Color.GOLD)
+	await get_tree().create_timer(0.5).timeout
+	battle.refresh_threat()
+
+
 func do_inspire(u: Unit) -> void:
 	var bonus := Classes.inspire_bonus(u.level)
 	var allies := inspire_targets(u)
@@ -812,8 +825,8 @@ func do_combat(attacker: Unit, defender: Unit, script := []) -> void:
 	battle.ui.show_combat(attacker, defender, Combat.forecast(attacker, defender, battle.map))
 	# Master at Arms: the defender takes up the weapon that wins the triangle.
 	var switch := Combat.triangle_weapon(defender, attacker, battle.map)
-	if switch >= 0:
-		defender.equip(switch)
+	if not switch.is_empty():
+		defender.wield(switch)
 		defender.popup(defender.weapon.name, Color.GOLD)
 	# A weapon that breaks stays equipped, weakened, for the rest of the fight.
 	var dealt: Array[Unit] = []
@@ -1010,7 +1023,7 @@ func map_title() -> String:
 
 ## How a biography names a foe: "Garret the Brigand" for generics (a Text entry).
 func foe_label(u: Unit) -> Variant:
-	return Text.entry("{name} the {class}", {"name": u.unit_name, "class": u.unit_class}) if u.generic else u.unit_name
+	return Text.entry("{name} the {class}", {"name": u.unit_name, "class": u.own_class()}) if u.generic else u.unit_name
 
 
 ## Adds a biography entry (a Text entry) for player units (enemies have no Biography page).
@@ -1036,7 +1049,7 @@ func _record_kill(a: Unit, d: Unit, result: Dictionary) -> void:
 	for ally: String in _slain_by.get(d.get_instance_id(), []):
 		if a.team == Unit.Team.PLAYER:
 			_note(a, Text.entry("Avenged {ally} at {map}.", {"ally": ally, "map": map_title()}))
-	if not result.get("spell", false) and not a.weapon.is_empty():
+	if not result.get("spell", false) and not a.weapon.is_empty() and not Weapons.is_natural(a.weapon):
 		var alone := not battle.units().any(func(o: Unit) -> bool:
 			return o != a and o.team == a.team and BattleMap.distance(o.cell, a.cell) == 1)
 		var weapon_name: String = a.weapon.name
@@ -1189,8 +1202,9 @@ func _record_death(u: Unit, how: String) -> void:
 	var killer = _killers.get(u.get_instance_id())
 	var killer_record := {}
 	if is_instance_valid(killer):
-		killer_record = {"name": killer.unit_name, "class": killer.unit_class, "team": Factions.key(killer.team)}
+		killer_record = {"name": killer.unit_name, "class": killer.own_class(), "team": Factions.key(killer.team)}
 		_slain_by.get_or_add(killer.get_instance_id(), []).append(u.unit_name)
+	u.revert_form()
 	battle.campaign_deaths.append({"name": u.unit_name, "turn": battle.turn, "how": how,
 		"killer": killer_record, "cell": u.cell, "unit": SaveGame.unit_to_dict(u), "spared": lent.get("spared", false)})
 	for o in battle.units():

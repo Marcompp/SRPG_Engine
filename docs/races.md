@@ -180,6 +180,8 @@ crest. Other factors (faction, region, subrace) could narrow the pools later.
 | Wellspring | MP regen drawn from nature: 15% max MP per turn | Fairy | Built (name and amount are defaults) |
 | Poison Immunity | Can't be poisoned | Orc, Troll, Lizal, Stoneborn, Skeleton, Ghost | Built |
 | Fire Breath | Fire attack at range 1-2, STR-based, no MP | Dragon | Built |
+| Fang, Tusk, Horn | Natural weapon ([mounts.md](mounts.md)): no item slot, never breaks | Lizal, Troll, Minotaur | Built |
+| Wolf Form, Dragon Form | The Transform command (see Transforming) | Werewolf, Dragon | Built (numbers are placeholders) |
 | Trail Crosser | Swimming and Climbing's terrain ratios, unless mounted (any class) | Lizal | Built |
 | Reptilian | Counts as reptile: weak to Ice, resists Fire | Naga, Lizal, Dragon | Built (Scaly Hide is a candidate name) |
 | Undead | Counts as undead: weak to silver, Fire and Light; resists Dark | Skeleton, Ghost | Built |
@@ -205,15 +207,16 @@ Summary of the rules. Each race's lore and details follow.
 |---|---|---|
 | Human | Adaptable | – |
 | Orc | Greenskin (tag), Poison Immunity | – |
-| Troll | Regeneration, Poison Immunity | – |
+| Troll | Regeneration, Poison Immunity, Tusk | – |
 | Elf | Fae (tag) | – |
 | Fairy (Sidhe) | Winged, Fae (tag), Wellspring | – |
 | Naga | Aquatic, Reptilian | Mounted classes |
-| Lizal | Reptilian, Trail Crosser, Poison Immunity | – |
+| Lizal | Reptilian, Trail Crosser, Poison Immunity, Fang | – |
 | Centaur | Equine | Flying classes, mounts |
-| Minotaur | Half-Equine (tag) | Mounted classes |
+| Minotaur | Half-Equine (tag), Horn | Mounted classes |
 | Harpy | Winged | Heavy classes |
-| Dragon | Winged, Reptilian, Fire Breath | – |
+| Dragon | Winged, Reptilian, Fire Breath, Dragon Form | – |
+| Werewolf | Adaptable, Wolf Form | – |
 | Ent | Wooden Body | Anything but foot or heavy; the Rogue line |
 | Stoneborn | Stone Body, Poison Immunity | Anything but foot or heavy; the Rogue line |
 | Skeleton | Undead, Poison Immunity | – |
@@ -279,7 +282,7 @@ learn. About as tall as orcs and even broader, with large elephant-like tusks. V
 hardy, with absurdly good innate healing. Trolls adapt to where they live, with
 slightly different (but compatible) biologies.
 
-- **In game:** Regeneration, Poison Immunity. Not greenskins. Generic trolls are
+- **In game:** Regeneration, Poison Immunity, Tusk. Not greenskins. Generic trolls are
   rarely in mage classes, but specific characters can be.
 - **Subraces:** Swamp Trolls, Mountain Trolls, Frost Trolls.
 
@@ -344,7 +347,7 @@ The setting's lizardmen: scaly bodies, lizard heads, tails, claws and teeth. The
 live in remote places humans don't: hard-to-cross mountains, swamps, caves.
 
 - **In game:** Reptilian, Trail Crosser (swims and climbs unless mounted), Poison
-  Immunity. Agile; low MP and INT.
+  Immunity, Fang. Agile; low MP and INT.
 
 ### Centaur
 
@@ -363,7 +366,7 @@ bovine heads, large horns, cow tails and hooves. Thought less intelligent on
 average. They like living underground. Mostly chill, but humans see them as
 monsters.
 
-- **In game:** Half-Equine (counts as horse: pikes work on hooves). Can't ride.
+- **In game:** Half-Equine (counts as horse: pikes work on hooves), Horn. Can't ride.
   HP, STR +.
 
 ### Harpy (the Winged)
@@ -399,11 +402,41 @@ a **Dragonstone**. Tapping it gives a massive power boost that usually kills the
 dragon. Young dragons traditionally forge a weapon and set their dragonstone in it,
 and carry it all their lives.
 
-- **In game:** Winged, Reptilian, Fire Breath. Can ride in human form. Stats not
-  decided.
+- **In game:** Winged, Reptilian, Fire Breath, Dragon Form. Can ride in human form.
+  Stats not decided.
 - **Subraces (scale colors):** Red (stronger flames), Blue (more hydrodynamic,
   better swimmers), Green (thicker, more protective), Black (more cold-resistant),
   White (reflects light and some energy attacks), and more.
+
+### Werewolf
+
+Only humans can become werewolves. A plain race for now; it may become a template
+over Human when the undead and vampire work needs one.
+
+- **In game:** Adaptable, Wolf Form. Colors as Humans, with wolfish eyes.
+
+### Transforming (built 2026-11-09)
+
+The Transform command, from a race skill (Wolf Form, Dragon Form), works in both
+directions and ends the unit's turn. It can't be used while mounted, and a transformed
+unit can't mount. The unit becomes class Beast until it changes back or the map ends.
+
+| Form | Stats | Weapon | Other |
+|---|---|---|---|
+| Wolf Form | +3 STR, +3 AGI, +1 MOV, -2 INT | Claw | Counts as a beast |
+| Dragon Form | +4 STR, +4 DEF | Fang | Keeps Winged and Fire Breath (race skills) |
+
+Numbers are placeholders; balance isn't worked out. Possible penalties to try: -LCK or
+-DEX for wolves, -DEX or -AGI for dragons.
+
+- **In form:** the Beast's Feral applies and the old class's innate skills are gone.
+  Spells and Learned skills stay. Weapons stay carried but can't be used; consumables
+  work. Silence doesn't stop it.
+- **Its real class** (`Unit.own_class`) decides stat caps, level cap, what it learns on
+  level-up, and how a death in form is recorded.
+- **AI:** takes its form when a foe is within MOV + 1 tiles, and never changes back.
+  Roster `"transformed": true` starts a unit in form.
+- **Art:** drawn as a token in form until Dragon and Werewolf have sprites.
 
 ### Ent
 
@@ -471,9 +504,6 @@ entry can't have children. Races without gender never appear here.
 
 - **Racial transformations:** necromancers raising units as undead; humans becoming
   vampires, werewolves, fae, demons...
-- **Mid-map transformation:** a shapeshifter (dragon, werewolf) turns into a class
-  with different, probably stronger stats and no weapons, attacking with claws and
-  fangs. Something like a temporary reclass.
 - **Dragon features:** the Dragonstone (personal weapon, the fatal power boost),
   full dragon form, Dragon-forged Steel.
 - **Hybrid children** for a second generation.
