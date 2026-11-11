@@ -227,8 +227,13 @@ static func _game_over_units(units: Array[Unit]) -> Dictionary:
 # --- Turn ---------------------------------------------------------------------------
 
 static func take_turn(enemy: Unit, battle: Battle) -> void:
-	if Statuses.is_berserk(enemy):
+	# Spooked: a mount that can fight goes berserk; one that can't bolts.
+	if Statuses.is_berserk(enemy) or Statuses.is_spooked(enemy) and not enemy.weapon.is_empty():
 		await _berserk_turn(enemy, battle)
+		_finish(enemy)
+		return
+	if Statuses.is_spooked(enemy):
+		await _bolt_turn(enemy, battle)
 		_finish(enemy)
 		return
 	var map: BattleMap = battle.map
@@ -355,6 +360,37 @@ static func _berserk_turn(u: Unit, battle: Battle) -> void:
 			await _execute_attack(u, battle, plan, reach.parents)
 			return
 	await _move_toward(u, battle, reach, others[0].cell)
+
+
+## A Spooked mount that can't fight: to the map's edge cell it reaches most cheaply,
+## and off the map (BattleActions.bolt); with none in reach, as far toward the nearest
+## edge cell it could stand on as it can go.
+static func _bolt_turn(u: Unit, battle: Battle) -> void:
+	var map: BattleMap = battle.map
+	var reach: Dictionary = map.get_reachable(u, battle.units())
+	var exit := Vector2i(-1, -1)
+	for c: Vector2i in reach.cells:
+		if _on_edge(c, map) and (exit.x < 0 or reach.cells[c] < reach.cells[exit]):
+			exit = c
+	if exit.x >= 0:
+		if exit != u.cell:
+			await _pan(u, battle)
+			await u.move_along(map.build_path(reach.parents, u.cell, exit))
+		await battle.actions.bolt(u)
+		return
+	var nearest := Vector2i(-1, -1)
+	for y in map.rows:
+		for x in map.cols:
+			var c := Vector2i(x, y)
+			if _on_edge(c, map) and map.unit_cost(u, c) >= 0 and (nearest.x < 0
+					or BattleMap.distance(u.cell, c) < BattleMap.distance(u.cell, nearest)):
+				nearest = c
+	if nearest.x >= 0:
+		await _move_toward(u, battle, reach, nearest)
+
+
+static func _on_edge(c: Vector2i, map: BattleMap) -> bool:
+	return c.x == 0 or c.y == 0 or c.x == map.cols - 1 or c.y == map.rows - 1
 
 
 ## Untyped on purpose: the enemy may have died (and been freed) during its own

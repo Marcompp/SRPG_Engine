@@ -364,6 +364,7 @@ func test_wild_trials_shows_what_it_says() -> void:
 	check_eq(unit_named("Clover").weapon, {}, "a Steed has nothing to fight with")
 	check_eq(MapSprites.sprite_of(unit_named("Skree")), "Gryphon", "creatures draw as their species")
 	check(unit_named("Sister Ines").guest, "a guest")
+	check_eq(unit_named("Tamsin").unit_class, "Beastmaster", "a Beastmaster on her bear")
 	var vargas := unit_named("Vargas", Unit.Team.ENEMY)
 	check_eq([vargas.unit_class, vargas.own_class(), vargas.weapon.name], ["Beast", "Swordmaster", "Fang"], "the boss starts in form")
 	check(Skills.has(unit_named("Old Bear", Unit.Team.ENEMY), "Dormant"), "the sleeper reads as Dormant")

@@ -250,14 +250,21 @@ Needs steps 1 to 4, and 6 and 9 for some. Data first; sprites come as you draw t
   the chapter, so late enemies ride mounts worth capturing.
 - *Ask then:* the formula (chapter-based, rider-based, or a map setting).
 
-### 14. [ ] Capture: Unhorse and fleeing mounts
+### 14. [~] Capture: Unhorse and fleeing mounts
 
-- Unhorse: a hit that would kill the rider leaves its mount riderless on that tile
-  (Bond makes a unit immune).
-- Riderless mounts flee toward the map edge each enemy phase; ending a turn next to
-  one catches it. Caught mounts join the stable after the chapter.
-- *Ask then:* is Unhorse a command for everyone or a skill? Its cost or penalty? What
-  happens to mounts that escape or are still loose at the end? Can enemies catch them?
+Rules decided 2026-11-10: see "Mount survives the rider" in [mounts.md](mounts.md).
+
+- Built 2026-11-10: Loyal ends the fight with a notice, and sets down a passenger the
+  rider can't carry on foot. Unhorse (the Jousting Lance): the rider falls on foot, the
+  mount stays as a riderless unit (Unit.from_mount: Beast or Steed by natural weapon,
+  its record kept), Spooked, carrying the rider's passenger. Spooked Steeds bolt off
+  the map's edge, Beasts go berserk; player ones act at the end of the player phase;
+  none hold up a rout. Soothe and Ride, with the shared gate. When the chapter is won,
+  the player's go to the stable.
+- Still to do: mounts placed by a chapter (default AI by class, and a record to Ride);
+  a unit carried by a riderless mount Soothing or Riding it from there ([todo.md](../todo.md));
+  Ride picking the class when there's a choice, as the ranch does.
+- *Ask then:* can enemies Soothe or remount?
 
 ### 15. [ ] Raising: feed items and stable training
 

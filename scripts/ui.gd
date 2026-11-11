@@ -1007,16 +1007,17 @@ func hide_forecast() -> void:
 ## top when the unit is near the bottom), centered. A bar at its level cap is left out.
 func show_exp(unit: Unit, points := -1, mount_points := -1) -> void:
 	hide_info()
-	var rider := unit.level < unit.level_cap()
-	var mounted: bool = not unit.mount.is_empty() and unit.mount.level < Mounts.level_cap()
+	var rider := unit.levels_up()
+	var m := unit.exp_mount()
+	var mounted: bool = not m.is_empty() and m.level < Mounts.level_cap()
 	for c in _exp_row:
 		c.visible = rider
 	for c in _mount_exp_row:
 		c.visible = mounted
 	_set_exp(unit.exp_points if points < 0 else points)
 	if mounted:
-		(_mount_exp_row[0] as Label).text = unit.mount.name
-		_set_mount_exp(unit.mount.exp if mount_points < 0 else mount_points)
+		(_mount_exp_row[0] as Label).text = m.name
+		_set_mount_exp(m.exp if mount_points < 0 else mount_points)
 	_exp.reset_size()
 	var bottom := not _near_bottom(unit.cell, 4)
 	var preset := Control.PRESET_CENTER_BOTTOM if bottom else Control.PRESET_CENTER_TOP
@@ -1085,11 +1086,12 @@ func show_level_up(unit: Unit, before: Dictionary, gains: Dictionary) -> void:
 		before, gains, LEVEL_UP_LAYOUT)
 
 
-## The same for `unit`'s mount reaching `level` (its stats, no HP or MP), titled in
-## the mount's tan.
+## The same for `unit`'s mount reaching `level` (its stats, no HP or MP, unless it's
+## riderless and they're what it fights with), titled in the mount's tan.
 func show_mount_level_up(unit: Unit, level: int, before: Dictionary, gains: Dictionary) -> void:
-	await _show_level_up(tr("%s  Level Up!  Lv %d") % [unit.mount.name, level],
-		before, gains, MOUNT_LEVEL_UP_LAYOUT, MOUNT_EXP_TO)
+	var riderless := not unit.steed_record.is_empty()
+	await _show_level_up(tr("%s  Level Up!  Lv %d") % [unit.exp_mount().name, level],
+		before, gains, LEVEL_UP_LAYOUT if riderless else MOUNT_LEVEL_UP_LAYOUT, MOUNT_EXP_TO)
 
 
 func _show_level_up(title: String, before: Dictionary, gains: Dictionary, layout: Array,

@@ -89,6 +89,12 @@ func open_unit_menu() -> void:
 		options.assign([selected.bonus_only, "Wait"])  # i18n
 		open("unit", options)
 		return
+	# A creature (Beast, Steed) can't Visit, Talk or Soothe: shown greyed out.
+	var disabled := {}
+	var creature := Classes.is_creature(selected.unit_class)
+	var unable := func() -> void:
+		if creature:
+			disabled[options.size() - 1] = tr("A creature can't do that")
 	var objective := Objectives.of(Levels.get_level(Levels.selected))
 	if Objectives.can_seize(objective, selected):
 		options.append("Seize")  # i18n
@@ -97,6 +103,7 @@ func open_unit_menu() -> void:
 	var here := battle.map.object_at(selected.cell)
 	if here.get("type", "") == "village" and here.state == "intact":
 		options.append("Visit")  # i18n
+		unable.call()
 		if battle.actions.can_loot(selected):
 			options.append("Loot")  # i18n
 	if here.get("type", "") == "chest" and here.state == "intact" \
@@ -125,12 +132,18 @@ func open_unit_menu() -> void:
 		options.append("Steal")  # i18n
 	if not battle.events.talk_targets(selected).is_empty():
 		options.append("Talk")  # i18n
+		unable.call()
 	if not battle.actions.trade_partners(selected).is_empty():
 		options.append("Trade")  # i18n
 	if not battle.actions.shove_targets(selected).is_empty():
 		options.append("Shove")  # i18n
 	if not battle.actions.drag_back_targets(selected).is_empty():
 		options.append("Drag Back")  # i18n
+	if not battle.actions.soothe_targets(selected).is_empty():
+		options.append("Soothe")  # i18n
+		unable.call()
+	if not battle.actions.ride_targets(selected).is_empty():
+		options.append("Ride")  # i18n
 	if not battle.actions.rescue_targets(selected).is_empty():
 		options.append("Rescue")  # i18n
 	if not battle.actions.drop_cells_for(selected).is_empty():
@@ -148,7 +161,7 @@ func open_unit_menu() -> void:
 	if not selected.items.is_empty() or selected.natural_weapons().size() > 1:
 		options.append("Items")  # i18n
 	options.append("Wait")  # i18n
-	open("unit", options)
+	open("unit", options, "", disabled)
 
 
 ## After a Canto move: only Wait, and X takes the move back.
@@ -405,6 +418,10 @@ func accept() -> void:
 					targeting.start_units("shove", battle.actions.shove_targets(selected))
 				"Drag Back":
 					targeting.start_units("drag_back", battle.actions.drag_back_targets(selected))
+				"Soothe":
+					targeting.start_units("soothe", battle.actions.soothe_targets(selected))
+				"Ride":
+					targeting.start_units("ride", battle.actions.ride_targets(selected))
 				"Rescue":
 					targeting.start_units("rescue", battle.actions.rescue_targets(selected))
 				"Drop":

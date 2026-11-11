@@ -11,6 +11,9 @@ var foraged := {}
 var _close_calls := {}
 ## Who struck the killing blow, by the fallen unit's instance id (for its death record).
 var _killers := {}
+## Riders killed by a blow that Unhorses (see unhorses): their mounts stay on the map
+## once they're removed.
+var _unhorsed: Array[Unit] = []
 ## Player units each unit has killed this battle, by the killer's instance id (so a
 ## unit that brings it down has avenged them).
 var _slain_by := {}
@@ -854,6 +857,10 @@ func do_combat(attacker: Unit, defender: Unit, script := []) -> void:
 		if result.hit and not a.weapon.is_empty() and a.use_weapon():
 			await _weapon_broke(a)
 		await get_tree().create_timer(0.45).timeout
+		# A mount falling under Loyal ends the fight.
+		if result.has("mount_fell"):
+			await mount_fell(d, result)
+			break
 	await _finish_exchange(attacker, defender, dealt)
 
 
@@ -888,7 +895,9 @@ func do_spell_attack(caster: Unit, target: Unit, spell_name: String) -> void:
 	await caster.lunge(target.cell, result.crit)
 	_apply_strike(caster, target, result, dealt)
 	await get_tree().create_timer(0.45).timeout
-	if target.hp > 0 and not spell.get("status_only", false) and Combat.can_counter(caster, target, battle.map, true):
+	await mount_fell(target, result)
+	if target.hp > 0 and not result.has("mount_fell") and not spell.get("status_only", false) \
+			and Combat.can_counter(caster, target, battle.map, true):
 		var counter := Combat.strike(target, caster, battle.map, caster, 0, "", -1, true)
 		counter["counter"] = true
 		battle.ui.combat_hud.striking(target)
@@ -897,6 +906,7 @@ func do_spell_attack(caster: Unit, target: Unit, spell_name: String) -> void:
 		if counter.hit and target.use_weapon():
 			await _weapon_broke(target)
 		await get_tree().create_timer(0.45).timeout
+		await mount_fell(caster, counter)
 	await _finish_exchange(caster, target, dealt, spell)
 
 
@@ -916,17 +926,22 @@ func cast_area(caster: Unit, center: Vector2i, spell_name: String) -> void:
 	await caster.lunge(center)
 	battle.map.show_area([], Spells.area_cells(spell_name, center, battle.map))
 	var damaged: Array[Unit] = []
+	var fell := []  # [victim, result] for mounts that fell under Loyal
 	for v in victims:
 		var result := Combat.spell_strike(caster, v, spell, battle.map)
 		var dealt: Array[Unit] = []
 		_apply_strike(caster, v, result, dealt)
 		if not dealt.is_empty():
 			damaged.append(v)
+		if result.has("mount_fell"):
+			fell.append([v, result])
 	for v in victims:
 		v.defended_this_phase = true
 	if spell.has("terraform"):
 		battle.map.set_terrain(center, spell.terraform)
 	await get_tree().create_timer(0.6).timeout
+	for pair in fell:
+		await mount_fell(pair[0], pair[1])
 	caster.face_clear()
 	battle.map.clear_ranges()
 	# EXP: sum of what each target would give, times the spell's factor, capped at one level.
@@ -936,9 +951,9 @@ func cast_area(caster: Unit, center: Vector2i, spell_name: String) -> void:
 		for v in victims:
 			total += Experience.combat_exp(caster, v, damaged.has(v), v.hp <= 0)
 		var mount_total := 0
-		if not caster.mount.is_empty():
+		if not caster.exp_mount().is_empty():
 			for v in victims:
-				mount_total += Experience.mount_combat_exp(caster.mount, v, damaged.has(v), v.hp <= 0)
+				mount_total += Experience.mount_combat_exp(caster.exp_mount(), v, damaged.has(v), v.hp <= 0)
 		awards.append([caster, Experience.spell_exp(total, spell), Experience.spell_exp(mount_total, spell) if mount_total > 0 else 0])
 	await _remove_dead_and_award(victims, awards)
 
@@ -980,10 +995,13 @@ func _apply_strike(a: Unit, d: Unit, result: Dictionary, dealt: Array[Unit]) -> 
 			d.recoil(a.cell, result.crit)
 		if result.crit or d.hp <= 0:
 			battle.camera.shake(6.0 if result.crit else 4.0)
-		# Its mount's Loyal, unless something switches it off (Inseparable).
-		if d.hp <= 0 and d.mount.get("skills", []).has("Loyal") and Skills.has(d, "Loyal"):
-			_loyal_save(d)
+		# Its mount's Loyal, unless something switches it off (Inseparable). The fight
+		# ends there (`mount_fell`: the mount's name, for the notice).
+		if d.hp <= 0 and loyal(d):
+			result["mount_fell"] = _loyal_save(d)
 		elif d.hp <= 0:
+			if unhorses(a, d):
+				_unhorsed.append(d)
 			_record_kill(a, d, result)
 		elif saved_by != "":
 			_note(d, Text.entry("Survived a lethal blow from {foe} at {map}, thanks to {skill}.",
@@ -1001,17 +1019,169 @@ func _apply_strike(a: Unit, d: Unit, result: Dictionary, dealt: Array[Unit]) -> 
 			dealt.append(a)
 
 
-## Loyal: the mount takes the fatal blow and falls; the rider stays, on foot, at 1 HP
-## (at the level the campaign's "promotion" rule gives it: see Unit.class_changed).
-func _loyal_save(d: Unit) -> void:
+## Loyal (or Last Resort): the mount takes the fatal blow and falls; the rider stays,
+## on foot, at 1 HP (at the level the campaign's "promotion" rule gives it: see
+## Unit.class_changed). The biography tells which: the mount's devotion comes first.
+## A unit it carried and can't any more is set down on the nearest free cell. Returns
+## the mount's name (see mount_fell).
+func _loyal_save(d: Unit) -> String:
 	var old_class := d.unit_class
+	var sacrificed: bool = not d.mount.get("skills", []).has("Loyal")
 	var lost := d.dismount()
 	d.class_changed(old_class, false, true)
 	d.hp = 1
-	d.popup(tr("{mount} fell!").format({"mount": lost.name}), Color.LIGHT_GRAY, 10.0)
-	_note(d, Text.entry("Lost {mount}, their {species}, at {map}.",
-		{"mount": lost.name, "species": str(lost.species).to_lower(), "map": map_title()}))
+	var args := {"mount": lost.name, "species": str(lost.species).to_lower(), "map": map_title()}
+	if sacrificed:
+		_note(d, Text.entry("Sacrificed {mount}, their {species}, at {map}.", args))
+	else:
+		_note(d, Text.entry("Lost {mount}, their {species}, at {map}.", args))
+	if d.carrying and not d.can_carry():
+		var land := battle.nearest_free_cell(d.carrying, d.cell)
+		if land != Vector2i(-1, -1):
+			release(d, land)
 	d.queue_redraw()
+	battle.refresh_threat()
+	return lost.name
+
+
+## A strike's mount fell under Loyal (its result's "mount_fell"): the notice for the
+## player's units, a popup for the rest.
+func mount_fell(d: Unit, result: Dictionary) -> void:
+	if result.has("mount_fell"):
+		await announce(d, tr("{mount} fell!").format({"mount": result.mount_fell}), Color.LIGHT_GRAY)
+
+
+# --- Riderless mounts ---------------------------------------------------------
+
+## Whether `a` killing `d` leaves `d`'s mount on the map (Unhorse; docs/mounts.md):
+## not when they're Inseparable (Loyal comes first, in _apply_strike).
+func unhorses(a: Unit, d: Unit) -> bool:
+	return not d.mount.is_empty() and Skills.has(a, "Unhorse") and not Skills.has(d, "Inseparable")
+
+
+## Whether `d`'s mount outlives it, however it falls: Free Spirit (the mount's) or
+## Farewell (the rider's). Not when they're Inseparable, or under Loyal (which would
+## take the blow instead).
+func outlives_rider(d: Unit) -> bool:
+	return not d.mount.is_empty() and (Skills.has(d, "Free Spirit") or Skills.has(d, "Farewell")) \
+		and not Skills.has(d, "Inseparable") and not loyal(d)
+
+
+## Whether `d`'s mount takes a fatal blow for it: the mount's Loyal, or the rider's
+## Last Resort, unless something switches them off (Inseparable).
+func loyal(d: Unit) -> bool:
+	return not d.mount.is_empty() and (d.mount.get("skills", []).has("Loyal") and Skills.has(d, "Loyal")
+		or Skills.has(d, "Last Resort"))
+
+
+## Puts `record`, a mount whose rider fell, on `cell` for `team`: a riderless mount
+## (Unit.from_mount), Spooked. Freed on its own side's phase, it waits for the next.
+func free_mount(record: Dictionary, team: Unit.Team, cell: Vector2i) -> Unit:
+	var steed := Unit.from_mount(record, team, cell)
+	battle.units_root.add_child(steed)
+	Statuses.inflict(steed, "Spooked")
+	steed.has_acted = battle.phases.phase_side == team
+	steed.popup(tr("Spooked"), Statuses.get_data("Spooked").color, 10.0)
+	battle.refresh_threat()
+	return steed
+
+
+## Whether `u` may Soothe or Ride `steed`: a riderless mount that can't fight (a
+## Steed), or one of a side that isn't hostile to `u`'s. Mounts don't approach mounts.
+func can_approach(u: Unit, steed: Unit) -> bool:
+	return u != steed and u.steed_record.is_empty() and not steed.steed_record.is_empty() \
+		and (steed.weapon.is_empty() or not Factions.hostile(u.team, steed.team))
+
+
+## Soothe: adjacent Spooked mounts `u` may approach, or any, with Beast Tamer (an
+## enemy's Beast too).
+func soothe_targets(u: Unit) -> Array[Unit]:
+	var result: Array[Unit] = []
+	var tamer := Skills.has(u, "Beast Tamer")
+	for o in battle.units():
+		if Statuses.is_spooked(o) and BattleMap.distance(u.cell, o.cell) == 1 \
+				and (can_approach(u, o) or tamer and u != o and u.steed_record.is_empty()):
+			result.append(o)
+	return result
+
+
+## Soothe: `steed` calms down and joins `u`'s side, a unit like any other (it acts
+## from the next phase).
+func do_soothe(u: Unit, steed: Unit) -> void:
+	battle.map.clear_ranges()
+	u.popup(tr("Soothe"), Color.WHITE)
+	u.face(steed.cell)
+	await u.lunge(steed.cell)
+	Statuses.cure(steed, "Spooked")
+	steed.team = u.team
+	steed.has_acted = true
+	steed.popup(tr("Calmed"), Color.PALE_GREEN)
+	steed.queue_redraw()
+	battle.refresh_threat()
+	await get_tree().create_timer(0.3).timeout
+	u.face_clear()
+
+
+## Ride: adjacent riderless mounts `u` may approach and ride (see Ranch.ride_problem),
+## from foot. A carrier already carrying someone can't take on the mount's passenger.
+func ride_targets(u: Unit) -> Array[Unit]:
+	var result: Array[Unit] = []
+	if not u.mount.is_empty():
+		return result
+	for o in battle.units():
+		if can_approach(u, o) and BattleMap.distance(u.cell, o.cell) == 1 and not (u.carrying and o.carrying) \
+				and Ranch.ride_problem(u, o.steed_record) == "":
+			result.append(o)
+	return result
+
+
+## Ride: `u` gets on `steed` where it stands, as the first class it could ride it as,
+## and carries whoever the mount carried. A player rider sends what the mount carried
+## to the convoy (in a campaign: outside one there's none, and it's lost).
+func do_ride(u: Unit, steed: Unit) -> void:
+	battle.map.clear_ranges()
+	var record := steed.steed_record
+	var passenger := steed.carrying
+	if u.team == Unit.Team.PLAYER and Campaign.active:
+		Campaign.convoy.append_array(steed.items)
+	var cell := steed.cell
+	steed.carrying = null
+	steed.get_parent().remove_child(steed)
+	steed.queue_free()
+	u.popup(tr("Ride"), Color.WHITE)
+	var path: Array[Vector2i] = [u.cell, cell]
+	await u.move_along(path)
+	var old_class := u.unit_class
+	u.mount_up(record)
+	u.class_changed(old_class, false)
+	if passenger:
+		u.carrying = passenger
+		passenger.carried_by = u
+		passenger.cell = u.cell
+	u.queue_redraw()
+	battle.refresh_threat()
+	await get_tree().create_timer(0.2).timeout
+
+
+## A Spooked mount that reached the map's edge leaves it (EnemyAI): it's lost to its
+## side. A unit it carried is set down first, as near as there's room.
+func bolt(steed: Unit) -> void:
+	if steed.carrying:
+		var land := battle.nearest_free_cell(steed.carrying, steed.cell)
+		if land != Vector2i(-1, -1):
+			release(steed, land)
+	steed.popup(tr("Fled"), Color.LIGHT_GRAY)
+	await get_tree().create_timer(0.3).timeout
+	var tw := steed.create_tween()
+	tw.tween_property(steed, "modulate:a", 0.0, 0.3)
+	await tw.finished
+	if steed.carrying:
+		# Nowhere to land: the passenger goes with it.
+		steed.carrying.get_parent().remove_child(steed.carrying)
+		steed.carrying.queue_free()
+	steed.get_parent().remove_child(steed)
+	steed.hp = 0  # gone: what still holds it (the AI phase's loop) skips it
+	steed.queue_free()
 	battle.refresh_threat()
 
 
@@ -1091,8 +1261,8 @@ func _finish_exchange(attacker: Unit, defender: Unit, dealt: Array[Unit], spell 
 		var foe: Unit = pair[1]
 		# No EXP for fighting a side that's no foe either way (your own, when Berserk).
 		if gains_exp(u) and not Factions.friendly(u.team, foe.team) and u.hp > 0:
-			var mount_exp := 0 if u.mount.is_empty() \
-				else Experience.mount_combat_exp(u.mount, foe, dealt.has(u), foe.hp <= 0)
+			var mount_exp := 0 if u.exp_mount().is_empty() \
+				else Experience.mount_combat_exp(u.exp_mount(), foe, dealt.has(u), foe.hp <= 0)
 			var amount := Experience.combat_exp(u, foe, dealt.has(u), foe.hp <= 0)
 			if u == attacker and not spell.is_empty():
 				amount = Experience.spell_exp(amount, spell)
@@ -1181,8 +1351,10 @@ func inflict(u: Unit, status: String, turns := 0) -> bool:
 
 ## Removes units killed outside a fight (e.g. by poison): no EXP for anyone. `how`
 ## starts their campaign biography's last line ("Succumbed to poison in ...").
-func remove_dead(units: Array[Unit], how := "Fell") -> void:
-	await _remove_dead_and_award(units, [], how)
+## `spare_mounts`: what killed them harmed the rider alone (Statuses "spares_mount"),
+## so their mounts stay, unless Inseparable.
+func remove_dead(units: Array[Unit], how := "Fell", spare_mounts := false) -> void:
+	await _remove_dead_and_award(units, [], how, spare_mounts)
 
 
 ## Notes that `u` fell (before it's freed). A player unit's death goes to
@@ -1212,10 +1384,20 @@ func _record_death(u: Unit, how: String) -> void:
 			_note(o, Text.entry("Saw {ally} fall at {map}.", {"ally": u.unit_name, "map": map_title()}))
 
 
-func _remove_dead_and_award(involved: Array[Unit], awards: Array, how := "Fell") -> void:
+func _remove_dead_and_award(involved: Array[Unit], awards: Array, how := "Fell", spare_mounts := false) -> void:
 	var drops := []  # [killer, item]
 	for u in involved:
 		if u.hp <= 0:
+			# Unhorsed, or its mount outlives it: the rider falls on foot (so a death
+			# rule that brings it back brings it back without the mount), and the
+			# mount stays.
+			var steed := {}
+			if _unhorsed.has(u) or outlives_rider(u) \
+					or spare_mounts and not u.mount.is_empty() and not Skills.has(u, "Inseparable"):
+				_unhorsed.erase(u)
+				var old_class := u.unit_class
+				steed = u.dismount()
+				u.class_changed(old_class, false, true)
 			_record_death(u, how)
 			var killer = _killers.get(u.get_instance_id())
 			if is_instance_valid(killer) and killer.team == Unit.Team.PLAYER and killer.hp > 0:
@@ -1226,7 +1408,16 @@ func _remove_dead_and_award(involved: Array[Unit], awards: Array, how := "Fell")
 			var cell := u.cell
 			var carried := u.carrying
 			var aboard := u.passengers.duplicate()
+			var team := u.team
 			await u.die()
+			# The mount, and the unit its rider carried, which stays on it.
+			if not steed.is_empty():
+				var loose := free_mount(steed, team, cell)
+				if carried:
+					loose.carrying = carried
+					carried.carried_by = loose
+					carried.cell = cell
+				carried = null
 			# A fallen carrier's passenger is set down where it fell.
 			if carried:
 				carried.carried_by = null
@@ -1270,18 +1461,21 @@ func gains_exp(u: Unit) -> bool:
 	return (u.team == Unit.Team.PLAYER or u.team == Unit.Team.ALLY) and earns_exp(u) and not battle.events.staging()
 
 
+## A riderless mount earns as a mount (Unit.exp_mount): its record levels, not the unit.
 func earns_exp(u: Unit) -> bool:
-	return u.level < u.level_cap() or (not u.mount.is_empty() and u.mount.level < Mounts.level_cap())
+	var m := u.exp_mount()
+	return u.levels_up() or (not m.is_empty() and m.level < Mounts.level_cap())
 
 
 ## `mount_amount`: what its mount earns, worked out separately (see
 ## Experience.mount_combat_exp); -1 (non-combat EXP): `amount` times the species rate.
 func gain_exp(u: Unit, amount: int, mount_amount := -1) -> void:
-	if mount_amount < 0 and not u.mount.is_empty():
-		mount_amount = roundi(amount * Mounts.species_data(u.mount.species).exp_rate)
+	var m := u.exp_mount()
+	if mount_amount < 0 and not m.is_empty():
+		mount_amount = roundi(amount * Mounts.species_data(m.species).exp_rate)
 	amount = roundi(amount * Skills.exp_multiplier(u))
-	var rider := u.level < u.level_cap()
-	var mounted: bool = not u.mount.is_empty() and u.mount.level < Mounts.level_cap() and mount_amount > 0
+	var rider := u.levels_up()
+	var mounted: bool = not m.is_empty() and m.level < Mounts.level_cap() and mount_amount > 0
 	if not rider and not mounted:
 		return
 	if not rider:
@@ -1289,16 +1483,16 @@ func gain_exp(u: Unit, amount: int, mount_amount := -1) -> void:
 	# Player units get the EXP bar (filling up to each level-up), the mount's under it,
 	# filling alongside; others a popup each.
 	var bar := u.team == Unit.Team.PLAYER
-	var mount_shown := mini(u.mount.exp + mount_amount, Mounts.EXP_PER_LEVEL) if mounted else -1
+	var mount_shown := mini(m.exp + mount_amount, Mounts.EXP_PER_LEVEL) if mounted else -1
 	if bar:
 		battle.ui.show_exp(u)
 		await battle.ui.fill_exp(u.exp_points, mini(u.exp_points + amount, Experience.EXP_PER_LEVEL),
-			u.mount.exp if mounted else -1, mount_shown)
+			m.exp if mounted else -1, mount_shown)
 	else:
 		if rider:
 			u.popup(tr("+%d EXP") % amount, Color.AQUAMARINE)
 		if mounted:
-			u.popup(tr("{mount} +{exp} EXP").format({"mount": u.mount.name, "exp": mount_amount}),
+			u.popup(tr("{mount} +{exp} EXP").format({"mount": m.name, "exp": mount_amount}),
 				BattleUI.MOUNT_EXP_TO, 10.0)
 		await get_tree().create_timer(0.5).timeout
 	if not rider:
@@ -1338,30 +1532,39 @@ func gain_exp(u: Unit, amount: int, mount_amount := -1) -> void:
 
 ## The mount's own EXP (already shown filling, see gain_exp) and level-ups, after the
 ## rider's: a level-up window like the rider's for player units (`bar`), else a popup.
+## A riderless mount's unit takes on what its record gained.
 func _mount_exp(u: Unit, amount: int, bar: bool) -> void:
 	if amount <= 0:
 		return
-	var level_ups := Mounts.gain_exp(u.mount, amount)
+	var m := u.exp_mount()
+	var level_ups := Mounts.gain_exp(m, amount)
 	# The stats before each level-up, worked back from where they ended up.
 	var befores := []
-	var stats: Dictionary = u.mount.stats.duplicate()
+	var stats: Dictionary = m.stats.duplicate()
 	for i in range(level_ups.size() - 1, -1, -1):
 		for s: String in level_ups[i]:
 			stats[s] -= level_ups[i][s]
 		befores.push_front(stats.duplicate())
-	var first_level: int = u.mount.level - level_ups.size() + 1
+	var first_level: int = m.level - level_ups.size() + 1
 	for i in level_ups.size():
+		if not u.steed_record.is_empty():
+			u.level = first_level + i
+			for s: String in level_ups[i]:
+				u.set(Experience.STATS[s], u.get(Experience.STATS[s]) + level_ups[i][s])
+			u.hp += level_ups[i].get("hp", 0)
+			u.mp += level_ups[i].get("mp", 0)
+			u.queue_redraw()
 		Sound.play("level_up")
 		if bar:
 			await battle.ui.show_mount_level_up(u, first_level + i, befores[i], level_ups[i])
 		else:
-			u.popup(tr("{mount} Lv {level}!").format({"mount": u.mount.name, "level": first_level + i}),
+			u.popup(tr("{mount} Lv {level}!").format({"mount": m.name, "level": first_level + i}),
 				BattleUI.MOUNT_EXP_TO, 10.0)
 			await get_tree().create_timer(0.5).timeout
 	# The rest of its EXP fills the new level's bar from empty.
-	if bar and not level_ups.is_empty() and u.mount.exp > 0:
+	if bar and not level_ups.is_empty() and m.exp > 0:
 		battle.ui.show_exp(u, -1, 0)
-		await battle.ui.fill_exp(u.exp_points, u.exp_points, 0, u.mount.exp)
+		await battle.ui.fill_exp(u.exp_points, u.exp_points, 0, m.exp)
 		battle.ui.hide_exp()
 
 

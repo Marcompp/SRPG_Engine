@@ -353,6 +353,15 @@ static func family(species: String) -> String:
 	return species_data(species).get("family", species)
 
 
+## The creature class a riderless mount of `species` is in (see Unit.from_mount):
+## Beast if its species has a natural weapon (it can fight), else Steed.
+static func riderless_class(species: String) -> String:
+	for skill: String in species_data(species).get("skills", []):
+		if Skills.get_data(skill).has("natural_weapons"):
+			return "Beast"
+	return "Steed"
+
+
 ## The species that stands for `family` (its sprites' default): the one named after
 ## it, or the first of that family.
 static func family_species(family_id: String) -> String:

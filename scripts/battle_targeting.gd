@@ -15,8 +15,8 @@ var selected: Unit:
 	get: return input.selected
 
 ## What TARGETING is picking for: "attack", "spell", "ability", "dance", "trade",
-## "steal", "talk", "shove", "drag_back", "rescue", "give", "take", "board", "inspire", or one of
-## CELL_MODES.
+## "steal", "talk", "shove", "drag_back", "soothe", "ride", "rescue", "give", "take", "board",
+## "inspire", or one of CELL_MODES.
 var mode := "attack"
 var targets: Array[Unit] = []
 ## Cells to pick from while `mode` is one of CELL_MODES.
@@ -42,7 +42,7 @@ func _init(owner: BattleInput) -> void:
 
 
 ## Picks one of `units` for `target_mode` ("attack", "dance", "trade", "steal",
-## "shove", "drag_back", "rescue", "give", "take", "board" or "inspire").
+## "shove", "drag_back", "soothe", "ride", "rescue", "give", "take", "board" or "inspire").
 func start_units(target_mode: String, units: Array[Unit]) -> void:
 	active_spell = ""
 	_start(target_mode, units)
@@ -188,6 +188,10 @@ func accept() -> void:
 			await actions.do_open_door(selected, cells[index])
 		"rescue":
 			await actions.do_rescue(selected, targets[index])
+		"soothe":
+			await actions.do_soothe(selected, targets[index])
+		"ride":
+			await actions.do_ride(selected, targets[index])
 		"dance":
 			await actions.do_dance(selected, targets[index])
 		"board":
@@ -290,6 +294,13 @@ func show_target() -> void:
 	elif mode == "talk":
 		battle.map.show_area([], [target.cell])
 		battle.ui.show_cell_forecast(tr("Talk to {unit}").format({"unit": target.unit_name}), battle.cursor.cell)
+	elif mode == "soothe":
+		battle.map.show_area([], [target.cell])
+		battle.ui.show_cell_forecast(tr("Soothe {unit}").format({"unit": target.unit_name}), battle.cursor.cell)
+	elif mode == "ride":
+		battle.map.show_area([], [target.cell])
+		battle.ui.show_cell_forecast(tr("Ride {unit} as a {class}").format({"unit": target.unit_name,
+			"class": tr(selected.mount_options(target.steed_record.species)[0])}), battle.cursor.cell)
 	elif mode == "steal":
 		var names: Array[String] = []
 		for i in battle.actions.stealable_items(target):

@@ -62,7 +62,7 @@ const RULE_VALUES := {"death": ["permadeath", "retreat", "wounded"], "stat_caps"
 const GBA_LUCK_CAP := 30
 const GBA_MP_CAP := 60
 ## Mounts' stat cap with "class" stat caps, unless the campaign sets mount_cap.
-const GBA_MOUNT_CAP := 12
+const GBA_MOUNT_CAP := 15
 
 ## Biography line for each way a unit can fall (Battle.campaign_deaths "how").
 const DEATH_TEXTS := {  # i18n
@@ -584,6 +584,13 @@ static func finish_chapter(battle: Battle) -> void:
 	stable.append_array(battle.stable_arrivals)
 	var survivors := {}
 	for u in battle.all_units():
+		# Riderless mounts on the player's side go to the stable, and what they carried
+		# to the convoy; the rest are gone.
+		if not u.steed_record.is_empty():
+			if u.team == Unit.Team.PLAYER:
+				stable.append(u.steed_record)
+				convoy.append_array(u.items)
+			continue
 		if u.team == Unit.Team.PLAYER and not u.guest or battle.lent.has(u):
 			survivors[u.unit_name] = u
 	var was := resting

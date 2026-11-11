@@ -100,6 +100,7 @@ const BIOGRAPHY_PRIORITY := {
 	"Defeated {foe} at {map}.": BIO_MAJOR,
 	"Avenged {ally} at {map}.": BIO_MAJOR,
 	"Lost {mount}, their {species}, at {map}.": BIO_MAJOR,
+	"Sacrificed {mount}, their {species}, at {map}.": BIO_MAJOR,
 	"Survived a lethal blow from {foe} at {map}, thanks to {skill}.": BIO_NORMAL,
 	"Struck down {foe}, an ally, while berserk at {map}.": BIO_NORMAL,
 	"Struck down {foe}, an ally gone berserk, at {map}.": BIO_NORMAL,
@@ -119,6 +120,9 @@ var mounted := false
 ## the class its mount's line gives (see Classes.mount_options); getting off, back
 ## into its foot class.
 var mount := {}
+## A riderless mount on the map (Unhorse; see from_mount): its mount record, which a
+## unit that Rides it gets, or the stable when the chapter is won. {} for every other unit.
+var steed_record := {}
 ## Its tier 1 foot class: what its foot and mounted classes come from (see Classes).
 ## Roster "base_class"; by default its roster class, or for a promoted one the first
 ## class that promotes into it.
@@ -438,6 +442,18 @@ static func create(p_name: String, p_team: Team, p_cell: Vector2i, stats: Dictio
 		assert(u.can_transform(), "%s can't transform" % p_name)
 		u.transform()
 	u.set_cell(p_cell)
+	return u
+
+
+## A riderless mount: a creature of its species (as its race) in the class
+## Mounts.riderless_class gives, with the record's own stats, level and skills.
+static func from_mount(record: Dictionary, p_team: Team, p_cell: Vector2i) -> Unit:
+	var s: Dictionary = record.stats
+	var u := create(record.name, p_team, p_cell, {"class": Mounts.riderless_class(record.species), "race": record.species,
+		"gender": record.gender, "colors": record.colors, "lv": record.level, "skills": record.get("skills", []),
+		"hp": s.hp, "mp": s.mp, "str": s.str, "int": s.int, "dex": s.dex, "agi": s.agi, "lck": s.lck, "def": s.def,
+		"mov": Mounts.species_data(record.species).mov})
+	u.steed_record = record
 	return u
 
 
@@ -772,6 +788,18 @@ func level_cap() -> int:
 	return Classes.level_cap(own_class())
 
 
+## Whether its own level still rises with EXP. A riderless mount's never does: it
+## levels as a mount, through its record (exp_mount).
+func levels_up() -> bool:
+	return steed_record.is_empty() and level < level_cap()
+
+
+## The mount record that earns mount EXP from what it does: its mount's, or a riderless
+## mount's own ({} for neither).
+func exp_mount() -> Dictionary:
+	return mount if steed_record.is_empty() else steed_record
+
+
 ## Growth rate for a stat (%): its own, plus its race's and skills' changes.
 func growth_rate(key: String) -> int:
 	return growths.get(key, 0) + Races.growth_change(race, key) + Skills.growth_bonus(self, key)
@@ -789,13 +817,13 @@ func is_ship() -> bool:
 	return has_ability("ship")
 
 
-## Rescue: mounted units and carriers (Equine: Centaurs) can carry allies.
+## Rescue: mounted units, riderless mounts and carriers (Equine: Centaurs) can carry allies.
 func can_carry() -> bool:
-	return mounted or Skills.has_handling(self, "carrier")
+	return mounted or not steed_record.is_empty() or Skills.has_handling(self, "carrier")
 
 
 func can_be_carried() -> bool:
-	return can_be_repositioned() and not (mounted or is_ship() or Skills.has_handling(self, "carrier"))
+	return can_be_repositioned() and not (can_carry() or is_ship())
 
 
 ## Whether others can move it: Shove, Rescue, warps. Not an "immovable" one (Anchored,

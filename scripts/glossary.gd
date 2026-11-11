@@ -54,6 +54,7 @@ const WEAPON_NOTES := {  # i18n
 	"Masterwork Bow": "Can't hit adjacent foes. Wins the weapon triangle when shooting from range.",
 	"Silver Bow": "Can't hit adjacent foes. Wins the weapon triangle when shooting from range.",
 	"Pike": "A long spear made for unhorsing riders.",
+	"Jousting Lance": "A blunted lance that knocks riders from the saddle, leaving their mounts behind.",
 	"Hammer": "Crushes armor.",
 	"Woodcutter": "Splits planks and hulls alike.",
 	"Quarterstaff": "A caster's staff for close defense.",

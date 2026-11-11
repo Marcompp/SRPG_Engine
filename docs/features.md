@@ -134,7 +134,7 @@ Design: [skills.md](skills.md). Data: `data/skills.cfg` (~120 skills); effect ke
 
 Design: [status_effects.md](status_effects.md). Data: `data/statuses.cfg`.
 
-- **Ailments**: Poison (damage each phase, never below 1 HP unless at 1), Silence (no spells or racial attacks), Sleep (no move/act/counter, wakes on damage), Paralyse (no move), Berserk (AI-controlled, attacks anyone nearest), Petrify (until cured, lingers between chapters, DEF +10, Avoid 0).
+- **Ailments**: Poison (damage each phase, never below 1 HP unless at 1), Silence (no spells or racial attacks), Sleep (no move/act/counter, wakes on damage), Paralyse (no move), Berserk (AI-controlled, attacks anyone nearest), Spooked (riderless mounts: bolt or attack anyone, until Soothed), Petrify (until cured, lingers between chapters, DEF +10, Avoid 0).
 - **Buffs** from skills: Flowing (+20 Avo), Crowd's Favor (stacks: +2 STR/AGI), Unbroken (immune to new statuses). Buffs end at the unit's next phase, stack, and survive cure-alls.
 - **Sources**: inflicting weapons (Poisoned Sword), status spells (Silence, Sleep, Bind, Berserk, Stone), skills (Envenom), events (`@status`, `@cure`).
 - **Cures**: Antidote, Panacea, Restore, Hold the Line; cleared between chapters unless lingering.
@@ -161,8 +161,9 @@ Design: [mounts.md](mounts.md), roadmap: [mounts_roadmap.md](mounts_roadmap.md).
 - **Rider rules** per family: refused/required tags, tier, gender.
 - **Combined stats**: rider / 2 + mount for most stats; HP and MP stay the rider's; MOV is the species'.
 - **Mounts are characters**: their own levels (cap 10), growths, EXP formula, their own EXP bar under the rider's and level-up window, gender, colors and skills.
-- **Loyal**: the mount takes a fatal blow once; the rider survives on foot at 1 HP.
-- **Inseparable** (personal): the mount can't be taken off its rider in the stable, and Loyal doesn't work for it (they fall together).
+- **Loyal**: the mount takes a fatal blow once; the rider survives on foot at 1 HP, and the fight ends there. **Last Resort** is the rider's version: it sacrifices the mount, and the biography says so.
+- **Unhorse** (the Jousting Lance): a rider it kills falls alone, and the mount stays as a Spooked riderless unit (a Steed bolts for the map's edge, a Beast attacks anyone). **Free Spirit** (a mount's) and **Farewell** (a rider's) do the same for any death, unless Loyal or Inseparable applies. A rider killed by poison always leaves the mount, unless Inseparable. Any unit can **Soothe** a Steed, or a mount of a friendly side, to bring it over to its side, and a unit on foot can **Ride** it. Riderless mounts earn mount EXP and level up on their own record. The player's riderless mounts go to the stable when the chapter is won, and anything they carry goes to the convoy (as it does when one is ridden). Beasts and Steeds can't Visit, Talk or Soothe. The Beastmaster's **Beast Tamer** can Soothe any of them, an enemy's Beast too.
+- **Inseparable** (personal): the mount can't be taken off its rider in the stable, and Loyal and Last Resort don't work for it (they fall together).
 - **Promotion paths** follow the configuration the unit is in; a promoted unit picks the other configuration's class the first time.
 - **Stable** in the prep screen: assign, unassign, rename; refusals say why.
 - **Chapters can give mounts**, optionally already ridden as a given class, and a given mount can teach its rider a skill.
@@ -405,7 +406,7 @@ All run from Godot (`godot --path . res://tools/<tool>.tscn`, or `--headless --s
 - **Campaigns**:
   - *The Princess Is Out* (demo, 10 chapters, wounded rule): Over the Wall, Honest Work, Market Day, The Ferry, The Haunted Manor, The Tourney, Wings, The Wandering Lights, The Kidnapping, The Sea. Outline: [demo_outline.md](demo_outline.md).
   - *The Border March* (5 chapters, the tests' campaign): Border Village, Hill Fort, The Bandit King, The Siege, Flight from the Keep.
-- **Test maps**: River Crossing, Coastal Raid, Desert Outpost, Frozen Pass, Castle Keep, Ruined Fort, Great Valley, Loyal Steeds, Status Trials, Three Armies, Royal Pursuit, Mastery Grounds, Unarmed Parade, Wild Trials.
+- **Test maps**: River Crossing, Coastal Raid, Desert Outpost, Frozen Pass, Castle Keep, Ruined Fort, Great Valley, Loyal Steeds, Tilting Yard, Status Trials, Three Armies, Royal Pursuit, Mastery Grounds, Unarmed Parade, Wild Trials.
 
 ## 36. Designed, not built yet
 

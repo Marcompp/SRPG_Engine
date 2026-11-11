@@ -11,13 +11,18 @@ extends RefCounted
 ##              phases it lasts. Turns go down at the end of each of them.
 ## tick:        at the start of its side's phase: {"damage": [min, max]}. Tick damage
 ##              never kills, leaving 1 HP, unless the unit is already at 1 HP.
+## spares_mount: it harms the rider alone (Poison): a rider its tick kills leaves its
+##              mount on the map, riderless (not under Inseparable).
 ## restrict:    what it can't do (see RESTRICTIONS): "move", "act" (no commands and no
 ##              counterattacks: it starts its phase as having acted), "magic" (spells
 ##              and racial attacks), "items".
 ## cure_on_hit: ends when the unit takes damage (popup: `cured_text`, or "<name> ended").
 ## no_avoid:    its Avoid is 0 (terrain and skills included).
-## control:     "berserk": the AI plays its turn at the start of its side's phase (player
-##              units too), attacking the nearest unit of any side it can reach.
+## control:     the AI plays its turns, player units' too. "berserk": at the start of its
+##              side's phase, attacking the nearest unit of any side it can reach.
+##              "spooked" (a riderless mount): as Berserk if it can fight, else it bolts
+##              for the map's edge (EnemyAI); a player one acts at the end of the player
+##              phase, so it can be Soothed first.
 ## lingers:     kept when the chapter ends (others are cleared).
 ## effects:     skill keys (see Skills) that apply while it lasts.
 ## buff:        a helpful status: immunity doesn't block it and cures don't remove it.
@@ -32,7 +37,7 @@ extends RefCounted
 static var DATA := GameData.entries("statuses")
 
 const KEYS: Array[String] = ["description", "color", "duration", "tick", "restrict", "cure_on_hit", "cured_text",
-	"no_avoid", "control", "lingers", "effects", "buff", "ends", "stacks", "ai_value"]
+	"no_avoid", "control", "lingers", "effects", "buff", "ends", "stacks", "ai_value", "spares_mount"]
 const RESTRICTIONS: Array[String] = ["move", "act", "magic", "items"]
 const TICK_KEYS: Array[String] = ["damage"]
 
@@ -82,10 +87,21 @@ static func has_flag(u: Unit, key: String) -> bool:
 
 ## Whether a status (Berserk) has the AI play `u`'s turns, against every side.
 static func is_berserk(u: Unit) -> bool:
+	return control(u) == "berserk"
+
+
+## Whether `u` is a Spooked riderless mount (see "control").
+static func is_spooked(u: Unit) -> bool:
+	return control(u) == "spooked"
+
+
+## The "control" of a status `u` has ("berserk", "spooked"), or "".
+static func control(u: Unit) -> String:
 	for s: String in u.statuses:
-		if get_data(s).get("control", "") == "berserk":
-			return true
-	return false
+		var c: String = get_data(s).get("control", "")
+		if c != "":
+			return c
+	return ""
 
 
 ## What giving `u` this status is worth to the AI (its `ai_value`), or 0 if `u` is
@@ -159,6 +175,13 @@ static func tick_damage(u: Unit) -> int:
 	if total <= 0:
 		return 0
 	return 1 if u.hp <= 1 else mini(total, u.hp - 1)
+
+
+## Whether every status of `u`'s that ticks harms the rider alone ("spares_mount"), so
+## a tick that kills it leaves its mount.
+static func ticks_spare_mount(u: Unit) -> bool:
+	return u.statuses.keys().all(func(s: String) -> bool:
+		return not get_data(s).has("tick") or get_data(s).get("spares_mount", false))
 
 
 ## Counts down every status by one turn; returns the ones that ran out (removed).

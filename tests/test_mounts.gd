@@ -410,7 +410,7 @@ func test_mount_rules_and_held_stats() -> void:
 	Campaign.overrides = {"promotion": "reset"}
 	check_eq(Mounts.level_cap(), 2 * Mounts.LEVEL_CAP, "reset: Lv 20")
 	Campaign.overrides = {"stat_caps": "class"}
-	check_eq([Mounts.cap("Rouncey", "agi"), Campaign.GBA_MOUNT_CAP], [12, 12], "class caps: mounts cap at 12")
+	check_eq([Mounts.cap("Rouncey", "agi"), Campaign.GBA_MOUNT_CAP], [15, 15], "class caps: mounts cap at 15")
 	Campaign.overrides = {"mount_level_cap": 15, "mount_cap": 11}
 	check_eq([Mounts.level_cap(), Mounts.cap("Rouncey", "agi")], [15, 11], "the campaign's mount level and stat caps")
 	Campaign.overrides = {}
@@ -589,3 +589,300 @@ func test_loyal_steeds_map() -> void:
 	await b.actions.gain_exp(veteran, 1, 40)
 	check_eq(veteran.mount.level, 2, "and levels up")
 	await run_enemy_phases()
+
+
+func test_tilting_yard_map() -> void:
+	await start_level("tilting_yard")
+	var lord := unit_named("Lord")
+	check(Skills.has(lord, "Unhorse") and Skills.has(unit_named("Tilter", Unit.Team.ENEMY), "Unhorse"),
+		"a Jousting Lance on each side")
+	check(b.actions.loyal(unit_named("Knight")) and b.actions.loyal(unit_named("Captain", Unit.Team.ENEMY)),
+		"Last Resort on each side")
+	check(b.actions.outlives_rider(unit_named("Pegasus")) and b.actions.outlives_rider(unit_named("Warg Rider", Unit.Team.ENEMY)),
+		"Free Spirit on each side")
+	check(b.actions.outlives_rider(unit_named("Courier", Unit.Team.ALLY))
+		and b.actions.outlives_rider(unit_named("Outrider", Unit.Team.ENEMY)), "Farewell on the ally and an enemy")
+	check(lord.mount.is_empty() and unit_named("Squire").mount.is_empty(), "two riders-to-be on foot")
+	var tamsin := unit_named("Tamsin")
+	check(tamsin.unit_class == "Beastmaster" and Skills.has(tamsin, "Beast Tamer"), "a Beastmaster, with Beast Tamer")
+	# The Lord unhorses a Lancer, and the Squire catches its horse.
+	var cell := Vector2i(10, 6)
+	var lancer: Unit = b.unit_at(cell)  # generic: a random name
+	check(lancer != null and not lancer.mount.is_empty(), "a mounted Lancer")
+	lord.set_cell(cell + Vector2i(-1, 0))
+	await b.actions.do_combat(lord, lancer, [[lord, "hit", 99]])
+	var horse: Unit = b.unit_at(cell)
+	check(horse != null and Statuses.is_spooked(horse) and horse.unit_class == "Steed", "its horse stays, Spooked")
+	var squire := unit_named("Squire")
+	squire.set_cell(cell + Vector2i(0, 1))
+	check(b.actions.soothe_targets(squire).has(horse), "the Squire can Soothe it")
+	b.actions.do_soothe(squire, horse)
+	check(b.actions.ride_targets(squire).has(horse), "and Ride it")
+	await run_enemy_phases()
+
+
+func test_loyal_ends_the_fight() -> void:
+	var pair := await _duel()
+	var lord: Unit = pair[0]
+	var brig: Unit = pair[1]
+	lord.mount_up(Mounts.generate("Rouncey", 1, {"name": "Bayard", "skills": ["Loyal"]}))
+	var ally := _spawn_ally(Vector2i(5, 7))
+	await b.actions.do_rescue(lord, ally)
+	var brig_hp := brig.hp
+	await b.actions.do_combat(brig, lord, [[brig, "hit", 99], [lord, "hit", 5]])
+	check(lord.hp == 1 and lord.mount.is_empty(), "the mount fell for its rider")
+	check_eq(brig.hp, brig_hp, "and the fight ended there: no counter")
+	check(lord.carrying == null and ally.carried_by == null and ally.visible, "a rider on foot sets its passenger down")
+	check(BattleMap.distance(ally.cell, lord.cell) == 1 and b.unit_at(ally.cell) == ally, "next to it")
+	check(lord.biography.any(func(e): return Text.render(e).begins_with("Lost Bayard")), "the biography mourns it")
+	# Last Resort, the rider's: the same, by sacrificing a mount that has no Loyal.
+	var rider := _spawn_ally(Vector2i(6, 5), "Rider")
+	rider.personal_skills.append("Last Resort")
+	rider.mount_up(Mounts.generate("Rouncey", 1, {"name": "Comet"}))
+	check(b.actions.loyal(rider), "Last Resort")
+	await b.actions.do_combat(brig, rider, [[brig, "hit", 99]])
+	check(rider.hp == 1 and rider.mount.is_empty(), "the rider sacrificed its mount")
+	check(rider.biography.any(func(e): return Text.render(e).begins_with("Sacrificed Comet")), "and the biography says so")
+	# Inseparable switches it off too.
+	var bound := _spawn_ally(Vector2i(4, 5), "Bound")
+	bound.personal_skills.append_array(["Inseparable", "Last Resort"])
+	bound.mount_up(Mounts.generate("Rouncey", 1))
+	check(not b.actions.loyal(bound), "Inseparable: no Last Resort")
+
+
+func test_unhorse() -> void:
+	var pair := await _duel()
+	var lord: Unit = pair[0]
+	var brig: Unit = pair[1]
+	lord.is_lord = false  # so its fall doesn't end the map
+	lord.mount_up(Mounts.generate("Rouncey", 2, {"name": "Bayard"}))
+	var ally := _spawn_ally(Vector2i(5, 7))
+	await b.actions.do_rescue(lord, ally)
+	var cell := lord.cell
+	await b.actions.do_combat(brig, lord, [[brig, "hit", 99]])
+	check(lord.hp <= 0, "without Unhorse, they fall together")
+	check(b.unit_at(cell) == ally, "and nothing is left but the passenger, set down")
+	# The Jousting Lance unhorses: the rider falls, the mount stays.
+	ally.set_cell(Vector2i(5, 7))
+	var rider := _spawn_ally(cell, "Rider")
+	rider.mount_up(Mounts.generate("Rouncey", 2, {"name": "Bayard"}))
+	await b.actions.do_rescue(rider, ally)
+	remove_unit(brig)
+	var jouster := Unit.create("Jouster", Unit.Team.ENEMY, Vector2i(6, 6), {"class": "Footman", "items": ["Jousting Lance"],
+		"hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 0, "def": 3, "mov": 5})
+	b.units_root.add_child(jouster)
+	brig = jouster
+	check(Skills.has(brig, "Unhorse"), "the lance grants Unhorse")
+	await b.actions.do_combat(brig, rider, [[brig, "hit", 99]])
+	var steed: Unit = b.unit_at(cell)
+	check(steed != null and steed.unit_name == "Bayard", "the mount stays on the tile")
+	check_eq([steed.unit_class, steed.race, steed.team], ["Steed", "Rouncey", Unit.Team.PLAYER], "a Steed of the rider's side")
+	check(Statuses.is_spooked(steed) and steed.steed_record.name == "Bayard", "Spooked, with its record")
+	check(steed.carrying == ally and ally.carried_by == steed, "carrying the rider's passenger")
+	var death: Dictionary = b.campaign_deaths[-1]
+	check(death.name == "Rider" and death.unit.mount.is_empty(), "the rider's record fell without the mount")
+	# Inseparable riders fall with their mount.
+	var bound := _spawn_ally(Vector2i(6, 5), "Bound")
+	bound.mount_up(Mounts.generate("Rouncey", 2))
+	check(b.actions.unhorses(brig, bound), "a rider can be unhorsed")
+	bound.personal_skills.append("Inseparable")
+	check(not b.actions.unhorses(brig, bound), "Inseparable: no Unhorse")
+	check(not b.actions.unhorses(brig, ally), "and none for a unit on foot")
+
+
+func test_mounts_that_outlive_their_riders() -> void:
+	var pair := await _duel()
+	var lord: Unit = pair[0]
+	var brig: Unit = pair[1]
+	lord.is_lord = false
+	# Free Spirit, the mount's: it lives on whoever strikes the rider down.
+	lord.mount_up(Mounts.generate("Rouncey", 2, {"name": "Bayard", "skills": ["Free Spirit"]}))
+	check(b.actions.outlives_rider(lord), "Free Spirit")
+	var cell := lord.cell
+	await b.actions.do_combat(brig, lord, [[brig, "hit", 99]])
+	var steed: Unit = b.unit_at(cell)
+	check(steed != null and steed.unit_name == "Bayard" and Statuses.is_spooked(steed), "the mount stays, Spooked")
+	check(b.campaign_deaths[-1].unit.mount.is_empty(), "the rider fell without it")
+	remove_unit(steed)
+	# Farewell, the rider's: the same.
+	var rider := _spawn_ally(Vector2i(6, 5), "Rider")
+	rider.personal_skills.append("Farewell")
+	rider.mount_up(Mounts.generate("Rouncey", 2, {"name": "Comet"}))
+	check(b.actions.outlives_rider(rider), "Farewell")
+	rider.hp = 0
+	var dead: Array[Unit] = [rider]
+	await b.actions.remove_dead(dead)
+	var comet: Unit = b.unit_at(Vector2i(6, 5))
+	check(comet != null and comet.unit_name == "Comet", "Farewell: its mount lives on")
+	remove_unit(comet)
+	# Poison harms the rider alone: with no skill at all, the mount lives on...
+	var sick := _spawn_ally(Vector2i(6, 5), "Sick")
+	sick.mount_up(Mounts.generate("Rouncey", 2, {"name": "Dapple"}))
+	check(not b.actions.outlives_rider(sick), "no skill")
+	Statuses.inflict(sick, "Poison")
+	sick.hp = 1
+	await b.phases.tick_statuses(Unit.Team.PLAYER)
+	var dapple: Unit = b.unit_at(Vector2i(6, 5))
+	check(dapple != null and dapple.unit_name == "Dapple", "a poisoned rider's mount lives on")
+	remove_unit(dapple)
+	# ...but Inseparable riders still take theirs with them.
+	var bound_sick := _spawn_ally(Vector2i(6, 5), "Bound Sick")
+	bound_sick.personal_skills.append("Inseparable")
+	bound_sick.mount_up(Mounts.generate("Rouncey", 2))
+	Statuses.inflict(bound_sick, "Poison")
+	bound_sick.hp = 1
+	await b.phases.tick_statuses(Unit.Team.PLAYER)
+	check(b.unit_at(Vector2i(6, 5)) == null, "Inseparable: poison takes both")
+	# Not under Loyal or Inseparable.
+	var loyal := _spawn_ally(Vector2i(6, 5), "Loyal")
+	loyal.mount_up(Mounts.generate("Rouncey", 2, {"skills": ["Free Spirit", "Loyal"]}))
+	check(not b.actions.outlives_rider(loyal), "Loyal takes the blow instead")
+	var bound := _spawn_ally(Vector2i(4, 5), "Bound")
+	bound.personal_skills.append_array(["Inseparable", "Farewell"])
+	bound.mount_up(Mounts.generate("Rouncey", 2))
+	check(not b.actions.outlives_rider(bound), "Inseparable: they fall together")
+	check(not b.actions.outlives_rider(brig), "and nothing for a unit on foot")
+
+
+func test_riderless_mounts() -> void:
+	var pair := await _duel()
+	var lord: Unit = pair[0]
+	var brig: Unit = pair[1]
+	# Which class a mount without its rider is in.
+	check_eq(Mounts.riderless_class("Rouncey"), "Steed", "a horse can't fight")
+	check_eq([Mounts.riderless_class("Warg"), Mounts.riderless_class("Drake"), Mounts.riderless_class("Elephant")],
+		["Beast", "Beast", "Beast"], "a species with a natural weapon is a Beast")
+	check_eq(Mounts.riderless_class("Pegasus"), "Steed", "pegasi are Steeds")
+	# Soothe: anyone may calm an enemy's Steed; it joins their side.
+	var horse: Unit = b.actions.free_mount(Mounts.generate("Rouncey", 3, {"name": "Comet"}), Unit.Team.ENEMY, Vector2i(5, 5))
+	check(horse.has_acted == false, "freed on another side's phase, it acts on its own")
+	check_eq(horse.level, 3, "at its record's level")
+	check(b.actions.soothe_targets(lord).has(horse), "the Lord can Soothe it")
+	await b.actions.do_soothe(lord, horse)
+	check(not Statuses.is_spooked(horse) and horse.team == Unit.Team.PLAYER, "calmed, on the Lord's side")
+	check(b.actions.soothe_targets(lord).is_empty(), "nothing left to Soothe")
+	# An enemy's Beast can't be approached; one of your own can.
+	var warg: Unit = b.actions.free_mount(Mounts.generate("Warg"), Unit.Team.ENEMY, Vector2i(4, 6))
+	check_eq(warg.unit_class, "Beast", "a Warg is a Beast")
+	check(not warg.weapon.is_empty(), "with its Fang")
+	check(not b.actions.can_approach(lord, warg), "an enemy's Beast: no")
+	warg.team = Unit.Team.PLAYER
+	check(b.actions.can_approach(lord, warg), "your own: yes")
+	check(not b.actions.can_approach(horse, warg), "mounts don't approach mounts")
+	remove_unit(warg)
+	# Ride: the Lord gets on the horse where it stands.
+	var record: Dictionary = horse.steed_record
+	var at: Vector2i = horse.cell
+	check(b.actions.ride_targets(lord).has(horse), "a Swordsman can ride a horse")
+	await b.actions.do_ride(lord, horse)
+	check(lord.mount == record and lord.cell == at, "riding it, on its tile")
+	check_eq(lord.unit_class, "Gallant", "as a Gallant")
+	check(not is_instance_valid(horse) or not horse.is_inside_tree(), "the riderless unit is gone")
+	# A riderless mount earns EXP as a mount: its record levels, and the unit with it.
+	var loose: Unit = b.actions.free_mount(Mounts.generate("Pegasus"), Unit.Team.PLAYER, Vector2i(6, 7))
+	var pegasus: Dictionary = loose.steed_record
+	check(b.actions.gains_exp(loose), "riderless mounts gain EXP")
+	pegasus.growths.agi = 100
+	pegasus.exp = 90
+	var agi_before: int = loose.agility
+	await b.actions.gain_exp(loose, 30, 15)
+	check_eq(loose.exp_points, 0, "none of it as a unit")
+	check_eq([pegasus.level, pegasus.exp], [2, 5], "its record levels up")
+	check_eq([loose.level, loose.agility], [2, agi_before + 1], "the unit takes on the gains")
+	check_eq(loose.agility, pegasus.stats.agi, "and stays in step with its record")
+	# A Spooked mount doesn't hold up a rout.
+	remove_unit(brig)
+	b.actions.free_mount(Mounts.generate("Rouncey"), Unit.Team.ENEMY, Vector2i(8, 6))
+	check_eq(Objectives.result(b), "victory", "a rout leaves Spooked mounts behind")
+
+
+func test_spooked_mounts_bolt() -> void:
+	var pair := await _duel()
+	var lord: Unit = pair[0]
+	isolate([lord])
+	await process_frame
+	var horse: Unit = b.actions.free_mount(Mounts.generate("Rouncey"), Unit.Team.ENEMY, Vector2i(1, 1))
+	# An edge cell it can stand on, and one next to it inside the map.
+	var exit := Vector2i(-1, -1)
+	for x in range(1, b.map.cols - 1):
+		var c := Vector2i(x, 0)
+		var inside := Vector2i(x, 1)
+		if b.can_stand_on(horse, c) and b.can_stand_on(horse, inside) and b.unit_at(c) == null and b.unit_at(inside) == null:
+			exit = c
+			break
+	check(exit.x >= 0, "the map has an edge a horse can reach")
+	horse.set_cell(exit + Vector2i(0, 1))
+	var rider := _spawn_ally(Vector2i(10, 8))
+	horse.carrying = rider
+	rider.carried_by = horse
+	rider.visible = false
+	await EnemyAI.take_turn(horse, b)
+	check(not horse.is_inside_tree(), "it bolted off the map")
+	check(rider.carried_by == null and b.unit_at(rider.cell) == rider, "setting its passenger down first")
+	# The player's own wait for the end of the player phase, so they can be Soothed.
+	var mine: Unit = b.actions.free_mount(Mounts.generate("Rouncey"), Unit.Team.PLAYER, exit)
+	check(mine.has_acted, "freed on its side's phase: it waits")
+	await b.phases.run_spooked()
+	check(not mine.is_inside_tree(), "at the end of the phase, it bolts")
+
+
+func test_riderless_mounts_go_to_the_stable() -> void:
+	await start_chapter(0)
+	var lord := unit_named("Lord")
+	var mine: Unit = b.actions.free_mount(Mounts.generate("Rouncey", 1, {"name": "Comet"}), Unit.Team.PLAYER, lord.cell + Vector2i(0, 1))
+	var theirs: Unit = b.actions.free_mount(Mounts.generate("Rouncey", 1, {"name": "Dusk"}), Unit.Team.ENEMY, lord.cell + Vector2i(1, 1))
+	check(mine and theirs, "two loose horses")
+	mine.items.append(Items.make("Potion"))
+	theirs.items.append(Items.make("Antidote"))
+	# Ridden by one of yours: what it carried goes to the convoy.
+	var packhorse: Unit = b.actions.free_mount(Mounts.generate("Rouncey", 1, {"name": "Pack"}), Unit.Team.PLAYER, lord.cell + Vector2i(-1, 0))
+	packhorse.items.append(Items.make("Potion"))
+	var rider := _spawn_ally(lord.cell + Vector2i(-1, 1), "Rider")
+	await b.actions.do_ride(rider, packhorse)
+	check_eq(Campaign.convoy.size(), 1, "riding it sends its items to the convoy")
+	check(rider.items.size() == 1, "not to the rider")
+	Campaign.convoy.clear()
+	Campaign.finish_chapter(b)
+	check_eq(Campaign.stable.map(func(m: Dictionary) -> String: return m.name), ["Comet"], "yours goes to the stable")
+	check(Campaign.army_unit("Comet").is_empty(), "not into the army")
+	check_eq(Campaign.convoy.map(func(i: Dictionary) -> String: return i.name), ["Potion"], "and its items to the convoy")
+
+
+func test_creatures_cant_soothe() -> void:
+	var pair := await _duel()
+	var lord: Unit = pair[0]
+	remove_unit(pair[1])
+	b.actions.free_mount(Mounts.generate("Rouncey"), Unit.Team.ENEMY, lord.cell + Vector2i(1, 0))
+	var wolf := Unit.create("Wolf", Unit.Team.PLAYER, lord.cell + Vector2i(1, 1), {"class": "Beast", "race": "Warg",
+		"hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 0, "def": 3, "mov": 5})
+	b.units_root.add_child(wolf)
+	await open_menu_in_place(wolf)
+	var at: int = b.ui.menu_options.find("Soothe")
+	check(at >= 0 and b.ui.menu_disabled.has(at), "a Beast sees Soothe greyed out")
+	await press(KEY_X)
+	await press(KEY_X)
+	await open_menu_in_place(lord)
+	at = b.ui.menu_options.find("Soothe")
+	check(at >= 0 and not b.ui.menu_disabled.has(at), "a person can Soothe")
+
+
+func test_beast_tamer() -> void:
+	var pair := await _duel()
+	var lord: Unit = pair[0]
+	remove_unit(pair[1])
+	var warg: Unit = b.actions.free_mount(Mounts.generate("Warg"), Unit.Team.ENEMY, lord.cell + Vector2i(1, 0))
+	check(not b.actions.soothe_targets(lord).has(warg), "an enemy's Beast can't be Soothed")
+	lord.personal_skills.append("Beast Tamer")
+	check(b.actions.soothe_targets(lord).has(warg), "but a Beast Tamer can")
+	check(not b.actions.ride_targets(lord).has(warg), "nor ridden before it's tamed")
+	await b.actions.do_soothe(lord, warg)
+	check(warg.team == Unit.Team.PLAYER and not Statuses.is_spooked(warg), "tamed, on its side")
+	check(Classes.get_data("Beastmaster").skills.has("Beast Tamer"), "the Beastmaster's innate skill")
+
+
+## A player unit on `cell` that can ride (a Swordsman), not a Lord.
+func _spawn_ally(cell: Vector2i, unit_name := "Ally") -> Unit:
+	var u := Unit.create(unit_name, Unit.Team.PLAYER, cell, {"class": "Swordsman", "items": ["Cheap Sword"],
+		"hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 0, "def": 3, "mov": 5})
+	b.units_root.add_child(u)
+	return u

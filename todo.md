@@ -24,6 +24,7 @@ keeps the rest.
   waking up; check it again in the next playtest
 
 **Engine**
+- [ ] Selecting a grayed out option in prep plays the select SF and makes the text golden?
 - [ ] Notices, next: jingles (the map music dips while one plays; needs the sound files), forage finds,
   skills learned, weapon ranks, recruits
 - [ ] Skipping single lines of dialogue (low priority). S skips a scene and holding X types faster
@@ -36,6 +37,7 @@ keeps the rest.
   auras in Skills.battle_mods would cut it further
 - [ ] Spells should be able to damage breakable terrain
 - [ ] House events/dialogue seem to take a while to load
+- [ ] Unusable weapons blend in with empty item slots
 
 ## Events
 
@@ -50,7 +52,7 @@ Nothing open right now; new gaps go here as campaigns find them.
 - [X] Growths over 100% - guaranteed at least +1 in the stat, plus a chance at +2. The same logic goes if the growth is over 200% or 300%, etc (though this will likely never happen)
 - [ ] The info button should work for any sort of menu or selection, giving help text on every option, etc
 - [ ] The list menu should be organised by faction
-- [~] Mounts: phases 3 to 5 are open (Bond, natural attacks, Drag Back, variant species,
+- [~] Mounts: phases 3 to 5 are open (Bond (X), natural attacks, Drag Back (X), variant species,
   capture, raising), each waiting on design answers ([docs/mounts_roadmap.md](docs/mounts_roadmap.md))
 - [ ] Find some utility for Int for non-magic users
 - [~] Permadeath mechanics. Death rules and the fallen record are built; necromancy is
@@ -67,6 +69,11 @@ Nothing open right now; new gaps go here as campaigns find them.
 - [ ] In-battle skill popups
 - More status effect ideas ([docs/status_effects.md](docs/status_effects.md))
 - More faction ideas ([docs/factions.md](docs/factions.md))
+- [ ] Maybe have Int influence base MP recovery? (IIRC it's 1MP per turn at the moment, but it could maybe be Int/10 or Int/5, or something like that, rounded up?)
+- [ ] Generic names should probably be hidden on the map, only visible somewhere hidden in the info screen? They should become relevant if the generic is recruited or something...
+- [ ] Capture mechanic (will need designing)
+
+- [~] Steed+carry edge case. Built: an unhorsed rider's passenger stays on the mount, a rider who rides it takes the passenger on, and a bolting mount sets it down first (as near as there's room). Left: the carried unit's own options below. When a mounted unit is unmounted somehow while carrying an unit - the carried unit remains with the steed if it survives, and is dropped to the nearest available tile. If a player unit is being carried by a riderless steed, selecting the steed (even if it's not player controlled) will give them two options - to be dropped/dismount/whatever and to tame/take control of the steed (grayed out if the unit is incompatible with the steed), which will cause the unit to mount the steed. If the steed is mounted by another unit, then the carried unit will be then carried by the resulting mounted unit. If the steed is killed, or inventoried, etc, the unit will be dropped to the nearest available tile. If the steed flees the map, the unit is gone from the map too, and what happens to it will depend on future design for unit capture / steed fleeing / etc
 
 ## Classes and data
 

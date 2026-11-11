@@ -133,9 +133,10 @@ func tick_statuses(team: Unit.Team) -> void:
 			Sound.play("status")
 			await get_tree().create_timer(TURN_EFFECT_PAUSE).timeout
 			if u.hp <= 0:
-				await battle.actions.remove_dead([u], "Succumbed to poison")
+				await battle.actions.remove_dead([u], "Succumbed to poison", Statuses.ticks_spare_mount(u))
 				continue
-		if Statuses.restricts(u, "act"):
+		# A player's Spooked mount waits for the end of the phase (run_spooked).
+		if Statuses.restricts(u, "act") or team == Unit.Team.PLAYER and Statuses.is_spooked(u):
 			u.has_acted = true
 
 
@@ -151,6 +152,18 @@ func _focus_on(u: Unit) -> void:
 func run_berserk(team: Unit.Team) -> void:
 	for u in battle.units_of(team):
 		if not is_instance_valid(u) or u.hp <= 0 or u.has_acted or not Statuses.is_berserk(u):
+			continue
+		await EnemyAI.take_turn(u, battle)
+		battle.refresh_threat()
+		if check_game_over():
+			return
+
+
+## The player's Spooked mounts take their turn under AI control at the end of the
+## player phase, after the player had the chance to Soothe them (see Statuses "control").
+func run_spooked() -> void:
+	for u in battle.units_of(Unit.Team.PLAYER):
+		if not is_instance_valid(u) or u.hp <= 0 or not Statuses.is_spooked(u):
 			continue
 		await EnemyAI.take_turn(u, battle)
 		battle.refresh_threat()
@@ -175,6 +188,9 @@ func end_player_phase() -> void:
 	battle.state = Battle.State.BUSY
 	_end_turn_cell = battle.cursor.cell
 	battle.ui.hide_info()
+	await run_spooked()
+	if check_game_over():
+		return
 	await count_down_statuses(Unit.Team.PLAYER)
 	battle.enemy_phase = true
 	for side in Factions.PHASE_ORDER:

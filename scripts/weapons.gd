@@ -14,6 +14,7 @@ extends RefCounted
 ##            against magic defense (the Prism Blade; Combat.damage).
 ## inflict:   {"status", "chance"}: each hit that lands gives the target that status
 ##            (see Statuses) with `chance`% odds.
+## skills:    skills its wielder has while it's equipped (the Jousting Lance's Unhorse).
 ## colors:    {"shaft", "edge"}: color names its sprites are painted with
 ##            (map_sprite_ramps.cfg [shaft]: hilts, shafts, bow arcs; [edge]: blades,
 ##            heads, gems, strings, arrows).

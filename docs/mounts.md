@@ -523,11 +523,11 @@ riders.
   dismounting picks among the other configuration's promotions).
 - Resurrection itself isn't designed yet; Bond's revive-together rule depends on it.
 - A steed without a rider is a creature: race = its species, class Beast or Steed
-  (built 2026-11-09). Proposed: per family, with variants able to override it: Beast
-  for dangerous animals (Wargs, Bears, Drakes), the non-combat Steed for the rest
-  (Horses, Camels, Pegasi), and a Deer overriding to Beast. To settle by step 14 in
-  [mounts_roadmap.md](mounts_roadmap.md).
-- Warg taming ties into capture, which is still open below.
+  (built 2026-11-09). Which one follows the natural weapon (decided 2026-11-10): Beast
+  for Drakes, Wargs, Bears, Gryphons, Elephants and Deer; Steed for Horses, Camels,
+  Pegasi and Thestrals.
+- Warg taming ties into capture (see "Mount survives the rider" below): an enemy's
+  Warg needs a skill to approach.
 - Naga have no legs, so they can't ride any mount, aquatic ones included. This is
   permanent.
 
@@ -632,19 +632,62 @@ Also to decide:
 
 - ~~Whether INT and MP are halved~~: INT stays halved, on purpose: mounted mages
   should be worse than foot ones (decided 2026-11-05). MP is the rider's own.
-- How HP works if a rider is dismounted mid-battle (Loyal): the rider's own HP pool,
-  or a conversion from the mounted HP.
+- ~~How HP works if a rider is dismounted mid-battle (Loyal)~~: the rider's own HP
+  pool, which is also what it uses while mounted (decided 2026-11-07).
 
 ### Mount survives the rider (capture)
 
-Needs more work. Options so far:
+Decided and built 2026-11-10 (step 14 in [mounts_roadmap.md](mounts_roadmap.md)), but for
+mounts placed by a chapter and the carried-unit cases. A player's Spooked mount acts at
+the end of the player phase, after the player had the chance to Soothe it. Ride takes
+the first class the rider could ride it as. A riderless mount earns EXP as a mount
+(decided 2026-11-11): its record gains it, by the mount EXP formula and its own growths,
+and the unit takes on its level-ups. Its level-up window shows HP and MP too.
 
-- **Unhorse**: a command or skill. If its hit would kill the rider, the rider dies
-  and the mount stays riderless on that tile, ready to capture. Predictable, and the
-  player controls it.
-- **Fleeing mount**: a riderless mount moves toward the map edge each enemy phase
-  and is caught by ending a turn next to it. Can be combined with Unhorse.
-- Other rider-dies-without-mount cases (and the reverse) beyond Loyal.
+- **Unhorse**: the rider dies and the mount stays riderless on that tile. A passive
+  skill with no command of its own (decided 2026-11-10), granted by the Jousting Lance
+  while equipped. The Pike doesn't have it, for now.
+- **Free Spirit** (a mount skill) and **Farewell** (a rider skill) do the same thing
+  (decided 2026-11-11): however the rider falls, the mount stays riderless and Spooked.
+  Not under Loyal or Inseparable.
+- **Rider-only deaths** (decided 2026-11-11): a status that harms the rider alone
+  (`spares_mount` in statuses.cfg: Poison) always leaves the mount, skill or not,
+  unless Inseparable.
+- **Beast Tamer** (the Beastmaster's innate skill, decided 2026-11-11): Soothe any
+  Spooked mount, an enemy's Beast included. Riding it still waits until it's tamed.
+- **Creatures** (Beast and Steed classes, decided 2026-11-11) can't Visit, Talk or
+  Soothe: the commands show greyed out.
+- **Items** (decided 2026-11-11): a player's riderless mount sends what it carries to
+  the convoy when one of the player's units rides it, or at the chapter's end. Outside
+  a campaign there's no convoy, and riding it loses them.
+- **Last Resort** (decided 2026-11-11): Loyal, the rider's. It sacrifices its mount
+  to survive a fatal blow, and its biography says "Sacrificed" where Loyal's says
+  "Lost". With both, it counts as Loyal. Inseparable switches it off.
+- **On a lethal blow**, in order: Inseparable (both fall), Loyal or Last Resort (the
+  mount falls, the rider lives), Unhorse, Free Spirit or Farewell.
+- **A rider who survives** being unhorsed: no way to do it is planned, so it isn't
+  built. If one comes, the mount keeps the tile and the rider lands next to it.
+- **The riderless unit** stays in its faction, at its own full HP. Its race is its
+  species; its class is Beast if the species has a natural weapon, Steed if not.
+- **Spooked** (a status, until cured): out of the player's control. Steeds flee toward
+  the map edge; Beasts attack the nearest unit of any side, like Berserk. Status cures
+  remove it. A mount freed during its own side's phase counts as having acted. Spooked
+  mounts don't block a rout, and a loose player steed doesn't count as a survivor for
+  defeat.
+- **Mounts placed by a chapter** (not built: they act on their roster AI, and have no
+  record to Ride): Beasts fight and Steeds flee by default; the map can set any other
+  AI for them.
+- **Who can be approached**: defenseless mounts (Steeds) and friendly ones. An enemy's
+  Beast can't be, unless the unit has a skill that says otherwise (a candidate for the
+  Beastmaster). This goes by species, so transformed units never qualify.
+- **Soothe** (command, any unit): ends Spooked. The mount joins the soother's side as
+  an ordinary unit the player controls.
+- **Ride** (command, unmounted units): mounts it there and then, if rider and mount
+  are compatible.
+- **After the chapter**: a player-side riderless mount still on the map goes to the
+  stable. One that flees the map is lost. An enemy's mount nobody soothed is gone.
+- Still open: other sources of Unhorse, whether enemies can Soothe or remount, and the
+  carried-unit cases in [todo.md](../todo.md).
 
 ### Other
 

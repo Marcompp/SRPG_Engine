@@ -1,0 +1,25 @@
+
+
+Command Skills:
+- Jump - movement command that allows the user to jump two spots in a straight line (not diagonally), to an empty tile they can traverse (aka that costs less than their full movement) - 
+Might make sense to be a second innate skill of Dragoons and/or a possible steed skill
+- Vault - movement command that allows the user to jump to a free tile on the other side of an adjacent unit
+
+
+Steed Skills
+Multiple types of steeds
+- Loyal
+- Vault? - (horses, beasts)
+- Momentum - Something that allows stacking spd  - (horses, pegasi, gryphons, thestrals, beasts, fish)
+
+Horse only skills?
+- Hit n' Run - (horses, pegasi)
+
+
+Flier only skills?
+- Overflight - A clone of pass.
+- Slipstream - allows full canto after kills? 
+- Windreader - +dodge vs bows
+- Perch - allows benefitting from terrain bonuses?
+
+
