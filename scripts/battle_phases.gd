@@ -28,6 +28,7 @@ func start_player_phase() -> void:
 			u.refresh_pending = false
 			u.defended_this_phase = false
 			u.tiles_moved = 0
+			u.held_by_status = false
 	clear_inspire(Unit.Team.PLAYER)
 	for u in battle.units_of(Unit.Team.PLAYER):
 		u.regen_mp(u.mp_regen())
@@ -135,6 +136,7 @@ func tick_statuses(team: Unit.Team) -> void:
 		# A player's Spooked mount waits for the end of the phase (run_spooked).
 		if Statuses.restricts(u, "act") or team == Unit.Team.PLAYER and Statuses.is_spooked(u):
 			u.has_acted = true
+			u.held_by_status = Statuses.restricts(u, "act")
 
 
 ## Brings `u` into view (scrolling only if it's near the edge) and puts the cursor on it.
@@ -232,6 +234,7 @@ func ai_phase(side: Unit.Team) -> bool:
 		if u is Unit:
 			u.defended_this_phase = false
 			u.tiles_moved = 0
+			u.held_by_status = false
 		if u is Unit and u.team != side:
 			u.has_acted = false
 	start_phase_music(side)

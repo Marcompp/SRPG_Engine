@@ -153,6 +153,28 @@ func test_paralyse_and_sleep() -> void:
 	check(b.enemy_threat(brig).is_empty(), "a sleeping enemy isn't in the danger zone")
 
 
+func test_cured_units_get_their_turn_back() -> void:
+	var pair := await _duel()
+	var lord: Unit = pair[0]
+	Statuses.inflict(lord, "Sleep")
+	await b.phases.tick_statuses(Unit.Team.PLAYER)
+	check(lord.has_acted, "asleep at the phase start: it can't act")
+	Statuses.cure(lord, "Sleep")
+	check(not lord.has_acted, "woken this phase, it can")
+	Statuses.inflict(lord, "Petrify")
+	Statuses.inflict(lord, "Sleep")
+	await b.phases.tick_statuses(Unit.Team.PLAYER)
+	Statuses.cure(lord, "Sleep")
+	check(lord.has_acted, "still petrified: still can't")
+	Statuses.cure(lord, "Petrify")
+	check(not lord.has_acted, "cured of both, it can")
+	# One that acted and was then put to sleep (a counter, say) doesn't act twice.
+	lord.has_acted = true
+	Statuses.inflict(lord, "Sleep")
+	Statuses.cure(lord, "Sleep")
+	check(lord.has_acted, "it already had its turn")
+
+
 func test_paralyse_lasts_the_enemy_phase() -> void:
 	var lord := unit_named("Lord")
 	var brig := unit_named("Brigand", Unit.Team.ENEMY)

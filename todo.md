@@ -38,8 +38,7 @@ keeps the rest.
 - [ ] Spells should be able to damage breakable terrain
 - [ ] House events/dialogue seem to take a while to load
 - [ ] Unusable weapons blend in with empty item slots
-- [ ] After taming, the Beastmaster kept using the selected animation
-- [ ] Recruiting a beast/steed and/or healing certain status inproperly causes the target's action to be already used up
+- [ ] After taming, the Beastmaster kept using the selected animation (Tame now clears its facing: check in game)
 
 ## Events
 

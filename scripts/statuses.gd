@@ -63,10 +63,14 @@ static func is_buff(status: String) -> bool:
 	return get_data(status).get("buff", false)
 
 
-## Removes `status` from `u` along with its stacks.
+## Removes `status` from `u` along with its stacks. A unit it held at the start of the
+## phase (Unit.held_by_status) gets its turn back once nothing stops it acting.
 static func _remove(u: Unit, status: String) -> void:
 	u.statuses.erase(status)
 	u.status_stacks.erase(status)
+	if u.held_by_status and not restricts(u, "act"):
+		u.held_by_status = false
+		u.has_acted = false
 
 
 ## Whether one of `u`'s statuses stops it doing `what` (see RESTRICTIONS).

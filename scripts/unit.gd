@@ -200,6 +200,9 @@ var was_attacked := false
 var defended_this_phase := false
 ## Tiles it has moved this phase (Charge, Full Tilt); every phase starts it at 0.
 var tiles_moved := 0
+## A status (Sleep, Petrify) kept it from acting at the start of this phase: curing it
+## gives the turn back (Statuses._remove). Every phase starts it false.
+var held_by_status := false
 ## Whether it's currently retreating to heal.
 var retreating := false
 ## Starting cell; the center of a "guard" unit's area.
