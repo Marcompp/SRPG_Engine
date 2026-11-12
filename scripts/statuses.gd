@@ -18,8 +18,9 @@ extends RefCounted
 ##              and racial attacks), "items".
 ## cure_on_hit: ends when the unit takes damage (popup: `cured_text`, or "<name> ended").
 ## no_avoid:    its Avoid is 0 (terrain and skills included).
-## control:     the AI plays its turns, player units' too. "berserk": at the start of its
-##              side's phase, attacking the nearest unit of any side it can reach.
+## control:     the AI plays its turns, player units' too. "berserk": in its side's
+##              phase (a player one at the end of the player phase, so it can be cured
+##              first), attacking the nearest unit of any side it can reach.
 ##              "spooked" (a riderless mount): as Berserk if it can fight, else it bolts
 ##              for the map's edge (EnemyAI); a player one acts at the end of the player
 ##              phase, so it can be Soothed first.

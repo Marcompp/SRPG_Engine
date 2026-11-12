@@ -1093,28 +1093,83 @@ func can_approach(u: Unit, steed: Unit) -> bool:
 		and (steed.weapon.is_empty() or not Factions.hostile(u.team, steed.team))
 
 
-## Soothe: adjacent Spooked mounts `u` may approach, or any, with Beast Tamer (an
-## enemy's Beast too).
+## Soothe: adjacent Spooked mounts of a side friendly to `u`'s (Tame takes the rest).
 func soothe_targets(u: Unit) -> Array[Unit]:
 	var result: Array[Unit] = []
-	var tamer := Skills.has(u, "Beast Tamer")
 	for o in battle.units():
-		if Statuses.is_spooked(o) and BattleMap.distance(u.cell, o.cell) == 1 \
-				and (can_approach(u, o) or tamer and u != o and u.steed_record.is_empty()):
+		if Statuses.is_spooked(o) and BattleMap.distance(u.cell, o.cell) == 1 and can_approach(u, o) \
+				and Factions.friendly(u.team, o.team):
 			result.append(o)
 	return result
 
 
-## Soothe: `steed` calms down and joins `u`'s side, a unit like any other (it acts
-## from the next phase).
+## Tame: adjacent creatures of a mount species (a Beast or Steed, not a transformed
+## shapeshifter) of a side that isn't friendly to `u`'s, wild or riderless. Not bosses.
+## Anyone but a creature Tames one that can't fight (a Steed); a Beast Tamer, Beasts
+## too. See tame_targets for which are ready.
+func tame_candidates(u: Unit) -> Array[Unit]:
+	var result: Array[Unit] = []
+	if Classes.is_creature(u.unit_class):
+		return result
+	var tamer := Skills.has(u, "Beast Tamer")
+	for o in battle.units():
+		if Classes.is_creature(o.unit_class) and Races.is_species(o.race) and not o.is_boss \
+				and BattleMap.distance(u.cell, o.cell) == 1 and not Factions.friendly(u.team, o.team) \
+				and (o.weapon.is_empty() or tamer):
+			result.append(o)
+	return result
+
+
+## Tame: the candidates ready for it: a Steed always, a Beast once Spooked or worn down
+## to half HP or less.
+func tame_targets(u: Unit) -> Array[Unit]:
+	var result: Array[Unit] = []
+	for o in tame_candidates(u):
+		if o.weapon.is_empty() or spooked_mount(o) or o.hp * 2 <= o.max_hp:
+			result.append(o)
+	return result
+
+
+func spooked_mount(o: Unit) -> bool:
+	return not o.steed_record.is_empty() and Statuses.is_spooked(o)
+
+
+## Tame: `creature` calms down and joins `u`'s side as a mount (a wild one gets a record
+## of its own, Mounts.from_creature): it can be ridden, earns mount EXP and goes to the
+## stable. Like a recruit, it can act right away. A unit it carried is set down first.
+func do_tame(u: Unit, creature: Unit) -> void:
+	battle.map.clear_ranges()
+	u.popup(tr("Tame"), Color.WHITE)
+	u.face(creature.cell)
+	await u.lunge(creature.cell)
+	if creature.carrying:
+		var land := battle.nearest_free_cell(creature.carrying, creature.cell)
+		if land != Vector2i(-1, -1):
+			release(creature, land)
+	if creature.steed_record.is_empty():
+		creature.steed_record = Mounts.from_creature(creature)
+	# It leaves its post, as a recruit does (BattleEvents.recruit).
+	for skill: String in creature.ai.get("temporary", []) + ["Dormant"]:
+		creature.temporary_skills.erase(skill)
+	creature.ai = AIProfiles.resolve({})
+	creature.team = u.team
+	Statuses.cure(creature, "Spooked")
+	creature.has_acted = false
+	creature.popup(tr("Tamed"), Color.PALE_GREEN)
+	creature.queue_redraw()
+	battle.refresh_threat()
+	await get_tree().create_timer(0.3).timeout
+	u.face_clear()
+
+
+## Soothe: `steed` calms down, on its own side, and can act this phase.
 func do_soothe(u: Unit, steed: Unit) -> void:
 	battle.map.clear_ranges()
 	u.popup(tr("Soothe"), Color.WHITE)
 	u.face(steed.cell)
 	await u.lunge(steed.cell)
 	Statuses.cure(steed, "Spooked")
-	steed.team = u.team
-	steed.has_acted = true
+	steed.has_acted = false
 	steed.popup(tr("Calmed"), Color.PALE_GREEN)
 	steed.queue_redraw()
 	battle.refresh_threat()
@@ -1122,23 +1177,40 @@ func do_soothe(u: Unit, steed: Unit) -> void:
 	u.face_clear()
 
 
-## Ride: adjacent riderless mounts `u` may approach and ride (see Ranch.ride_problem),
-## from foot. A carrier already carrying someone can't take on the mount's passenger.
-func ride_targets(u: Unit) -> Array[Unit]:
+## Ride: adjacent riderless mounts `u` may approach, from foot, whether it can ride them
+## or not (see ride_problem).
+func ride_candidates(u: Unit) -> Array[Unit]:
 	var result: Array[Unit] = []
 	if not u.mount.is_empty():
 		return result
 	for o in battle.units():
-		if can_approach(u, o) and BattleMap.distance(u.cell, o.cell) == 1 and not (u.carrying and o.carrying) \
-				and Ranch.ride_problem(u, o.steed_record) == "":
+		if can_approach(u, o) and BattleMap.distance(u.cell, o.cell) == 1:
 			result.append(o)
 	return result
 
 
-## Ride: `u` gets on `steed` where it stands, as the first class it could ride it as,
-## and carries whoever the mount carried. A player rider sends what the mount carried
-## to the convoy (in a campaign: outside one there's none, and it's lost).
-func do_ride(u: Unit, steed: Unit) -> void:
+## Why `u` can't ride `steed` (translated), or "": see Ranch.ride_problem. A carrier
+## already carrying someone can't take on the mount's passenger.
+func ride_problem(u: Unit, steed: Unit) -> String:
+	if u.carrying and steed.carrying:
+		return tr("Both carry someone")
+	return Ranch.ride_problem(u, steed.steed_record)
+
+
+## Ride: the candidates `u` can ride.
+func ride_targets(u: Unit) -> Array[Unit]:
+	var result: Array[Unit] = []
+	for o in ride_candidates(u):
+		if ride_problem(u, o) == "":
+			result.append(o)
+	return result
+
+
+## Ride: `u` gets on `steed` where it stands, as `pick` (one of Unit.mount_options;
+## default the first), and carries whoever the mount carried. A player rider sends
+## what the mount carried to the convoy (in a campaign: outside one there's none, and
+## it's lost).
+func do_ride(u: Unit, steed: Unit, pick := "") -> void:
 	battle.map.clear_ranges()
 	var record := steed.steed_record
 	var passenger := steed.carrying
@@ -1152,7 +1224,7 @@ func do_ride(u: Unit, steed: Unit) -> void:
 	var path: Array[Vector2i] = [u.cell, cell]
 	await u.move_along(path)
 	var old_class := u.unit_class
-	u.mount_up(record)
+	u.mount_up(record, pick)
 	u.class_changed(old_class, false)
 	if passenger:
 		u.carrying = passenger

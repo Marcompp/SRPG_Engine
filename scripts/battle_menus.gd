@@ -2,7 +2,7 @@ class_name BattleMenus
 extends RefCounted
 ## The command menus (part of BattleInput, as `input.menus`): the map menu, the
 ## unit menu and the menus it opens (weapons, magic, items and each item's submenu,
-## repair, steal, unload, rewind), and the confirmation prompts. Picking an entry opens the next menu,
+## repair, steal, ride, unload, rewind), and the confirmation prompts. Picking an entry opens the next menu,
 ## starts targeting (input.targeting) or runs the action (BattleActions).
 
 var input: BattleInput
@@ -25,6 +25,9 @@ var steal_target: Unit
 var steal_choices: Array[int] = []
 ## Items menu: the inventory index of the item whose submenu is open.
 var item_index := -1
+## Ride: the mount picked, and the classes behind the Ride menu's entries.
+var ride_target: Unit
+var ride_choices: Array = []
 ## Passengers behind the Unload menu's entries.
 var passenger_choices: Array[Unit] = []
 
@@ -142,8 +145,15 @@ func open_unit_menu() -> void:
 	if not battle.actions.soothe_targets(selected).is_empty():
 		options.append("Soothe")  # i18n
 		unable.call()
-	if not battle.actions.ride_targets(selected).is_empty():
+	if not battle.actions.tame_candidates(selected).is_empty():
+		options.append("Tame")  # i18n
+		if battle.actions.tame_targets(selected).is_empty():
+			disabled[options.size() - 1] = tr("Wear it down to half HP first")
+	var steeds := battle.actions.ride_candidates(selected)
+	if not steeds.is_empty():
 		options.append("Ride")  # i18n
+		if battle.actions.ride_targets(selected).is_empty():
+			disabled[options.size() - 1] = battle.actions.ride_problem(selected, steeds[0])
 	if not battle.actions.rescue_targets(selected).is_empty():
 		options.append("Rescue")  # i18n
 	if not battle.actions.drop_cells_for(selected).is_empty():
@@ -292,6 +302,21 @@ func open_steal_menu(foe: Unit) -> void:
 	open("steal", options, tr("Steal from {unit}").format({"unit": foe.unit_name}))
 
 
+## Ride: which class to ride `steed` as, when there's a choice (else it rides at once).
+func open_ride_menu(steed: Unit) -> void:
+	ride_target = steed
+	ride_choices = selected.mount_options(steed.steed_record.species)
+	if ride_choices.size() == 1:
+		input.last_action = "ride"
+		_act(battle.actions.do_ride.bind(selected, steed, ride_choices[0]))
+		return
+	var options: Array[String] = []
+	options.assign(ride_choices)
+	battle.map.clear_ranges()
+	battle.cursor.cell = selected.cell
+	open("ride", options, tr("Ride {unit} as").format({"unit": steed.unit_name}))
+
+
 ## Picks which passenger to unload (skipped when there's only one).
 func open_unload_menu() -> void:
 	passenger_choices = battle.actions.unloadable(selected)
@@ -420,6 +445,8 @@ func accept() -> void:
 					targeting.start_units("drag_back", battle.actions.drag_back_targets(selected))
 				"Soothe":
 					targeting.start_units("soothe", battle.actions.soothe_targets(selected))
+				"Tame":
+					targeting.start_units("tame", battle.actions.tame_targets(selected))
 				"Ride":
 					targeting.start_units("ride", battle.actions.ride_targets(selected))
 				"Rescue":
@@ -455,6 +482,9 @@ func accept() -> void:
 		"steal":
 			input.last_action = "steal"
 			_act(battle.actions.do_steal.bind(selected, steal_target, steal_choices[battle.ui.menu_index]))
+		"ride":
+			input.last_action = "ride"
+			_act(battle.actions.do_ride.bind(selected, ride_target, ride_choices[battle.ui.menu_index]))
 		"repair":
 			_act(battle.actions.repair_weapon.bind(selected, repair_kit, repair_choices[battle.ui.menu_index]))
 		"rewind":
@@ -517,6 +547,9 @@ func cancel() -> void:
 			open_item_menu(item_index)
 		"steal":
 			input.targeting.start_units("steal", battle.actions.steal_targets(selected))
+		"ride":
+			input.targeting.preferred = ride_target
+			input.targeting.start_units("ride", battle.actions.ride_targets(selected))
 		"repair":
 			open_item_menu(repair_kit)
 

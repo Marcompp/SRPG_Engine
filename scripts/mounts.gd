@@ -312,6 +312,21 @@ static func _roll_level_up(mount: Dictionary) -> Dictionary:
 	return gains
 
 
+## A mount record for a creature placed on the map (Tame): its name (a mount's name
+## for a generic), gender, level and stats, up to a mount's caps; growths, traits and
+## the colors it wasn't given rolled as for a new mount of its species.
+static func from_creature(u: Unit) -> Dictionary:
+	var level := clampi(u.level, 1, level_cap())
+	var record := generate(u.race, 1, {"gender": u.gender, "colors": u.colors})
+	if not u.generic:
+		record.name = u.unit_name
+	record.level = level
+	for s in STATS + POOLS:
+		var value: int = u.get(Experience.STATS[s])
+		record.stats[s] = value if POOLS.has(s) else mini(value, cap(u.race, s))
+	return record
+
+
 ## Every skill a mount gives its rider: its own, then its species'.
 static func skills_of(mount: Dictionary) -> Array:
 	var skills: Array = mount.get("skills", []).duplicate()

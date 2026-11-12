@@ -639,8 +639,7 @@ Also to decide:
 
 Decided and built 2026-11-10 (step 14 in [mounts_roadmap.md](mounts_roadmap.md)), but for
 mounts placed by a chapter and the carried-unit cases. A player's Spooked mount acts at
-the end of the player phase, after the player had the chance to Soothe it. Ride takes
-the first class the rider could ride it as. A riderless mount earns EXP as a mount
+the end of the player phase, after the player had the chance to Soothe it. A riderless mount earns EXP as a mount
 (decided 2026-11-11): its record gains it, by the mount EXP formula and its own growths,
 and the unit takes on its level-ups. Its level-up window shows HP and MP too.
 
@@ -653,10 +652,11 @@ and the unit takes on its level-ups. Its level-up window shows HP and MP too.
 - **Rider-only deaths** (decided 2026-11-11): a status that harms the rider alone
   (`spares_mount` in statuses.cfg: Poison) always leaves the mount, skill or not,
   unless Inseparable.
-- **Beast Tamer** (the Beastmaster's innate skill, decided 2026-11-11): Soothe any
-  Spooked mount, an enemy's Beast included. Riding it still waits until it's tamed.
+- **Beast Tamer** (the Beastmaster's innate skill, decided 2026-11-11, reworked
+  2026-11-12): Tame reaches a foe's Beasts too (see Tame). Riding one still waits
+  until it's tamed.
 - **Creatures** (Beast and Steed classes, decided 2026-11-11) can't Visit, Talk or
-  Soothe: the commands show greyed out.
+  Soothe: the commands show greyed out. They can't Tame either.
 - **Items** (decided 2026-11-11): a player's riderless mount sends what it carries to
   the convoy when one of the player's units rides it, or at the chapter's end. Outside
   a campaign there's no convoy, and riding it loses them.
@@ -674,18 +674,30 @@ and the unit takes on its level-ups. Its level-up window shows HP and MP too.
   remove it. A mount freed during its own side's phase counts as having acted. Spooked
   mounts don't block a rout, and a loose player steed doesn't count as a survivor for
   defeat.
-- **Mounts placed by a chapter** (not built: they act on their roster AI, and have no
-  record to Ride): Beasts fight and Steeds flee by default; the map can set any other
-  AI for them.
-- **Who can be approached**: defenseless mounts (Steeds) and friendly ones. An enemy's
-  Beast can't be, unless the unit has a skill that says otherwise (a candidate for the
-  Beastmaster). This goes by species, so transformed units never qualify.
-- **Soothe** (command, any unit): ends Spooked. The mount joins the soother's side as
-  an ordinary unit the player controls.
-- **Ride** (command, unmounted units): mounts it there and then, if rider and mount
-  are compatible.
+- **Mounts placed by a chapter** (default AI not built: they act on their roster AI):
+  Beasts fight and Steeds flee by default; the map can set any other AI for them.
+- **Soothe and Tame split by side** (decided 2026-11-12): Soothe is for mounts of a
+  friendly side (the unit's own, green allies, unprovoked neutrals), Tame for the rest.
+- **Soothe** (command, any unit but creatures): ends Spooked on an adjacent mount of a
+  friendly side. It stays on its own side and can act this phase.
+- **Tame** (command, any unit but creatures; built 2026-11-11 for Beast Tamer, opened
+  to everyone 2026-11-12): an adjacent creature of a mount species (a Beast or Steed,
+  not a transformed shapeshifter) of a side that isn't friendly, wild or riderless, not
+  a boss. Anyone Tames a Steed. With Beast Tamer, Beasts too: a Spooked one at any HP,
+  else at half HP or less; next to one above that, the command shows greyed out. It
+  calms down and joins the tamer's side, and like a recruit it can act right away; a
+  unit it carried is set down first. A wild one gets a mount record made then
+  (Mounts.from_creature: its name, unless generic, gender, level and stats up to a
+  mount's caps; growths and traits rolled for its species). Later: a chance that grows
+  with both units' stats and levels and the creature's lost HP, in place of the flat
+  threshold.
+- **Who can be approached** (Soothe, Ride): defenseless mounts (Steeds) and friendly
+  ones. This goes by species, so transformed units never qualify.
+- **Ride** (command, units on foot): mounts it there and then, as the class the rider
+  picks when there's more than one. Next to mounts that won't take the unit, the
+  command shows greyed out with the reason.
 - **After the chapter**: a player-side riderless mount still on the map goes to the
-  stable. One that flees the map is lost. An enemy's mount nobody soothed is gone.
+  stable. One that flees the map is lost. An enemy's mount nobody tamed is gone.
 - Still open: other sources of Unhorse, whether enemies can Soothe or remount, and the
   carried-unit cases in [todo.md](../todo.md).
 

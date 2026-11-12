@@ -15,7 +15,7 @@ var selected: Unit:
 	get: return input.selected
 
 ## What TARGETING is picking for: "attack", "spell", "ability", "dance", "trade",
-## "steal", "talk", "shove", "drag_back", "soothe", "ride", "rescue", "give", "take", "board",
+## "steal", "talk", "shove", "drag_back", "soothe", "tame", "ride", "rescue", "give", "take", "board",
 ## "inspire", or one of CELL_MODES.
 var mode := "attack"
 var targets: Array[Unit] = []
@@ -42,7 +42,7 @@ func _init(owner: BattleInput) -> void:
 
 
 ## Picks one of `units` for `target_mode` ("attack", "dance", "trade", "steal",
-## "shove", "drag_back", "soothe", "ride", "rescue", "give", "take", "board" or "inspire").
+## "shove", "drag_back", "soothe", "tame", "ride", "rescue", "give", "take", "board" or "inspire").
 func start_units(target_mode: String, units: Array[Unit]) -> void:
 	active_spell = ""
 	_start(target_mode, units)
@@ -149,6 +149,10 @@ func accept() -> void:
 	if mode == "steal":
 		input.menus.open_steal_menu(targets[index])
 		return
+	if mode == "ride":
+		# Which class to ride as (rides at once when there's no choice).
+		input.menus.open_ride_menu(targets[index])
+		return
 	battle.state = Battle.State.BUSY
 	battle.map.clear_ranges()
 	input.last_action = mode
@@ -190,8 +194,8 @@ func accept() -> void:
 			await actions.do_rescue(selected, targets[index])
 		"soothe":
 			await actions.do_soothe(selected, targets[index])
-		"ride":
-			await actions.do_ride(selected, targets[index])
+		"tame":
+			await actions.do_tame(selected, targets[index])
 		"dance":
 			await actions.do_dance(selected, targets[index])
 		"board":
@@ -294,13 +298,15 @@ func show_target() -> void:
 	elif mode == "talk":
 		battle.map.show_area([], [target.cell])
 		battle.ui.show_cell_forecast(tr("Talk to {unit}").format({"unit": target.unit_name}), battle.cursor.cell)
-	elif mode == "soothe":
+	elif mode == "soothe" or mode == "tame":
 		battle.map.show_area([], [target.cell])
-		battle.ui.show_cell_forecast(tr("Soothe {unit}").format({"unit": target.unit_name}), battle.cursor.cell)
+		var text := tr("Soothe {unit}") if mode == "soothe" else tr("Tame {unit}")
+		battle.ui.show_cell_forecast(text.format({"unit": target.unit_name}), battle.cursor.cell)
 	elif mode == "ride":
 		battle.map.show_area([], [target.cell])
+		var classes: Array = selected.mount_options(target.steed_record.species).map(func(c: String) -> String: return tr(c))
 		battle.ui.show_cell_forecast(tr("Ride {unit} as a {class}").format({"unit": target.unit_name,
-			"class": tr(selected.mount_options(target.steed_record.species)[0])}), battle.cursor.cell)
+			"class": " / ".join(PackedStringArray(classes))}), battle.cursor.cell)
 	elif mode == "steal":
 		var names: Array[String] = []
 		for i in battle.actions.stealable_items(target):

@@ -45,9 +45,6 @@ func start_player_phase() -> void:
 	battle.events.return_cell = Vector2i(-1, -1)
 	if check_game_over():
 		return
-	await run_berserk(Unit.Team.PLAYER)
-	if check_game_over():
-		return
 	battle.cursor.cell = _start_cell()
 	battle.refresh_threat()
 	# Turn rewind can come back here.
@@ -147,11 +144,14 @@ func _focus_on(u: Unit) -> void:
 	await battle.camera.settle()
 
 
-## Berserk units of `team` take their turn under AI control (see EnemyAI); the
-## enemy phase does this for enemies as part of their normal turns.
+## Berserk units of `team` that haven't acted take their turn under AI control (see
+## EnemyAI). The player's do at the end of the player phase, after the player had the
+## chance to cure them or get out of their way; the AI sides' as part of their normal
+## turns.
 func run_berserk(team: Unit.Team) -> void:
 	for u in battle.units_of(team):
-		if not is_instance_valid(u) or u.hp <= 0 or u.has_acted or not Statuses.is_berserk(u):
+		if not is_instance_valid(u) or u.hp <= 0 or u.has_acted or not Statuses.is_berserk(u) \
+				or Statuses.restricts(u, "act"):
 			continue
 		await EnemyAI.take_turn(u, battle)
 		battle.refresh_threat()
@@ -188,6 +188,9 @@ func end_player_phase() -> void:
 	battle.state = Battle.State.BUSY
 	_end_turn_cell = battle.cursor.cell
 	battle.ui.hide_info()
+	await run_berserk(Unit.Team.PLAYER)
+	if check_game_over():
+		return
 	await run_spooked()
 	if check_game_over():
 		return

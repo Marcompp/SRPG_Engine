@@ -355,7 +355,7 @@ func jump_to_next_unit() -> void:
 		units = battle.units_of(here.team)
 	else:
 		for u in battle.units_of(Unit.Team.PLAYER):
-			if not u.has_acted:
+			if waiting(u):
 				units.append(u)
 	if units.is_empty():
 		return
@@ -373,18 +373,21 @@ func open_map_menu() -> void:
 	menus.open("map", options)
 
 
+## Whether the player's unit `u` still waits for orders this phase: not one that acted,
+## nor a Berserk one, which acts on its own at the end of the phase.
+func waiting(u: Unit) -> bool:
+	return not u.has_acted and not Statuses.is_berserk(u)
+
+
 ## End Turn with units still waiting asks first; Cancel is selected by default.
 func confirm_end_turn() -> void:
-	var waiting := 0
-	for u in battle.units_of(Unit.Team.PLAYER):
-		if not u.has_acted:
-			waiting += 1
-	if waiting == 0 or not Settings.value("end_turn_warning"):
+	var count := battle.units_of(Unit.Team.PLAYER).filter(waiting).size()
+	if count == 0 or not Settings.value("end_turn_warning"):
 		battle.phases.end_player_phase()
 		return
 	var options: Array[String] = ["Cancel", "End Turn"]  # i18n
 	menus.open("end_turn", options, tr_n("End turn? %d unit hasn't acted", "End turn? %d units haven't acted",
-		waiting) % waiting)
+		count) % count)
 
 
 ## Asks the player to pick one of `options` mid-action (e.g. which skill to forget)
@@ -635,7 +638,7 @@ func finish_action(no_canto := false) -> void:
 	battle.map.clear_ranges()
 	if battle.phases.check_game_over():
 		return
-	var all_acted := battle.units_of(Unit.Team.PLAYER).all(func(u: Unit) -> bool: return u.has_acted)
+	var all_acted := not battle.units_of(Unit.Team.PLAYER).any(waiting)
 	if all_acted and Settings.value("auto_end_turn"):
 		battle.phases.end_player_phase()
 		return

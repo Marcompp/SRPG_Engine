@@ -322,10 +322,18 @@ func test_berserk_player_unit() -> void:
 	b.cursor.cell = fighter.cell
 	await press(KEY_Z)
 	check(b.state != b.State.SELECTED, "a berserk unit can't be selected")
+	check(not b.input.waiting(fighter), "nor does it hold up the end of the turn")
 	b.input.browse()
 	await b.phases.run_berserk(Unit.Team.PLAYER)
-	check(not b.units().has(archer), "at its phase start it attacks the nearest unit, an ally")
+	check(not b.units().has(archer), "at the end of the phase it attacks the nearest unit, an ally")
 	check(fighter.has_acted, "and that's its turn")
+	# One berserked after it acted doesn't get another turn.
+	Statuses.inflict(lord, "Berserk")
+	lord.has_acted = true
+	lord.set_cell(fighter.cell + Vector2i(0, 1))
+	var lord_hp := fighter.hp
+	await b.phases.run_berserk(Unit.Team.PLAYER)
+	check_eq(fighter.hp, lord_hp, "a unit that already acted waits for its next phase")
 	check_eq(fighter.exp_points, exp_before, "no EXP for it")
 	check(Text.render(fighter.biography[-1]).begins_with("Struck down Archer, an ally, while berserk"),
 		"remembered (%s)" % Text.render(fighter.biography[-1]))

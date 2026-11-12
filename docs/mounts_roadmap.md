@@ -261,9 +261,16 @@ Rules decided 2026-11-10: see "Mount survives the rider" in [mounts.md](mounts.m
   the map's edge, Beasts go berserk; player ones act at the end of the player phase;
   none hold up a rout. Soothe and Ride, with the shared gate. When the chapter is won,
   the player's go to the stable.
-- Still to do: mounts placed by a chapter (default AI by class, and a record to Ride);
-  a unit carried by a riderless mount Soothing or Riding it from there ([todo.md](../todo.md));
-  Ride picking the class when there's a choice, as the ranch does.
+- Built 2026-11-11: Beast Tamer (the Beastmaster) Tames, in place of Soothe: any
+  Spooked mount, or hostile creatures at half HP or less (greyed out above it); a wild
+  one gets its mount record then.
+- Built 2026-11-12: Soothe for friendly sides' mounts (they stay on their side and can
+  act this phase), Tame for everyone else's: anyone Tames a Steed, Beast Tamer adds
+  Beasts. A tamed unit acts right away and sets its passenger down first. Ride picks
+  the class when there's a choice, and shows greyed out with the reason when no
+  adjacent mount takes the unit.
+- Still to do: mounts placed by a chapter (default AI by class); Tame as a chance;
+  a unit carried by a riderless mount Soothing or Riding it from there ([todo.md](../todo.md)).
 - *Ask then:* can enemies Soothe or remount?
 
 ### 15. [ ] Raising: feed items and stable training

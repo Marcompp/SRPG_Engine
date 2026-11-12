@@ -540,8 +540,8 @@ to the Paladin; it's still a mounted class, with lower stats than foot classes.
 Identities for the other families' promoted classes (from the user, 2026-11-02):
 - **Alpha:** the pack leader, the family's front-line brawler.
 - **Beastmaster:** the mount and taming utility class, for acquiring mounts beyond
-  what the game gives. Innate: **Beast Tamer** (2026-11-11), Soothe any Spooked
-  mount, an enemy's Beast too. Its mastery is still open.
+  what the game gives. Innate: **Beast Tamer** (2026-11-11), Tame a foe's Beasts too,
+  not just its Steeds: a Spooked one, or one at half HP or less. Its mastery is still open.
 - **Whitewing:** the quintessential flying class, an agile aerial duelist.
 - **Skysinger:** the only flying mage class (not just a healer).
 - **Dragoon:** the more offensive evolution of the Drakerider, inspired by Final

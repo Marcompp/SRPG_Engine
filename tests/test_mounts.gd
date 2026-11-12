@@ -615,8 +615,8 @@ func test_tilting_yard_map() -> void:
 	check(horse != null and Statuses.is_spooked(horse) and horse.unit_class == "Steed", "its horse stays, Spooked")
 	var squire := unit_named("Squire")
 	squire.set_cell(cell + Vector2i(0, 1))
-	check(b.actions.soothe_targets(squire).has(horse), "the Squire can Soothe it")
-	b.actions.do_soothe(squire, horse)
+	check(b.actions.tame_targets(squire).has(horse), "the Squire can Tame it")
+	await b.actions.do_tame(squire, horse)
 	check(b.actions.ride_targets(squire).has(horse), "and Ride it")
 	await run_enemy_phases()
 
@@ -753,14 +753,30 @@ func test_riderless_mounts() -> void:
 	check_eq([Mounts.riderless_class("Warg"), Mounts.riderless_class("Drake"), Mounts.riderless_class("Elephant")],
 		["Beast", "Beast", "Beast"], "a species with a natural weapon is a Beast")
 	check_eq(Mounts.riderless_class("Pegasus"), "Steed", "pegasi are Steeds")
-	# Soothe: anyone may calm an enemy's Steed; it joins their side.
+	# Tame: anyone may calm an enemy's Steed; it joins their side, ready to act.
 	var horse: Unit = b.actions.free_mount(Mounts.generate("Rouncey", 3, {"name": "Comet"}), Unit.Team.ENEMY, Vector2i(5, 5))
 	check(horse.has_acted == false, "freed on another side's phase, it acts on its own")
 	check_eq(horse.level, 3, "at its record's level")
-	check(b.actions.soothe_targets(lord).has(horse), "the Lord can Soothe it")
-	await b.actions.do_soothe(lord, horse)
+	check(not b.actions.soothe_targets(lord).has(horse), "an enemy's mount isn't Soothed")
+	check(b.actions.tame_targets(lord).has(horse), "but the Lord can Tame it")
+	await b.actions.do_tame(lord, horse)
 	check(not Statuses.is_spooked(horse) and horse.team == Unit.Team.PLAYER, "calmed, on the Lord's side")
-	check(b.actions.soothe_targets(lord).is_empty(), "nothing left to Soothe")
+	check(not horse.has_acted, "and it can act right away")
+	check(b.actions.tame_targets(lord).is_empty(), "nothing left to Tame")
+	# Soothe: one of your own calms down, on your side, and acts this phase.
+	var own: Unit = b.actions.free_mount(Mounts.generate("Rouncey"), Unit.Team.PLAYER, Vector2i(4, 6))
+	check(own.has_acted, "freed on its side's phase: it waits")
+	check(b.actions.soothe_targets(lord).has(own) and not b.actions.tame_targets(lord).has(own),
+		"your own mount is Soothed, not Tamed")
+	await b.actions.do_soothe(lord, own)
+	check(not Statuses.is_spooked(own) and own.team == Unit.Team.PLAYER and not own.has_acted, "calmed, ready to act")
+	remove_unit(own)
+	# An ally's stays the ally's.
+	var green: Unit = b.actions.free_mount(Mounts.generate("Rouncey"), Unit.Team.ALLY, Vector2i(4, 6))
+	check(b.actions.soothe_targets(lord).has(green), "an ally's mount can be Soothed")
+	await b.actions.do_soothe(lord, green)
+	check_eq(green.team, Unit.Team.ALLY, "and stays on its side")
+	remove_unit(green)
 	# An enemy's Beast can't be approached; one of your own can.
 	var warg: Unit = b.actions.free_mount(Mounts.generate("Warg"), Unit.Team.ENEMY, Vector2i(4, 6))
 	check_eq(warg.unit_class, "Beast", "a Warg is a Beast")
@@ -852,7 +868,7 @@ func test_creatures_cant_soothe() -> void:
 	var pair := await _duel()
 	var lord: Unit = pair[0]
 	remove_unit(pair[1])
-	b.actions.free_mount(Mounts.generate("Rouncey"), Unit.Team.ENEMY, lord.cell + Vector2i(1, 0))
+	b.actions.free_mount(Mounts.generate("Rouncey"), Unit.Team.PLAYER, lord.cell + Vector2i(1, 0))
 	var wolf := Unit.create("Wolf", Unit.Team.PLAYER, lord.cell + Vector2i(1, 1), {"class": "Beast", "race": "Warg",
 		"hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 0, "def": 3, "mov": 5})
 	b.units_root.add_child(wolf)
@@ -872,12 +888,96 @@ func test_beast_tamer() -> void:
 	remove_unit(pair[1])
 	var warg: Unit = b.actions.free_mount(Mounts.generate("Warg"), Unit.Team.ENEMY, lord.cell + Vector2i(1, 0))
 	check(not b.actions.soothe_targets(lord).has(warg), "an enemy's Beast can't be Soothed")
+	check(b.actions.tame_candidates(lord).is_empty(), "nor Tamed without Beast Tamer")
 	lord.personal_skills.append("Beast Tamer")
-	check(b.actions.soothe_targets(lord).has(warg), "but a Beast Tamer can")
+	check(b.actions.tame_targets(lord).has(warg), "a Beast Tamer Tames a Spooked one at any HP")
 	check(not b.actions.ride_targets(lord).has(warg), "nor ridden before it's tamed")
-	await b.actions.do_soothe(lord, warg)
+	var record: Dictionary = warg.steed_record
+	await b.actions.do_tame(lord, warg)
 	check(warg.team == Unit.Team.PLAYER and not Statuses.is_spooked(warg), "tamed, on its side")
+	check(warg.steed_record == record, "keeping its record")
+	# A Beast Tamer still Soothes its own side's.
+	var own: Unit = b.actions.free_mount(Mounts.generate("Warg"), Unit.Team.PLAYER, lord.cell + Vector2i(-1, 0))
+	check(b.actions.soothe_targets(lord).has(own), "a Beast Tamer Soothes too")
 	check(Classes.get_data("Beastmaster").skills.has("Beast Tamer"), "the Beastmaster's innate skill")
+
+
+func test_tame_sets_passengers_down() -> void:
+	var pair := await _duel()
+	var lord: Unit = pair[0]
+	remove_unit(pair[1])
+	var horse: Unit = b.actions.free_mount(Mounts.generate("Rouncey"), Unit.Team.ENEMY, lord.cell + Vector2i(1, 0))
+	var foe := _spawn_enemy(Vector2i(9, 9))
+	horse.carrying = foe
+	foe.carried_by = horse
+	foe.visible = false
+	await b.actions.do_tame(lord, horse)
+	check(horse.carrying == null and foe.carried_by == null, "the enemy it carried isn't the tamer's")
+	check(b.unit_at(foe.cell) == foe and BattleMap.distance(foe.cell, horse.cell) == 1, "set down next to it")
+	check_eq(foe.team, Unit.Team.ENEMY, "still an enemy")
+
+
+func test_ride_picks_a_class() -> void:
+	var pair := await _duel()
+	var lord: Unit = pair[0]
+	remove_unit(pair[1])
+	# Ride shows greyed out when no mount next to it will take the unit.
+	var naga := Unit.create("Naga", Unit.Team.PLAYER, lord.cell + Vector2i(-2, 0), {"class": "Swordsman", "race": "Naga",
+		"items": ["Cheap Sword"], "hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 0, "def": 3, "mov": 5})
+	b.units_root.add_child(naga)
+	b.actions.free_mount(Mounts.generate("Rouncey"), Unit.Team.PLAYER, naga.cell + Vector2i(0, 1))
+	await open_menu_in_place(naga)
+	var at: int = b.ui.menu_options.find("Ride")
+	check(at >= 0 and b.ui.menu_disabled.has(at), "Ride greyed out for a Naga")
+	check(str(b.ui.menu_disabled.get(at, "")).contains("Naga"), "saying why")
+	await press(KEY_X)
+	await press(KEY_X)
+	var lancer := _spawn_ally(lord.cell + Vector2i(0, 2), "Lancer")
+	lancer.gender = "female"
+	lancer.set_class("Footman")
+	lancer.promote("Hoplite")
+	b.actions.free_mount(Mounts.generate("Rouncey", 1, {"name": "Comet"}), Unit.Team.PLAYER, lancer.cell + Vector2i(1, 0))
+	await open_menu_in_place(lancer)
+	await pick("Ride")
+	check_eq(b.state, Battle.State.TARGETING, "picking the mount")
+	await press(KEY_Z)
+	check_eq(b.ui.menu_options, ["Chevalier", "Paladin", "Hussar"], "then the class, from the Jouster's promotions")
+	await pick("Paladin")
+	check_eq(lancer.unit_class, "Paladin", "rides as the one picked")
+	check_eq(lancer.mount.name, "Comet", "on Comet")
+
+
+func test_tame() -> void:
+	await start_level("wild_trials")
+	var tamsin := unit_named("Tamsin")
+	var bear := unit_named("Old Bear", Unit.Team.ENEMY)
+	var werewolf := unit_named("Lupa", Unit.Team.ENEMY)
+	isolate([tamsin, bear, werewolf])
+	await process_frame
+	tamsin.set_cell(Vector2i(10, 10))
+	bear.set_cell(Vector2i(11, 10))
+	werewolf.set_cell(Vector2i(10, 9))
+	werewolf.transform()
+	werewolf.hp = 1
+	check(not b.actions.tame_targets(tamsin).has(bear), "not at full HP")
+	check(b.actions.tame_candidates(tamsin).has(bear), "though a candidate")
+	await open_menu_in_place(tamsin)
+	var at: int = b.ui.menu_options.find("Tame")
+	check(at >= 0 and b.ui.menu_disabled.has(at), "Tame shows greyed out")
+	await press(KEY_X)
+	await press(KEY_X)
+	bear.hp = bear.max_hp / 2
+	check(b.actions.tame_targets(tamsin).has(bear), "worn down to half: a Beast Tamer can Tame it")
+	check(not b.actions.tame_targets(tamsin).has(werewolf), "never a transformed shapeshifter")
+	check(b.actions.tame_targets(unit_named("Tamsin")).size() == 1 and b.actions.tame_targets(werewolf).is_empty(),
+		"only Beast Tamers Tame")
+	var level := bear.level
+	await b.actions.do_tame(tamsin, bear)
+	check(bear.team == Unit.Team.PLAYER and not bear.has_acted, "the bear joins her side, ready to act")
+	var record: Dictionary = bear.steed_record
+	check_eq([record.name, record.species, record.level], ["Old Bear", "Bear", level], "a mount record of its own")
+	check(record.stats.str <= Mounts.cap("Bear", "str"), "within a mount's caps")
+	check(b.actions.gains_exp(bear), "it earns mount EXP now")
 
 
 ## A player unit on `cell` that can ride (a Swordsman), not a Lord.

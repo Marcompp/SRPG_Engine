@@ -54,7 +54,7 @@ runs out or is cured.
 | Silence | Can't use spells or racial attacks | 3 turns |
 | Sleep | Can't move, act or counter; ends when it takes damage | 2 turns |
 | Paralyse | Can't move (can still act where it stands) | 1 turn |
-| Berserk | The AI controls it at the start of its side's phase: attacks the nearest unit of any side | 3 turns |
+| Berserk | The AI controls it on its side's phase (the player's at the end of the phase): attacks the nearest unit of any side | 3 turns |
 | Petrify | Can't move, act or counter; +10 DEF (magic defense unchanged), Avoid 0. Lingers | Until cured |
 
 Buffs (2026-10-26), from skills: **Flowing** (+20 Avo; Flow), **Crowd's Favor** (+2 STR
@@ -82,9 +82,11 @@ EXP for it, and it counts as a death for defeat conditions and events.
 
 ### Berserk
 
-- The AI plays the unit's turn at the start of its side's phase (player units: after
-  the turn's events, before the player gets control; enemies: in their usual turn
-  order). It can't be selected.
+- The AI plays the unit's turn in its side's phase (player units: at the end of the
+  player phase, decided 2026-11-12, so the player can cure it or get out of its way
+  first, as with Spooked mounts; enemies: in their usual turn order). It can't be
+  selected, and doesn't count as waiting for End Turn. One berserked after it acted
+  waits for its next phase.
 - It attacks the nearest unit it can reach, of any side (the best way to attack
   that one); if it can't reach anyone, it walks toward the nearest unit. No healing,
   looting or retreating. Other units don't treat it as a foe, but counter it.
