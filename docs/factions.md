@@ -7,12 +7,15 @@ enemy (red). This adds three AI factions, each with its own phase:
 | Faction | Color | Default stance | Phase |
 |---|---|---|---|
 | Player | Blue | Hostile to red, purple | 1st |
-| Ally | Green | Friendly to blue; hostile to red, purple | 2nd |
-| Enemy | Red | Hostile to blue, green, purple, yellow | 3rd |
-| Other | Purple | Hostile to everyone else | 4th |
-| Neutral | Yellow | Hostile to no one, until provoked | 5th |
+| Enemy | Red | Hostile to blue, green, purple, yellow | 2nd |
+| Other | Purple | Hostile to everyone else | 3rd |
+| Neutral | Yellow | Hostile to no one, until provoked | 4th |
+| Ally | Green | Friendly to blue; hostile to red, purple | 5th |
 
-Phases with no units are skipped. Each has a banner ("Ally Phase"...).
+Phases with no units are skipped. Each has a banner ("Ally Phase"...). Green goes
+last, right before the turn rolls over: red moves on the board the player left (the
+danger zone shown at the end of the player phase is what red does), and green reacts
+to red instead of acting as an uncontrolled extension of the player phase.
 
 ## Relations
 

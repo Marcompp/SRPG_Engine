@@ -13,8 +13,8 @@ const OTHER := Unit.Team.OTHER
 const NEUTRAL := Unit.Team.NEUTRAL
 
 ## Phase order; sides with no units skip theirs (the enemy phase always runs, for
-## reinforcements).
-const PHASE_ORDER: Array[Unit.Team] = [PLAYER, ALLY, ENEMY, OTHER, NEUTRAL]
+## reinforcements). Green goes last, so the enemy moves on the board the player left.
+const PHASE_ORDER: Array[Unit.Team] = [PLAYER, ENEMY, OTHER, NEUTRAL, ALLY]
 ## Keys used in level data and events ("== turn 3, ally ==", "team": "other").
 const KEYS := {PLAYER: "player", ALLY: "ally", ENEMY: "enemy", OTHER: "other", NEUTRAL: "neutral"}
 ## Shown to the player (translated where shown).
