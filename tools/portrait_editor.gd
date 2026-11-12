@@ -3,8 +3,9 @@ extends Control
 ## save it as a named character's preset (data/portrait_presets.cfg) or bake it
 ## to a PNG (portraits/baked/). Run from the project folder:
 ##   godot --path . res://tools/portrait_editor.tscn
-## "Export art" re-reads art/portraits/*.ase, so a part saved in the art program
-## shows up without restarting. Keys: R randomizes, S toggles shadows.
+## "Export art" re-reads art/portraits/components/, so a part saved in the art program
+## shows up without restarting. Keys: R randomizes, S toggles shadows, G shows the
+## portrait as a generic's (generic eyes instead of the eyes and brows).
 
 const PRESETS_FILE := "res://data/portrait_presets.cfg"
 const ZOOM := 4
@@ -12,15 +13,19 @@ const OFFSET_LIMIT := 16
 
 var recipe := {}
 var shadows := true
+var generic := false
 var rng := RandomNumberGenerator.new()
 
 var _preview: TextureRect
 var _preview_small: TextureRect
 var _controls: VBoxContainer
 var _presets: OptionButton
+var _sex: OptionButton
 var _name: LineEdit
 var _status: Label
 var _info: Label
+## The last compose_layers() result, for the hover readout.
+var _last := {}
 ## Set while controls are being filled in, so their signals don't change the recipe.
 var _filling := false
 
@@ -47,6 +52,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		KEY_R: _randomize()
 		KEY_S:
 			shadows = not shadows
+			_refresh()
+		KEY_G:
+			generic = not generic
 			_refresh()
 
 
@@ -84,12 +92,20 @@ func _build() -> void:
 	var buttons := HFlowContainer.new()
 	left.add_child(buttons)
 	_button(buttons, "Randomize (R)", _randomize)
+	_sex = OptionButton.new()
+	for item in ["Anyone", "Male", "Female"]:
+		_sex.add_item(item)
+	_sex.tooltip_text = "Whose parts Randomize and Reset pick (portrait_rules.cfg genders)"
+	buttons.add_child(_sex)
 	_button(buttons, "Reset", func():
-		recipe = Portraits.default_recipe()
+		recipe = Portraits.default_recipe(_picked_sex())
 		_fill_controls()
 		_refresh())
 	_button(buttons, "Shadows (S)", func():
 		shadows = not shadows
+		_refresh())
+	_button(buttons, "Generic (G)", func():
+		generic = not generic
 		_refresh())
 	_button(buttons, "Export art", _export_art)
 
@@ -149,7 +165,7 @@ func _rebuild_controls() -> void:
 	_preview_small.custom_minimum_size = Portraits.SIZE
 
 	var grid := _section("Parts", 2)
-	for slot in Portraits.slots():
+	for slot in Portraits.recipe_slots():
 		var variants: Array = Portraits.PARTS.get(slot, {}).keys()
 		if variants.is_empty():
 			continue
@@ -158,7 +174,8 @@ func _rebuild_controls() -> void:
 			option.add_item("(none)")
 			option.set_item_metadata(-1, "")
 		for v: String in variants:
-			option.add_item(v)
+			var g := Portraits.gender(slot, v)
+			option.add_item(Portraits.label(v) + ("" if g == "both" else " (%s)" % g))
 			option.set_item_metadata(-1, v)
 		option.set_meta("slot", slot)
 		option.item_selected.connect(func(i):
@@ -176,16 +193,15 @@ func _rebuild_controls() -> void:
 			if r != role:
 				option.add_item("(same as %s)" % role)
 				option.set_item_metadata(-1, "")
-			var ramps: Dictionary = Portraits.RAMPS.get(Portraits.family(role), {})
-			for ramp: String in ramps:
-				option.add_icon_item(_swatch(ramps[ramp]), ramp)
+			for ramp: String in Portraits.ramp_names(role):
+				option.add_icon_item(_swatch(Portraits.ramp_colors(role, ramp)), ramp)
 				option.set_item_metadata(-1, ramp)
 			option.set_meta("role", r)
 			option.item_selected.connect(func(i):
 				_set_in("ramps", r, option.get_item_metadata(i)))
 
 	grid = _section("Offsets (x, y, spacing)", 4)
-	for slot in Portraits.slots():
+	for slot in Portraits.recipe_slots():
 		if not Portraits.PARTS.has(slot):
 			continue
 		var label := Label.new()
@@ -235,7 +251,7 @@ func _row_option(grid: GridContainer, label_text: String) -> OptionButton:
 func _swatch(ramp: Array) -> ImageTexture:
 	var image := Image.create_empty(ramp.size() * 6, 12, false, Image.FORMAT_RGBA8)
 	for i in ramp.size():
-		image.fill_rect(Rect2i(i * 6, 0, 6, 12), Color(ramp[i]))
+		image.fill_rect(Rect2i(i * 6, 0, 6, 12), ramp[i])
 	return ImageTexture.create_from_image(image)
 
 
@@ -291,55 +307,52 @@ func _set_offset(slot: String, axis: String, value: int) -> void:
 
 
 func _refresh() -> void:
-	var texture := ImageTexture.create_from_image(Portraits.compose(recipe, shadows))
+	_last = Portraits.compose_layers(recipe, shadows, generic)
+	var texture := ImageTexture.create_from_image(_last.image)
 	_preview.texture = texture
 	_preview_small.texture = texture
-	_set_status("" if shadows else "Shadows off.")
+	# What the rules are doing, and what's off.
+	var notes: Array[String] = []
+	for c: String in _last.clashes:
+		notes.append("Clash: " + c)
+	for slot: String in _last.hidden:
+		if not generic or not slot in ["eyes", "brows"]:
+			notes.append("%s hidden by %s" % [slot, _last.hidden[slot]])
+	var sex := _picked_sex()
+	for slot in Portraits.recipe_slots():
+		var v := Portraits.variant(recipe, slot)
+		if not Portraits.fits(slot, v, sex):
+			notes.append("%s/%s is %s only" % [slot, v, Portraits.gender(slot, v)])
+	if generic:
+		notes.append("Generic: eyes and brows stay in the recipe.")
+	if not shadows:
+		notes.append("Shadows off.")
+	_set_status("\n".join(notes), not _last.clashes.is_empty())
+
+
+func _picked_sex() -> String:
+	return ["", "male", "female"][_sex.selected]
 
 
 func _randomize() -> void:
-	recipe = Portraits.random_recipe(rng)
+	recipe = Portraits.random_recipe(rng, {}, _picked_sex() if _picked_sex() != "" else Portraits.GENDERS[rng.randi() % 2])
 	_fill_controls()
 	_refresh()
 
 
 func _on_preview_input(event: InputEvent) -> void:
-	if not event is InputEventMouseMotion:
+	if not event is InputEventMouseMotion or _last.is_empty():
 		return
 	var p := Vector2i(event.position / _preview.size * Vector2(Portraits.SIZE))
 	if not Rect2i(Vector2i.ZERO, Portraits.SIZE).has_point(p):
 		return
-	# Which part is on top there: the topmost slot with a pixel at that point.
 	var text := "(%d, %d)" % [p.x, p.y]
-	for d in range(Portraits.STACK.size() - 1, -1, -1):
-		var slot := Portraits.STACK[d].get_slice(":", 0)
-		var v := Portraits.variant(recipe, slot)
-		if v == "":
-			continue
-		for piece: String in Portraits.PARTS[slot][v]:
-			if Portraits.EFFECTS.has(piece) or Portraits.depth_of(slot, piece) != d:
-				continue
-			var part: Dictionary = Portraits.PARTS[slot][v][piece]
-			var local: Vector2i = p - part.pos - Portraits.offset(recipe, slot, piece)
-			var img := _part_image(part.file)
-			if Rect2i(Vector2i.ZERO, img.get_size()).has_point(local) and img.get_pixel(local.x, local.y).a8 > 0:
-				var k := Portraits.key(img.get_pixel(local.x, local.y))
-				var what: String = "effect" if k.is_empty() else "%s shade %d" % k
-				if not k.is_empty() and Portraits.SIDES.has(piece) and Portraits.ROLES[k[0]].get("sides", false):
-					what = "%s%s shade %d" % [k[0], Portraits.SIDES[piece], k[1]]
-				_info.text = "%s\n%s/%s%s\n%s" % [text, slot, v, "" if piece == "main" else ":" + piece, what]
-				return
-	_info.text = text
-
-
-var _part_images := {}
-
-func _part_image(file: String) -> Image:
-	if not _part_images.has(file):
-		var image := Image.new()
-		image.load_png_from_buffer(FileAccess.get_file_as_bytes(Portraits.PARTS_DIR + file))
-		_part_images[file] = image
-	return _part_images[file]
+	var at := p.y * Portraits.SIZE.x + p.x
+	var role := Portraits.role_name(_last.role[at])
+	if role == "":
+		_info.text = text
+		return
+	_info.text = "%s\n%s\n%s shade %d of %d" % [text, _last.owner[at], role, _last.shade[at] + 1, Portraits.shades(role)]
 
 
 func _export_art() -> void:
@@ -347,10 +360,9 @@ func _export_art() -> void:
 	if not errors.is_empty():
 		_set_status("Export failed:\n" + "\n".join(errors.slice(0, 12)), true)
 		return
-	_part_images.clear()
 	_rebuild_controls()
 	_refresh()
-	_set_status("Exported %d slots from art/portraits/." % Portraits.PARTS.size())
+	_set_status("Exported %d slots from art/portraits/components/." % Portraits.PARTS.size())
 
 
 func _fill_presets() -> void:

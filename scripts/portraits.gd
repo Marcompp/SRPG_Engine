@@ -2,44 +2,61 @@ class_name Portraits
 extends RefCounted
 ## Portraits put together from layered parts and painted from color ramps (design:
 ## docs/portraits.md). Parts are drawn in key colors (data/portraits.cfg [roles]) in
-## art/portraits/*.ase; tools/portrait_exporter.gd exports them to portraits/parts/.
-## Every pixel is composed as a (role, shade) pair and colored at the end, so
-## shadows and recolors work with any ramps.
+## art/portraits/components/<slot>.ase; tools/portrait_exporter.gd exports them to
+## portraits/parts/. Every pixel is composed as a (role, shade) pair and colored at the
+## end, so shadows and recolors work with any ramps. data/portrait_rules.cfg says
+## which parts go together, who wears them, and how one moves or restacks another.
 ##
 ## A recipe says which parts, ramps and offsets make a portrait (all keys optional):
-##   {"parts": {"hair": "messy", "marks": ""},   ; "" leaves an optional slot empty
+##   {"parts": {"hair": "spiky", "hat": ""},   ; "" leaves an optional slot empty
 ##    "ramps": {"skin": "tan", "iris": "brown", "iris_r": "green"},
 ##    "offsets": {"eyes": {"x": 0, "y": -1, "spacing": 1}}}
 ## A slot it doesn't name gets its first variant, or stays empty if it's optional.
+## Display slots (generic_eyes) aren't picked by recipes: a generic's portrait shows
+## them instead of the eyes and brows it still has, for when it's recruited.
 ## Named characters' recipes are in data/portrait_presets.cfg (made with
 ## tools/portrait_editor.tscn).
 
 const PARTS_DIR := "res://portraits/parts/"
 const BAKED_DIR := "res://portraits/baked/"
-const SHADES := 4
+## A pixel packs role * MAX_SHADES + shade; each role has as many shades as keys.
+const MAX_SHADES := 16
 ## Pieces on one side: their sided roles (iris -> iris_l) and spacing apply.
 const SIDES := {"left": "_l", "right": "_r"}
-## Pieces that change what's under them (by slots stacked below theirs) instead of
-## adding pixels: one shade darker, one lighter, or erased.
+## Pieces that change what's under them instead of adding pixels: darker, lighter, or
+## (a mask) where the slots it cuts can't be.
 const EFFECTS: Array[String] = ["shadow", "light", "mask"]
+const GENDERS: Array[String] = ["male", "female"]
+## Rule fields portrait_rules.cfg can use (its header explains them).
+const RULE_FIELDS: Array[String] = ["gender", "tags", "excludes", "requires", "hides", "restack", "moves", "roll"]
 
 static var STACK: Array[String]
 static var OPTIONAL: Array[String]
+static var DISPLAY: Array[String]
 static var ROLES: Dictionary
 static var SLOTS: Dictionary
+## The ramp families in portrait_ramps.cfg (4 colors each), as written.
 static var RAMPS: Dictionary
 static var PRESETS: Dictionary
+## {slot: {variant: rule}} from portrait_rules.cfg.
+static var RULES: Dictionary
 ## The canvas every part is placed on (the art's size).
-static var SIZE := Vector2i(96, 80)
+static var SIZE := Vector2i(112, 98)
 ## Exported parts: {slot: {variant: {piece: {"file", "pos"}}}}; the plain piece is "main".
 static var PARTS: Dictionary
 
 ## Role names, sided ones included (iris, iris_l, iris_r...); a pixel stores an index.
 static var _role_names: Array[String] = []
 static var _role_index := {}
-## Key color (as an int) -> [role index, shade].
+## Per role index: its base role's shade count, and whether it's fixed.
+static var _shades := PackedInt32Array()
+static var _fixed: Array[bool] = []
+## Key color (as an int) -> [base role index, shade].
 static var _key_of := {}
-## Part file -> PackedInt32Array of (x, y, role index * SHADES + shade) triples.
+## Base role -> {ramp name: Array of Colors}, its own keys first.
+static var _ramps := {}
+## Part file -> PackedInt32Array of (x, y, role index * MAX_SHADES + shade) triples
+## (-1 for a color that isn't a key, which only effect pieces have).
 static var _pixels := {}
 static var _textures := {}
 
@@ -52,13 +69,18 @@ static func _static_init() -> void:
 static func reload() -> void:
 	STACK = GameData.strings("portraits", "stack", "order")
 	OPTIONAL = GameData.strings("portraits", "stack", "optional")
+	DISPLAY = GameData.strings("portraits", "stack", "display")
 	ROLES = GameData.section("portraits", "roles")
 	SLOTS = GameData.section("portraits", "slots")
 	RAMPS = GameData.entries("portrait_ramps")
 	PRESETS = GameData.entries("portrait_presets")
+	RULES = GameData.entries("portrait_rules")
 	_role_names.clear()
 	_role_index.clear()
+	_shades.clear()
+	_fixed.clear()
 	_key_of.clear()
+	_ramps.clear()
 	for role: String in ROLES:
 		var names := [role]
 		if ROLES[role].get("sides", false):
@@ -66,9 +88,13 @@ static func reload() -> void:
 		for n: String in names:
 			_role_index[n] = _role_names.size()
 			_role_names.append(n)
+			_shades.append(ROLES[role]["keys"].size())
+			_fixed.append(ROLES[role].get("fixed", false))
 		var keys: Array = ROLES[role]["keys"]
 		for shade in keys.size():
 			_key_of[Color(keys[shade]).to_rgba32()] = [_role_index[role], shade]
+		if not ROLES[role].get("fixed", false):
+			_ramps[role] = _role_ramps(role)
 	PARTS = {}
 	var index := ConfigFile.new()
 	if index.load(PARTS_DIR + "index.cfg") == OK:
@@ -92,16 +118,25 @@ static func slots() -> Array[String]:
 	return result
 
 
-## Where `piece` of `slot` goes in STACK.
-static func depth_of(slot: String, piece: String) -> int:
-	var own := STACK.find(slot + ":" + piece)
-	return own if own >= 0 else STACK.find(slot)
+## The slots a recipe picks (all but the display ones).
+static func recipe_slots() -> Array[String]:
+	return slots().filter(func(slot): return not DISPLAY.has(slot))
 
 
 ## [role, shade] for a key color, or [] if it isn't one.
 static func key(color: Color) -> Array:
 	var k: Array = _key_of.get(color.to_rgba32(), [])
 	return [] if k.is_empty() else [_role_names[k[0]], k[1]]
+
+
+## The role a compose_layers() "role" index stands for (iris_l...), or "".
+static func role_name(index: int) -> String:
+	return _role_names[index] if index >= 0 and index < _role_names.size() else ""
+
+
+## How many shades a role (sided or not) has.
+static func shades(role: String) -> int:
+	return ROLES[base_role(role)]["keys"].size()
 
 
 ## The family a role (sided or not) paints from.
@@ -117,16 +152,26 @@ static func base_role(role: String) -> String:
 	return role
 
 
+## The ramps a role can be painted with: its own keys (named its "default") first.
+static func ramp_names(role: String) -> Array:
+	return _ramps.get(base_role(role), {}).keys()
+
+
+## A ramp's colors as long as the role has shades, darkest first.
+static func ramp_colors(role: String, ramp: String) -> Array:
+	var ramps: Dictionary = _ramps.get(base_role(role), {})
+	return ramps.get(ramp, ramps.values().front() if not ramps.is_empty() else [])
+
+
 ## The ramp a recipe paints `role` with: its own pick, else the shared role's (for
-## sided roles), else the role's default.
+## sided roles), else the role's own keys.
 static func ramp_name(recipe: Dictionary, role: String) -> String:
 	var ramps: Dictionary = recipe.get("ramps", {})
-	var fam := family(role)
+	var names := ramp_names(role)
 	for r in [role, base_role(role)]:
-		if RAMPS.get(fam, {}).has(ramps.get(r, "")):
+		if names.has(ramps.get(r, "")):
 			return ramps[r]
-	var default: String = ROLES[base_role(role)].get("default", "")
-	return default if RAMPS.get(fam, {}).has(default) else RAMPS.get(fam, {}).keys().front()
+	return names.front() if not names.is_empty() else ""
 
 
 ## The variant a recipe uses in `slot` ("" for none).
@@ -138,16 +183,115 @@ static func variant(recipe: Dictionary, slot: String) -> String:
 	return "" if variants.is_empty() else variants.keys().front()
 
 
-## How far a piece moves: its slot's offset plus the offsets of the slots it follows;
-## spacing moves left pieces left and right pieces right.
-static func offset(recipe: Dictionary, slot: String, piece: String) -> Vector2i:
-	var total := Vector2i.ZERO
+## A variant's name for people: "plumed_helm" -> "Plumed Helm".
+static func label(variant_id: String) -> String:
+	return variant_id.capitalize()
+
+
+## A variant's rule from portrait_rules.cfg ({} if it has none).
+static func rule(slot: String, variant_id: String) -> Dictionary:
+	return RULES.get(slot, {}).get(variant_id, {})
+
+
+## "male", "female" or "both".
+static func gender(slot: String, variant_id: String) -> String:
+	return rule(slot, variant_id).get("gender", "both")
+
+
+## Whether a variant can be worn by `sex` ("" for anyone; an empty slot always fits).
+static func fits(slot: String, variant_id: String, sex: String) -> bool:
+	return sex == "" or variant_id == "" or gender(slot, variant_id) in ["both", sex]
+
+
+## Whether the variant in `slot` is `name` or carries it as a tag; "" means empty.
+static func matches(slot: String, variant_id: String, name: String) -> bool:
+	if name == "":
+		return variant_id == ""
+	return variant_id != "" and (variant_id == name or rule(slot, variant_id).get("tags", []).has(name))
+
+
+## Why these parts ({slot: variant}) can't go together, by their excludes and requires.
+static func clashes(parts: Dictionary) -> Array[String]:
+	var result: Array[String] = []
+	for slot: String in parts:
+		var v: String = parts[slot]
+		if v == "":
+			continue
+		var r := rule(slot, v)
+		for other: String in r.get("excludes", {}):
+			var o: String = parts.get(other, "")
+			if r.excludes[other].any(func(n): return matches(other, o, n)):
+				result.append("%s/%s can't go with %s" % [slot, v, "no " + other if o == "" else other + "/" + o])
+		for other: String in r.get("requires", {}):
+			var o: String = parts.get(other, "")
+			if not r.requires[other].any(func(n): return matches(other, o, n)):
+				result.append("%s/%s needs %s: %s" % [slot, v, other, " or ".join(r.requires[other].map(func(n): return n if n != "" else "none"))])
+	return result
+
+
+## What's drawn: {"parts": {slot: variant}, "hidden": {slot: "slot/variant" that hid it}}.
+## A generic shows its display slots instead of its eyes and brows, and a part's
+## "hides" leaves slots out.
+static func worn(recipe: Dictionary, generic := false) -> Dictionary:
+	var parts := {}
+	for slot in slots():
+		parts[slot] = "" if DISPLAY.has(slot) else variant(recipe, slot)
+	if generic:
+		parts["eyes"] = ""
+		parts["brows"] = ""
+		for slot in DISPLAY:
+			parts[slot] = variant(recipe, slot)
+	var hidden := {}
+	for slot: String in parts:
+		if parts[slot] != "":
+			for h: String in rule(slot, parts[slot]).get("hides", []):
+				hidden[h] = "%s/%s" % [slot, parts[slot]]
+	for h: String in hidden:
+		parts[h] = ""
+	return {"parts": parts, "hidden": hidden}
+
+
+## The stack with the worn parts' "restack" rules applied.
+static func stack_for(parts: Dictionary) -> Array[String]:
+	var stack: Array[String] = STACK.duplicate()
+	for slot: String in parts:
+		if parts[slot] == "":
+			continue
+		var restack: Dictionary = rule(slot, parts[slot]).get("restack", {})
+		for target: String in restack:
+			var how: PackedStringArray = str(restack[target]).split(" ")
+			var t := _entry(target)
+			var anchor := _entry(how[1]) if how.size() == 2 else ""
+			if t == anchor or not stack.has(t) or not stack.has(anchor) or not how[0] in ["after", "before"]:
+				continue
+			stack.erase(t)
+			stack.insert(stack.find(anchor) + (1 if how[0] == "after" else 0), t)
+	return stack
+
+
+## {"slot" or "slot:piece": Vector2i}: the worn parts' "moves", added up.
+static func moves_for(parts: Dictionary) -> Dictionary:
+	var result := {}
+	for slot: String in parts:
+		if parts[slot] == "":
+			continue
+		var moves: Dictionary = rule(slot, parts[slot]).get("moves", {})
+		for target: String in moves:
+			result[target] = result.get(target, Vector2i.ZERO) + Vector2i(moves[target][0], moves[target][1])
+	return result
+
+
+## How far a piece moves: its slot's offset and rule moves plus those of the slots it
+## follows, plus moves of that piece alone; spacing moves left pieces left and right
+## pieces right.
+static func offset(recipe: Dictionary, slot: String, piece: String, moves := {}) -> Vector2i:
+	var total: Vector2i = moves.get(slot + ":" + piece, Vector2i.ZERO)
 	var spacing := 0
 	var seen := {}
 	while slot != "" and not seen.has(slot):
 		seen[slot] = true
 		var o: Dictionary = recipe.get("offsets", {}).get(slot, {})
-		total += Vector2i(o.get("x", 0), o.get("y", 0))
+		total += Vector2i(o.get("x", 0), o.get("y", 0)) + moves.get(slot, Vector2i.ZERO)
 		spacing += o.get("spacing", 0)
 		slot = SLOTS.get(slot, {}).get("follows", "")
 	if piece == "left":
@@ -157,32 +301,43 @@ static func offset(recipe: Dictionary, slot: String, piece: String) -> Vector2i:
 	return total
 
 
-## A recipe with every slot's first variant and the default ramps.
-static func default_recipe() -> Dictionary:
+## A recipe with every slot's first variant that fits `sex`, leaving out optional slots
+## a random portrait usually leaves empty (hats, capes...), and the default ramps.
+static func default_recipe(sex := "") -> Dictionary:
 	var parts := {}
-	for slot in slots():
-		if PARTS.has(slot):
-			parts[slot] = PARTS[slot].keys().front()
+	for slot in recipe_slots():
+		var options: Array = PARTS.get(slot, {}).keys().filter(func(v): return fits(slot, v, sex))
+		if OPTIONAL.has(slot) and SLOTS.get(slot, {}).get("chance", 0.5) < 0.5:
+			parts[slot] = ""
+		elif not options.is_empty():
+			parts[slot] = options.front()
 	return {"parts": parts, "ramps": {}, "offsets": {}}
 
 
-## A random recipe. `pools` narrows the ramp picks, by role or family:
-## {"skin": ["tan", "brown"], "cloth": ["red"]}.
-static func random_recipe(rng: RandomNumberGenerator, pools := {}) -> Dictionary:
+## A random recipe for `sex` ("" for either). `pools` narrows the ramp picks, by role
+## or family: {"skin": ["tan", "brown"], "cloth": ["red"]}. Parts that clash or have
+## "roll": false are never picked.
+static func random_recipe(rng: RandomNumberGenerator, pools := {}, sex := "") -> Dictionary:
 	var parts := {}
-	for slot in slots():
-		var options: Array = PARTS.get(slot, {}).keys()
-		if options.is_empty():
-			continue
-		if OPTIONAL.has(slot):
-			options.append("")
-		parts[slot] = options[rng.randi() % options.size()]
+	for _attempt in 50:
+		parts = {}
+		for slot in recipe_slots():
+			var all: Array = PARTS.get(slot, {}).keys().filter(func(v): return rule(slot, v).get("roll", true))
+			var options: Array = all.filter(func(v): return fits(slot, v, sex))
+			if OPTIONAL.has(slot):
+				parts[slot] = options[rng.randi() % options.size()] \
+					if not options.is_empty() and rng.randf() < SLOTS.get(slot, {}).get("chance", 0.5) else ""
+			elif not (options if not options.is_empty() else all).is_empty():
+				var pick: Array = options if not options.is_empty() else all
+				parts[slot] = pick[rng.randi() % pick.size()]
+		if clashes(parts).is_empty():
+			break
 	var ramps := {}
 	for role: String in ROLES:
 		if ROLES[role].get("fixed", false):
 			continue
-		var fam := family(role)
-		var options: Array = pools.get(role, pools.get(fam, RAMPS.get(fam, {}).keys()))
+		var options: Array = pools.get(role, pools.get(family(role), ramp_names(role)))
+		options = options.filter(func(r): return ramp_names(role).has(r))
 		if not options.is_empty():
 			ramps[role] = options[rng.randi() % options.size()]
 	var offsets := {}
@@ -197,90 +352,126 @@ static func random_recipe(rng: RandomNumberGenerator, pools := {}) -> Dictionary
 	return {"parts": parts, "ramps": ramps, "offsets": offsets}
 
 
-## The portrait a recipe makes. `shadows` false leaves out cast shadows and shadow
-## pieces (to compare).
-static func compose(recipe: Dictionary, shadows := true) -> Image:
+## The portrait a recipe makes. `shadows` false leaves out shadow pieces (to compare);
+## `generic` shows the display slots instead of the eyes and brows.
+static func compose(recipe: Dictionary, shadows := true, generic := false) -> Image:
+	return compose_layers(recipe, shadows, generic).image
+
+
+## compose() with what's under each pixel, for tools: {"image", "role" and "shade"
+## (per pixel, role -1 for none), "owner" (per pixel, "slot/variant:piece"),
+## "hidden" (worn()'s), "clashes"}.
+static func compose_layers(recipe: Dictionary, shadows := true, generic := false) -> Dictionary:
 	var w := SIZE.x
 	var n := SIZE.x * SIZE.y
 	var role := PackedInt32Array()
 	role.resize(n)
 	role.fill(-1)
-	var shade := PackedByteArray()
+	var shade := PackedInt32Array()
 	shade.resize(n)
-	var depth := PackedInt32Array()
-	depth.resize(n)
-	depth.fill(-1)
-	var fixed := {}
-	for r in _role_names.size():
-		fixed[r] = ROLES[base_role(_role_names[r])].get("fixed", false)
+	var owner := PackedStringArray()
+	owner.resize(n)
+	var worn_ := worn(recipe, generic)
+	var parts: Dictionary = worn_.parts
+	var moves := moves_for(parts)
+	var skin_shades := shades("skin")
 
-	for d in STACK.size():
-		var slot := STACK[d].get_slice(":", 0)
-		var v := variant(recipe, slot)
+	# Where each slot can't be: the masks of the parts that cut it (a part with no
+	# mask piece cuts everywhere).
+	var cuts := {}
+	for slot: String in parts:
+		if parts[slot] == "" or not SLOTS.get(slot, {}).has("masks"):
+			continue
+		var cut := PackedByteArray()
+		cut.resize(n)
+		var pieces: Dictionary = PARTS[slot][parts[slot]]
+		if not pieces.has("mask"):
+			cut.fill(1)
+		else:
+			var origin: Vector2i = pieces.mask.pos + offset(recipe, slot, "mask", moves)
+			var px := _part_pixels(pieces.mask.file)
+			for i in range(0, px.size(), 3):
+				var x := origin.x + px[i]
+				var y := origin.y + px[i + 1]
+				if x >= 0 and y >= 0 and x < w and y < SIZE.y:
+					cut[y * w + x] = 1
+		for target: String in SLOTS[slot].masks:
+			var merged: PackedByteArray = cuts.get(target, cut)
+			if cuts.has(target):
+				for i in n:
+					merged[i] |= cut[i]
+			cuts[target] = merged
+
+	for entry in stack_for(parts):
+		var slot := entry.get_slice(":", 0)
+		var at_piece := entry.get_slice(":", 1) if entry.contains(":") else "main"
+		var v: String = parts.get(slot, "")
 		if v == "":
 			continue
-		var placed := {}
 		var pieces: Dictionary = PARTS[slot][v]
-		# Pixels first, then the pieces that change them.
-		for pass_effects in [false, true]:
-			for piece: String in pieces:
-				if EFFECTS.has(piece) != pass_effects or depth_of(slot, piece) != d:
+		var names: Array = (["main", "left", "right"] if at_piece == "main" else [at_piece]).filter(func(p): return pieces.has(p))
+		if names.is_empty():
+			continue
+		var cut: PackedByteArray = cuts.get(slot, PackedByteArray())
+		# Shadows and lights land just before the part's frontmost piece. A shading
+		# pixel is a skin key: the darker, the stronger, scaled to the ramp it lands on.
+		if at_piece == _top_piece(pieces):
+			for effect in ["shadow", "light"]:
+				if not pieces.has(effect) or (effect == "shadow" and not shadows):
 					continue
-				if piece == "shadow" and not shadows:
-					continue
-				var origin: Vector2i = pieces[piece].pos + offset(recipe, slot, piece)
-				var px := _part_pixels(pieces[piece].file)
+				var origin: Vector2i = pieces[effect].pos + offset(recipe, slot, effect, moves)
+				var px := _part_pixels(pieces[effect].file)
 				for i in range(0, px.size(), 3):
 					var x := origin.x + px[i]
 					var y := origin.y + px[i + 1]
-					if x < 0 or y < 0 or x >= w or y >= SIZE.y:
+					if x < 0 or y < 0 or x >= w or y >= SIZE.y or px[i + 2] < 0:
 						continue
 					var at := y * w + x
-					if not pass_effects:
-						var r := px[i + 2] / SHADES
-						if SIDES.has(piece):
-							r = _role_index.get(_role_names[r] + SIDES[piece], r)
-						role[at] = r
-						shade[at] = px[i + 2] % SHADES
-						depth[at] = d
-						placed[at] = true
-					elif depth[at] >= 0 and depth[at] < d:
-						if piece == "mask":
-							var masks: Array = SLOTS.get(slot, {}).get("masks", [])
-							if masks.is_empty() or masks.has(STACK[depth[at]].get_slice(":", 0)):
-								role[at] = -1
-								depth[at] = -1
-						elif not fixed[role[at]]:
-							shade[at] = clampi(shade[at] + (-1 if piece == "shadow" else 1), 0, SHADES - 1)
-		var cast: Vector2i = SLOTS.get(slot, {}).get("cast_shadow", Vector2i.ZERO)
-		if shadows and cast != Vector2i.ZERO:
-			for at: int in placed:
-				var x: int = at % w + cast.x
-				var y: int = at / w + cast.y
-				if x < 0 or y < 0 or x >= w or y >= SIZE.y:
+					if role[at] < 0 or _fixed[role[at]] or (not cut.is_empty() and cut[at]):
+						continue
+					if _role_names[px[i + 2] / MAX_SHADES] != "skin":
+						continue
+					var strength := skin_shades - 1 - px[i + 2] % MAX_SHADES
+					var step := roundi(float(strength) * _shades[role[at]] / skin_shades)
+					shade[at] = clampi(shade[at] + (-step if effect == "shadow" else step), 0, _shades[role[at]] - 1)
+		for piece: String in names:
+			var origin: Vector2i = pieces[piece].pos + offset(recipe, slot, piece, moves)
+			var px := _part_pixels(pieces[piece].file)
+			var what := "%s/%s%s" % [slot, v, "" if piece == "main" else ":" + piece]
+			for i in range(0, px.size(), 3):
+				var x := origin.x + px[i]
+				var y := origin.y + px[i + 1]
+				if x < 0 or y < 0 or x >= w or y >= SIZE.y or px[i + 2] < 0:
 					continue
-				var t := y * w + x
-				if depth[t] >= 0 and depth[t] < d and not fixed[role[t]]:
-					shade[t] = maxi(shade[t] - 1, 0)
+				var at := y * w + x
+				if not cut.is_empty() and cut[at]:
+					continue
+				var r := px[i + 2] / MAX_SHADES
+				if SIDES.has(piece):
+					r = _role_index.get(_role_names[r] + SIDES[piece], r)
+				role[at] = r
+				shade[at] = px[i + 2] % MAX_SHADES
+				owner[at] = what
 
 	var colors := []
 	for r in _role_names.size():
 		var base := base_role(_role_names[r])
-		var hexes: Array = ROLES[base]["keys"] if fixed[r] else RAMPS[family(base)][ramp_name(recipe, _role_names[r])]
-		colors.append(hexes.map(func(h): return Color(h)))
+		var hexes: Array = ROLES[base]["keys"] if _fixed[r] else ramp_colors(base, ramp_name(recipe, _role_names[r]))
+		colors.append(hexes.map(func(h): return h if h is Color else Color(h)))
 	var image := Image.create_empty(SIZE.x, SIZE.y, false, Image.FORMAT_RGBA8)
 	for at in n:
 		if role[at] >= 0:
 			var c: Array = colors[role[at]]
 			image.set_pixel(at % w, at / w, c[mini(shade[at], c.size() - 1)])
-	return image
+	return {"image": image, "role": role, "shade": shade, "owner": owner, "hidden": worn_.hidden,
+		"clashes": clashes(parts)}
 
 
 ## compose() as a texture, cached by recipe.
-static func texture(recipe: Dictionary) -> ImageTexture:
-	var k := var_to_str(recipe)
+static func texture(recipe: Dictionary, generic := false) -> ImageTexture:
+	var k := var_to_str([recipe, generic])
 	if not _textures.has(k):
-		_textures[k] = ImageTexture.create_from_image(compose(recipe))
+		_textures[k] = ImageTexture.create_from_image(compose(recipe, true, generic))
 	return _textures[k]
 
 
@@ -298,7 +489,66 @@ static func baked_path(name: String) -> String:
 	return BAKED_DIR + name.validate_filename() + ".png"
 
 
-## A part's pixels as (x, y, role index * SHADES + shade) triples, loaded once.
+## Mistakes in portrait_rules.cfg: unknown slots, variants, tags, fields or layers.
+static func rule_problems() -> Array[String]:
+	var problems: Array[String] = []
+	for slot: String in RULES:
+		if not PARTS.has(slot):
+			problems.append("[%s] isn't a slot with parts" % slot)
+			continue
+		for v: String in RULES[slot]:
+			var where := "[%s] %s" % [slot, v]
+			var r = RULES[slot][v]
+			if not PARTS[slot].has(v):
+				problems.append("%s: no such variant" % where)
+			if not r is Dictionary:
+				problems.append(where + ": a rule is a {...}")
+				continue
+			for field: String in r:
+				if not RULE_FIELDS.has(field):
+					problems.append("%s: unknown field \"%s\"" % [where, field])
+			if not r.get("gender", "both") in ["male", "female", "both"]:
+				problems.append(where + ": gender is male, female or both")
+			for field in ["excludes", "requires"]:
+				for other: String in r.get(field, {}):
+					if not PARTS.has(other):
+						problems.append("%s: %s names %s, not a slot" % [where, field, other])
+						continue
+					for name: String in r[field][other]:
+						if name != "" and not PARTS[other].has(name) \
+								and not PARTS[other].keys().any(func(o): return rule(other, o).get("tags", []).has(name)):
+							problems.append("%s: %s %s has no variant or tag \"%s\"" % [where, field, other, name])
+			for other: String in r.get("hides", []):
+				if not slots().has(other):
+					problems.append("%s: hides %s, not a slot" % [where, other])
+			for target: String in r.get("restack", {}):
+				var how := str(r.restack[target]).split(" ")
+				if not STACK.has(_entry(target)) or how.size() != 2 or not how[0] in ["after", "before"] or not STACK.has(_entry(how[1])):
+					problems.append("%s: restack %s: \"%s\" should be \"after|before slot:piece\" in the stack" % [where, target, r.restack[target]])
+			for target: String in r.get("moves", {}):
+				var d = r.moves[target]
+				if not slots().has(target) and not STACK.has(_entry(target)) and not (target.contains(":") and slots().has(target.get_slice(":", 0))):
+					problems.append("%s: moves %s, not a slot or slot:piece" % [where, target])
+				if not (d is Array and d.size() == 2 and d.all(func(v): return v is int or v is float)):
+					problems.append("%s: moves %s should be [x, y]" % [where, target])
+	return problems
+
+
+## "ears" -> "ears" (its main piece), "hair:front" -> "hair:front": how STACK names it.
+static func _entry(target: String) -> String:
+	return target.trim_suffix(":main")
+
+
+## The piece shadows land before: front, else main (or a side), else back.
+static func _top_piece(pieces: Dictionary) -> String:
+	if pieces.has("front"):
+		return "front"
+	if pieces.has("main") or pieces.has("left") or pieces.has("right"):
+		return "main"
+	return "back" if pieces.has("back") else ""
+
+
+## A part's pixels as (x, y, role index * MAX_SHADES + shade) triples, loaded once.
 static func _part_pixels(file: String) -> PackedInt32Array:
 	if _pixels.has(file):
 		return _pixels[file]
@@ -313,8 +563,61 @@ static func _part_pixels(file: String) -> PackedInt32Array:
 				var c := image.get_pixel(x, y)
 				if c.a8 == 0:
 					continue
-				# Effect pieces (shadow, light, mask) use any color.
-				var k: Array = _key_of.get(Color(c, 1.0).to_rgba32(), [0, 0])
-				px.append_array([x, y, k[0] * SHADES + k[1]])
+				# Masks can be any color; shading pieces are skin keys.
+				var k: Array = _key_of.get(Color(c, 1.0).to_rgba32(), [])
+				px.append_array([x, y, -1 if k.is_empty() else k[0] * MAX_SHADES + k[1]])
 	_pixels[file] = px
 	return px
+
+
+## A role's ramps: its keys under its "default" name, then its family's, stretched to
+## its shade count with the keys' lightness spacing (from "ramp_from" up).
+static func _role_ramps(role: String) -> Dictionary:
+	var keys: Array = ROLES[role]["keys"].map(func(h): return Color(h))
+	var result := {ROLES[role].get("default", role): keys}
+	var low: float = ROLES[role].get("ramp_from", 0.0)
+	var lightness: Array = keys.map(func(c): return _lab(c).x)
+	var lo: float = lightness.min()
+	var hi: float = lightness.max()
+	for name: String in RAMPS.get(family(role), {}):
+		if result.has(name):
+			continue
+		var anchors: Array = RAMPS[family(role)][name].map(func(h): return _lab(Color(h)))
+		var ramp := []
+		for l: float in lightness:
+			var t := low + (1.0 - low) * (l - lo) / (hi - lo if hi > lo else 1.0)
+			var pos := t * (anchors.size() - 1)
+			var i := mini(int(pos), anchors.size() - 2)
+			ramp.append(_from_lab(anchors[i].lerp(anchors[i + 1], pos - i)))
+		result[name] = ramp
+	return result
+
+
+const _WHITE := Vector3(0.9505, 1.0, 1.089)
+
+
+## CIE Lab (L 0..100), for stretching ramps evenly in lightness.
+static func _lab(c: Color) -> Vector3:
+	var v := Vector3(c.r, c.g, c.b)
+	for i in 3:
+		v[i] = pow((v[i] + 0.055) / 1.055, 2.4) if v[i] > 0.04045 else v[i] / 12.92
+	var xyz := Vector3(0.4124 * v[0] + 0.3576 * v[1] + 0.1805 * v[2], 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2],
+		0.0193 * v[0] + 0.1192 * v[1] + 0.9505 * v[2]) / _WHITE
+	var f := Vector3()
+	for i in 3:
+		f[i] = pow(xyz[i], 1.0 / 3.0) if xyz[i] > 0.008856 else 7.787 * xyz[i] + 16.0 / 116.0
+	return Vector3(116.0 * f.y - 16.0, 500.0 * (f.x - f.y), 200.0 * (f.y - f.z))
+
+
+static func _from_lab(lab: Vector3) -> Color:
+	var fy := (lab.x + 16.0) / 116.0
+	var f := Vector3(fy + lab.y / 500.0, fy, fy - lab.z / 200.0)
+	var xyz := Vector3()
+	for i in 3:
+		xyz[i] = (pow(f[i], 3.0) if pow(f[i], 3.0) > 0.008856 else (f[i] - 16.0 / 116.0) / 7.787) * _WHITE[i]
+	var rgb := Vector3(3.2406 * xyz.x - 1.5372 * xyz.y - 0.4986 * xyz.z, -0.9689 * xyz.x + 1.8758 * xyz.y + 0.0415 * xyz.z,
+		0.0557 * xyz.x - 0.2040 * xyz.y + 1.0570 * xyz.z)
+	for i in 3:
+		var x := clampf(rgb[i], 0.0, 1.0)
+		rgb[i] = 1.055 * pow(x, 1.0 / 2.4) - 0.055 if x > 0.0031308 else 12.92 * x
+	return Color8(roundi(rgb.x * 255), roundi(rgb.y * 255), roundi(rgb.z * 255))

@@ -30,7 +30,7 @@ and per-campaign feature toggles.
 | `weapon_traits.cfg` | `WeaponTraits.LEANINGS`, `GENERIC` | `[leanings]`, `[generic]` |
 | `terrain.cfg` | `BattleMap.TERRAIN` | terrain, by layout key |
 | `sounds.cfg` | `Sound.MUSIC`, `Sound.EFFECTS` | `[music]` tracks and `[effects]`: names to files under `audio/` |
-| `portraits.cfg`, `portrait_ramps.cfg`, `portrait_presets.cfg` | `Portraits.STACK`, `ROLES`, `SLOTS`, `RAMPS`, `PRESETS` | portrait parts' stacking, key colors and slot settings; the color ramps; named characters' recipes (written by `tools/portrait_editor.tscn`). Design: `docs/portraits.md` |
+| `portraits.cfg`, `portrait_ramps.cfg`, `portrait_rules.cfg`, `portrait_presets.cfg` | `Portraits.STACK`, `ROLES`, `SLOTS`, `RAMPS`, `RULES`, `PRESETS` | portrait parts' stacking, key colors and slot settings; the color ramps; which parts go together, who wears them and how they move or restack others; named characters' recipes (written by `tools/portrait_editor.tscn`). Design: `docs/portraits.md` |
 | `map_sprites.cfg`, `map_sprite_ramps.cfg` | `MapSprites.LAYERS`, `VARIANTS`, `ROLES`, `SHEETS`, `RAMPS` | map sprites' layer order, variants (unarmed, male, female), key colors and sheets (which cell is which class); the color ramps. Design: `docs/map_sprites.md` |
 | `combat.cfg` | `Combat.TRIANGLE`, `TAG_TRAITS` | `[triangle]`, `[tag_traits]` |
 | `levels/` | `Levels.DATA`, `Levels.ORDER` | test maps: one file each, `index.cfg` lists them in order |

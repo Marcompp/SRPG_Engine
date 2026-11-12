@@ -1,18 +1,21 @@
 class_name PortraitExporter
 extends RefCounted
-## Exports portrait parts from art/portraits/*.ase to portraits/parts/ (design:
-## docs/portraits.md): one PNG per part, trimmed, plus index.cfg with each part's
-## place on the canvas. Run by tools/export_portraits.gd or the portrait editor.
+## Exports portrait parts from art/portraits/components/<slot>.ase to portraits/parts/
+## (design: docs/portraits.md): one PNG per part, trimmed, plus index.cfg with each
+## part's place on the canvas. Run by tools/export_portraits.gd or the portrait editor.
 ##
-## Layers are named "slot/variant" or "slot/variant:piece" (a slot from
-## data/portraits.cfg [stack]; variants and pieces in lowercase letters, digits and
-## "_"). Pieces: "left"/"right" (one side: sided colors, spacing), "shadow", "light",
-## "mask" (change what's under them), or one the stack places on its own ("back").
-## Layers starting with "_" (references, backgrounds) and group layers are skipped,
-## hidden or not. Every pixel must be a key color, fully opaque, except in effect
-## pieces, where any opaque pixel counts.
+## A file is named after its slot (a slot from data/portraits.cfg [stack]). Its layers
+## are variants: "Plumed Helm" or "Plumed Helm:piece" (letters, digits and spaces; the
+## variant's id is the name in lowercase with "_" for spaces, plumed_helm). Pieces:
+## "left"/"right" (one side: sided colors, spacing), "shadow"/"light" (shade what's
+## under them, drawn in skin keys: the darker, the stronger), "mask" (where the slots
+## it cuts can't be, any color), or one the stack places on its own ("back").
+## Variants are listed top layer first, as the art program shows them. Layers starting
+## with "_" (references) and group layers are skipped, hidden or not. Every other
+## pixel must be a key color, fully opaque.
 
-const ART_DIR := "res://art/portraits/"
+const ART_DIR := "res://art/portraits/components/"
+const PALETTE_FILE := "res://art/portraits/keys.gpl"
 
 
 ## Exports everything; returns the problems found (no parts are written if there are any).
@@ -26,6 +29,10 @@ static func run() -> Array[String]:
 	if files.is_empty():
 		errors.append("no .ase files in " + ART_DIR)
 	for file: String in files:
+		var slot := file.get_basename()
+		if not Portraits.slots().has(slot):
+			errors.append("%s: no slot \"%s\" (data/portraits.cfg [stack])" % [file, slot])
+			continue
 		var ase := AseFile.open(ART_DIR + file)
 		if not ase.error.is_empty():
 			errors.append("%s: %s" % [file, ase.error])
@@ -35,26 +42,25 @@ static func run() -> Array[String]:
 		elif ase.size != canvas:
 			errors.append("%s: %dx%d, but the other files are %dx%d" % [file, ase.size.x, ase.size.y, canvas.x, canvas.y])
 			continue
-		for layer in ase.layers:
+		for i in range(ase.layers.size() - 1, -1, -1):
+			var layer: Dictionary = ase.layers[i]
 			if layer.group or layer.name.begins_with("_"):
 				continue
 			var where := "%s, layer \"%s\"" % [file, layer.name]
-			var name := parse_name(layer.name)
+			var name := parse_name(layer.name, slot)
 			if name.has("error"):
 				errors.append("%s: %s" % [where, name.error])
 				continue
 			if not layer.cels.has(0):
 				continue  # empty
 			var image: Image = layer.cels[0].image
-			errors.append_array(check_pixels(image, Portraits.EFFECTS.has(name.piece)).map(
-				func(e): return "%s: %s" % [where, e]))
+			errors.append_array(check_pixels(image, name.piece).map(func(e): return "%s: %s" % [where, e]))
 			var used := image.get_used_rect()
 			if used.size == Vector2i.ZERO:
 				continue
-			var variants: Dictionary = parts.get_or_add(name.slot, {})
-			var pieces: Dictionary = variants.get_or_add(name.variant, {})
+			var pieces: Dictionary = parts.get_or_add(slot, {}).get_or_add(name.variant, {})
 			if pieces.has(name.piece):
-				errors.append("%s: %s is also in %s" % [where, layer.name, pieces[name.piece].from])
+				errors.append("%s: two layers are %s" % [where, layer.name])
 				continue
 			pieces[name.piece] = {"image": image.get_region(used), "pos": layer.cels[0].pos + used.position, "from": file}
 	if not errors.is_empty():
@@ -64,50 +70,49 @@ static func run() -> Array[String]:
 
 
 ## Writes art/portraits/keys.gpl, the key colors as a palette to draw with (Palette >
-## Load in LibreSprite or Aseprite; in indexed mode nothing else can be painted). Same
-## order as test.ase's palette: the transparent slot, the outline three times (to
-## fill a row of four), then each role's shades, darkest first.
+## Load in LibreSprite or Aseprite): the transparent slot, then each role's shades,
+## darkest first. It's the art files' palette, in the same order.
 static func write_palette() -> void:
-	var lines := ["GIMP Palette", "Name: Portrait keys (from data/portraits.cfg)", "Columns: 4", "#",
+	var lines := ["GIMP Palette", "Name: Portrait keys (from data/portraits.cfg)", "Columns: 10", "#",
 		"  0   0   0\t(transparent)"]
 	for role: String in Portraits.ROLES:
 		var keys: Array = Portraits.ROLES[role]["keys"]
-		for i in maxi(keys.size(), 3) if keys.size() == 1 else keys.size():
-			var c := Color(keys[mini(i, keys.size() - 1)])
-			var label := role if keys.size() == 1 else "%s %d" % [role, i]
-			lines.append("%3d %3d %3d\t%s" % [c.r8, c.g8, c.b8, label])
-	var f := FileAccess.open(ProjectSettings.globalize_path(ART_DIR + "keys.gpl"), FileAccess.WRITE)
+		for i in keys.size():
+			var c := Color(keys[i])
+			lines.append("%3d %3d %3d\t%s %d" % [c.r8, c.g8, c.b8, role, i + 1])
+	var f := FileAccess.open(ProjectSettings.globalize_path(PALETTE_FILE), FileAccess.WRITE)
 	f.store_string("\n".join(lines) + "\n")
 	f.close()
 
 
-## {"slot", "variant", "piece"} ("main" for none) from a layer name, or {"error"}.
-static func parse_name(layer_name: String) -> Dictionary:
-	var re := RegEx.create_from_string("^([a-z0-9_]+)/([a-z0-9_]+)(?::([a-z0-9_]+))?$")
+## {"variant", "piece"} ("main" for none) from a layer name in `slot`'s file, or {"error"}.
+static func parse_name(layer_name: String, slot: String) -> Dictionary:
+	var re := RegEx.create_from_string("^([A-Za-z0-9]+(?: [A-Za-z0-9]+)*)(?::([a-z]+))?$")
 	var m := re.search(layer_name)
 	if m == null:
-		return {"error": "name it slot/variant or slot/variant:piece (lowercase, digits, _), or start it with _ to skip it"}
-	var slot := m.get_string(1)
-	var piece := m.get_string(3) if m.get_string(3) != "" else "main"
-	if not Portraits.slots().has(slot):
-		return {"error": "no slot \"%s\" (data/portraits.cfg [stack])" % slot}
+		return {"error": "name it \"Variant\" or \"Variant:piece\" (letters, digits, single spaces), or start it with _ to skip it"}
+	var piece := m.get_string(2) if m.get_string(2) != "" else "main"
 	if piece != "main" and not Portraits.SIDES.has(piece) and not Portraits.EFFECTS.has(piece) \
 			and not Portraits.STACK.has(slot + ":" + piece):
-		return {"error": "unknown piece \"%s\"" % piece}
-	return {"slot": slot, "variant": m.get_string(2), "piece": piece}
+		return {"error": "unknown piece \"%s\" (the stack has no %s:%s)" % [piece, slot, piece]}
+	return {"variant": m.get_string(1).to_lower().replace(" ", "_"), "piece": piece}
 
 
-## Pixels that aren't fully opaque key colors (`effect`: any opaque color will do).
-static func check_pixels(image: Image, effect := false) -> Array[String]:
+## Pixels that aren't fully opaque key colors. A mask takes any opaque color; shadow
+## and light pieces take skin keys.
+static func check_pixels(image: Image, piece := "main") -> Array[String]:
 	var errors: Array[String] = []
 	for y in image.get_height():
 		for x in image.get_width():
 			var c := image.get_pixel(x, y)
 			if c.a8 == 0:
 				continue
+			var k := Portraits.key(c)
 			if c.a8 != 255:
 				errors.append("(%d, %d) is semi-transparent" % [x, y])
-			elif not effect and Portraits.key(c).is_empty():
+			elif piece in ["shadow", "light"] and (k.is_empty() or k[0] != "skin"):
+				errors.append("(%d, %d) is #%s; shade with skin keys (darker is stronger)" % [x, y, c.to_html(false)])
+			elif piece != "mask" and k.is_empty():
 				errors.append("(%d, %d) is #%s, not a key color" % [x, y, c.to_html(false)])
 			if errors.size() >= 10:
 				errors.append("...")
@@ -123,7 +128,9 @@ static func _write(parts: Dictionary, canvas: Vector2i) -> void:
 		for f in DirAccess.get_files_at(dir.path_join(sub)):
 			if f.ends_with(".png") or f.ends_with(".png.import"):
 				DirAccess.remove_absolute(dir.path_join(sub).path_join(f))
-	var text := "; Made by tools/portrait_exporter.gd from art/portraits/*.ase. Don't edit: export again.\n"
+		if DirAccess.get_files_at(dir.path_join(sub)).is_empty():
+			DirAccess.remove_absolute(dir.path_join(sub))
+	var text := "; Made by tools/portrait_exporter.gd from art/portraits/components/. Don't edit: export again.\n"
 	text += "; Each slot's variants: {piece: {\"file\", \"pos\"}} (\"main\" when it has no piece name).\n\n"
 	text += "[canvas]\nsize=%s\n" % var_to_str(canvas)
 	for slot in Portraits.slots():

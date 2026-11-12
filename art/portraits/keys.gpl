@@ -1,48 +1,78 @@
 GIMP Palette
 Name: Portrait keys (from data/portraits.cfg)
-Columns: 4
+Columns: 10
 #
   0   0   0	(transparent)
- 34  32  52	outline
- 34  32  52	outline
- 34  32  52	outline
-112  88  88	skin 0
-200 112  56	skin 1
-240 160  88	skin 2
-248 227 187	skin 3
- 48  80 152	iris 0
- 32 104 216	iris 1
- 72 136 248	iris 2
-152 208 224	iris 3
- 92 100 116	sclera 0
-124 140 156	sclera 1
-155 173 183	sclera 2
-240 248 248	sclera 3
- 88  65  96	hair 0
-120 120  96	hair 1
-160 176 104	hair 2
-192 216  88	hair 3
- 72  80 120	cloth1 0
- 88  96 152	cloth1 1
-104 128 192	cloth1 2
-144 168 224	cloth1 3
-105 111 150	cloth2 0
-160 184 216	cloth2 1
-208 224 240	cloth2 2
-248 248 248	cloth2 3
- 64  72  32	cloth3 0
- 96 104  56	cloth3 1
-120 152  56	cloth3 2
-168 192  88	cloth3 3
-128  96  32	trim 0
-192 184 136	trim 1
-248 216  72	trim 2
-248 240 160	trim 3
- 80  88  96	trim2 0
-136 144 160	trim2 1
-192 200 208	trim2 2
-232 240 248	trim2 3
-128  32  80	accent 0
-176  48 112	accent 1
-224  80 144	accent 2
-248 160 200	accent 3
+ 44  29  29	outline_hot 1
+ 69  54  51	outline_hot 2
+ 18  32  41	outline_cool 1
+ 24  21  34	outline_cool 2
+ 83  56  46	skin 1
+115  84  69	skin 2
+141 106  92	skin 3
+154 124 111	skin 4
+172 124 117	skin 5
+172 131 110	skin 6
+191 151 136	skin 7
+212 173 156	skin 8
+239 201 182	skin 9
+253 221 200	skin 10
+ 81  82  92	iris 1
+ 83 102 144	iris 2
+ 53 112 186	iris 3
+ 91 159 224	iris 4
+137 158 186	iris 5
+162 206 243	iris 6
+210 229 244	iris 7
+194 194 181	sclera 1
+255 255 255	sclera 2
+ 66  25  49	hair 1
+105  43  73	hair 2
+142  65  95	hair 3
+179  85 114	hair 4
+192 114 131	hair 5
+215 141 151	hair 6
+ 62  67  73	trim1 1
+ 81  89  97	trim1 2
+113 125 136	trim1 3
+128 141 152	trim1 4
+153 166 175	trim1 5
+173 186 195	trim1 6
+199 211 218	trim1 7
+115  70  18	trim2 1
+151 107  37	trim2 2
+158 119  61	trim2 3
+187 151 108	trim2 4
+229 187  89	trim2 5
+238 215 113	trim2 6
+251 217 163	trim2 7
+ 76  15  31	gem 1
+122  23  48	gem 2
+180  46  62	gem 3
+232 112 111	gem 4
+  1  46  32	cloth1 1
+  3  75  43	cloth1 2
+ 48 102  59	cloth1 3
+ 83 126  74	cloth1 4
+120 144 103	cloth1 5
+149 159 134	cloth1 6
+ 51  17  34	cloth2 1
+ 77  31  51	cloth2 2
+104  51  66	cloth2 3
+127  63  83	cloth2 4
+157  98 112	cloth2 5
+185 139 146	cloth2 6
+ 36  41  46	armor1 1
+ 57  55  62	armor1 2
+ 70  67  74	armor1 3
+ 92  89  88	armor1 4
+119 120 118	armor1 5
+ 15  48  47	armor2 1
+ 43 108  98	armor2 2
+ 73 173 164	armor2 3
+123 186 169	armor2 4
+171 232 214	armor2 5
+ 97  93  79	highlight 1
+137 134  96	highlight 2
+164 142 132	highlight 3
+190 169 156	highlight 4

@@ -1,6 +1,7 @@
 extends "res://tests/test_base.gd"
-## Portraits (Portraits, tools/portrait_exporter.gd, data/portraits.cfg): the data, the
-## exported parts against the art, and composing (recolors, sides, offsets, shadows).
+## Portraits (Portraits, tools/portrait_exporter.gd, data/portraits.cfg,
+## data/portrait_rules.cfg): the data, the exported parts against the art, and composing
+## (recolors, sides, offsets, shadows, masks, rules, generics).
 
 
 func test_portrait_data() -> void:
@@ -8,25 +9,28 @@ func test_portrait_data() -> void:
 	for role: String in Portraits.ROLES:
 		var r: Dictionary = Portraits.ROLES[role]
 		var keys: Array = r["keys"]
-		check_eq(keys.size(), 1 if r.get("fixed", false) else Portraits.SHADES, "%s: a key per shade" % role)
+		check(keys.size() >= 2 and keys.size() <= Portraits.MAX_SHADES, "%s: 2 to %d shades" % [role, Portraits.MAX_SHADES])
 		for k: String in keys:
 			check(not seen.has(k), "%s: key %s is also %s's" % [role, k, seen.get(k)])
 			seen[k] = role
 		if not r.get("fixed", false):
-			var fam := Portraits.family(role)
-			check(Portraits.RAMPS.has(fam), "%s: family %s exists" % [role, fam])
-			if r.has("default"):
-				check(Portraits.RAMPS.get(fam, {}).has(r.default), "%s: default ramp %s exists" % [role, r.default])
+			check(Portraits.RAMPS.has(Portraits.family(role)), "%s: family %s exists" % [role, Portraits.family(role)])
+			check_eq(Portraits.ramp_names(role).front(), r.get("default", role), "%s: its own keys come first" % role)
+			for ramp: String in Portraits.ramp_names(role):
+				check_eq(Portraits.ramp_colors(role, ramp).size(), keys.size(), "%s/%s: stretched to its shades" % [role, ramp])
 	for fam: String in Portraits.RAMPS:
 		for ramp: String in Portraits.RAMPS[fam]:
-			var colors: Array = Portraits.RAMPS[fam][ramp]
-			check_eq(colors.size(), Portraits.SHADES, "%s/%s: four shades" % [fam, ramp])
-			for c: String in colors:
+			for c: String in Portraits.RAMPS[fam][ramp]:
 				check(Color.html_is_valid(c), "%s/%s: %s is a color" % [fam, ramp, c])
 	for slot: String in Portraits.SLOTS:
 		check(Portraits.slots().has(slot), "[slots] %s is in the stack" % slot)
 		var follows: String = Portraits.SLOTS[slot].get("follows", "")
 		check(follows == "" or Portraits.slots().has(follows), "%s follows a slot" % slot)
+		for target: String in Portraits.SLOTS[slot].get("masks", []):
+			check(Portraits.slots().has(target), "%s masks a slot" % slot)
+	for slot in Portraits.DISPLAY + Portraits.OPTIONAL:
+		check(Portraits.slots().has(slot), "%s is in the stack" % slot)
+	check_eq(Portraits.rule_problems(), [] as Array[String], "portrait_rules.cfg names real parts and fields")
 	for name: String in Portraits.PRESETS:
 		_check_recipe(Portraits.PRESETS[name], name)
 
@@ -39,30 +43,32 @@ func _check_recipe(recipe: Dictionary, what: String) -> void:
 	for role: String in recipe.get("ramps", {}):
 		check(Portraits.ROLES.has(Portraits.base_role(role)), "%s: role %s exists" % [what, role])
 		if Portraits.ROLES.has(Portraits.base_role(role)):
-			check(Portraits.RAMPS[Portraits.family(role)].has(recipe.ramps[role]), "%s: ramp %s exists" % [what, recipe.ramps[role]])
+			check(Portraits.ramp_names(role).has(recipe.ramps[role]), "%s: ramp %s exists" % [what, recipe.ramps[role]])
 	for slot: String in recipe.get("offsets", {}):
 		check(Portraits.slots().has(slot), "%s: offset slot %s exists" % [what, slot])
 
 
 func test_portrait_parts_match_the_art() -> void:
-	# The exported parts are up to date with art/portraits/ (export again if not).
+	# The exported parts are up to date with art/portraits/components/ (export again if not).
 	var files := Array(DirAccess.get_files_at(PortraitExporter.ART_DIR)).filter(func(f): return f.ends_with(".ase"))
 	check(not files.is_empty(), "there's portrait art")
 	for file: String in files:
+		var slot: String = file.get_basename()
+		check(Portraits.slots().has(slot), file + " is named after a slot")
 		var ase := AseFile.open(PortraitExporter.ART_DIR + file)
 		check_eq(ase.error, "", file + " reads")
 		check_eq(ase.size, Portraits.SIZE, file + ": the canvas is the portrait size")
 		for layer in ase.layers:
 			if layer.group or layer.name.begins_with("_") or not layer.cels.has(0):
 				continue
-			var name := PortraitExporter.parse_name(layer.name)
+			var name := PortraitExporter.parse_name(layer.name, slot)
 			check(not name.has("error"), "%s: %s: %s" % [file, layer.name, name.get("error", "")])
 			if name.has("error"):
 				continue
-			check_eq(PortraitExporter.check_pixels(layer.cels[0].image, Portraits.EFFECTS.has(name.piece)), [] as Array[String],
+			check_eq(PortraitExporter.check_pixels(layer.cels[0].image, name.piece), [] as Array[String],
 				"%s: %s: only key colors" % [file, layer.name])
-			var part: Dictionary = Portraits.PARTS.get(name.slot, {}).get(name.variant, {}).get(name.piece, {})
-			check(not part.is_empty(), "%s is exported" % layer.name)
+			var part: Dictionary = Portraits.PARTS.get(slot, {}).get(name.variant, {}).get(name.piece, {})
+			check(not part.is_empty(), "%s: %s is exported" % [file, layer.name])
 			if part.is_empty():
 				continue
 			var exported := Image.new()
@@ -75,68 +81,153 @@ func test_portrait_parts_match_the_art() -> void:
 
 
 func test_portrait_exporter_checks() -> void:
+	var skin: Array = Portraits.ROLES.skin["keys"]
 	var image := Image.create_empty(3, 1, false, Image.FORMAT_RGBA8)
-	image.set_pixel(0, 0, Color("f8e3bb"))  # skin key
+	image.set_pixel(0, 0, Color(skin[9]))
 	check_eq(PortraitExporter.check_pixels(image), [] as Array[String], "key colors pass")
-	image.set_pixel(1, 0, Color("715858"))  # one off from a skin key
-	image.set_pixel(2, 0, Color(Color("f8e3bb"), 0.5))
+	var near := Color(skin[9])
+	near.r8 -= 1
+	image.set_pixel(1, 0, near)
+	image.set_pixel(2, 0, Color(Color(skin[9]), 0.5))
 	check_eq(PortraitExporter.check_pixels(image).size(), 2, "a near-miss color and a semi-transparent pixel fail")
+	image.set_pixel(1, 0, Color.BLACK)
 	image.set_pixel(2, 0, Color.BLACK)
-	check_eq(PortraitExporter.check_pixels(image, true), [] as Array[String], "effect pieces take any opaque color")
-	check_eq(PortraitExporter.parse_name("hair/messy:back"), {"slot": "hair", "variant": "messy", "piece": "back"}, "a stacked piece")
-	check_eq(PortraitExporter.parse_name("eyes/a:left").piece, "left", "a side")
-	check_eq(PortraitExporter.parse_name("nose/a").piece, "main", "no piece")
-	for bad in ["Eyes", "wings/a", "eyes/a:sideways", "eyes/Big"]:
-		check(PortraitExporter.parse_name(bad).has("error"), "\"%s\" is refused" % bad)
+	check_eq(PortraitExporter.check_pixels(image, "mask"), [] as Array[String], "masks take any opaque color")
+	image.set_pixel(1, 0, Color(Portraits.ROLES.hair["keys"][0]))
+	image.set_pixel(2, 0, Color(skin[2]))
+	check_eq(PortraitExporter.check_pixels(image, "shadow").size(), 1, "shadows take skin keys only")
+	check_eq(PortraitExporter.parse_name("Plumed Helm:shadow", "hat"), {"variant": "plumed_helm", "piece": "shadow"}, "a piece")
+	check_eq(PortraitExporter.parse_name("Spiky:back", "hair").piece, "back", "a stacked piece")
+	check_eq(PortraitExporter.parse_name("Keen:left", "eyes").piece, "left", "a side")
+	check_eq(PortraitExporter.parse_name("Long", "nose"), {"variant": "long", "piece": "main"}, "no piece")
+	for bad in ["Long:sideways", "Long:back", "Two  Spaces", "Long:Shadow", "nose/long"]:
+		check(PortraitExporter.parse_name(bad, "nose").has("error"), "\"%s\" is refused" % bad)
 
 
 func test_portrait_recolor() -> void:
 	var base := Portraits.default_recipe()
 	var image := Portraits.compose(base)
 	check_eq(image.get_size(), Portraits.SIZE, "the portrait size")
+	check(_colors(image).has(Color(Portraits.ROLES.skin["keys"][9])), "unpicked, a role is painted in its own keys")
 	var tan := base.duplicate(true)
 	tan.ramps = {"skin": "tan"}
 	var colors := _colors(Portraits.compose(tan))
-	check(colors.has(Color(Portraits.RAMPS.skin.tan[3])), "tan skin is painted")
-	check(not colors.has(Color(Portraits.RAMPS.skin.peach[3])), "...instead of peach")
+	check(colors.has(Portraits.ramp_colors("skin", "tan")[9]), "tan skin is painted")
+	check(not colors.has(Color(Portraits.ROLES.skin["keys"][9])), "...instead of the keys")
 	# Each eye can have its own colors; unpicked, they follow the shared role.
 	var odd := base.duplicate(true)
 	odd.ramps = {"iris": "red", "iris_r": "green"}
 	colors = _colors(Portraits.compose(odd))
-	check(colors.has(Color(Portraits.RAMPS.iris.red[1])) and colors.has(Color(Portraits.RAMPS.iris.green[1])), "one red eye, one green")
+	check(colors.has(Portraits.ramp_colors("iris", "red")[2]) and colors.has(Portraits.ramp_colors("iris", "green")[2]), "one red eye, one green")
 	odd.ramps = {"iris": "red"}
-	check(not _colors(Portraits.compose(odd)).has(Color(Portraits.RAMPS.iris.green[1])), "both red when only iris is picked")
+	check(not _colors(Portraits.compose(odd)).has(Portraits.ramp_colors("iris", "green")[2]), "both red when only iris is picked")
 
 
 func test_portrait_offsets() -> void:
-	var r := Portraits.default_recipe()
-	r.parts.hair = ""  # nothing over the eyes
-	r.ramps = {"iris": "red"}
-	var red := Color(Portraits.RAMPS.iris.red[1])
-	var before := _bounds(Portraits.compose(r), red)
+	var r := _bare()
+	var before := _owned(r, "eyes/")
 	r.offsets = {"eyes": {"y": -2}}
-	check_eq(_bounds(Portraits.compose(r), red), Rect2i(before.position + Vector2i(0, -2), before.size), "eyes up 2")
+	check_eq(_owned(r, "eyes/"), Rect2i(before.position + Vector2i(0, -2), before.size), "eyes up 2")
 	r.offsets = {"eyes": {"spacing": 1}}
-	check_eq(_bounds(Portraits.compose(r), red), before.grow_individual(1, 0, 1, 0), "eyes 1 farther apart each")
+	check_eq(_owned(r, "eyes/"), before.grow_individual(1, 0, 1, 0), "eyes 1 farther apart each")
 	r.offsets = {"eyes": {"y": -1, "spacing": 2}, "brows": {"x": 1}}
 	check_eq(Portraits.offset(r, "brows", "left"), Vector2i(-1, -1), "brows follow their eye")
 	check_eq(Portraits.offset(r, "brows", "right"), Vector2i(3, -1), "...on both sides")
+	check_eq(Portraits.offset(r, "generic_eyes", "main"), Vector2i(0, -1), "generic eyes follow the eyes too")
 
 
 func test_portrait_shadows() -> void:
-	# Default ramps are the key colors, so composed pixels read back as (role, shade).
+	# A shadow darkens what's under it within its own ramp, by how dark its skin key is,
+	# scaled to that ramp's length.
 	var r := Portraits.default_recipe()
-	var lit := Portraits.compose(r, false)
-	var shaded := Portraits.compose(r)
+	var lit := Portraits.compose_layers(r, false)
+	var shaded := Portraits.compose_layers(r)
 	var changed := 0
-	for y in Portraits.SIZE.y:
-		for x in Portraits.SIZE.x:
-			var a := Portraits.key(lit.get_pixel(x, y))
-			var b2 := Portraits.key(shaded.get_pixel(x, y))
-			if a != b2:
-				changed += 1
-				check(b2[0] == a[0] and b2[1] == a[1] - 1, "(%d, %d): one shade darker in its own ramp: %s -> %s" % [x, y, a, b2])
+	for at in lit.role.size():
+		if lit.shade[at] != shaded.shade[at]:
+			changed += 1
+			check(shaded.role[at] == lit.role[at] and shaded.shade[at] < lit.shade[at], "pixel %d: darker in its own ramp" % at)
 	check(changed > 0, "the hair casts a shadow")
+	# Its strength: jaw/sharp's shadow, on the skin under it.
+	var sharp: Dictionary = Portraits.PARTS.jaw.sharp
+	check(sharp.has("shadow"), "jaw/sharp has a shadow")
+
+
+func test_portrait_masks() -> void:
+	var r := _bare()
+	r.parts.hair = "spiky"
+	var bare := _count(Portraits.compose_layers(r).owner, "hair/")
+	r.parts.hat = "wizard_hat"
+	var hatted := Portraits.compose_layers(r)
+	var mask: Dictionary = Portraits.PARTS.hat.wizard_hat.mask
+	for at in hatted.owner.size():
+		if hatted.owner[at].begins_with("hair/"):
+			var p: Vector2i = Vector2i(at % Portraits.SIZE.x, at / Portraits.SIZE.x) - mask.pos
+			check(not _mask_has(mask.file, p), "no hair at %s under the hat's mask" % p)
+	var left := _count(hatted.owner, "hair/")
+	check(left > 0 and left < bare, "the hat cuts some hair (%d of %d left)" % [left, bare])
+	# A hat with no mask piece hides the hair entirely.
+	var saved: Dictionary = Portraits.PARTS.hat.wizard_hat
+	var no_mask := saved.duplicate()
+	no_mask.erase("mask")
+	Portraits.PARTS.hat.wizard_hat = no_mask
+	check(not Portraits.compose_layers(r).owner.has("hair/spiky:front"), "no mask: no hair")
+	Portraits.PARTS.hat.wizard_hat = saved
+
+
+func test_portrait_rules() -> void:
+	var saved := Portraits.RULES
+	# A jaw that moves the mouth (real data: jaw/soft moves it -1, -1).
+	var r := _bare()
+	r.parts.jaw = "sharp"
+	var mouth := _owned(r, "mouth/")
+	r.parts.jaw = "soft"
+	check_eq(_owned(r, "mouth/").position, mouth.position + Vector2i(-1, -1), "jaw/soft moves the mouth")
+	# Helms hide the ears and earrings.
+	r.parts.hat = "helm"
+	r.parts.earring = "drop"
+	var layers := Portraits.compose_layers(r)
+	check(not Array(layers.owner).any(func(o): return o.begins_with("ears/") or o.begins_with("earring/")), "a helm hides ears and earrings")
+	check_eq(layers.hidden.get("ears"), "hat/helm", "...and says who hid them")
+	# Restacking, excludes, requires, tags and roll, on made-up rules.
+	Portraits.RULES = {
+		"hair": {"spiky": {"tags": ["pointy"], "restack": {"ears": "before head"}}},
+		"hat": {"wizard_hat": {"excludes": {"hair": ["pointy"]}}},
+		"clothes": {"robe": {"requires": {"cape": [""]}}, "wrap": {"gender": "female"}},
+		"nose": {"curved_shine": {"roll": false}}}
+	check_eq(Portraits.rule_problems(), [] as Array[String], "the made-up rules are valid")
+	var stack := Portraits.stack_for({"hair": "spiky"})
+	check(stack.find("ears") < stack.find("head"), "hair/spiky puts the ears behind the head")
+	check_eq(Portraits.clashes({"hair": "spiky", "hat": "wizard_hat"}).size(), 1, "a hat excludes pointy hair (a tag)")
+	check_eq(Portraits.clashes({"hair": "bob", "hat": "wizard_hat"}), [] as Array[String], "...not other hair")
+	check_eq(Portraits.clashes({"clothes": "robe", "cape": "cloak"}).size(), 1, "the robe needs no cape")
+	check_eq(Portraits.clashes({"clothes": "robe", "cape": ""}), [] as Array[String], "...and is fine without")
+	check(not Portraits.fits("clothes", "wrap", "male") and Portraits.fits("clothes", "wrap", "female"), "wrap is female only")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	for i in 60:
+		var sex := Portraits.GENDERS[i % 2]
+		var roll := Portraits.random_recipe(rng, {}, sex)
+		check_eq(Portraits.clashes(roll.parts), [] as Array[String], "roll %d: no clashes" % i)
+		check(roll.parts.nose != "curved_shine", "roll %d: never a roll: false part" % i)
+		for slot: String in roll.parts:
+			check(Portraits.fits(slot, roll.parts[slot], sex), "roll %d: %s/%s fits a %s" % [i, slot, roll.parts[slot], sex])
+	var bad := {"hat": {"nope": {}, "helm": {"colour": 1, "gender": "men", "hides": ["ear"], "moves": {"mouth": [1]},
+		"excludes": {"hair": ["curly"]}, "restack": {"ears": "above hair"}}}, "wings": {}}
+	Portraits.RULES = bad
+	check_eq(Portraits.rule_problems().size(), 8, "mistakes in the rules are found")
+	Portraits.RULES = saved
+
+
+func test_portrait_generic() -> void:
+	var r := Portraits.default_recipe()
+	var named := Portraits.compose_layers(r)
+	var generic := Portraits.compose_layers(r, true, true)
+	check(Array(named.owner).any(func(o): return o.begins_with("eyes/")), "a named portrait shows its eyes")
+	check(not Array(generic.owner).any(func(o): return o.begins_with("eyes/") or o.begins_with("brows/")), "a generic's doesn't")
+	check(Array(generic.owner).any(func(o): return o.begins_with("generic_eyes/")), "...it shows the generic eyes")
+	check(not Portraits.recipe_slots().has("generic_eyes"), "recipes don't pick generic eyes")
+	check_eq(Portraits.random_recipe(RandomNumberGenerator.new()).parts.has("generic_eyes"), false, "...nor do rolls")
 
 
 func test_portrait_random() -> void:
@@ -154,18 +245,37 @@ func test_portrait_random() -> void:
 		check_eq(Portraits.preset_image(name).get_size(), Portraits.SIZE, name + "'s portrait")
 
 
+## The default recipe with nothing over the face: no hair, hat or facial hair.
+func _bare() -> Dictionary:
+	var r := Portraits.default_recipe()
+	r.parts.merge({"hair": "", "hat": "", "facial_hair": "", "earring": "", "cape": ""}, true)
+	return r
+
+
+## The rectangle of the pixels a slot's parts draw ("eyes/").
+func _owned(recipe: Dictionary, prefix: String) -> Rect2i:
+	var layers := Portraits.compose_layers(recipe)
+	var rect := Rect2i()
+	for at in layers.owner.size():
+		if layers.owner[at].begins_with(prefix):
+			var p := Vector2i(at % Portraits.SIZE.x, at / Portraits.SIZE.x)
+			rect = Rect2i(p, Vector2i.ONE) if rect.size == Vector2i.ZERO else rect.merge(Rect2i(p, Vector2i.ONE))
+	return rect
+
+
+func _count(owner: PackedStringArray, prefix: String) -> int:
+	return Array(owner).filter(func(o): return o.begins_with(prefix)).size()
+
+
+func _mask_has(file: String, p: Vector2i) -> bool:
+	var image := Image.new()
+	image.load_png_from_buffer(FileAccess.get_file_as_bytes(Portraits.PARTS_DIR + file))
+	return Rect2i(Vector2i.ZERO, image.get_size()).has_point(p) and image.get_pixel(p.x, p.y).a8 > 0
+
+
 func _colors(image: Image) -> Dictionary:
 	var result := {}
 	for y in image.get_height():
 		for x in image.get_width():
 			result[image.get_pixel(x, y)] = true
 	return result
-
-
-func _bounds(image: Image, color: Color) -> Rect2i:
-	var rect := Rect2i()
-	for y in image.get_height():
-		for x in image.get_width():
-			if image.get_pixel(x, y) == color:
-				rect = Rect2i(x, y, 1, 1) if rect.size == Vector2i.ZERO else rect.expand(Vector2i(x, y)).merge(Rect2i(x, y, 1, 1))
-	return rect

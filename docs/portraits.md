@@ -1,244 +1,201 @@
 # Portraits (design notes)
 
-Design notes, with a working prototype of the pipeline and the dev tool (see
-"What exists"). The game doesn't show portraits yet: dialogue and the status
-screen still draw placeholders (`scripts/dialogue_box.gd`,
-`scripts/status_screen.gd`). The goal: GBA Fire Emblem–style mugshots
-**assembled from layered parts and painted from color ramps**, so generic units
-get a unique face at runtime and named characters are presets made with the same
-parts.
+GBA Fire Emblem–style mugshots **assembled from layered parts and painted from
+color ramps**, so generic units get a unique face at runtime and named characters
+are presets made with the same parts. The pipeline, the composer, the rules and the
+dev tool work; the game doesn't show portraits yet (dialogue and the status screen
+still draw placeholders: `scripts/dialogue_box.gd`, `scripts/status_screen.gd`).
 
 ## What exists
 
-- **Art:** `art/portraits/test.ase`, 96x80 (FE's GBA size), converted from the
-  first test mugshot (`gitignore/Mugshot Attempt2.ase`): layers renamed to the
-  convention below, each outfit in two pieces (`clothes/tunic:back` under the jaw,
-  `clothes/tunic` over it), the eyes and brows split into left and right pieces without
-  their skin patches, stray colors snapped to keys. Two outfits, two jaws and two ears.
-  It's in **indexed mode with the key colors as its palette**, so only key
-  colors can be painted. Hidden `_ref` layers hold the unused originals (both
-  ears, the second jaw) to trace from. Every export also writes
-  `art/portraits/keys.gpl`, the same palette with names ("skin 2"), to load
-  into new files (Palette > Load). Its first slot is the transparent one.
+- **Art:** `art/portraits/components/<slot>.ase`, one file per slot (hair.ase,
+  hat.ase...), 112x98, indexed, with the key colors as the palette
+  (`art/portraits/keys.gpl` is the same palette, rewritten by every export). Each
+  layer is a variant or one of its pieces (see Pipeline). Locked `_Male under`,
+  `_Female under`, `_Male over` and `_Female over` layers show the rest of a male
+  and female portrait around the part.
 - **Exporter** (`tools/portrait_exporter.gd`, run by `tools/export_portraits.gd`
   or the editor): reads `.ase` itself (`tools/ase_file.gd`), checks names and
   colors, writes `portraits/parts/` and its `index.cfg`. Frame 0 only so far.
-- **Composer** (`scripts/portraits.gd`): recipes, (role, shade) composition,
-  sided roles, offsets with `follows` and spacing, cast shadows and
-  shadow/light/mask pieces, random recipes with pools, presets and baked PNGs.
-  About 3 ms per portrait once its parts are loaded.
+- **Composer** (`scripts/portraits.gd`): recipes, (role, shade) composition with
+  each role's own shade count, ramps stretched to fit, sided roles, offsets with
+  `follows` and spacing, drawn shadows and lights, hat masks, the rules
+  (`data/portrait_rules.cfg`), generic display, random recipes by gender with
+  pools, presets and baked PNGs.
 - **Editor** (`tools/portrait_editor.tscn`): run it with
   `godot --path . res://tools/portrait_editor.tscn`. Pick parts, ramps (each eye
-  separately too) and offsets; randomize (R); toggle shadows (S); hover the
-  preview to see which part and (role, shade) a pixel is; "Export art" re-reads
-  the `.ase` files, so you can keep the art program open; save, load and delete
-  presets (`data/portrait_presets.cfg`); bake a PNG (`portraits/baked/`).
+  separately too) and offsets; randomize (R) for anyone, men or women; toggle
+  shadows (S) and generic display (G); hover the preview to see which part and
+  (role, shade) a pixel is; see clashes and hidden slots; "Export art" re-reads the
+  `.ase` files, so you can keep the art program open; save, load and delete presets
+  (`data/portrait_presets.cfg`); bake a PNG (`portraits/baked/`).
 - **Tests:** the `portraits` suite, which also fails if the exported parts are
-  out of date with the art.
+  out of date with the art or the rules name parts that don't exist.
 
-Not built yet: head anchors, animation frames, mirroring, race and faction pools,
-showing portraits in game.
+The art was made in a workshop outside the repo (`gitignore/Portrait Workshopp/`,
+with an HTML creator that previews the same rules); the files here are its cleaned
+result. Not built yet: animation frames, mirroring, race and faction pools, showing
+portraits in game.
 
-**Size.** Nothing assumes 96x80. The size is the art's canvas, recorded by the
-export (`index.cfg` `[canvas]`) and read as `Portraits.SIZE`; the editor sizes
-itself from it. To change it, resize every `.ase` canvas (anchor the parts where
-they should stay, the exporter refuses mixed sizes) and export again. Recipes
-don't change; offsets are relative.
+**Size.** 112x98. Nothing assumes it: the size is the art's canvas, recorded by the
+export (`index.cfg` `[canvas]`) and read as `Portraits.SIZE`.
 
 ## Pipeline
 
-Parts are drawn in `.ase` files (the source of truth). An offline tool turns them
-into runtime files plus a manifest. The game reads only the exported files.
-
 ```
-art/portraits/*.ase  --tools/export_portraits.gd-->  portraits/parts/<slot>/<variant>[_<piece>].png
-                                                      portraits/parts/index.cfg  (where each part goes)
-data/portraits.cfg (stack, roles and keys, slot settings), portrait_ramps.cfg, portrait_presets.cfg
+art/portraits/components/<slot>.ase  --tools/export_portraits.gd-->  portraits/parts/<slot>/<variant>[_<piece>].png
+                                                                     portraits/parts/index.cfg  (where each part goes)
+data/portraits.cfg (stack, roles and keys, slot settings), portrait_ramps.cfg, portrait_rules.cfg, portrait_presets.cfg
 ```
 
-The tool reads `.ase` directly (the format is simple: zlib-compressed cels), so
-it needs neither Aseprite's CLI nor LibreSprite's.
-
-### Where the parts live: options
-
-| Option | Pros | Cons |
-|---|---|---|
-| A. One `.ase` per slot, variants as layers, animation as frames | Each part is drawn in context over a reference head; frames are built in; few files | Godot can't load `.ase`; binary, so git diffs say nothing; variant names live in layer names |
-| B. One PNG per part | Godot loads them natively; adding a part = adding a file; easy to review | Drawing loses context unless done elsewhere; hundreds of files; offsets and anchors still need a manifest |
-| C. One sheet per slot (grid) | One texture per slot; frames fit as rows | Every cell is as big as the biggest part; reordering the grid is painful; still needs a manifest |
-
-**Chosen: draw in A, ship as B.** The exported PNGs are generated, so their
-number doesn't matter, and the manifest holds what files can't (anchors, offset
-ranges, frames). The `.ase` files move from `gitignore/` to a tracked
-`art/portraits/`.
-
-Layer naming (works without layer groups, which LibreSprite lacks):
-`slot/variant`, with an optional `:piece` for extra pieces:
+Parts are drawn in `.ase` files (the source of truth, one per slot, so each part is
+drawn over the reference layers); the game reads only the exported PNGs and the
+manifest. Layer names (no layer groups: LibreSprite lacks them):
 
 | Name | Meaning |
 |---|---|
-| `eyes/narrow` | The `narrow` variant of the `eyes` slot |
-| `hair/spiky:back` | Back piece, drawn behind the head |
-| `hair/spiky:shadow` | Hand-drawn shadow (see Shadows) |
-| `hat/hood:mask` | Erases what's under it (see Masks) |
-| `_ref`, `_bg` (leading `_`) | Ignored: references, backgrounds |
+| `Plumed Helm` | The `plumed_helm` variant of the file's slot (lowercase, `_` for spaces) |
+| `Spiky:back` | A piece the stack places on its own (`hair:back`, behind the head) |
+| `Keen:left`, `Keen:right` | One side: sided colors and eye spacing apply |
+| `Spiky:shadow`, `:light` | Shades what's under it (see Shadows) |
+| `Wizard Hat:mask` | Where the slots it masks can't be (see Masks) |
+| `_Male under` (leading `_`) | Ignored: references |
 
-### Exported files
-
-Each part is a PNG trimmed to its pixels, still in key colors (below), so it
-stays viewable. The manifest gives its position on the canvas, its slot and its
-pieces. The exporter **fails on any pixel that isn't a key color** and names the
-layer and position. A near-miss like `#715858` for `#705858` is invisible while
-drawing but would come out unpainted.
+Variants are listed top layer first, as the art program shows them; a slot's first
+is the default. The exporter **fails on any pixel that isn't a key color** and names
+the layer and position.
 
 ## Colors
 
-Every pixel is a **(ramp role, shade)** pair, not a color. Parts are drawn in
-fixed key colors, one key ramp per role. Each ramp has 4 shades, darkest first,
-plus one outline color (`#222034`) that's never recolored.
+Every pixel is a **(role, shade)** pair, not a color: parts are drawn in fixed key
+colors (`data/portraits.cfg [roles]`), one per shade, darkest first, and colored at
+the very end. That's what makes shadows and recolors work on any palette.
 
-| Role | Covers |
-|---|---|
-| `skin` | Face, neck, ears, hands |
-| `iris_l`, `iris_r` | Each iris (drawn with one key; the eye's side picks the role) |
-| `sclera_l`, `sclera_r` | Each eye's white (black sclerae, glowing eyes...) |
-| `hair` | Hair, brows, beard (a separate `facial_hair` role if they should differ) |
-| `cloth1`..`cloth3` | Clothing pieces, by part |
-| `trim1`, `trim2` | Metal, embroidery, buttons |
-| `accent` | Jewelry, feathers, gems, war paint |
+| Role | Shades | Covers |
+|---|---|---|
+| `skin` | 10 | Face, neck, ears, bare skin; shadows are drawn in it too |
+| `iris`, `sclera` | 7, 2 | Eyes; each becomes `_l`/`_r` in a left or right piece, so each eye can differ |
+| `hair` | 6 | Hair, brows, beards, stubble |
+| `trim1`, `trim2` | 7, 7 | Metal and embroidery: silver and gold by default |
+| `gem` | 4 | Jewels |
+| `cloth1`, `cloth2` | 6, 6 | Clothing |
+| `armor1`, `armor2` | 5, 5 | Plate and its accent |
+| `highlight` | 4 | Pale details |
+| `outline_hot`, `outline_cool` | 2, 2 | Outlines, never recolored |
 
-The keys used in the test (from the monk):
-
-| Role | Shade 0 | 1 | 2 | 3 |
-|---|---|---|---|---|
-| skin | `#705858` | `#c87038` | `#f0a058` | `#f8e3bb` |
-| iris | `#305098` | `#2068d8` | `#4888f8` | `#98d0e0` |
-| sclera | — | — | `#9badb7` | `#f0f8f8` |
-| hair | `#584160` | `#787860` | `#a0b068` | `#c0d858` |
-| cloth1 | `#485078` | `#586098` | `#6880c0` | `#90a8e0` |
-| cloth2 | `#696f96` | `#a0b8d8` | `#d0e0f0` | `#f8f8f8` |
-| trim | — | `#c0b888` | `#f8d848` | — |
-| cloth3 | — | `#606838` | `#789838` | — |
-
-Ramps to paint with live in `data/portraits.cfg`, by role (`skin`: peach, tan,
-brown, dark, ashen...). A recipe picks one per role. The eye roles default to the
-shared `iris`/`sclera` pick, so heterochromia is a one-line override.
-
-Composition works on (role, shade) pairs, and the colors are looked up at the
-very end. That's what makes shadows and masks work on any palette.
+Each role can be painted with its own keys (named by its `default`: skin's are
+"peach") or with any ramp of its family in `data/portrait_ramps.cfg`. Those have four
+colors; they're stretched to the role's shade count with the keys' lightness spacing
+(in CIE Lab), so a ten-shade skin gets ten tan shades shaded like the art. A recipe
+picks a ramp per role; unpicked, a role keeps its keys.
 
 ## Shadows and highlights
 
-A shadow has **no color**: each of its pixels darkens whatever is under it by one
-shade, within that pixel's own ramp. A hair shadow on the forehead becomes darker
-skin; on a brow, darker hair; on an iris, darker iris, whatever ramps were picked.
-Rules:
-
-- It only touches pixels that already exist, so it never spills past the head.
-- Outlines don't change, and shade 0 stays at 0.
-- It only affects parts stacked under its caster (a hat's shadow falls on hair
-  and face, never on the hat).
-
-Two kinds:
-
-- **Cast** (automatic): the part's own outline, offset by the light direction
-  (the test used 1 right, 2 down). Every hair and hat gets one for free. The
-  manifest can turn it off or change the offset per part.
-- **Drawn** (`:shadow` piece): any opaque pixel in it is shadow, whatever its
-  color. For shapes a cast shadow can't fake, like a hat brim's band.
-
-A `:light` piece does the same thing one shade lighter (rim light, a glint).
-
-An effect piece only moves shades within a ramp, so a shadow can't reach a
-darker color than shade 0. If shadows on dark ramps look flat, ramps could get a
-fifth, shadow-only shade.
+A `:shadow` piece has **no color of its own**: each pixel darkens whatever is
+already under it, within that pixel's own ramp, so a hair shadow on the forehead
+becomes darker skin and on a brow darker hair. It's drawn in skin keys and the key
+says how strong: the lightest skin tone does nothing, each darker one darkens more,
+scaled to the ramp it lands on (a step on 10-shade skin is about half a step on
+5-shade armor). A `:light` piece lightens the same way. They land just before the
+part's frontmost piece, so a hair shadow falls on the face but not on the hair's own
+front. Outlines never change, and nothing goes past the darkest or lightest shade.
 
 ## Masks
 
-A `:mask` piece erases the pixels under it that belong to the slots it names.
-Its main use is a hat removing the top of the hair, so each hair doesn't need a
-version that fits under each hat. Ears2 in the test is an example of what masks
-and stacking replace: hair is painted into the ear's art, which breaks when the
-hair changes.
+A slot with `masks` in `data/portraits.cfg [slots]` (the hat masks the hair) cuts
+those slots wherever its `:mask` piece has a pixel, shadows included, so each hair
+doesn't need a version for each hat. A hat with no mask piece hides the masked slots
+entirely. Masks were first drawn as everything above and beside the hat's front
+(flood-filled from the bottom edge), then touched up.
 
 ## Stacking
 
-Back to front (`data/portraits.cfg` `[stack]`). A slot can have pieces at more
-than one depth:
+Back to front (`data/portraits.cfg [stack]`; a slot can have pieces at several
+depths):
 
-1. `hair:back`, `cape:back`
-2. `head` (face shape), `neck`
-3. `clothes:back` (what the chin covers: the collar, the body of the outfit)
-4. `jaw`
-5. `clothes` (what goes over the chin's level: shawls, high collars' fronts)
-6. `nose`, `mouth` (over every jaw)
-7. `marks` (scars, freckles, paint), under the eyes
-8. `eyes`, then `brows` over them
-9. `facial_hair`
-10. `hair` (front)
-11. `ears`, over the hair (hair is drawn around them, not over them)
-12. `hat`, `accessory` (glasses, eyepatch, circlet)
+`earring:back, cape:back, clothes:back, hat:back, neck, head, hair:back, clothes,
+cape, jaw, clothes:front, mouth, facial_hair, nose, eyes, generic_eyes, brows, ears,
+earring:front, hair:front, hat`
 
-The `.ase` files should keep their layers in this order too, so the art program
-previews what the game makes (the exporter doesn't care).
+`clothes:back` is behind the head (a hood), `clothes` the outfit, `clothes:front`
+what goes over the chin (a high collar). The `.ase` reference layers follow this
+order, so the art program previews what the game makes.
+
+## Rules
+
+`data/portrait_rules.cfg` gives variants rules, one line each, by slot (its header
+explains the format):
+
+| Field | Does |
+|---|---|
+| `gender` | `male`, `female` or `both` (default): who a random roll gives it to |
+| `tags` | Labels other rules can name instead of variants (`tall`, `long`) |
+| `excludes` | Parts or tags it can't be worn with (either side is enough) |
+| `requires` | Parts or tags it can only be worn with (`""`: that slot empty) |
+| `hides` | Slots left out while it's worn (helms hide the ears and earrings) |
+| `restack` | Moves another piece's layer while it's worn (`"ears": "after hair:front"`) |
+| `moves` | Shifts another slot or piece, whichever variant it is (jaw `soft` moves the mouth up and left) |
+| `roll` | `false` keeps it out of random rolls (story-only parts) |
+
+Rolls never produce a clash; a recipe made by hand can, and the editor says so.
+`Portraits.rule_problems()` (and the tests) catch rules naming parts, tags, slots
+or fields that don't exist.
+
+## Generics
+
+A generic's portrait shows `generic_eyes` (a shaded band, as FE's generics have)
+instead of its eyes and brows. The eyes and brows are still rolled and saved with
+the unit, and shown once it's recruited or becomes a named character:
+`Portraits.compose(recipe, true, generic)`. Generic eyes aren't part of recipes and
+follow the eyes' offsets.
 
 ## Offsets
 
-- **Anchors.** Each head variant gives anchor points in the manifest (eye
-  line, nose, mouth, ears, hat). Features are placed relative to their anchor,
-  so a longer head carries its features down with it.
-- **Jitter.** Each slot has a range a recipe can pick from, e.g. eyes `dy -2..+1`
-  and `spacing -1..+2`. Spacing moves the two eyes in opposite directions, so
-  **each eye is its own part** (`eye_l`, `eye_r`, usually mirrored art). An
-  odd-eyed character can use two different variants.
-- **Parents.** A slot can follow another one's offset: brows follow their eye,
-  facial hair follows the jaw.
-- **Features carry no skin patch.** The test's Eyes and Brows layers include a
-  rectangle of face around them. Moved, it misaligns with the head's shading.
-  Only the feature itself and its shading lines go in the part (the test
-  stripped the lightest skin shade from them, and that was enough).
+- **Placement.** A recipe can move each slot (`x`, `y`) and push the left and right
+  pieces apart (`spacing`); `[slots]` gives the ranges a random roll picks from.
+- **Parents.** A slot can follow another one's offset and moves: brows and generic
+  eyes follow the eyes.
+- **Rule moves** add on top, so a jaw shape says where its mouth goes.
+- **Features carry no skin patch.** A moved feature with a rectangle of face around
+  it would misalign with the head's shading (Full's mouth still has one).
 
 ## Animation
 
-Animated slots (eyes, mouth) are drawn as `.ase` frames with names in the
+Animated slots (eyes, mouth) are to be drawn as `.ase` frames with names in the
 manifest: eyes `open, half, closed`, mouth `closed, half, open`. Every frame of a
 part has the same canvas position. Since shadows have to land on each frame, the
-composer bakes every combination (3 eyes x 3 mouths = 9 small images per
-portrait), and the dialogue box picks frames: blinking on a timer, the mouth
-moving while text types.
+composer would bake every combination (3 eyes x 3 mouths = 9 small images per
+portrait), and the dialogue box picks frames: blinking on a timer, the mouth moving
+while text types.
 
 ## Runtime and presets
 
-One composer class (`scripts/portrait.gd`) takes a **recipe** and returns
-textures:
+`Portraits` takes a **recipe** and returns images or textures:
 
 ```
-{"parts": {"head": "oval", "eyes": "narrow", "hair": "spiky", ...},
+{"parts": {"head": "round", "eyes": "keen", "hair": "spiky", "hat": "", ...},
  "ramps": {"skin": "tan", "hair": "black", "iris": "brown", "iris_r": "green", ...},
- "offsets": {"eyes": [0, -1], "eyes_spacing": 1, "mouth": [0, 1]}}
+ "offsets": {"eyes": {"y": -1, "spacing": 1}, "mouth": {"y": 1}}}
 ```
 
-- **Generics:** the recipe is rolled from a seed and saved with the unit. Skin,
-  hair and iris ramps are the unit's colors (`Unit.colors`, rolled from its race's
-  pools, see `docs/races.md`): the same names as its map sprite's, so every name a
-  race can roll has a ramp in `portrait_ramps.cfg` (the `map_sprites` tests check).
-  Parts (ears...) come from the race too, and cloth colors from the faction.
-- **Named characters:** a recipe in a data file. The offline tool is mainly a
-  preview where you pick parts, ramps and offsets and see the result. It can also
-  bake a PNG for a character who needs hand-drawn touches, and a baked PNG takes
-  priority over the recipe.
+- **Generics:** the recipe is rolled from a seed for the unit's gender and saved
+  with the unit. Skin, hair and iris ramps are the unit's colors (`Unit.colors`,
+  rolled from its race's pools, see `docs/races.md`): the same names as its map
+  sprite's, so every name a race can roll has a ramp in `portrait_ramps.cfg` (the
+  `map_sprites` tests check). Parts (ears...) could come from the race too, and
+  cloth colors from the faction.
+- **Named characters:** a recipe in `data/portrait_presets.cfg`, made in the editor.
+  It can also bake a PNG for a character who needs hand-drawn touches, and a baked
+  PNG takes priority over the recipe.
 
-Composition is a few thousand pixel lookups per layer at 90x90, so it runs on the
-CPU once when a portrait is first needed, then caches. A palette shader is the
-alternative if that ever matters.
+Composition is a few thousand pixel lookups per layer, so it runs on the CPU once
+when a portrait is first needed, then caches (`Portraits.texture`).
 
 ## Open questions
 
-- **Size on screen.** The art is 96x80; the dialogue box's slot is 44x44. FE
-  shows the full mugshot in dialogue and a 32x32 crop in menus, so the box needs
-  room, and each crop could be a rect in data.
-- **Ramp length.** 4 shades fits the monk. Do any parts want 5?
-- **Flipping.** Portraits facing right (dialogue's right slot) by mirroring:
-  this needs mirrored offsets, and asymmetric parts (a scar, an eyepatch) stay
-  mirrored.
+- **Size on screen.** The dialogue box's slot is 44x44; FE shows the full mugshot in
+  dialogue and a 32x32 crop in menus, so the box needs room, and each crop could be
+  a rect in data.
+- **Flipping.** Portraits facing right (dialogue's right slot) by mirroring: this
+  needs mirrored offsets, and asymmetric parts (a scar, an eyepatch) stay mirrored.
 - **Named characters:** recipes only, or mostly baked PNGs with hand edits?
