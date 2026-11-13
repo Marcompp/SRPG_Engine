@@ -247,12 +247,22 @@ static func sprite(parent: Control, frames: Dictionary, team: Unit.Team, rect: R
 	return view
 
 
-## A portrait placeholder in a gilded frame, until units have portraits: team color with
-## the class icon (or initial), as on the status screen.
+## A unit's portrait in a gilded frame on its team color, as large as fits; without
+## one, the class icon (or initial), as on the status screen.
 static func portrait(parent: Control, u: Unit, rect: Rect2) -> void:
 	var frame := box(parent, rect, Factions.color_of(u).darkened(0.3), Color(UiTheme.GOLD, 0.6))
+	var face := u.portrait_texture()
 	var pixels := ClassIcon.for_class(u.unit_class)
-	if not pixels.is_empty():
+	if face != null:
+		var view := TextureRect.new()
+		view.texture = face
+		view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		view.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		view.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		view.size = rect.size
+		frame.clip_contents = true
+		frame.add_child(view)
+	elif not pixels.is_empty():
 		var side := minf(rect.size.x, rect.size.y) * 0.55
 		icon(frame, pixels, (rect.size - Vector2(side, side)) / 2.0, side, Color.WHITE)
 	else:

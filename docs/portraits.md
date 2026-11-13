@@ -2,9 +2,9 @@
 
 GBA Fire Emblem–style mugshots **assembled from layered parts and painted from
 color ramps**, so generic units get a unique face at runtime and named characters
-are presets made with the same parts. The pipeline, the composer, the rules and the
-dev tool work; the game doesn't show portraits yet (dialogue and the status screen
-still draw placeholders: `scripts/dialogue_box.gd`, `scripts/status_screen.gd`).
+are presets made with the same parts. Units roll and keep one (`Unit.portrait`), and
+dialogue, the status screen and the prep screens show it; units of races without
+parts yet keep the placeholder (team color with the class icon or letter).
 
 ## What exists
 
@@ -34,8 +34,8 @@ still draw placeholders: `scripts/dialogue_box.gd`, `scripts/status_screen.gd`).
 
 The art was made in a workshop outside the repo (`gitignore/Portrait Workshopp/`,
 with an HTML creator that previews the same rules); the files here are its cleaned
-result. Not built yet: animation frames, mirroring, race and faction pools, showing
-portraits in game.
+result. Not built yet: animation frames, race and faction part pools, faction cloth
+colors, parts for non-human races.
 
 **Size.** 112x98. Nothing assumes it: the size is the art's canvas, recorded by the
 export (`index.cfg` `[canvas]`) and read as `Portraits.SIZE`.
@@ -178,24 +178,33 @@ while text types.
  "offsets": {"eyes": {"y": -1, "spacing": 1}, "mouth": {"y": 1}}}
 ```
 
-- **Generics:** the recipe is rolled from a seed for the unit's gender and saved
-  with the unit. Skin, hair and iris ramps are the unit's colors (`Unit.colors`,
-  rolled from its race's pools, see `docs/races.md`): the same names as its map
-  sprite's, so every name a race can roll has a ramp in `portrait_ramps.cfg` (the
-  `map_sprites` tests check). Parts (ears...) could come from the race too, and
-  cloth colors from the faction.
+- **Units** (`Unit.portrait`, `Portraits.for_unit`): a roster's `"portrait"` names a
+  preset or gives a recipe; otherwise the unit rolls one for its gender when it's
+  created, and keeps it (saves too; units from older saves roll theirs once). A
+  named unit's roll is seeded by its name, so a recurring character looks the same
+  in every map; a generic's is random. Only races listed in `[units] races` of
+  `data/portraits.cfg` roll one (the parts are human heads); the rest show the
+  placeholder. Skin, hair and each eye are the unit's colors (`Unit.colors`, rolled
+  from its race's pools, see `docs/races.md`, `[units] colors` maps them to roles):
+  the same names as its map sprite's, so every name a race can roll has a ramp in
+  `portrait_ramps.cfg` (the `map_sprites` tests check). Cloth colors are rolled for
+  now; the faction could give them.
 - **Named characters:** a recipe in `data/portrait_presets.cfg`, made in the editor.
   It can also bake a PNG for a character who needs hand-drawn touches, and a baked
   PNG takes priority over the recipe.
+- **On screen:** dialogue shows portraits at 3x (336x294 slots), standing free and
+  facing the middle: the art faces left, so the three left slots mirror it, and the
+  far slots reach into the sides of a 16:9 screen. The status screen shows it at 3x
+  on the team color, cut to the head and shoulders by its frame (`PORTRAIT_CROP`),
+  and the prep screens scale it to their frames.
 
 Composition is a few thousand pixel lookups per layer, so it runs on the CPU once
 when a portrait is first needed, then caches (`Portraits.texture`).
 
 ## Open questions
 
-- **Size on screen.** The dialogue box's slot is 44x44; FE shows the full mugshot in
-  dialogue and a 32x32 crop in menus, so the box needs room, and each crop could be
-  a rect in data.
-- **Flipping.** Portraits facing right (dialogue's right slot) by mirroring: this
-  needs mirrored offsets, and asymmetric parts (a scar, an eyepatch) stay mirrored.
+- **Crops.** FE shows a small crop in menus (32x32); each crop could be a rect in
+  data, around the face.
+- **Flipping.** The left dialogue slots mirror the whole portrait, so asymmetric
+  parts (a scar, an eyepatch) swap sides there.
 - **Named characters:** recipes only, or mostly baked PNGs with hand edits?

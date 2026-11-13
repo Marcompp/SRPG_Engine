@@ -1192,13 +1192,14 @@ func _bring_back(u: Unit) -> void:
 	u.modulate = Color.WHITE
 
 
-## Portrait data for a speaker: a unit's colors and token letter, or a neutral
-## portrait for labels with no unit ("Messenger", translated like the lines).
+## Portrait data for a speaker: a unit's portrait (with its colors and token letter
+## for the placeholder, if it has none), or a neutral placeholder for labels with no
+## unit ("Messenger", translated like the lines).
 func _speaker(speaker_name: String) -> Dictionary:
 	for u in battle.all_units():
 		if u.unit_name == speaker_name:
 			var color: Color = Factions.color_of(u)
-			return {"name": speaker_name, "color": color, "letter": u.token_letter()}
+			return {"name": speaker_name, "color": color, "letter": u.token_letter(), "portrait": u.portrait_texture()}
 	var label := tr(speaker_name)
 	return {"name": label, "color": Color(0.45, 0.45, 0.5), "letter": label.left(1)}
 

@@ -20,22 +20,25 @@ const FAST := 4.0
 const BLIP_EVERY := 3
 const MARGIN := 28.0
 const BOX_HEIGHT := 150.0
-## Portrait slots: 2x the portraits' 96x80, a placeholder until units have portraits.
-const PORTRAIT := Vector2(192, 160)
+## Portrait slots: 3x the portraits' 112x98 (Portraits.SIZE). Units without a portrait
+## get a placeholder: their team color and token letter.
+const PORTRAIT := Vector2(336, 294)
 ## How far the portraits and the name plate reach down behind / over the box's edge.
 const TUCK := 14.0
 const NARRATOR := ""
 ## The portrait slots, left to right (events' @enter and @shift name them).
 const SLOTS: Array[String] = ["far_left", "mid_left", "left", "right", "mid_right", "far_right"]
-## Each slot's left edge in FRAME units: three a side, overlapping, as in GBA FE.
-const SLOT_X: Array[float] = [0.0, 128.0, 256.0, 512.0, 640.0, 768.0]
+## Each slot's left edge in FRAME units: three a side, overlapping, as in GBA FE. The
+## outer ones reach past the frame, into the sides of a 16:9 screen.
+const SLOT_X: Array[float] = [-80.0, 32.0, 144.0, 480.0, 592.0, 704.0]
 ## The slots a speaker gets with no @enter: one a side.
 const LEFT := 2
 const RIGHT := 3
 
 ## Tests set this: lines show in full and continue at once.
 static var auto_advance := false
-## Portraits: [{"name", "color", "letter"} or {}] for each of SLOTS.
+## Portraits: [{"name", "color", "letter", optional "portrait" (a Texture2D)} or {}] for
+## each of SLOTS.
 var slots: Array = [{}, {}, {}, {}, {}, {}]
 ## The box at the top of the screen instead of the bottom.
 var at_top := false:
@@ -50,6 +53,7 @@ var _name_label: Label
 var _text: Label
 var _portraits: Array[Panel] = []
 var _letters: Array[Label] = []
+var _faces: Array[TextureRect] = []
 var _arrow: Polygon2D
 ## The keys: hold X to type faster, S to skip the scene.
 var _hint: Label
@@ -76,8 +80,15 @@ func _ready() -> void:
 		letter.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		letter.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		frame.add_child(letter)
+		var face := TextureRect.new()
+		face.size = PORTRAIT
+		face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		face.stretch_mode = TextureRect.STRETCH_SCALE
+		face.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		frame.add_child(face)
 		_portraits.append(frame)
 		_letters.append(letter)
+		_faces.append(face)
 	_box = PanelContainer.new()
 	_box.size = Vector2(UiLayer.FRAME.x - 2 * MARGIN, BOX_HEIGHT)
 	add_child(_box)
@@ -253,12 +264,21 @@ func _refresh_portraits(speaking: int) -> void:
 		# The speaker in front of the portraits it overlaps.
 		if side == speaking:
 			move_child(_portraits[side], _box.get_index() - 1)
-		var style := StyleBoxFlat.new()
-		style.bg_color = (s.color as Color).darkened(0.3)
-		style.border_color = UiTheme.GOLD
-		style.set_border_width_all(1)
-		style.shadow_color = Color(0, 0, 0, 0.35)
-		style.shadow_size = 10
+		# A portrait stands free, facing the middle (the art faces left, so the left
+		# slots mirror it); without one, a framed placeholder with the token letter.
+		var face: Texture2D = s.get("portrait")
+		_faces[side].texture = face
+		_faces[side].flip_h = side < RIGHT
+		_letters[side].visible = face == null
+		var style: StyleBox = StyleBoxEmpty.new()
+		if face == null:
+			var flat := StyleBoxFlat.new()
+			flat.bg_color = (s.color as Color).darkened(0.3)
+			flat.border_color = UiTheme.GOLD
+			flat.set_border_width_all(1)
+			flat.shadow_color = Color(0, 0, 0, 0.35)
+			flat.shadow_size = 10
+			style = flat
 		_portraits[side].add_theme_stylebox_override("panel", style)
 		_letters[side].text = s.letter
 		# The listener is dimmed, as in GBA FE.

@@ -66,6 +66,12 @@ var colors := {}
 ## Generic units (roster "generic": true) get a random name (see Names) and show
 ## their class's initial on the map instead of their name's.
 var generic := false
+## Its portrait (see Portraits.for_unit): roster "portrait" names a preset
+## (data/portrait_presets.cfg) or gives a recipe; otherwise it's rolled for its gender
+## and colors (a named unit's from its name, so it looks the same in every map), if
+## its race has portrait parts. {} for none: the placeholder shows. A generic's shows
+## generic eyes; the rolled eyes stay for when it's recruited.
+var portrait := {}
 ## Bosses: roster "boss": true, or the "boss" AI preset. Defeating one is a
 ## biography moment.
 var is_boss := false
@@ -377,6 +383,7 @@ static func create(p_name: String, p_team: Team, p_cell: Vector2i, stats: Dictio
 	u.generic = stats.get("generic", false)
 	if u.generic:
 		u.unit_name = u.race if Races.is_species(u.race) else Names.random(u.race, u.gender)
+	u.portrait = Portraits.for_unit(stats.get("portrait"), u.race, u.gender, u.colors, "" if u.generic else u.unit_name)
 	u.is_boss = stats.get("boss", false) or stats.get("ai", {}).get("preset", "") == "boss"
 	u.biography.assign(stats.get("bio", []))
 	u.personal_skills.assign(stats.get("skills", []))
@@ -688,10 +695,15 @@ func badge_key() -> String:
 	return "_".join(parts) if not parts.is_empty() else "foot"
 
 
-## The unit's letter: its dialogue portrait, and its map token and status screen
-## portrait when its class has no icon (see ClassIcon).
+## The unit's letter: its map token, and its portrait placeholder when it has no
+## portrait (and, on the status screen, its class has no icon: see ClassIcon).
 func token_letter() -> String:
 	return unit_class.left(1) if generic else unit_name.left(1)
+
+
+## Its portrait, or null for none (the placeholder shows).
+func portrait_texture() -> Texture2D:
+	return Portraits.unit_texture(portrait, generic)
 
 
 func has_ability(ability: String) -> bool:

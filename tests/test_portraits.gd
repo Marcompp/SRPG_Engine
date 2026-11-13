@@ -245,6 +245,35 @@ func test_portrait_random() -> void:
 		check_eq(Portraits.preset_image(name).get_size(), Portraits.SIZE, name + "'s portrait")
 
 
+func test_unit_portraits() -> void:
+	var colors := {"skin": "tan", "hair": "black", "eye_l": "green", "eye_r": "brown"}
+	var iris := Portraits.for_unit(null, "Human", "female", colors, "Iris")
+	check_eq(iris.ramps.skin, "tan", "a rolled portrait keeps the unit's skin")
+	check_eq([iris.ramps.hair, iris.ramps.iris_l, iris.ramps.iris_r], ["black", "green", "brown"], "...hair and each eye")
+	for slot: String in iris.parts:
+		check(Portraits.fits(slot, iris.parts[slot], "female"), "%s/%s fits her" % [slot, iris.parts[slot]])
+	check_eq(Portraits.for_unit(null, "Human", "female", colors, "Iris"), iris, "a named unit rolls the same face every time")
+	check_eq(Portraits.for_unit(null, "Lizal", "male", colors), {}, "races without parts get none")
+	check_eq(Portraits.for_unit("Brother Aldo", "Lizal", "male", colors), {"preset": "Brother Aldo"}, "a roster can name a preset")
+	check_eq(Vector2i(Portraits.unit_texture({"preset": "Brother Aldo"}).get_size()), Portraits.SIZE, "...which shows")
+	var given := Portraits.for_unit({"parts": {"hair": "bob"}, "ramps": {"skin": "pale"}}, "Human", "male", colors)
+	check_eq([given.parts.hair, given.ramps.skin, given.ramps.hair], ["bob", "pale", "black"], "a roster recipe keeps its picks; colors fill the rest")
+	check(Portraits.unit_texture({}) == null, "no portrait, no texture")
+	# A unit rolls one (generics show the generic eyes), and old saves get one.
+	var u := Unit.create("Iris", Unit.Team.PLAYER, Vector2i.ZERO, {"class": "Footman", "race": "Human", "gender": "female",
+		"colors": colors, "hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5, "mov": 5})
+	check_eq(u.portrait, iris, "Unit.create rolls it from its name, gender and colors")
+	check(u.portrait_texture() != null, "...and shows it")
+	u.generic = true
+	check(u.portrait_texture() != Portraits.unit_texture(u.portrait), "a generic's shows the generic eyes")
+	var data := SaveGame.unit_to_dict(u)
+	data.erase("portrait")
+	var old := SaveGame.unit_from_dict(data)
+	check(not old.portrait.is_empty(), "a unit from before portraits rolls one")
+	u.free()
+	old.free()
+
+
 ## The default recipe with nothing over the face: no hair, hat or facial hair.
 func _bare() -> Dictionary:
 	var r := Portraits.default_recipe()

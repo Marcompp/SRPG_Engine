@@ -99,6 +99,9 @@ static func restore(battle: Battle, data: Dictionary) -> void:
 		all.append(u)
 	for i in all.size():
 		_apply(all[i], data.units[i], all)
+		if not data.units[i].has("portrait"):  # from before portraits
+			var u := all[i]
+			u.portrait = Portraits.for_unit(null, u.race, u.gender, u.colors, "" if u.generic else u.unit_name)
 	battle.danger_on = data.danger_on
 	battle.marked.assign(_decode(data.marked, all))
 	battle.lent.assign(_decode(data.get("lent", []), all))
@@ -135,6 +138,9 @@ static func unit_from_dict(data: Dictionary) -> Unit:
 	_migrate_mount(u)
 	if not Races.COLOR_KEYS.all(func(k): return u.colors.has(k)):
 		u.colors = Races.roll_colors(u.race, u.colors)
+	# From before portraits: it rolls its own, once.
+	if not data.has("portrait"):
+		u.portrait = Portraits.for_unit(null, u.race, u.gender, u.colors, "" if u.generic else u.unit_name)
 	return u
 
 

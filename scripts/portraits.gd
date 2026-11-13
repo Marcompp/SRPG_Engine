@@ -475,6 +475,50 @@ static func texture(recipe: Dictionary, generic := false) -> ImageTexture:
 	return _textures[k]
 
 
+## A unit's portrait (Unit.portrait), {} for none: `given` is the roster's "portrait"
+## (a preset's name, a recipe, or null to roll one). Units of races without parts
+## ([units] races) get none. A roll is for the unit's gender and keeps its colors;
+## `seed_name` (a named unit's name) makes it the same in every map, "" rolls anew.
+static func for_unit(given: Variant, race: String, sex: String, colors: Dictionary, seed_name := "") -> Dictionary:
+	if given is String:
+		assert(PRESETS.has(given), "no portrait preset \"%s\"" % given)
+		return {"preset": given}
+	var unit_data := GameData.section("portraits", "units")
+	if given == null and not unit_data.get("races", []).has(race):
+		return {}
+	var recipe: Dictionary
+	if given is Dictionary:
+		recipe = given.duplicate(true)
+	else:
+		var rng := RandomNumberGenerator.new()
+		if seed_name == "":
+			rng.randomize()
+		else:
+			rng.seed = hash(seed_name + "/" + race)
+		recipe = random_recipe(rng, {}, sex if GENDERS.has(sex) else "")
+	var ramps: Dictionary = recipe.get_or_add("ramps", {})
+	var by_color: Dictionary = unit_data.get("colors", {})
+	for key: String in by_color:
+		var role: String = by_color[key]
+		if colors.get(key, "") != "" and ramp_names(role).has(colors[key]) and (given == null or not ramps.has(role)):
+			ramps[role] = colors[key]
+	if ramps.has("iris_l"):
+		ramps["iris"] = ramps.iris_l
+	return recipe
+
+
+## The texture a unit's portrait (for_unit()'s) shows, or null for none.
+static func unit_texture(portrait: Dictionary, generic := false) -> Texture2D:
+	if portrait.is_empty():
+		return null
+	if portrait.has("preset"):
+		var k: String = "preset/" + portrait.preset
+		if not _textures.has(k):
+			_textures[k] = ImageTexture.create_from_image(preset_image(portrait.preset))
+		return _textures[k]
+	return texture(portrait, generic)
+
+
 ## A named character's portrait: its baked PNG if it has one, else its recipe.
 static func preset_image(name: String) -> Image:
 	var bytes := FileAccess.get_file_as_bytes(baked_path(name))

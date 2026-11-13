@@ -51,8 +51,11 @@ const VIEW_MARGIN := 12.0
 const SKILL_COLUMN := PAGE_WIDTH / 2
 ## Room for the diamond before each skill's name.
 const SKILL_INDENT := 20.0
-## A 96x80 portrait at 3x.
+## The portrait's frame. The 112x98 portrait shows in it at 3x, cut to the head and
+## shoulders: the portrait pixel at the frame's top left is PORTRAIT_CROP.
 const PORTRAIT := Vector2(288, 240)
+const PORTRAIT_SCALE := 3.0
+const PORTRAIT_CROP := Vector2(0, 4)
 ## Stat bars, like GBA's, are as long as the stat's cap: this many units per point. A
 ## stat past its cap runs on past the bar's outline, up to BAR_ROOM from its start
 ## (where the second column begins), fading out if it goes further.
@@ -349,19 +352,30 @@ func _render() -> void:
 
 
 func _render_left() -> void:
-	# Portrait placeholder in a gilded frame: team color, class icon or initial, movement
-	# badge (until units have portraits).
+	# The portrait in a gilded frame on its team color, cut to the head; without one,
+	# the class icon or initial. Then the movement badge.
 	var frame := PanelContainer.new()
 	frame.position = Vector2(MARGIN, MARGIN)
 	_left.add_child(frame)
 	var portrait := Panel.new()
 	portrait.custom_minimum_size = PORTRAIT
+	portrait.clip_contents = true
 	var style := StyleBoxFlat.new()
 	style.bg_color = Factions.color_of(unit).darkened(0.3)
 	portrait.add_theme_stylebox_override("panel", style)
 	frame.add_child(portrait)
+	var face := unit.portrait_texture()
 	var icon := ClassIcon.for_class(unit.unit_class)
-	if not icon.is_empty():
+	if face != null:
+		var view := TextureRect.new()
+		view.texture = face
+		view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		view.stretch_mode = TextureRect.STRETCH_SCALE
+		view.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		view.size = Vector2(face.get_size()) * PORTRAIT_SCALE
+		view.position = -PORTRAIT_CROP * PORTRAIT_SCALE
+		portrait.add_child(view)
+	elif not icon.is_empty():
 		var view := ClassIcon.new()
 		view.pixels = icon
 		view.position = Vector2(48, 32)
