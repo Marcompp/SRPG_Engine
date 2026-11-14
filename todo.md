@@ -24,7 +24,6 @@ keeps the rest.
   waking up; check it again in the next playtest
 
 **Engine**
-- [ ] Selecting a grayed out option in prep plays the select SF and makes the text golden?
 - [ ] Notices, next: jingles (the map music dips while one plays; needs the sound files), forage finds,
   skills learned, weapon ranks, recruits
 - [ ] Skipping single lines of dialogue (low priority). S skips a scene and holding X types faster
@@ -37,7 +36,6 @@ keeps the rest.
   auras in Skills.battle_mods would cut it further
 - [ ] Spells should be able to damage breakable terrain
 - [ ] House events/dialogue seem to take a while to load
-- [ ] Unusable weapons blend in with empty item slots
 - [ ] After taming, the Beastmaster kept using the selected animation (Tame now clears its facing: check in game)
 
 ## Events

@@ -260,7 +260,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if info and mode == "stable" and index < Campaign.all_mounts().size():
 		_start_rename(Campaign.all_mounts()[index].mount)
 		return
-	Sound.play("confirm" if accept or info else "cancel" if cancel else "cursor")
+	# A greyed-out option plays only "invalid" (in _accept), not "confirm" first.
+	if not (accept and _unavailable() != ""):
+		Sound.play("confirm" if accept or info else "cancel" if cancel else "cursor")
 	message = ""
 	if mode == "status":
 		# Detail mode: arrows move the highlight, D or X go back to browsing.
@@ -1137,7 +1139,8 @@ func _render_footer() -> void:
 				"items_cmd":
 					text = tr(ITEM_COMMAND_HELP[ITEM_COMMANDS[index]])
 	var foot := PrepUi.label(_view, text, Vector2(40, FOOTER_Y), &"SubLabel", 19)
-	if message != "":
+	# Gold marks what just happened; why an option is greyed out stays plain, as on hover.
+	if message != "" and message != _unavailable():
 		foot.add_theme_color_override("font_color", UiTheme.GOLD_BRIGHT)
 	# The key hints in a row, then moved so the last one ends at the margin.
 	var row := Control.new()

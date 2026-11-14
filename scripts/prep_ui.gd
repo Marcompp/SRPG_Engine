@@ -136,10 +136,12 @@ static func wear_note(item: Dictionary) -> String:
 static func item_row(parent: Control, item: Dictionary, rect: Rect2, note := "", faded := false) -> void:
 	var y := rect.position.y + (rect.size.y - 30) / 2.0
 	var x := rect.position.x
-	var color := FADED if item.is_empty() or faded else UiTheme.TEXT
+	# Only an empty slot is fully faded. A faded item (unusable, unaffordable...) keeps
+	# its icon and gets lighter text, so it never passes for an empty slot.
+	var color := FADED if item.is_empty() else UiTheme.DIM if faded else UiTheme.TEXT
 	if not item.is_empty():
 		box(parent, Rect2(x, y, 30, 30), Color(UiTheme.GOLD, 0.12))
-		icon(parent, ClassIcon.for_item(item), Vector2(x + 4.5, y + 4.5), ICON, UiTheme.GOLD_BRIGHT if not faded else FADED)
+		icon(parent, ClassIcon.for_item(item), Vector2(x + 4.5, y + 4.5), ICON, UiTheme.GOLD_BRIGHT)
 	var name_label := label(parent, item.get("name", TranslationServer.translate("Empty")), Vector2(x + 44, y - 2))
 	name_label.add_theme_color_override("font_color", color)
 	var right := rect.end.x
