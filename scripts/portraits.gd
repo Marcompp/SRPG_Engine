@@ -29,6 +29,8 @@ const EFFECTS: Array[String] = ["shadow", "light", "mask"]
 const GENDERS: Array[String] = ["male", "female"]
 ## Rule fields portrait_rules.cfg can use (its header explains them).
 const RULE_FIELDS: Array[String] = ["gender", "tags", "excludes", "requires", "hides", "restack", "moves", "roll"]
+## What an outfit's "when" can match a unit's class by (portraits.cfg [outfits]).
+const OUTFIT_WHEN: Array[String] = ["trainee", "move", "tags", "weapons"]
 
 static var STACK: Array[String]
 static var OPTIONAL: Array[String]
@@ -40,6 +42,10 @@ static var RAMPS: Dictionary
 static var PRESETS: Dictionary
 ## {slot: {variant: rule}} from portrait_rules.cfg.
 static var RULES: Dictionary
+## What units roll by class (portraits.cfg [outfits]) and the colors their clothes
+## come in, by side ([outfit_colors]).
+static var OUTFITS: Dictionary
+static var OUTFIT_COLORS: Dictionary
 ## The canvas every part is placed on (the art's size).
 static var SIZE := Vector2i(112, 98)
 ## Exported parts: {slot: {variant: {piece: {"file", "pos"}}}}; the plain piece is "main".
@@ -75,6 +81,8 @@ static func reload() -> void:
 	RAMPS = GameData.entries("portrait_ramps")
 	PRESETS = GameData.entries("portrait_presets")
 	RULES = GameData.entries("portrait_rules")
+	OUTFITS = GameData.section("portraits", "outfits")
+	OUTFIT_COLORS = GameData.section("portraits", "outfit_colors")
 	_role_names.clear()
 	_role_index.clear()
 	_shades.clear()
@@ -315,16 +323,21 @@ static func default_recipe(sex := "") -> Dictionary:
 
 
 ## A random recipe for `sex` ("" for either). `pools` narrows the ramp picks, by role
-## or family: {"skin": ["tan", "brown"], "cloth": ["red"]}. Parts that clash or have
-## "roll": false are never picked.
-static func random_recipe(rng: RandomNumberGenerator, pools := {}, sex := "") -> Dictionary:
+## or family: {"skin": ["tan", "brown"], "cloth": ["red"]}. `part_pools` narrows the
+## part picks by slot (an outfit's "parts": "" leaves an optional slot empty, and a
+## variant listed twice is twice as likely); a slot with nothing in it that fits `sex`
+## rolls as usual. Parts that clash or have "roll": false are never picked.
+static func random_recipe(rng: RandomNumberGenerator, pools := {}, sex := "", part_pools := {}) -> Dictionary:
 	var parts := {}
 	for _attempt in 50:
 		parts = {}
 		for slot in recipe_slots():
 			var all: Array = PARTS.get(slot, {}).keys().filter(func(v): return rule(slot, v).get("roll", true))
 			var options: Array = all.filter(func(v): return fits(slot, v, sex))
-			if OPTIONAL.has(slot):
+			var listed: Array = part_pools.get(slot, []).filter(func(v): return options.has(v) or (v == "" and OPTIONAL.has(slot)))
+			if not listed.is_empty():
+				parts[slot] = listed[rng.randi() % listed.size()]
+			elif OPTIONAL.has(slot):
 				parts[slot] = options[rng.randi() % options.size()] \
 					if not options.is_empty() and rng.randf() < SLOTS.get(slot, {}).get("chance", 0.5) else ""
 			elif not (options if not options.is_empty() else all).is_empty():
@@ -334,7 +347,7 @@ static func random_recipe(rng: RandomNumberGenerator, pools := {}, sex := "") ->
 			break
 	var ramps := {}
 	for role: String in ROLES:
-		if ROLES[role].get("fixed", false):
+		if ROLES[role].get("fixed", false) or not (ROLES[role].get("roll", true) or pools.has(role)):
 			continue
 		var options: Array = pools.get(role, pools.get(family(role), ramp_names(role)))
 		options = options.filter(func(r): return ramp_names(role).has(r))
@@ -479,7 +492,10 @@ static func texture(recipe: Dictionary, generic := false) -> ImageTexture:
 ## (a preset's name, a recipe, or null to roll one). Units of races without parts
 ## ([units] races) get none. A roll is for the unit's gender and keeps its colors;
 ## `seed_name` (a named unit's name) makes it the same in every map, "" rolls anew.
-static func for_unit(given: Variant, race: String, sex: String, colors: Dictionary, seed_name := "") -> Dictionary:
+## Its parts come from its class's outfit (outfit_for()) and its clothes' colors from
+## a set its side (a Factions.KEYS value) can wear.
+static func for_unit(given: Variant, race: String, sex: String, colors: Dictionary, seed_name := "",
+		unit_class := "", side := "") -> Dictionary:
 	if given is String:
 		assert(PRESETS.has(given), "no portrait preset \"%s\"" % given)
 		return {"preset": given}
@@ -495,7 +511,15 @@ static func for_unit(given: Variant, race: String, sex: String, colors: Dictiona
 			rng.randomize()
 		else:
 			rng.seed = hash(seed_name + "/" + race)
-		recipe = random_recipe(rng, {}, sex if GENDERS.has(sex) else "")
+		var pools := {}
+		var sets := outfit_colors_for(side)
+		if not sets.is_empty():
+			var colors_set: Dictionary = OUTFIT_COLORS[sets[rng.randi() % sets.size()]]
+			for role: String in colors_set:
+				if role != "sides":
+					pools[role] = colors_set[role] if colors_set[role] is Array else [colors_set[role]]
+		var outfit: Dictionary = OUTFITS.get(outfit_for(unit_class), {})
+		recipe = random_recipe(rng, pools, sex if GENDERS.has(sex) else "", outfit.get("parts", {}))
 	var ramps: Dictionary = recipe.get_or_add("ramps", {})
 	var by_color: Dictionary = unit_data.get("colors", {})
 	for key: String in by_color:
@@ -505,6 +529,26 @@ static func for_unit(given: Variant, race: String, sex: String, colors: Dictiona
 	if ramps.has("iris_l"):
 		ramps["iris"] = ramps.iris_l
 	return recipe
+
+
+## The outfit ([outfits]) a class rolls its portrait from: the first whose "when"
+## matches it (any of its fields), or "" for none (anything goes).
+static func outfit_for(unit_class: String) -> String:
+	var c: Dictionary = Classes.DATA.get(unit_class, {})
+	for id: String in OUTFITS:
+		var when: Dictionary = OUTFITS[id].get("when", {})
+		if when.is_empty() or (when.has("trainee") and c.get("trainee", false) == when.trainee) \
+				or when.get("move", []).has(c.get("move", "")) \
+				or when.get("tags", []).any(func(t): return c.get("tags", []).has(t)) \
+				or when.get("weapons", []).any(func(w): return c.get("weapons", []).has(w)):
+			return id
+	return ""
+
+
+## The clothes' color sets ([outfit_colors]) `side` can roll: those without "sides" or
+## naming it.
+static func outfit_colors_for(side: String) -> Array:
+	return OUTFIT_COLORS.keys().filter(func(id): return not OUTFIT_COLORS[id].has("sides") or OUTFIT_COLORS[id].sides.has(side))
 
 
 ## The texture a unit's portrait (for_unit()'s) shows, or null for none.
@@ -536,6 +580,33 @@ static func baked_path(name: String) -> String:
 ## Mistakes in portrait_rules.cfg: unknown slots, variants, tags, fields or layers.
 static func rule_problems() -> Array[String]:
 	var problems: Array[String] = []
+	for id: String in OUTFITS:
+		var where := "[outfits] " + id
+		for field: String in OUTFITS[id].get("when", {}):
+			if not OUTFIT_WHEN.has(field):
+				problems.append("%s: when %s isn't one of %s" % [where, field, OUTFIT_WHEN])
+		for slot: String in OUTFITS[id].get("parts", {}):
+			if not recipe_slots().has(slot):
+				problems.append("%s: %s isn't a slot" % [where, slot])
+				continue
+			for v: String in OUTFITS[id].parts[slot]:
+				if not PARTS[slot].has(v) and not (v == "" and OPTIONAL.has(slot)):
+					problems.append("%s: %s has no variant \"%s\"" % [where, slot, v])
+	for id: String in OUTFIT_COLORS:
+		var where := "[outfit_colors] " + id
+		for role: String in OUTFIT_COLORS[id]:
+			if role == "sides":
+				for side: String in OUTFIT_COLORS[id].sides:
+					if not Factions.KEYS.values().has(side):
+						problems.append("%s: no side \"%s\"" % [where, side])
+				continue
+			if not _ramps.has(role):
+				problems.append("%s: %s isn't a role with ramps" % [where, role])
+				continue
+			var names: Array = OUTFIT_COLORS[id][role] if OUTFIT_COLORS[id][role] is Array else [OUTFIT_COLORS[id][role]]
+			for n: String in names:
+				if not ramp_names(role).has(n):
+					problems.append("%s: %s has no ramp \"%s\"" % [where, role, n])
 	for slot: String in RULES:
 		if not PARTS.has(slot):
 			problems.append("[%s] isn't a slot with parts" % slot)

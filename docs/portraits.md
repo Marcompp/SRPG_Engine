@@ -34,8 +34,8 @@ parts yet keep the placeholder (team color with the class icon or letter).
 
 The art was made in a workshop outside the repo (`gitignore/Portrait Workshopp/`,
 with an HTML creator that previews the same rules); the files here are its cleaned
-result. Not built yet: animation frames, race and faction part pools, faction cloth
-colors, parts for non-human races.
+result. Not built yet: animation frames, race part pools, roll weights by gender,
+parts for non-human races.
 
 **Size.** 112x98. Nothing assumes it: the size is the art's canvas, recorded by the
 export (`index.cfg` `[canvas]`) and read as `Portraits.SIZE`.
@@ -187,8 +187,16 @@ while text types.
   placeholder. Skin, hair and each eye are the unit's colors (`Unit.colors`, rolled
   from its race's pools, see `docs/races.md`, `[units] colors` maps them to roles):
   the same names as its map sprite's, so every name a race can roll has a ramp in
-  `portrait_ramps.cfg` (the `map_sprites` tests check). Cloth colors are rolled for
-  now; the faction could give them.
+  `portrait_ramps.cfg` (the `map_sprites` tests check). The sclera stays white
+  (`"roll": false` in `[roles]`).
+- **Outfits** (`[outfits]`): what a class wears, matched by its traits so new and
+  renamed classes need nothing: trainees are civilians, heavy units armored, staff
+  users robed, riders and fliers mounted, the rest fighters. Each lists the clothes,
+  hats and capes it rolls from (repeats weigh, `""` leaves the slot empty).
+- **Outfit colors** (`[outfit_colors]`): matching sets for the clothes' roles (cloth,
+  armor, trim, highlight), each worn by the sides it names: blues and greens for the
+  player, crimson, black and brown for enemies. A unit picks one when it rolls and
+  keeps it, so a recruit doesn't change clothes.
 - **Named characters:** a recipe in `data/portrait_presets.cfg`, made in the editor.
   It can also bake a PNG for a character who needs hand-drawn touches, and a baked
   PNG takes priority over the recipe.

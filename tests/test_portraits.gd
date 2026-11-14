@@ -245,14 +245,34 @@ func test_portrait_random() -> void:
 		check_eq(Portraits.preset_image(name).get_size(), Portraits.SIZE, name + "'s portrait")
 
 
+func test_portrait_outfits() -> void:
+	check_eq(Portraits.rule_problems(), [] as Array[String], "outfits and color sets name real parts, ramps and sides")
+	check_eq(Portraits.outfit_for("Guard"), "armored", "a class gets the first outfit that matches it")
+	check_eq(Portraits.outfit_for("Lady"), "civilian", "...trainees before staff users")
+	check_eq(Portraits.outfit_for("Mage"), "robed", "...by its weapons")
+	check_eq(Portraits.outfit_for("Gallant"), "mounted", "...by its move type")
+	var colors := {"skin": "tan", "hair": "black", "eye_l": "green", "eye_r": "brown"}
+	for i in 30:
+		var r := Portraits.for_unit(null, "Human", "male" if i % 2 else "female", colors, "", "Guard", "enemy")
+		var outfit: Array = Portraits.OUTFITS.armored.parts.clothes
+		check(outfit.has(r.parts.clothes), "an armored class rolls its outfit's clothes (%s)" % r.parts.clothes)
+		check(Portraits.outfit_colors_for("enemy").any(func(id): return Portraits.OUTFIT_COLORS[id].cloth1 == r.ramps.cloth1),
+			"an enemy's clothes come in an enemy color set (%s)" % r.ramps.cloth1)
+		check(not r.ramps.has("sclera"), "the sclera keeps its default")
+	var rng := RandomNumberGenerator.new()
+	check(Portraits.random_recipe(rng, {}, "male", {"clothes": ["wrap"]}).parts.clothes != "wrap",
+		"a pool with nothing the gender can wear rolls as usual")
+	check_eq(Portraits.random_recipe(rng, {}, "", {"hat": [""]}).parts.hat, "", "\"\" in a pool leaves the slot empty")
+
+
 func test_unit_portraits() -> void:
 	var colors := {"skin": "tan", "hair": "black", "eye_l": "green", "eye_r": "brown"}
-	var iris := Portraits.for_unit(null, "Human", "female", colors, "Iris")
+	var iris := Portraits.for_unit(null, "Human", "female", colors, "Iris", "Footman", "player")
 	check_eq(iris.ramps.skin, "tan", "a rolled portrait keeps the unit's skin")
 	check_eq([iris.ramps.hair, iris.ramps.iris_l, iris.ramps.iris_r], ["black", "green", "brown"], "...hair and each eye")
 	for slot: String in iris.parts:
 		check(Portraits.fits(slot, iris.parts[slot], "female"), "%s/%s fits her" % [slot, iris.parts[slot]])
-	check_eq(Portraits.for_unit(null, "Human", "female", colors, "Iris"), iris, "a named unit rolls the same face every time")
+	check_eq(Portraits.for_unit(null, "Human", "female", colors, "Iris", "Footman", "player"), iris, "a named unit rolls the same face every time")
 	check_eq(Portraits.for_unit(null, "Lizal", "male", colors), {}, "races without parts get none")
 	check_eq(Portraits.for_unit("Brother Aldo", "Lizal", "male", colors), {"preset": "Brother Aldo"}, "a roster can name a preset")
 	check_eq(Vector2i(Portraits.unit_texture({"preset": "Brother Aldo"}).get_size()), Portraits.SIZE, "...which shows")
@@ -262,7 +282,7 @@ func test_unit_portraits() -> void:
 	# A unit rolls one (generics show the generic eyes), and old saves get one.
 	var u := Unit.create("Iris", Unit.Team.PLAYER, Vector2i.ZERO, {"class": "Footman", "race": "Human", "gender": "female",
 		"colors": colors, "hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5, "mov": 5})
-	check_eq(u.portrait, iris, "Unit.create rolls it from its name, gender and colors")
+	check_eq(u.portrait, iris, "Unit.create rolls it from its name, gender, colors, class and side")
 	check(u.portrait_texture() != null, "...and shows it")
 	u.generic = true
 	check(u.portrait_texture() != Portraits.unit_texture(u.portrait), "a generic's shows the generic eyes")

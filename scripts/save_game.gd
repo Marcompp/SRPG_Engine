@@ -101,7 +101,8 @@ static func restore(battle: Battle, data: Dictionary) -> void:
 		_apply(all[i], data.units[i], all)
 		if not data.units[i].has("portrait"):  # from before portraits
 			var u := all[i]
-			u.portrait = Portraits.for_unit(null, u.race, u.gender, u.colors, "" if u.generic else u.unit_name)
+			u.portrait = Portraits.for_unit(null, u.race, u.gender, u.colors, "" if u.generic else u.unit_name,
+				u.unit_class, Factions.KEYS[u.team])
 	battle.danger_on = data.danger_on
 	battle.marked.assign(_decode(data.marked, all))
 	battle.lent.assign(_decode(data.get("lent", []), all))
@@ -140,7 +141,8 @@ static func unit_from_dict(data: Dictionary) -> Unit:
 		u.colors = Races.roll_colors(u.race, u.colors)
 	# From before portraits: it rolls its own, once.
 	if not data.has("portrait"):
-		u.portrait = Portraits.for_unit(null, u.race, u.gender, u.colors, "" if u.generic else u.unit_name)
+		u.portrait = Portraits.for_unit(null, u.race, u.gender, u.colors, "" if u.generic else u.unit_name,
+				u.unit_class, Factions.KEYS[u.team])
 	return u
 
 

@@ -383,7 +383,8 @@ static func create(p_name: String, p_team: Team, p_cell: Vector2i, stats: Dictio
 	u.generic = stats.get("generic", false)
 	if u.generic:
 		u.unit_name = u.race if Races.is_species(u.race) else Names.random(u.race, u.gender)
-	u.portrait = Portraits.for_unit(stats.get("portrait"), u.race, u.gender, u.colors, "" if u.generic else u.unit_name)
+	u.portrait = Portraits.for_unit(stats.get("portrait"), u.race, u.gender, u.colors, "" if u.generic else u.unit_name,
+		stats["class"], Factions.KEYS[p_team])
 	u.is_boss = stats.get("boss", false) or stats.get("ai", {}).get("preset", "") == "boss"
 	u.biography.assign(stats.get("bio", []))
 	u.personal_skills.assign(stats.get("skills", []))
