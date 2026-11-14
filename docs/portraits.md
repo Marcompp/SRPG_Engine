@@ -147,14 +147,14 @@ A generic's portrait shows `generic_eyes` (a shaded band, as FE's generics have)
 instead of its eyes and brows. The eyes and brows are still rolled and saved with
 the unit, and shown once it's recruited or becomes a named character:
 `Portraits.compose(recipe, true, generic)`. Generic eyes aren't part of recipes and
-follow the eyes' offsets.
+stay put: the eyes' offsets don't move them.
 
 ## Offsets
 
-- **Placement.** A recipe can move each slot (`x`, `y`) and push the left and right
-  pieces apart (`spacing`); `[slots]` gives the ranges a random roll picks from.
-- **Parents.** A slot can follow another one's offset and moves: brows and generic
-  eyes follow the eyes.
+- **Placement.** A recipe can move each slot (`x`, `y`) and push the right
+  piece away from the left one (`spacing`: the left eye stays); `[slots]` gives the
+  ranges a random roll picks from.
+- **Parents.** A slot can follow another one's offset and moves: brows follow the eyes.
 - **Rule moves** add on top, so a jaw shape says where its mouth goes.
 - **Features carry no skin patch.** A moved feature with a rectangle of face around
   it would misalign with the head's shading (Full's mouth still has one).

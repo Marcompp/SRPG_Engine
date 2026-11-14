@@ -290,8 +290,8 @@ static func moves_for(parts: Dictionary) -> Dictionary:
 
 
 ## How far a piece moves: its slot's offset and rule moves plus those of the slots it
-## follows, plus moves of that piece alone; spacing moves left pieces left and right
-## pieces right.
+## follows, plus moves of that piece alone; spacing moves right pieces right (the left
+## ones stay, so the left eye keeps its place).
 static func offset(recipe: Dictionary, slot: String, piece: String, moves := {}) -> Vector2i:
 	var total: Vector2i = moves.get(slot + ":" + piece, Vector2i.ZERO)
 	var spacing := 0
@@ -302,9 +302,7 @@ static func offset(recipe: Dictionary, slot: String, piece: String, moves := {})
 		total += Vector2i(o.get("x", 0), o.get("y", 0)) + moves.get(slot, Vector2i.ZERO)
 		spacing += o.get("spacing", 0)
 		slot = SLOTS.get(slot, {}).get("follows", "")
-	if piece == "left":
-		total.x -= spacing
-	elif piece == "right":
+	if piece == "right":
 		total.x += spacing
 	return total
 

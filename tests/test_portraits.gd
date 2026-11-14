@@ -129,11 +129,11 @@ func test_portrait_offsets() -> void:
 	r.offsets = {"eyes": {"y": -2}}
 	check_eq(_owned(r, "eyes/"), Rect2i(before.position + Vector2i(0, -2), before.size), "eyes up 2")
 	r.offsets = {"eyes": {"spacing": 1}}
-	check_eq(_owned(r, "eyes/"), before.grow_individual(1, 0, 1, 0), "eyes 1 farther apart each")
+	check_eq(_owned(r, "eyes/"), before.grow_individual(0, 0, 1, 0), "the right eye 1 farther, the left stays")
 	r.offsets = {"eyes": {"y": -1, "spacing": 2}, "brows": {"x": 1}}
-	check_eq(Portraits.offset(r, "brows", "left"), Vector2i(-1, -1), "brows follow their eye")
+	check_eq(Portraits.offset(r, "brows", "left"), Vector2i(1, -1), "brows follow their eye")
 	check_eq(Portraits.offset(r, "brows", "right"), Vector2i(3, -1), "...on both sides")
-	check_eq(Portraits.offset(r, "generic_eyes", "main"), Vector2i(0, -1), "generic eyes follow the eyes too")
+	check_eq(Portraits.offset(r, "generic_eyes", "main"), Vector2i.ZERO, "generic eyes stay put")
 
 
 func test_portrait_shadows() -> void:
