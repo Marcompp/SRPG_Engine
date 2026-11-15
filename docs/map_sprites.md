@@ -223,8 +223,23 @@ fixed when it's made, kept in any class), so any sprite's head has to fit any bo
   Beastmaster) show around smaller heads, as they should. Copies of the head on other
   layers don't: they belong in Head.
 
-Next: a back piece for heads (long hair behind the body), portrait parts (hats,
-hairstyles) naming the map head they use, race heads (non-humanoid races) over headgear.
+- **A unit's head** (`Unit.head`, 2026-11-14): a sprite's name, set once when the unit
+  is made and saved, so it's kept in every class (`MapSprites.starting_head`). A
+  roster's `"head"` sets it. A rolled portrait (every generic's) takes its first
+  class's head, and its portrait wears that head's pieces: `data/map_sprites.cfg`
+  [heads] `portrait` gives each head's portrait pieces by slot (the Archer's head is a
+  `kettle` hat). A given portrait (a preset or a recipe) picks the head instead: its
+  hat's, else its headband's, else its hair's, the first sprite listed with that piece
+  (so the Footman's for `plain_helm`, over the Jouster's and the Guard's); with none,
+  its class's. A head's portrait leaves the headgear slots (hat, headband) it doesn't
+  list empty: the Swordsman's `plain` headband rolls no helm over it. Saves
+  from before heads pick one the same way when loaded, and renamed classes' heads
+  follow. Heads with no pieces listed roll their portrait's hat from the class's outfit,
+  as before (the outfits are a stopgap until each class's head has its pieces; clothes
+  are to follow the torso the same way).
+
+Next: a back piece for heads (long hair behind the body), map heads for hairstyles,
+race heads (non-humanoid races) over headgear.
 - **Rendering:** compose a unit's layers into one cached strip when its look changes
   (spawn, equip, class change), then draw it as one sprite with one shader.
 

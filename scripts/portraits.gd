@@ -490,10 +490,11 @@ static func texture(recipe: Dictionary, generic := false) -> ImageTexture:
 ## (a preset's name, a recipe, or null to roll one). Units of races without parts
 ## ([units] races) get none. A roll is for the unit's gender and keeps its colors;
 ## `seed_name` (a named unit's name) makes it the same in every map, "" rolls anew.
-## Its parts come from its class's outfit (outfit_for()) and its clothes' colors from
-## a set its side (a Factions.KEYS value) can wear.
+## Its parts come from its class's outfit (outfit_for()), with `head_pieces` (its map
+## head's: MapSprites.head_pools) over those slots, and its clothes' colors from a set
+## its side (a Factions.KEYS value) can wear.
 static func for_unit(given: Variant, race: String, sex: String, colors: Dictionary, seed_name := "",
-		unit_class := "", side := "") -> Dictionary:
+		unit_class := "", side := "", head_pieces := {}) -> Dictionary:
 	if given is String:
 		assert(PRESETS.has(given), "no portrait preset \"%s\"" % given)
 		return {"preset": given}
@@ -517,7 +518,7 @@ static func for_unit(given: Variant, race: String, sex: String, colors: Dictiona
 				if role != "sides":
 					pools[role] = colors_set[role] if colors_set[role] is Array else [colors_set[role]]
 		var outfit: Dictionary = OUTFITS.get(outfit_for(unit_class), {})
-		recipe = random_recipe(rng, pools, sex if GENDERS.has(sex) else "", outfit.get("parts", {}))
+		recipe = random_recipe(rng, pools, sex if GENDERS.has(sex) else "", outfit.get("parts", {}).merged(head_pieces, true))
 	var ramps: Dictionary = recipe.get_or_add("ramps", {})
 	var by_color: Dictionary = unit_data.get("colors", {})
 	for key: String in by_color:
@@ -527,6 +528,16 @@ static func for_unit(given: Variant, race: String, sex: String, colors: Dictiona
 	if ramps.has("iris_l"):
 		ramps["iris"] = ramps.iris_l
 	return recipe
+
+
+## The parts of a portrait as for_unit() takes or gives it: a preset's name, a recipe,
+## or {"preset": name}. {} for anything else.
+static func parts_of(portrait: Variant) -> Dictionary:
+	if portrait is String:
+		return PRESETS.get(portrait, {}).get("parts", {})
+	if portrait is Dictionary:
+		return PRESETS.get(portrait.preset, {}).get("parts", {}) if portrait.has("preset") else portrait.get("parts", {})
+	return {}
 
 
 ## The outfit ([outfits]) a class rolls its portrait from: the first whose "when"
@@ -588,7 +599,7 @@ static func rule_problems() -> Array[String]:
 				problems.append("%s: %s isn't a slot" % [where, slot])
 				continue
 			for v: String in OUTFITS[id].parts[slot]:
-				if not PARTS[slot].has(v) and not (v == "" and OPTIONAL.has(slot)):
+				if not PARTS.get(slot, {}).has(v) and not (v == "" and OPTIONAL.has(slot)):
 					problems.append("%s: %s has no variant \"%s\"" % [where, slot, v])
 	for id: String in OUTFIT_COLORS:
 		var where := "[outfit_colors] " + id

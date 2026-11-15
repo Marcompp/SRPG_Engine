@@ -103,6 +103,8 @@ static func restore(battle: Battle, data: Dictionary) -> void:
 			var u := all[i]
 			u.portrait = Portraits.for_unit(null, u.race, u.gender, u.colors, "" if u.generic else u.unit_name,
 				u.unit_class, Factions.KEYS[u.team])
+		if not data.units[i].has("head"):  # from before heads: its portrait's, else its class's
+			all[i].head = MapSprites.starting_head(all[i].portrait, all[i].unit_class, all[i].mount.get("species", ""))
 	battle.danger_on = data.danger_on
 	battle.marked.assign(_decode(data.marked, all))
 	battle.lent.assign(_decode(data.get("lent", []), all))
@@ -143,6 +145,9 @@ static func unit_from_dict(data: Dictionary) -> Unit:
 	if not data.has("portrait"):
 		u.portrait = Portraits.for_unit(null, u.race, u.gender, u.colors, "" if u.generic else u.unit_name,
 				u.unit_class, Factions.KEYS[u.team])
+	# From before heads: its portrait's, else its class's, once.
+	if not data.has("head"):
+		u.head = MapSprites.starting_head(u.portrait, u.unit_class, u.mount.get("species", ""))
 	return u
 
 
@@ -187,6 +192,10 @@ static func _migrate_classes(u: Unit, data: Dictionary) -> void:
 	u.unit_class = Classes.current_id(u.unit_class)
 	u.transformed_from = Classes.current_id(u.transformed_from) if u.transformed_from != "" else ""
 	u.base_class = Classes.current_id(u.base_class)
+	if u.head != "":  # a sprite's name: "Class" or "Class/Species"
+		var head_parts := u.head.split("/")
+		head_parts[0] = Classes.current_id(head_parts[0])
+		u.head = "/".join(head_parts)
 	for config in u.branches:
 		u.branches[config] = Classes.current_id(u.branches[config])
 	if data.has("base_class") or not Classes.DATA.has(u.unit_class):

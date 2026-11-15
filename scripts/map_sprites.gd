@@ -43,6 +43,14 @@ static var ANIMATIONS: Dictionary
 ## "animations": {name: {"frames", "durations"} or {"pose"}}, "head": {"neck", "dy",
 ## "guessed"} if it has one}} (see the exporter).
 static var SPRITES: Dictionary
+## The portrait pieces each sprite's head stands for: {sprite: {slot: [variants]}}
+## (data/map_sprites.cfg [heads] portrait).
+static var HEAD_PIECES: Dictionary
+## Portrait slots whose pieces pick a map head (head_for_parts), first to last.
+const HEAD_SLOTS: Array[String] = ["hat", "headband", "hair"]
+## Of those, the headgear: a head with portrait pieces leaves the ones it doesn't list
+## empty (a Swordsman's headband rolls no helm over it). Hair rolls as usual.
+const HEADGEAR_SLOTS: Array[String] = ["hat", "headband"]
 
 ## Key color (as an int) -> [role, shade].
 static var _key_of := {}
@@ -73,6 +81,7 @@ static func reload() -> void:
 	RAMPS = GameData.entries("map_sprite_ramps")
 	SHEETS = GameData.section("map_sprites", "sheets")
 	VARIANTS = GameData.section("map_sprites", "variants")
+	HEAD_PIECES = GameData.section("map_sprites", "heads").get("portrait", {})
 	ANIMATION_LIST = GameData.strings("map_sprites", "animations", "list")
 	ANIMATIONS = {}
 	for anim in ANIMATION_LIST:
@@ -129,6 +138,8 @@ static func look_for(unit: Unit) -> Dictionary:
 	if not variants.is_empty():
 		look["variants"] = variants
 	look["faction"] = Factions.ramp_key(unit)
+	if unit.head != "":
+		look["head"] = unit.head
 	var steed: Dictionary = {"colors": unit.colors} if Races.is_species(unit.race) else unit.mount
 	var colors: Dictionary = unit.colors.merged(_steed_colors(steed)).merged(Weapons.colors(unit.weapon))
 	for key: String in colors:
@@ -355,6 +366,65 @@ static func worn_head(name: String, look: Dictionary) -> String:
 			or not SPRITES[name].has("head") or SPRITES[head].cell != SPRITES[name].cell:
 		return ""
 	return head
+
+
+## The map head a unit starts with, kept in every class (Unit.head): `portrait`'s
+## (head_for_parts) if one is given (a preset or a recipe), else its first class's own
+## sprite (riding `species`, if mounted), whose pieces a rolled portrait then wears.
+static func starting_head(portrait: Variant, class_id: String, species := "") -> String:
+	var from_portrait := head_for_parts(Portraits.parts_of(portrait)) if portrait != null else ""
+	return from_portrait if from_portrait != "" else sprite_name(class_id, species)
+
+
+## The portrait pieces `sprite`'s head stands for ([heads] portrait): its own, else (a
+## "Class/Species" sprite) its class's; {} for none.
+static func head_pieces(sprite: String) -> Dictionary:
+	return HEAD_PIECES.get(sprite, HEAD_PIECES.get(sprite.get_slice("/", 0), {}))
+
+
+## What a portrait rolled for `sprite`'s head picks from, by slot (Portraits.for_unit's
+## head_pieces): the head's pieces, and nothing in the headgear slots it doesn't list.
+## {} for a head with no pieces (its portrait rolls as usual).
+static func head_pools(sprite: String) -> Dictionary:
+	var pieces := head_pieces(sprite)
+	if pieces.is_empty():
+		return {}
+	var pools := pieces.duplicate()
+	for slot in HEADGEAR_SLOTS:
+		if not pools.has(slot):
+			pools[slot] = [""]
+	return pools
+
+
+## The sprite whose head goes with a portrait's `parts`: the first in [heads] portrait
+## listing its hat, else its headband, else its hair (HEAD_SLOTS), that has a head; ""
+## for none.
+static func head_for_parts(parts: Dictionary) -> String:
+	for slot in HEAD_SLOTS:
+		var variant: String = parts.get(slot, "")
+		if variant == "":
+			continue
+		for sprite: String in HEAD_PIECES:
+			if HEAD_PIECES[sprite].get(slot, []).has(variant) and SPRITES.get(sprite, {}).has("head"):
+				return sprite
+	return ""
+
+
+## Mistakes in [heads] portrait: sprites without a head, or slots and variants the
+## portraits don't have.
+static func head_piece_problems() -> Array[String]:
+	var problems: Array[String] = []
+	for sprite: String in HEAD_PIECES:
+		if not SPRITES.get(sprite, {}).has("head"):
+			problems.append("[heads] portrait: %s has no exported head" % sprite)
+		for slot: String in HEAD_PIECES[sprite]:
+			if not Portraits.recipe_slots().has(slot):
+				problems.append("[heads] portrait %s: %s isn't a portrait slot" % [sprite, slot])
+				continue
+			for v: String in HEAD_PIECES[sprite][slot]:
+				if not Portraits.PARTS.get(slot, {}).has(v):
+					problems.append("[heads] portrait %s: %s has no variant \"%s\"" % [sprite, slot, v])
+	return problems
 
 
 ## How far down a sprite's head is at each step of `anim` (as frames() plays it), from

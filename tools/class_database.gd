@@ -462,6 +462,13 @@ static func _rename_sprites(data: Dictionary, old: String, new: String) -> Dicti
 		if sprite == old or sprite.begins_with(old + "/"):
 			necks[new + sprite.substr(old.length())] = necks[sprite]
 			necks.erase(sprite)
+	# The heads' portrait pieces, keeping their order (the first listed head wins).
+	if result.get("heads", {}).has("portrait"):
+		var pieces := {}
+		for sprite: String in result.heads.portrait:
+			var key := new + sprite.substr(old.length()) if sprite == old or sprite.begins_with(old + "/") else sprite
+			pieces[key] = result.heads.portrait[sprite]
+		result.heads.portrait = pieces
 	return result
 
 

@@ -339,7 +339,7 @@ func _fill_form() -> void:
 		var p := db.get_entry(id)
 		var promoted: bool = p.get("promoted", false)
 		var foot := not db.is_mounted(id, all_lines)
-		var fits := (not promoted and foot and not p.get("trainee", false)) if trainee \
+		var fits: bool = (not promoted and foot and not p.get("trainee", false)) if trainee \
 			else (promoted and not foot == mounted and not c.get("promoted", false))
 		if listed.has(id) or fits:
 			_check(_promotes, id, func(_on): _set_field("promotes_to", _checked(_promotes)), listed.has(id))

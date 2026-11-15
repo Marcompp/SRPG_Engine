@@ -194,6 +194,67 @@ func test_map_sprites_wear_other_heads() -> void:
 	check(MapSprites.compose(body, {"head": worn}).get_data() != own.get_data(), "another head looks different")
 
 
+func test_units_keep_their_heads() -> void:
+	check_eq(MapSprites.head_piece_problems(), [] as Array[String], "[heads] portrait names exported heads and portrait parts")
+	check(not MapSprites.HEAD_PIECES.is_empty(), "some heads have portrait pieces (the test needs one)")
+	var stats := {"class": "Archer", "items": [], "hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5, "mov": 5}
+	var hats: Array = MapSprites.HEAD_PIECES.Archer.hat
+	# A rolled portrait (a generic's) wears its first class's head, and that head's hat.
+	for i in 10:
+		var g := Unit.create("G", Unit.Team.ENEMY, Vector2i.ZERO, stats.merged({"generic": true}))
+		check_eq(g.head, "Archer", "a generic wears its first class's head")
+		check(hats.has(g.portrait.parts.get("hat", "")), "its portrait wears that head's hat: %s" % g.portrait.parts)
+		check_eq(MapSprites.look_for(g).get("head"), "Archer", "its look names its head")
+		g.set_class("Footman")
+		check_eq(g.head, "Archer", "it keeps its head in another class")
+		check_eq(MapSprites.worn_head(MapSprites.sprite_of(g), MapSprites.look_for(g)), "Archer", "and the Footman sprite wears it")
+		g.free()
+	# A roster rider starts in its mounted class: that class's head, and its hat.
+	for i in 10:
+		var rider := Unit.create("R", Unit.Team.ENEMY, Vector2i.ZERO, stats.merged({"class": "Footman", "generic": true,
+			"mount": {"species": "Rouncey"}}, true))
+		check_eq(rider.unit_class, "Jouster", "it rides as a Jouster (the test needs it)")
+		check_eq(rider.head, "Jouster", "a generic rider wears its mounted class's head")
+		check(MapSprites.head_pieces("Jouster").hat.has(rider.portrait.parts.get("hat", "")), "and its hat: %s" % rider.portrait.parts)
+		rider.free()
+	check_eq(MapSprites.head_pieces("Jouster/Camel"), MapSprites.head_pieces("Jouster"), "a Class/Species sprite: its class's pieces")
+	# A headband head: its portrait wears the headband, and no hat over it.
+	for i in 10:
+		var sword := Unit.create("W", Unit.Team.ENEMY, Vector2i.ZERO, stats.merged({"class": "Swordsman", "generic": true}, true))
+		check(MapSprites.head_pieces("Swordsman").headband.has(sword.portrait.parts.get("headband", "")) \
+			and sword.portrait.parts.get("hat", "") == "", "a Swordsman wears its headband, no hat: %s" % sword.portrait.parts)
+		sword.free()
+	check_eq(MapSprites.starting_head({"parts": {"headband": "plain"}}, "Archer"), "Swordsman", "a headband picks its head")
+	check_eq(MapSprites.starting_head({"parts": {"hat": "kettle", "headband": "plain"}}, "Footman"), "Archer", "a hat beats a headband")
+	# A given portrait picks the head from its hat (the first head listing it), else its class's.
+	var helm := {"parts": {"hat": "plain_helm"}}
+	check_eq(MapSprites.starting_head(helm, "Archer"), "Footman", "a plain helm is the Footman's head (listed first)")
+	check_eq(MapSprites.starting_head({"parts": {"hat": ""}}, "Archer"), "Archer", "no hat with a head: its class's")
+	check_eq(MapSprites.starting_head(null, "Archer"), "Archer", "a rolled portrait: its class's")
+	var named := Unit.create("N", Unit.Team.PLAYER, Vector2i.ZERO, stats.merged({"portrait": helm}))
+	check_eq(named.head, "Footman", "a named unit's head follows its portrait's hat")
+	named.free()
+	var set := Unit.create("S", Unit.Team.PLAYER, Vector2i.ZERO, stats.merged({"head": "Mage"}))
+	check_eq(set.head, "Mage", "roster \"head\" sets it")
+	check(MapSprites.HEAD_PIECES.Mage.hat.has(set.portrait.parts.get("hat", "")), "and its rolled portrait wears that head's hat")
+	# Saves keep it; older ones pick it once, and renamed classes follow.
+	var saved := SaveGame.unit_to_dict(set)
+	check_eq(saved.get("head"), "Mage", "saved")
+	var loaded := SaveGame.unit_from_dict(saved)
+	check_eq(loaded.head, "Mage", "loaded")
+	loaded.free()
+	saved.erase("head")
+	saved.portrait = helm
+	loaded = SaveGame.unit_from_dict(saved)
+	check_eq(loaded.head, "Footman", "a save from before heads: its portrait's")
+	loaded.free()
+	saved.head = "Gendarme"
+	loaded = SaveGame.unit_from_dict(saved)
+	check_eq(loaded.head, "Chevalier", "a renamed class's head takes its new name")
+	loaded.free()
+	set.free()
+
+
 func test_map_sprite_recolor() -> void:
 	var blue := _colors(MapSprites.compose("Footman", {"faction": "blue"}))
 	var red := _colors(MapSprites.compose("Footman", {"faction": "red"}))
@@ -855,9 +916,12 @@ func test_units_wear_their_colors() -> void:
 	var u := Unit.create("Rider", Unit.Team.PLAYER, Vector2i.ZERO, stats)
 	check_eq(MapSprites.look_for(u), {"faction": "blue", "skin": "dark", "hair": "red", "eye_l": "green",
 		"eye_r": "blue", "fur": "grey", "mane": "white", "steed_eye": "black", "hoof": "tan", "shaft": "wood", "edge": "iron",
-		"variants": ["spear", "male"]}, "its look: its side, its colors, its mount's and its weapon's, and its variants")
-	var rider := _colors(MapSprites.compose("Swordsman", MapSprites.look_for(u)))
-	var steed := _colors(MapSprites.compose("Jouster", MapSprites.look_for(u)))
+		"variants": ["spear", "male"], "head": "Jouster"}, "its look: its side, its colors, its mount's and its weapon's, its variants and its head")
+	# Their own heads (the Jouster's plain helm would hide the hair).
+	var bare := MapSprites.look_for(u)
+	bare.erase("head")
+	var rider := _colors(MapSprites.compose("Swordsman", bare))
+	var steed := _colors(MapSprites.compose("Jouster", bare))
 	check(rider.has(Color(MapSprites.RAMPS.hair.red[4])) and steed.has(Color(MapSprites.RAMPS.fur.grey[2])),
 		"sprites are painted with them")
 	check(not rider.has(Color(MapSprites.ROLES.hair["keys"][4])), "not the art's own hair")

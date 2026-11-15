@@ -282,7 +282,8 @@ func test_unit_portraits() -> void:
 	# A unit rolls one (generics show the generic eyes), and old saves get one.
 	var u := Unit.create("Iris", Unit.Team.PLAYER, Vector2i.ZERO, {"class": "Footman", "race": "Human", "gender": "female",
 		"colors": colors, "hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5, "mov": 5})
-	check_eq(u.portrait, iris, "Unit.create rolls it from its name, gender, colors, class and side")
+	check_eq(u.portrait, Portraits.for_unit(null, "Human", "female", colors, "Iris", "Footman", "player", MapSprites.head_pools("Footman")),
+		"Unit.create rolls it from its name, gender, colors, class, side and map head")
 	check(u.portrait_texture() != null, "...and shows it")
 	u.generic = true
 	check(u.portrait_texture() != Portraits.unit_texture(u.portrait), "a generic's shows the generic eyes")

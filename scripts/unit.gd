@@ -72,6 +72,10 @@ var generic := false
 ## its race has portrait parts. {} for none: the placeholder shows. A generic's shows
 ## generic eyes; the rolled eyes stay for when it's recruited.
 var portrait := {}
+## The sprite whose map head it wears, in every class (see MapSprites.worn_head): set
+## once when it's made (MapSprites.starting_head; roster "head" names one), so a
+## generic keeps its first class's. "" for its class's own.
+var head := ""
 ## Bosses: roster "boss": true, or the "boss" AI preset. Defeating one is a
 ## biography moment.
 var is_boss := false
@@ -383,8 +387,6 @@ static func create(p_name: String, p_team: Team, p_cell: Vector2i, stats: Dictio
 	u.generic = stats.get("generic", false)
 	if u.generic:
 		u.unit_name = u.race if Races.is_species(u.race) else Names.random(u.race, u.gender)
-	u.portrait = Portraits.for_unit(stats.get("portrait"), u.race, u.gender, u.colors, "" if u.generic else u.unit_name,
-		stats["class"], Factions.KEYS[p_team])
 	u.is_boss = stats.get("boss", false) or stats.get("ai", {}).get("preset", "") == "boss"
 	u.biography.assign(stats.get("bio", []))
 	u.personal_skills.assign(stats.get("skills", []))
@@ -434,6 +436,12 @@ static func create(p_name: String, p_team: Team, p_cell: Vector2i, stats: Dictio
 	if stats.has("mount"):
 		var m: Dictionary = stats.mount
 		u.mount_up(Mounts.generate(m.species, m.get("level", Mounts.default_level(u)), m), m.get("class", ""))
+	# Its map head and portrait, from the class it starts in (mounted, if it rides): the
+	# head first, since a rolled portrait wears that head's pieces; a given one picks it.
+	var given: Variant = stats.get("portrait")
+	u.head = stats.get("head", MapSprites.starting_head(given, u.unit_class, u.mount.get("species", "")))
+	u.portrait = Portraits.for_unit(given, u.race, u.gender, u.colors, "" if u.generic else u.unit_name,
+		u.unit_class, Factions.KEYS[p_team], MapSprites.head_pools(u.head) if given == null else {})
 	# Roster "learned": skills it starts with already learned (as if from a level-up or
 	# a scroll). Starting above level 1, it also knows what its learn tables teach by now.
 	for skill: String in stats.get("learned", []):

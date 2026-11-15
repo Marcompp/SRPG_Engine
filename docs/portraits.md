@@ -114,8 +114,8 @@ Back to front (`data/portraits.cfg [stack]`; a slot can have pieces at several
 depths):
 
 `earring:back, cape:back, clothes:back, hat:back, neck, head, hair:back, clothes,
-cape, jaw, clothes:front, mouth, facial_hair, nose, eyes, generic_eyes, brows, ears,
-earring:front, hair:front, hat`
+cape, jaw, clothes:front, mouth, facial_hair, nose, eyes, generic_eyes, brows, headband,
+ears, earring:front, hair:front, hat`
 
 `clothes:back` is behind the head (a hood), `clothes` the outfit, `clothes:front`
 what goes over the chin (a high collar). The `.ase` reference layers follow this
@@ -192,7 +192,9 @@ while text types.
 - **Outfits** (`[outfits]`): what a class wears, matched by its traits so new and
   renamed classes need nothing: trainees are civilians, heavy units armored, staff
   users robed, riders and fliers mounted, the rest fighters. Each lists the clothes,
-  hats and capes it rolls from (repeats weigh, `""` leaves the slot empty).
+  hats and capes it rolls from (repeats weigh, `""` leaves the slot empty). A WIP: a
+  unit's map head comes first, and where it lists portrait pieces (`data/map_sprites.cfg`
+  [heads] `portrait`) the portrait wears those instead (see `docs/map_sprites.md`, Heads).
 - **Outfit colors** (`[outfit_colors]`): matching sets for the clothes' roles (cloth,
   armor, trim, highlight), each worn by the sides it names: blues and greens for the
   player, crimson, black and brown for enemies. A unit picks one when it rolls and
