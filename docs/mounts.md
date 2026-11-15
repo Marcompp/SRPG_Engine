@@ -438,7 +438,7 @@ Every steed is an individual: two of the same breed and level differ.
   - **HP, MP and LCK count double** for both, since breed barely shapes them.
 - **Floors:** a base of 0 never changes. A growth of 0 only goes up, by half the
   change (a clever Mule can grow some INT). Nothing else goes below 1. Final bases
-  stay within the caps; a growth may pass 100 (a +2 chance is a separate todo item).
+  stay within the caps; a growth may pass 100 (one point per full 100%, plus a chance at the rest).
 - **Levels:** a steed made past level 1 rolls each level-up, like any level-up.
   A roster's hand-set `stats` are kept as set; a roster entry can also set `traits`.
 - **Old saves:** steeds from before traits get neutral ones (their stats are already set).

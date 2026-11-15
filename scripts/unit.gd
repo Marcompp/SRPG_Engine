@@ -922,8 +922,15 @@ func is_caster() -> bool:
 
 
 ## MP recovered at the start of the unit's phase (Mana Flow and the like add more).
+## INT / 5 rounded up (Spells.MP_REGEN_INT), plus skills. The INT counts mounts and
+## skill bonuses but not the weapon's Mys, so swapping weapons doesn't change it.
+func base_mp_regen() -> int:
+	var intel := maxi(0, ridden(intelligence, "int") + Skills.stat_bonus(self, "int"))
+	return ceili(intel / float(Spells.MP_REGEN_INT))
+
+
 func mp_regen() -> int:
-	return Spells.MP_REGEN + Skills.turn_mp(self)
+	return base_mp_regen() + Skills.turn_mp(self)
 
 
 func regen_mp(amount: int) -> void:

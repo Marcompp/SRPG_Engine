@@ -28,7 +28,8 @@ keeps the rest.
   skills learned, weapon ranks, recruits
 - [ ] Skipping single lines of dialogue (low priority). S skips a scene and holding X types faster
 - [~] Sometimes the placeholder sprites appear before the real map sprites load
-- [~] The camera can be jarring. Long jumps now pan and ease in
+- [ ] The camera can be jarring. Long jumps now pan and ease in
+Autocursor is jarring after reinforcements (make it visually the same as the camera pan after reinforcements?)
 - [ ] The choice UI is bad
 - [ ] Shopkeepers for the demo's shops (chapter 3's stall, chapter 10's harbour, the prep
   shop): names and lines, once the shops are playtested
@@ -36,7 +37,7 @@ keeps the rest.
   auras in Skills.battle_mods would cut it further
 - [ ] Spells should be able to damage breakable terrain
 - [ ] House events/dialogue seem to take a while to load
-- [ ] After taming, the Beastmaster kept using the selected animation (Tame now clears its facing: check in game)
+- [X] After taming, the Beastmaster kept using the selected animation (Tame now clears its facing: check in game)
 
 ## Events
 
@@ -48,7 +49,6 @@ Nothing open right now; new gaps go here as campaigns find them.
 ## Mechanics
 
 - [ ] Ranch prices should take a steed's current stats into account somewhat (design open)
-- [X] Growths over 100% - guaranteed at least +1 in the stat, plus a chance at +2. The same logic goes if the growth is over 200% or 300%, etc (though this will likely never happen)
 - [ ] The info button should work for any sort of menu or selection, giving help text on every option, etc
 - [ ] The list menu should be organised by faction
 - [~] Mounts: phases 3 to 5 are open (Bond (X), natural attacks, Drag Back (X), variant species,
@@ -68,7 +68,6 @@ Nothing open right now; new gaps go here as campaigns find them.
 - [ ] In-battle skill popups
 - More status effect ideas ([docs/status_effects.md](docs/status_effects.md))
 - More faction ideas ([docs/factions.md](docs/factions.md))
-- [ ] Maybe have Int influence base MP recovery? (IIRC it's 1MP per turn at the moment, but it could maybe be Int/10 or Int/5, or something like that, rounded up?)
 - [ ] Generic names should probably be hidden on the map, only visible somewhere hidden in the info screen? They should become relevant if the generic is recruited or something...
 - [ ] Capture mechanic (will need designing)
 

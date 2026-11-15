@@ -7,7 +7,7 @@ extends RefCounted
 
 const STATS := {  # i18n
 	"hp": "Hit points. The unit falls when they reach 0.",
-	"mp": "Magic points. Spent to cast spells. Current MP also reduces spell damage taken (magic defense). Recovers {regen} each turn.",
+	"mp": "Magic points. Spent to cast spells. Current MP also reduces spell damage taken (magic defense). Recovers INT / 5 each turn, rounded up ({regen}).",
 	"str": "Strength. Adds to the damage of weapon attacks.",
 	"int": "Intelligence. Adds to the power of spells, healing included.",
 	"dex": "Dexterity. Raises hit rate (x2) and critical rate (/2).",
@@ -70,7 +70,7 @@ const SPELL_NOTES := {  # i18n
 
 
 static func stat(key: String, unit: Unit) -> String:
-	var text: String = TranslationServer.translate(STATS[key]).format({"regen": Spells.MP_REGEN, "level_cap": unit.level_cap()})
+	var text: String = TranslationServer.translate(STATS[key]).format({"regen": unit.base_mp_regen(), "level_cap": unit.level_cap()})
 	if Experience.STATS.has(key):
 		text += " " + TranslationServer.translate("Cap: %d.") % unit.stat_cap(key)
 	return text

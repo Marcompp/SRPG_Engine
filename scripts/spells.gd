@@ -3,9 +3,10 @@ extends RefCounted
 ## Spell definitions. Spells cost MP, are cast as an action on the caster's own
 ## phase, and never trigger as counters.
 
-## MP regained by every unit at the start of its own phase. Kept low because
-## current MP is also magic defense: spent MP should stay spent for a while.
-const MP_REGEN := 1
+## MP regained at the start of its own phase: one per MP_REGEN_INT points of INT,
+## rounded up (INT 0 regains none). Kept low because current MP is also magic
+## defense: spent MP should stay spent for a while. See Unit.mp_regen.
+const MP_REGEN_INT := 5
 
 ## target: "ally"  = heal another unit on a side friendly to the caster's (its own,
 ##                   and green allies for the player's; with "cures": cure its

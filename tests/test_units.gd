@@ -866,12 +866,23 @@ func test_race_regen_and_exp() -> void:
 	lord.hp = 5
 	await b.phases.heal_on_tiles(Unit.Team.PLAYER)
 	check_eq(lord.hp, 5 + ceili(lord.max_hp * 0.1), "Trolls regenerate 10% HP")
-	check_eq(mage.mp_regen(), Spells.MP_REGEN, "normal MP regen")
+	var base := mage.base_mp_regen()
+	mage.intelligence = 0
+	check_eq(mage.mp_regen(), 0, "INT 0 regains no MP")
+	mage.intelligence = 1
+	check_eq(mage.mp_regen(), 1, "INT 1 regains 1 MP")
+	mage.intelligence = 5
+	check_eq(mage.mp_regen(), 1, "INT 5 regains 1 MP")
+	mage.intelligence = 6
+	check_eq(mage.mp_regen(), 2, "INT 6 regains 2 MP (rounded up)")
+	mage.intelligence = 20
+	check_eq(mage.mp_regen(), 4, "INT 20 regains 4 MP")
+	base = mage.base_mp_regen()
 	mage.set_race("Fairy")
-	check_eq(mage.mp_regen(), Spells.MP_REGEN + ceili(mage.max_mp * 0.15), "Fairies recover 15% of max MP more")
+	check_eq(mage.mp_regen(), base + ceili(mage.max_mp * 0.15), "Fairies recover 15% of max MP more")
 	mage.set_race("Human")
 	mage.learned.append("Mana Flow")
-	check_eq(mage.mp_regen(), Spells.MP_REGEN + 1, "Mana Flow, now a learnable skill: 1 more")
+	check_eq(mage.mp_regen(), base + 1, "Mana Flow, now a learnable skill: 1 more")
 	lord.exp_points = 0
 	await b.actions.gain_exp(lord, 10)
 	check_eq(lord.exp_points, 10, "Trolls earn plain EXP")
