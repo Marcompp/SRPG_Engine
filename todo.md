@@ -35,7 +35,6 @@ Autocursor is jarring after reinforcements (make it visually the same as the cam
   shop): names and lines, once the shops are playtested
 - [ ] (low priority) AI planning: attack scoring is most of what's left; skipping units without
   auras in Skills.battle_mods would cut it further
-- [ ] Spells should be able to damage breakable terrain
 - [ ] House events/dialogue seem to take a while to load
 - [X] After taming, the Beastmaster kept using the selected animation (Tame now clears its facing: check in game)
 

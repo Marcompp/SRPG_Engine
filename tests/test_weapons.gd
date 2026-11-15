@@ -227,7 +227,7 @@ func test_ai_weighs_natural_weapons() -> void:
 	knight.set_cell(Vector2i(6, 2))
 	var plan: Dictionary = EnemyAI._best_attack(brig, b, {brig.cell: 0})
 	check_eq(plan.get("weapon", {}).get("name", ""), "Horn", "a unit with only a natural weapon attacks with it")
-	check_eq(EnemyAI._best_tile_weapon(brig).weapon.get("name", ""), "Horn", "and can break tiles with it")
+	check_eq(EnemyAI._best_tile_tool(brig, b.map).weapon.get("name", ""), "Horn", "and can break tiles with it")
 
 
 

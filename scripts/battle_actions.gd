@@ -400,14 +400,18 @@ func do_steal(u: Unit, foe: Unit, index: int) -> void:
 
 # --- Breakable tiles and doors (see BattleMap breakable terrain) --------------
 
-## Damage dealt to a breakable tile: the unit's Attack (STR + weapon might), with the
-## might tripled if its skills make it effective against tiles (Battering). Always
-## hits, never crits, no counter, no EXP.
-func tile_damage(u: Unit) -> int:
-	if u.weapon.is_empty():
-		return 0
-	var effective := Combat.EFFECTIVE_MULTIPLIER if Skills.flag(u, "effective_tiles") else 1
-	return Combat.base_attack(u) + Weapons.mt(u.weapon) * (effective - 1)
+## Damage `u`'s weapon deals to the breakable tile at `cell`: STR + might, the might
+## multiplied by the tile's tags (a wooden door is weak to axes) or by skills that make
+## it effective against tiles (Battering); see Combat.weapon_tile_damage. Always hits,
+## never crits, no counter, no EXP.
+func tile_damage(u: Unit, cell: Vector2i) -> int:
+	return Combat.weapon_tile_damage(u, u.weapon, battle.map.tile_tags(cell))
+
+
+## Damage `spell_name` cast by `caster` deals to the breakable tile at `cell`.
+func spell_tile_damage(caster: Unit, spell_name: String, cell: Vector2i) -> int:
+	return Combat.spell_tile_damage(caster, Spells.get_spell(spell_name), battle.map.tile_tags(cell),
+		battle.map.tile_hp.get(cell, 0))
 
 
 ## Breakable tiles `w` can reach from where `u` stands.
@@ -438,21 +442,47 @@ func adjacent_doors(u: Unit) -> Array[Vector2i]:
 
 func do_break(u: Unit, cell: Vector2i) -> void:
 	battle.map.clear_ranges()
-	var amount := tile_damage(u)
-	var tile_name: String = battle.map.terrain_at(cell).name
+	var amount := tile_damage(u, cell)
 	u.face(cell)
 	await u.lunge(cell)
 	Sound.play("hit")
-	u.popup(tr("{tile} -{damage}").format({"tile": tile_name, "damage": amount}), Color.WHITE, 0.0, false, cell)
+	_tile_damage_popup(u, cell, amount)
 	if u.use_weapon():
 		await _weapon_broke(u)
-	var broke := battle.map.damage_tile(cell, amount, u.cell)
-	if broke:
+	await _damage_tile(u, cell, amount)
+	await get_tree().create_timer(0.5).timeout
+	u.face_clear()
+
+
+## A single-target spell (or racial attack) cast at a breakable tile: it always hits,
+## for Combat.spell_tile_damage; no counter, no EXP (as a weapon Break).
+func cast_at_tile(caster: Unit, cell: Vector2i, spell_name: String) -> void:
+	battle.map.clear_ranges()
+	var amount := spell_tile_damage(caster, spell_name, cell)
+	caster.spend_mp(Spells.cost(caster, spell_name))
+	caster.popup(spell_name, Color.LIGHT_SKY_BLUE)
+	Sound.play("spell")
+	caster.face(cell)
+	await caster.lunge(cell)
+	_tile_damage_popup(caster, cell, amount)
+	await _damage_tile(caster, cell, amount)
+	await get_tree().create_timer(0.5).timeout
+	caster.face_clear()
+
+
+func _tile_damage_popup(u: Unit, cell: Vector2i, amount: int) -> void:
+	var tile_name: String = battle.map.terrain_at(cell).name
+	u.popup(tr("{tile} -{damage}").format({"tile": tile_name, "damage": amount}), Color.WHITE, 0.0, false, cell)
+
+
+## Takes `amount` off the tile at `cell` (`u` dealt it, from where it stands), with the
+## "broken!" popup if that breaks it.
+func _damage_tile(u: Unit, cell: Vector2i, amount: int) -> void:
+	var tile_name: String = battle.map.terrain_at(cell).name
+	if battle.map.damage_tile(cell, amount, u.cell):
 		await get_tree().create_timer(0.3).timeout
 		Sound.play("break")
 		u.popup(tr("{tile} broken!").format({"tile": tile_name}), Color.GOLD, 0.0, false, cell)
-	await get_tree().create_timer(0.5).timeout
-	u.face_clear()
 
 
 func do_open_door(u: Unit, cell: Vector2i) -> void:
@@ -910,11 +940,15 @@ func do_spell_attack(caster: Unit, target: Unit, spell_name: String) -> void:
 	await _finish_exchange(caster, target, dealt, spell)
 
 
-## Area spell: separate hit roll per enemy in the blast, no counters.
-## Terraforming spells then change the target cell, hit or miss.
+## Area spell: separate hit roll per enemy in the blast, no counters; breakable tiles
+## in the blast always take damage (Spells.area_tiles). Terraforming spells then change
+## the target cell, hit or miss.
 func cast_area(caster: Unit, center: Vector2i, spell_name: String) -> void:
 	var spell := Spells.get_spell(spell_name)
 	var victims := Spells.area_targets(caster, spell_name, center, battle.units(), battle.map)
+	var tiles := {}  # cell -> damage, worked out before anything breaks
+	for cell in Spells.area_tiles(spell_name, center, battle.map):
+		tiles[cell] = spell_tile_damage(caster, spell_name, cell)
 	for v in victims:
 		provoke(caster, v)
 	for v in victims:
@@ -937,6 +971,10 @@ func cast_area(caster: Unit, center: Vector2i, spell_name: String) -> void:
 			fell.append([v, result])
 	for v in victims:
 		v.defended_this_phase = true
+	for cell: Vector2i in tiles:
+		_tile_damage_popup(caster, cell, tiles[cell])
+	for cell: Vector2i in tiles:
+		await _damage_tile(caster, cell, tiles[cell])
 	if spell.has("terraform"):
 		battle.map.set_terrain(center, spell.terraform)
 	await get_tree().create_timer(0.6).timeout

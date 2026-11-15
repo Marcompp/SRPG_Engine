@@ -203,6 +203,8 @@ Costs: `data/terrain.cfg` (table in the README).
 - **Chests** (Lockpick, Loot or a Small Key).
 - **Doors** (20 HP): open like a chest, or break.
 - **Breakable tiles**: Cracked Wall, Cracked Fence, Trunk (falls into water as a bridge of up to 3 tiles). Break always hits for Attack, no counter, crit or EXP, uses durability; tile HP shows on hover.
+- **Spells break tiles too**: damaging spells and racial attacks target breakable tiles from the Magic menu (after the units in reach), and area blasts damage every tile in them, foes or not; INT + power (STR for physical attacks), always hits, no counter, crit or EXP. Equinox halves a tile, rounded up. Status-only, healing and terraforming spells leave tiles alone.
+- **Tile tags**: breakable terrain has effectiveness tags like a unit's (`tags` in `data/terrain.cfg`): fences, trunks and doors are wooden, so axes and fire do double and water and earth half, for weapons and spells alike.
 - **Shops** on the map: a shop screen with the shopper's items always in view, weapons compared (C) with what it holds, limited stock and a keeper.
 - **Ranches** on the map: unique steeds on the shop's screen, previewed in full or compared (C) with the unit's mount, ridden at once or sent to the stable.
 - **Throne** tiles for Seize; **escape** cells.
@@ -225,7 +227,7 @@ Settings: `scripts/ai_profiles.gd`, presets in `data/ai_presets.cfg`.
 - **Wake conditions**: radius, in threat, turn, attacked, group (fires `wake` events). `wake_delay`: phases a woken unit spends waking up, not moving or catching anyone (pursuers: 1).
 - **Targeting**: tiers (safe kill, priority, safe hit, risky kill, other) plus weighted factors (damage dealt and taken, who the target is, hit, tile, MP), all set per unit; counts whole rounds (doubling, brave weapons).
 - **Retreat** at low HP to healers or healing tiles.
-- **Breaks** doors and walls blocking a shorter way.
+- **Breaks** doors and walls blocking a shorter way, with whichever weapon or spell hits that tile hardest (a weapon on ties, saving MP).
 - **Spare**: names units it never starts a fight with.
 - **Talk**: a unit with `talk` walks up to its Talk partner and starts the conversation (Sir Hollow).
 - **Picks weapons, heals, casts damage spells, and casts status spells** (each status has an `ai_value`; skips immune or already-affected targets).

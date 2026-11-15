@@ -579,9 +579,9 @@ static func _obstacle_costs(u: Unit, battle: Battle) -> Dictionary:
 	if not u.ai.get("breaks", true):
 		return costs
 	var map: BattleMap = battle.map
-	var damage: int = _best_tile_weapon(u).damage
 	for cell in map.tile_hp:
 		var turns := INF
+		var damage: int = _best_tile_tool(u, map, cell).damage
 		if map.is_door(cell) and battle.actions.can_open_chest(u):
 			turns = 1
 		elif damage > 0:
@@ -595,7 +595,7 @@ static func _obstacle_costs(u: Unit, battle: Battle) -> Dictionary:
 ## (the way there by terrain cost, other obstacles counted, not the tile's own) and
 ## breaks it once in reach. False when there's none (it moves as usual).
 static func _try_breach(u: Unit, battle: Battle, reach: Dictionary) -> bool:
-	if _best_tile_weapon(u).damage <= 0:
+	if _best_tile_tool(u, battle.map).damage <= 0:
 		return false
 	var map: BattleMap = battle.map
 	var obstacles := _obstacle_costs(u, battle)
@@ -615,17 +615,30 @@ static func _try_breach(u: Unit, battle: Battle, reach: Dictionary) -> bool:
 	return true
 
 
-## The weapon that hits tiles hardest: {"weapon", "damage"} (weapon {} if unarmed).
-static func _best_tile_weapon(u: Unit) -> Dictionary:
-	var best := {"weapon": {}, "damage": 0}
-	var original: Dictionary = u.weapon
+## The weapon or spell that hits the breakable tile at `cell` hardest (any tile, by
+## its untagged damage, when `cell` is off the map): {"weapon", "spell", "damage"},
+## weapon {} for a spell, spell "" for a weapon, damage 0 if nothing can. A weapon wins
+## ties, saving MP. `in_reach`: only what reaches `cell` from where `u` stands.
+## Equinox-style spells (halve_hp) are left out: halving doesn't plan by turns.
+static func _best_tile_tool(u: Unit, map: BattleMap, cell := Vector2i(-1, -1), in_reach := false) -> Dictionary:
+	var tags := map.tile_tags(cell)
+	var dist := BattleMap.distance(u.cell, cell)
+	var best := {"weapon": {}, "spell": "", "damage": 0}
 	for w in u.weapons():
-		u.wield(w)
-		var damage := Combat.base_attack(u)
+		if in_reach and not u.reaches(w, dist):
+			continue
+		var damage := Combat.weapon_tile_damage(u, w, tags)
 		if damage > best.damage:
-			best = {"weapon": w, "damage": damage}
-	if not original.is_empty():
-		u.wield(original)
+			best = {"weapon": w, "spell": "", "damage": damage}
+	for s in u.attack_spells():
+		var spell := Spells.get_spell(s)
+		if not Spells.hits_tiles(s) or not Spells.can_afford(u, s) or spell.get("halve_hp", false):
+			continue
+		if in_reach and not Spells.reaches(s, dist, u):
+			continue
+		var damage := Combat.spell_tile_damage(u, spell, tags, 0)
+		if damage > best.damage:
+			best = {"weapon": {}, "spell": s, "damage": damage}
 	return best
 
 
@@ -648,18 +661,22 @@ static func _clear_obstacle(u: Unit, battle: Battle, field: Dictionary) -> bool:
 		battle.cursor.cell = best
 		await battle.actions.do_open_door(u, best)
 		return true
-	var weapon: Dictionary = _best_tile_weapon(u).weapon
-	if weapon.is_empty():
-		return false
-	u.wield(weapon)
-	for cell in battle.actions.breakable_cells(u, u.weapon):
-		if field.get(cell, INF) < field.get(u.cell, INF) and (best == Vector2i(-1, -1) or field[cell] < field[best]):
+	for cell in map.tile_hp:
+		if field.get(cell, INF) < field.get(u.cell, INF) and (best == Vector2i(-1, -1) or field[cell] < field[best]) \
+				and _best_tile_tool(u, map, cell, true).damage > 0:
 			best = cell
 	if best == Vector2i(-1, -1):
 		return false
+	var tool := _best_tile_tool(u, map, best, true)
 	await _pan(u, battle)
 	battle.cursor.cell = best
-	await battle.actions.do_break(u, best)
+	if tool.spell == "":
+		u.wield(tool.weapon)
+		await battle.actions.do_break(u, best)
+	elif Spells.get_spell(tool.spell).target == "area":
+		await battle.actions.cast_area(u, best, tool.spell)
+	else:
+		await battle.actions.cast_at_tile(u, best, tool.spell)
 	return true
 
 

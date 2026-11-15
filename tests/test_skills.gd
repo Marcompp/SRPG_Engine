@@ -1317,9 +1317,9 @@ func test_mounted_class_skills() -> void:
 	brig.set_cell(Vector2i(6, 6))
 	lord.learned.clear()
 	# Battering: weapon might x3 against breakable tiles.
-	var plain_tile: int = b.actions.tile_damage(lord)
+	var plain_tile: int = b.actions.tile_damage(lord, Vector2i(-1, -1))
 	lord.learned.assign(["Battering"])
-	check_eq(b.actions.tile_damage(lord), plain_tile + Weapons.mt(lord.weapon) * 2, "Battering: triple might on tiles")
+	check_eq(b.actions.tile_damage(lord, Vector2i(-1, -1)), plain_tile + Weapons.mt(lord.weapon) * 2, "Battering: triple might on tiles")
 	lord.learned.clear()
 	# Aloft, Mirage, Low Profile: Avo where they apply.
 	lord.learned.assign(["Aloft", "Mirage", "Low Profile"])

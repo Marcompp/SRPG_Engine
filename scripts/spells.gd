@@ -31,6 +31,9 @@ const MP_REGEN_INT := 5
 ##      as an attack, heals and cures Experience.SUPPORT_EXP.
 ## halve_hp: true: takes half the target's HP (rounded down, so never its last)
 ##           instead of its power, and never crits (Equinox).
+## Breakable tiles: damaging "enemy" spells (racial attacks too) can target them, and
+## "area" spells hit those in their blast; always for full damage (Combat.spell_tile_damage),
+## no counter, no EXP. Status-only, healing and terraforming spells leave them be.
 static var DATA := GameData.entries("spells")
 ## Old spell name -> new (data/renames.cfg [spells]), for saves made before a rename.
 static var RENAMED := GameData.section("renames", "spells")
@@ -126,6 +129,34 @@ static func targets_for(caster: Unit, spell_name: String, units: Array[Unit]) ->
 	return result
 
 
+## Whether `spell_name` damages breakable tiles (see the header).
+static func hits_tiles(spell_name: String) -> bool:
+	var s := get_spell(spell_name)
+	return s.target in ["enemy", "area"] and not s.get("status_only", false) and not s.has("terraform")
+
+
+## Breakable tiles a single-target spell can be cast at from the caster's current cell.
+static func tile_targets(caster: Unit, spell_name: String, map: BattleMap) -> Array[Vector2i]:
+	var result: Array[Vector2i] = []
+	if get_spell(spell_name).target != "enemy" or not hits_tiles(spell_name):
+		return result
+	for cell: Vector2i in map.tile_hp:
+		if reaches(spell_name, BattleMap.distance(caster.cell, cell), caster):
+			result.append(cell)
+	return result
+
+
+## Breakable tiles inside an area spell's blast (none if it doesn't hit tiles).
+static func area_tiles(spell_name: String, center: Vector2i, map: BattleMap) -> Array[Vector2i]:
+	var result: Array[Vector2i] = []
+	if not hits_tiles(spell_name):
+		return result
+	for c in area_cells(spell_name, center, map):
+		if map.tile_hp.has(c):
+			result.append(c)
+	return result
+
+
 ## Cells hit by an area spell centered on `center`.
 static func area_cells(spell_name: String, center: Vector2i, map: BattleMap) -> Array[Vector2i]:
 	var radius: int = get_spell(spell_name).get("radius", 0)
@@ -168,12 +199,13 @@ static func area_centers(caster: Unit, spell_name: String, map: BattleMap, units
 	return result
 
 
-## Whether an area spell may be cast at `center`: it must hit an enemy,
-## unless it terraforms (then any valid center will do).
+## Whether an area spell may be cast at `center`: it must hit an enemy or a
+## breakable tile, unless it terraforms (then any valid center will do).
 static func can_cast_at(caster: Unit, spell_name: String, center: Vector2i, units: Array[Unit], map: BattleMap) -> bool:
 	if get_spell(spell_name).has("terraform"):
 		return area_centers(caster, spell_name, map, units).has(center)
-	return not area_targets(caster, spell_name, center, units, map).is_empty()
+	return not area_targets(caster, spell_name, center, units, map).is_empty() \
+		or not area_tiles(spell_name, center, map).is_empty()
 
 
 ## Whether the spell has anything worth casting at from the caster's current cell.
@@ -183,4 +215,4 @@ static func has_targets(caster: Unit, spell_name: String, units: Array[Unit], ma
 			if can_cast_at(caster, spell_name, c, units, map):
 				return true
 		return false
-	return not targets_for(caster, spell_name, units).is_empty()
+	return not targets_for(caster, spell_name, units).is_empty() or not tile_targets(caster, spell_name, map).is_empty()

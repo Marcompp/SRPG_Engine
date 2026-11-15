@@ -238,12 +238,68 @@ static func resists(target: Unit, attack: Dictionary, user: Unit = null) -> bool
 
 
 static func _trait_matches(target: Unit, attack: Dictionary, kind: String, user: Unit = null) -> bool:
+	return _tags_match(target.tags, attack, kind, user)
+
+
+## Whether any of `tags` has `attack`'s sources (weapon type, element...) among its
+## TAG_TRAITS `kind` ("weak" or "resist").
+static func _tags_match(tags: Array, attack: Dictionary, kind: String, user: Unit = null) -> bool:
 	var from := sources(attack, user)
-	for tag in target.tags:
+	for tag in tags:
 		for source: String in TAG_TRAITS.get(tag, {}).get(kind, []):
 			if from.has(source):
 				return true
 	return false
+
+
+# --- Breakable tiles ------------------------------------------------------------
+# A tile has no defense, never dodges and never counters. Its terrain "tags"
+# (data/terrain.cfg) work like a unit's: a wooden door is weak to axes and fire.
+
+## Multiplier for `attack`'s might (or spell power) against a tile with `tags`:
+## x3 if `attack` (or `user`'s skills) is effective against one of them, x2 if a tag
+## is weak to it, else x1. `effective_tiles` skills (Battering) make weapons
+## effective against every tile.
+static func tile_multiplier(attack: Dictionary, tags: Array, user: Unit = null) -> int:
+	var effective: Array = attack.get("effective", [])
+	if user:
+		effective = effective + Skills.effective_tags(user)
+		if Items.is_weapon(attack) and Skills.flag(user, "effective_tiles"):
+			return EFFECTIVE_MULTIPLIER
+	if effective.any(func(t): return tags.has(t)):
+		return EFFECTIVE_MULTIPLIER
+	if _tags_match(tags, attack, "weak", user):
+		return WEAK_MULTIPLIER
+	return 1
+
+
+## Damage `u` deals to a tile with `tags` by striking it with weapon `w`: STR + might
+## times tile_multiplier, halved if a tag resists it.
+static func weapon_tile_damage(u: Unit, w: Dictionary, tags: Array) -> int:
+	if w.is_empty():
+		return 0
+	var mult := tile_multiplier(w, tags, u)
+	var dmg: int = u.combat_str() + Weapons.mt(w) * mult
+	if mult == 1 and _tags_match(tags, w, "resist", u):
+		dmg = floori(dmg / 2.0)
+	return dmg
+
+
+## Damage `spell` (or a racial attack) deals to a tile with `tags` and `hp` left:
+## INT + power (STR + power if physical), power times tile_multiplier, halved if a
+## tag resists it. Status-only spells deal none; "halve_hp" (Equinox) takes half,
+## rounded up so a tile (unlike a unit) can be worn down to nothing.
+static func spell_tile_damage(caster: Unit, spell: Dictionary, tags: Array, hp: int) -> int:
+	if spell.get("status_only", false):
+		return 0
+	if spell.get("halve_hp", false):
+		return ceili(hp / 2.0)
+	var mult := tile_multiplier(spell, tags, caster)
+	var stat: int = caster.combat_str() if spell.get("physical", false) else caster.combat_int()
+	var dmg: int = stat + spell.power * mult
+	if mult == 1 and _tags_match(tags, spell, "resist", caster):
+		dmg = floori(dmg / 2.0)
+	return dmg
 
 
 static func hit_chance(attacker: Unit, defender: Unit, map: BattleMap, initiator: Unit = null,

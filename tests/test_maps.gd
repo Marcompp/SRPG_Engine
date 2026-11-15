@@ -104,6 +104,91 @@ func test_doors_open_or_break() -> void:
 	check(not knight.items.any(func(it): return it.name == "Small Key"), "the key is used up")
 
 
+func test_spells_break_tiles() -> void:
+	await start_level("ruined_fort")
+	var lord := unit_named("Lord")
+	var fighter := unit_named("Fighter")
+	isolate([lord, fighter])
+	await process_frame
+	var fence := Vector2i(8, 5)
+	var door := Vector2i(3, 4)
+	var trunk := Vector2i(11, 5)
+	lord.spells.assign(["Ember", "Firestorm", "Sleep", "Earth Spike", "Equinox"])
+	lord.intelligence = 5
+	lord.max_mp = 30
+	lord.mp = 30
+	var int_ := lord.combat_int()
+	var ember := Spells.get_spell("Ember")
+	# Which spells hit tiles: damaging ones; not status-only or terraforming ones.
+	check(Spells.hits_tiles("Ember") and Spells.hits_tiles("Firestorm") and Spells.hits_tiles("Equinox"), "damaging spells hit tiles")
+	check(not Spells.hits_tiles("Sleep") and not Spells.hits_tiles("Earth Spike") and not Spells.hits_tiles("Heal"),
+		"status-only, terraforming and healing spells don't")
+	# Damage: INT + power, tags as a unit's (wooden: weak to fire, resists water).
+	check_eq(b.map.tile_tags(fence), ["wooden"], "a fence is wooden")
+	check_eq(b.map.tile_tags(Vector2i(6, 2)), [], "a cracked wall has no tags")
+	check_eq(Combat.spell_tile_damage(lord, ember, [], 20), int_ + 5, "Ember on a wall: INT + power")
+	check_eq(Combat.spell_tile_damage(lord, ember, ["wooden"], 10), int_ + 10, "fire on wood: double power")
+	check_eq(Combat.spell_tile_damage(lord, {"power": 4, "element": "water"}, ["wooden"], 10), floori((int_ + 4) / 2.0),
+		"water on wood: halved")
+	check_eq(Combat.spell_tile_damage(lord, Spells.get_spell("Equinox"), [], 20), 10, "Equinox halves a tile")
+	check_eq(Combat.spell_tile_damage(lord, Spells.get_spell("Equinox"), [], 1), 1, "rounded up, so it can finish one")
+	# Weapons go by tags too: an axe on a wooden door.
+	check_eq(b.actions.tile_damage(fighter, door), fighter.combat_str() + Weapons.mt(fighter.weapon) * 2, "axes are double on doors")
+	check_eq(b.actions.tile_damage(fighter, Vector2i(6, 2)), fighter.combat_str() + Weapons.mt(fighter.weapon), "but not on walls")
+	# Through the Magic menu: a lone fence in reach still offers Magic.
+	lord.set_cell(Vector2i(8, 7))
+	check(Spells.tile_targets(lord, "Ember", b.map).has(fence), "Ember reaches the fence")
+	check(not Spells.tile_targets(lord, "Sleep", b.map).has(fence), "Sleep doesn't target tiles")
+	await open_menu_in_place(lord)
+	await pick("Magic")
+	check(not b.ui.menu_options.has("Sleep  6MP"), "Sleep has nothing to cast at")
+	await pick("Ember  3MP")
+	check_eq(b.input.targeting.target_tile(), fence, "the fence is the target")
+	check_eq(b.cursor.cell, fence, "the cursor jumps to it")
+	check(b.ui._spell_label.text.contains("Cracked Fence  HP 10 -> 0"), "forecast shows the tile's HP")
+	await press(KEY_Z)
+	check_eq(b.map.terrain_key(fence), ".", "the fence burns down")
+	check_eq(lord.mp, 27, "Ember's MP is spent")
+	check(lord.has_acted, "casting at a tile ends the turn")
+	# Area spells: a blast with only a tile in it can be cast, and damages it.
+	lord.has_acted = false
+	lord.set_cell(Vector2i(9, 5))
+	check(Spells.can_cast_at(lord, "Firestorm", trunk, b.units(), b.map), "Firestorm can be cast at a lone trunk")
+	await b.actions.cast_area(lord, trunk, "Firestorm")
+	check_eq(b.map.tile_hp.get(trunk), 15 - (int_ + 6), "the trunk takes INT + power x2")
+
+
+func test_enemies_break_with_spells() -> void:
+	await start_level("ruined_fort")
+	var lord := unit_named("Lord")
+	var brig := unit_named("Brigand", Unit.Team.ENEMY)
+	isolate([lord, brig])
+	await process_frame
+	var wall := Vector2i(6, 2)
+	var door := Vector2i(3, 4)
+	brig.items.assign([Items.make("Cheap Axe")])
+	brig.equip(0)
+	brig.spells.assign(["Ember", "Sleep"])
+	brig.intelligence = 2
+	brig.max_mp = 20
+	brig.mp = 20
+	check_eq(EnemyAI._best_tile_tool(brig, b.map, wall).spell, "", "a weak caster breaks walls with its axe")
+	check_eq(EnemyAI._best_tile_tool(brig, b.map, door).spell, "", "and doors (fire and axes are both double on wood)")
+	brig.intelligence = 12
+	var best := EnemyAI._best_tile_tool(brig, b.map, wall)
+	check_eq(best.spell, "Ember", "a strong one casts instead")
+	check_eq(best.damage, brig.combat_int() + 5, "for INT + power")
+	brig.mp = 0
+	check_eq(EnemyAI._best_tile_tool(brig, b.map, wall).spell, "", "no MP, no spell")
+	brig.mp = 20
+	brig.ai = AIProfiles.resolve({"breach": true})
+	lord.set_cell(Vector2i(14, 9))
+	brig.set_cell(Vector2i(8, 1))
+	await EnemyAI.take_turn(brig, b)
+	check_eq(b.map.tile_hp.get(wall), 20 - best.damage, "breach: it casts Ember at the wall")
+	check_eq(brig.mp, 17, "spending MP")
+
+
 func test_tile_hp_survives_suspend() -> void:
 	await start_level("ruined_fort")
 	b.map.damage_tile(Vector2i(6, 2), 7, Vector2i(7, 2))
@@ -146,11 +231,13 @@ func test_enemies_break_and_open_obstacles() -> void:
 	brig.ai = AIProfiles.resolve({})  # a charger
 	brig.items.assign([Items.make("Cheap Axe")])
 	brig.equip(0)
+	# STR 3: the axe takes two hits for the wall (3 + 8) and the wooden door (3 + 8 x2) alike.
+	brig.strength = 3
 	lord.set_cell(Vector2i(2, 2))  # walled in
-	# The cracked wall is the short way in: it walks up and hits it (STR 5 + Mt 8).
+	# The cracked wall is the short way in: it walks up and hits it.
 	brig.set_cell(Vector2i(7, 2))
 	await EnemyAI.take_turn(brig, b)
-	check_eq(b.map.tile_hp.get(Vector2i(6, 2)), 7, "a charger breaks the wall in its way")
+	check_eq(b.map.tile_hp.get(Vector2i(6, 2)), 9, "a charger breaks the wall in its way")
 	# Units that don't break things leave it alone.
 	b.map.set_terrain(Vector2i(6, 2), "x")
 	brig.has_acted = false
@@ -175,7 +262,7 @@ func test_enemies_break_and_open_obstacles() -> void:
 	lord.set_cell(Vector2i(14, 9))
 	brig.set_cell(Vector2i(8, 1))  # the cracked wall is the nearest breakable tile
 	await EnemyAI.take_turn(brig, b)
-	check_eq(b.map.tile_hp.get(Vector2i(6, 2)), 7, "breach: it walks up to the cracked wall and hits it")
+	check_eq(b.map.tile_hp.get(Vector2i(6, 2)), 9, "breach: it walks up to the cracked wall and hits it")
 	check_eq(b.map.tile_hp.get(Vector2i(3, 4)), 20, "but never a door")
 	# A thief opens doors as it would chests.
 	b.map.set_terrain(Vector2i(6, 2), "x")

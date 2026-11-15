@@ -25,6 +25,8 @@ const IMPASSABLE := -1.0
 ## at the start of the occupant's phase) and `cost`: MOV spent to enter, by move type. "*" is the cost for
 ## every type not listed; -1 = impassable. Fliers pay 1 wherever they aren't listed,
 ## and spirits always pay 1 (see cost_for()).
+## `breakable`: {"hp", "becomes", "bridge"} for tiles that can be broken; `tags`:
+## effectiveness tags breakable tiles take damage by (tile_tags).
 static var TERRAIN := GameData.entries("terrain")
 
 ## Water a fallen trunk can bridge, and how many tiles of it.
@@ -160,6 +162,12 @@ func max_tile_hp(cell: Vector2i) -> int:
 	if breakable_info(cell).is_empty():
 		return 0
 	return tile_hp_overrides.get(terrain_key(cell), breakable_info(cell).hp)
+
+
+## A breakable tile's effectiveness tags (terrain "tags"): a wooden door is weak to
+## axes and fire, as a unit with that tag would be (Combat.tile_multiplier).
+func tile_tags(cell: Vector2i) -> Array:
+	return terrain_at(cell).get("tags", []) if in_bounds(cell) else []
 
 
 ## {"hp", "becomes", ...} for a breakable tile, or {}.
