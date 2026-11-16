@@ -113,7 +113,7 @@ entirely. Masks were first drawn as everything above and beside the hat's front
 Back to front (`data/portraits.cfg [stack]`; a slot can have pieces at several
 depths):
 
-`earring:back, cape:back, clothes:back, hat:back, neck, head, hair:back, clothes,
+`cape:back, clothes:back, hat:back, earring:back, neck, head, hair:back, clothes,
 cape, jaw, clothes:front, mouth, facial_hair, nose, eyes, generic_eyes, brows, headband,
 ears, earring:front, hair:front, hat`
 
