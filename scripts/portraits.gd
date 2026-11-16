@@ -2,7 +2,7 @@ class_name Portraits
 extends RefCounted
 ## Portraits put together from layered parts and painted from color ramps (design:
 ## docs/portraits.md). Parts are drawn in key colors (data/portraits.cfg [roles]) in
-## art/portraits/components/<slot>.ase; tools/portrait_exporter.gd exports them to
+## art/portraits/components/ (<slot>.ase, <slot>/*.ase); tools/portrait_exporter.gd exports them to
 ## portraits/parts/. Every pixel is composed as a (role, shade) pair and colored at the
 ## end, so shadows and recolors work with any ramps. data/portrait_rules.cfg says
 ## which parts go together, who wears them, and how one moves or restacks another.
@@ -50,6 +50,8 @@ static var OUTFIT_COLORS: Dictionary
 static var SIZE := Vector2i(112, 98)
 ## Exported parts: {slot: {variant: {piece: {"file", "pos"}}}}; the plain piece is "main".
 static var PARTS: Dictionary
+## Which art file each exported variant is from: {slot: {variant: "hoods.ase"}}.
+static var FILES: Dictionary
 
 ## Role names, sided ones included (iris, iris_l, iris_r...); a pixel stores an index.
 static var _role_names: Array[String] = []
@@ -104,11 +106,16 @@ static func reload() -> void:
 		if not ROLES[role].get("fixed", false):
 			_ramps[role] = _role_ramps(role)
 	PARTS = {}
+	FILES = {}
 	var index := ConfigFile.new()
 	if index.load(PARTS_DIR + "index.cfg") == OK:
 		SIZE = index.get_value("canvas", "size", SIZE)
+		for path: String in index.get_section_keys("files") if index.has_section("files") else []:
+			var slot := path.get_slice("/", 0).get_basename()
+			for variant: String in index.get_value("files", path):
+				FILES.get_or_add(slot, {})[variant] = path.get_file()
 		for slot in index.get_sections():
-			if slot != "canvas":
+			if not slot in ["canvas", "files"]:
 				PARTS[slot] = {}
 				for variant in index.get_section_keys(slot):
 					PARTS[slot][variant] = index.get_value(slot, variant)
@@ -196,9 +203,13 @@ static func label(variant_id: String) -> String:
 	return variant_id.capitalize()
 
 
-## A variant's rule from portrait_rules.cfg ({} if it has none).
+## A variant's rule from portrait_rules.cfg ({} if it has none): its own fields, over
+## its art file's ("hoods.ase").
 static func rule(slot: String, variant_id: String) -> Dictionary:
-	return RULES.get(slot, {}).get(variant_id, {})
+	var rules: Dictionary = RULES.get(slot, {})
+	var own: Dictionary = rules.get(variant_id, {})
+	var file: String = FILES.get(slot, {}).get(variant_id, "")
+	return rules[file].merged(own, true) if rules.has(file) else own
 
 
 ## "male", "female" or "both".
@@ -623,7 +634,10 @@ static func rule_problems() -> Array[String]:
 		for v: String in RULES[slot]:
 			var where := "[%s] %s" % [slot, v]
 			var r = RULES[slot][v]
-			if not PARTS[slot].has(v):
+			if v.ends_with(".ase"):
+				if not FILES.get(slot, {}).values().has(v):
+					problems.append("%s: no such file with %s parts" % [where, slot])
+			elif not PARTS[slot].has(v):
 				problems.append("%s: no such variant" % where)
 			if not r is Dictionary:
 				problems.append(where + ": a rule is a {...}")

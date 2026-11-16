@@ -12,6 +12,7 @@ const CEL := 0x2005
 const CEL_EXTRA := 0x2006
 const OLD_PALETTE := 0x0004
 const PALETTE := 0x2019
+const USER_DATA := 0x2020
 
 var size := Vector2i.ZERO
 var transparent := 0
@@ -191,6 +192,38 @@ func add_layer(layer_name: String, hidden := false) -> int:
 	first.insert(last + 1, chunk)
 	layers.append({"name": layer_name, "group": false, "hidden": hidden})
 	return layers.size() - 1
+
+
+## Keeps only the layers at `indices` (in their order in the sheet), dropping the others,
+## their cels and the user data chunks that follow them. Kept layers keep their own
+## chunks (flags, opacity, blend mode). Not for sheets with group layers.
+func keep_layers(indices: Array) -> void:
+	var renumber := {}
+	for i in layers.size():
+		if indices.has(i):
+			renumber[i] = renumber.size()
+	for frame: Dictionary in _frames:
+		var chunks := []
+		var layer := -1
+		var dropping := false
+		for chunk: PackedByteArray in frame.chunks:
+			var type := chunk.decode_u16(4)
+			if type == LAYER:
+				layer += 1
+				dropping = not renumber.has(layer)
+			elif type != USER_DATA:
+				dropping = false
+			if not dropping:
+				chunks.append(chunk)
+		frame.chunks = chunks
+	var kept_layers: Array[Dictionary] = []
+	var kept_cels := {}
+	for i: int in renumber:
+		kept_layers.append(layers[i])
+		if cels.has(i):
+			kept_cels[renumber[i]] = cels[i]
+	layers = kept_layers
+	cels = kept_cels
 
 
 ## Repaints every cel: each pixel of index `from` in `remap` gets index remap[from].

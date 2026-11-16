@@ -8,8 +8,10 @@ parts yet keep the placeholder (team color with the class icon or letter).
 
 ## What exists
 
-- **Art:** `art/portraits/components/<slot>.ase`, one file per slot (hair.ase,
-  hat.ase...), 112x98, indexed, with the key colors as the palette
+- **Art:** `art/portraits/components/<slot>.ase` (hair.ase, ears.ase...), or any
+  number of files in a `<slot>/` folder, named by category (`hat/helms.ase`,
+  `hat/hoods.ase`; 2026-11-16), or both. A variant can only be in one of a slot's
+  files; folders starting with `_` (scratch copies) are skipped. 112x98, indexed, with the key colors as the palette
   (`art/portraits/keys.gpl` is the same palette, rewritten by every export). Each
   layer is a variant or one of its pieces (see Pipeline). Locked `_Male under`,
   `_Female under`, `_Male over` and `_Female over` layers show the rest of a male
@@ -43,7 +45,7 @@ export (`index.cfg` `[canvas]`) and read as `Portraits.SIZE`.
 ## Pipeline
 
 ```
-art/portraits/components/<slot>.ase  --tools/export_portraits.gd-->  portraits/parts/<slot>/<variant>[_<piece>].png
+art/portraits/components/<slot>.ase, <slot>/*.ase  --tools/export_portraits.gd-->  portraits/parts/<slot>/<variant>[_<piece>].png
                                                                      portraits/parts/index.cfg  (where each part goes)
 data/portraits.cfg (stack, roles and keys, slot settings), portrait_ramps.cfg, portrait_rules.cfg, portrait_presets.cfg
 ```
@@ -124,7 +126,10 @@ order, so the art program previews what the game makes.
 ## Rules
 
 `data/portrait_rules.cfg` gives variants rules, one line each, by slot (its header
-explains the format):
+explains the format). A line named for an art file (`hoods.ase`) gives every variant
+in that file its fields, unless the variant's own line sets them: new hoods hang
+their backs behind the cape with no line of their own (2026-11-16). The export's
+`[files]` section says which file each variant is from (`Portraits.FILES`).
 
 | Field | Does |
 |---|---|

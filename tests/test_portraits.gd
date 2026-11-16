@@ -50,11 +50,12 @@ func _check_recipe(recipe: Dictionary, what: String) -> void:
 
 func test_portrait_parts_match_the_art() -> void:
 	# The exported parts are up to date with art/portraits/components/ (export again if not).
-	var files := Array(DirAccess.get_files_at(PortraitExporter.ART_DIR)).filter(func(f): return f.ends_with(".ase"))
+	var files := PortraitExporter.art_files()
 	check(not files.is_empty(), "there's portrait art")
-	for file: String in files:
-		var slot: String = file.get_basename()
-		check(Portraits.slots().has(slot), file + " is named after a slot")
+	for entry: Dictionary in files:
+		var file: String = entry.file
+		var slot: String = entry.slot
+		check(Portraits.slots().has(slot), file + " is named after a slot, or in a slot's folder")
 		var ase := AseFile.open(PortraitExporter.ART_DIR + file)
 		check_eq(ase.error, "", file + " reads")
 		check_eq(ase.size, Portraits.SIZE, file + ": the canvas is the portrait size")
@@ -78,6 +79,18 @@ func test_portrait_parts_match_the_art() -> void:
 			check_eq(part.pos, layer.cels[0].pos + used.position, "%s: exported in place" % layer.name)
 			exported.convert(Image.FORMAT_RGBA8)
 			check(image.get_region(used).get_data() == exported.get_data(), "%s: the exported pixels are the art's" % layer.name)
+
+
+func test_portrait_art_files() -> void:
+	# <slot>.ase files and <slot>/ folders' files; "_" folders are skipped.
+	var files := PortraitExporter.art_files()
+	var top := Array(DirAccess.get_files_at(PortraitExporter.ART_DIR)).filter(func(f: String) -> bool: return f.ends_with(".ase"))
+	for f: String in top:
+		check(files.has({"file": f, "slot": f.get_basename()}), f + " is listed for its slot")
+	for entry: Dictionary in files:
+		var folder: String = entry.file.get_base_dir()
+		check(folder == "" or entry.slot == folder, entry.file + ": a folder's files are its slot's")
+		check(not folder.begins_with("_"), entry.file + ": \"_\" folders are skipped")
 
 
 func test_portrait_exporter_checks() -> void:
@@ -189,6 +202,10 @@ func test_portrait_rules() -> void:
 	var layers := Portraits.compose_layers(r)
 	check(not Array(layers.owner).any(func(o): return o.begins_with("ears/") or o.begins_with("earring/")), "a helm hides ears and earrings")
 	check_eq(layers.hidden.get("ears"), "hat/helm", "...and says who hid them")
+	# A file's rule: every hood (hat/hoods.ase) hangs its back behind the cape's.
+	for hood: String in Portraits.FILES.hat.keys().filter(func(v): return Portraits.FILES.hat[v] == "hoods.ase"):
+		check_eq(Portraits.rule("hat", hood).get("restack"), {"hat:back": "before cape:back"}, hood + " takes hoods.ase's rule")
+	check(not Portraits.rule("hat", "helm").has("restack"), "...helms don't")
 	# Restacking, excludes, requires, tags and roll, on made-up rules.
 	Portraits.RULES = {
 		"hair": {"spiky": {"tags": ["pointy"], "restack": {"ears": "before head"}}},
@@ -196,6 +213,15 @@ func test_portrait_rules() -> void:
 		"clothes": {"robe": {"requires": {"cape": [""]}}, "wrap": {"gender": "female"}},
 		"nose": {"curved_shine": {"roll": false}}}
 	check_eq(Portraits.rule_problems(), [] as Array[String], "the made-up rules are valid")
+	# A variant's own fields beat its file's.
+	Portraits.RULES = {"hat": {"hoods.ase": {"hides": ["ears"], "roll": false}, "hood": {"hides": []}}}
+	check_eq(Portraits.rule("hat", "hood"), {"hides": [], "roll": false}, "a variant's own fields win over its file's")
+	check_eq(Portraits.rule("hat", "low_hood").get("hides"), ["ears"], "...the file's fill in for the rest")
+	Portraits.RULES = {
+		"hair": {"spiky": {"tags": ["pointy"], "restack": {"ears": "before head"}}},
+		"hat": {"wizard_hat": {"excludes": {"hair": ["pointy"]}}},
+		"clothes": {"robe": {"requires": {"cape": [""]}}, "wrap": {"gender": "female"}},
+		"nose": {"curved_shine": {"roll": false}}}
 	var stack := Portraits.stack_for({"hair": "spiky"})
 	check(stack.find("ears") < stack.find("head"), "hair/spiky puts the ears behind the head")
 	check_eq(Portraits.clashes({"hair": "spiky", "hat": "wizard_hat"}).size(), 1, "a hat excludes pointy hair (a tag)")
@@ -212,10 +238,10 @@ func test_portrait_rules() -> void:
 		check(roll.parts.nose != "curved_shine", "roll %d: never a roll: false part" % i)
 		for slot: String in roll.parts:
 			check(Portraits.fits(slot, roll.parts[slot], sex), "roll %d: %s/%s fits a %s" % [i, slot, roll.parts[slot], sex])
-	var bad := {"hat": {"nope": {}, "helm": {"colour": 1, "gender": "men", "hides": ["ear"], "moves": {"mouth": [1]},
+	var bad := {"hat": {"nope": {}, "nope.ase": {}, "helm": {"colour": 1, "gender": "men", "hides": ["ear"], "moves": {"mouth": [1]},
 		"excludes": {"hair": ["curly"]}, "restack": {"ears": "above hair"}}}, "wings": {}}
 	Portraits.RULES = bad
-	check_eq(Portraits.rule_problems().size(), 8, "mistakes in the rules are found")
+	check_eq(Portraits.rule_problems().size(), 9, "mistakes in the rules are found")
 	Portraits.RULES = saved
 
 

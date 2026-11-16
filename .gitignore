@@ -34,6 +34,7 @@ mono_crash.*.json
 
 # Backups made by the map sprite viewer before it writes to a sheet
 /art/map_sprites/backups/
+/art/portraits/backups/
 
 # Map sprite drafts for the ramp painter (local work in progress)
 /art/map_sprites/drafts/

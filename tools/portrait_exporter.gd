@@ -1,10 +1,12 @@
 class_name PortraitExporter
 extends RefCounted
-## Exports portrait parts from art/portraits/components/<slot>.ase to portraits/parts/
-## (design: docs/portraits.md): one PNG per part, trimmed, plus index.cfg with each
-## part's place on the canvas. Run by tools/export_portraits.gd or the portrait editor.
+## Exports portrait parts from art/portraits/components/ to portraits/parts/ (design:
+## docs/portraits.md): one PNG per part, trimmed, plus index.cfg with each part's place
+## on the canvas. Run by tools/export_portraits.gd or the portrait editor.
 ##
-## A file is named after its slot (a slot from data/portraits.cfg [stack]). Its layers
+## A slot's art (a slot from data/portraits.cfg [stack]) is <slot>.ase, or any number of
+## files in a <slot>/ folder, named freely (hat/helms.ase, hat/hoods.ase), or both; a
+## variant can't be in two of them. Folders starting with "_" are skipped. Its layers
 ## are variants: "Plumed Helm" or "Plumed Helm:piece" (letters, digits and spaces; the
 ## variant's id is the name in lowercase with "_" for spaces, plumed_helm). Pieces:
 ## "left"/"right" (one side: sided colors, spacing), "shadow"/"light" (shade what's
@@ -24,14 +26,14 @@ static func run() -> Array[String]:
 	var errors: Array[String] = []
 	var parts := {}  # slot -> variant -> piece -> {"image", "pos", "from"}
 	var canvas := Vector2i.ZERO
-	var files := Array(DirAccess.get_files_at(ART_DIR)).filter(func(f): return f.ends_with(".ase"))
-	files.sort()
+	var files := art_files()
 	if files.is_empty():
 		errors.append("no .ase files in " + ART_DIR)
-	for file: String in files:
-		var slot := file.get_basename()
+	for entry: Dictionary in files:
+		var file: String = entry.file
+		var slot: String = entry.slot
 		if not Portraits.slots().has(slot):
-			errors.append("%s: no slot \"%s\" (data/portraits.cfg [stack])" % [file, slot])
+			errors.append("%s: no slot \"%s\" (data/portraits.cfg [stack]; start a folder with _ to skip it)" % [file, slot])
 			continue
 		var ase := AseFile.open(ART_DIR + file)
 		if not ase.error.is_empty():
@@ -60,13 +62,34 @@ static func run() -> Array[String]:
 				continue
 			var pieces: Dictionary = parts.get_or_add(slot, {}).get_or_add(name.variant, {})
 			if pieces.has(name.piece):
-				errors.append("%s: two layers are %s" % [where, layer.name])
+				var other: String = pieces[name.piece].from
+				errors.append("%s: two layers are %s" % [where, layer.name] if other == file
+					else "%s: %s is in %s too" % [where, layer.name, other])
 				continue
 			pieces[name.piece] = {"image": image.get_region(used), "pos": layer.cels[0].pos + used.position, "from": file}
 	if not errors.is_empty():
 		return errors
 	_write(parts, canvas)
 	return errors
+
+
+## The portrait art files, by path under ART_DIR, sorted: [{"file", "slot"}]. <slot>.ase
+## files, then each folder's .ase files, the folder naming their slot (whether or not
+## it's one: run() says). Folders starting with "_" are skipped.
+static func art_files() -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	var top := Array(DirAccess.get_files_at(ART_DIR)).filter(func(f: String) -> bool: return f.ends_with(".ase"))
+	top.sort()
+	for f: String in top:
+		result.append({"file": f, "slot": f.get_basename()})
+	var folders := Array(DirAccess.get_directories_at(ART_DIR)).filter(func(d: String) -> bool: return not d.begins_with("_"))
+	folders.sort()
+	for folder: String in folders:
+		var inside := Array(DirAccess.get_files_at(ART_DIR + folder)).filter(func(f: String) -> bool: return f.ends_with(".ase"))
+		inside.sort()
+		for f: String in inside:
+			result.append({"file": folder + "/" + f, "slot": folder})
+	return result
 
 
 ## Writes art/portraits/keys.gpl, the key colors as a palette to draw with (Palette >
@@ -131,7 +154,8 @@ static func _write(parts: Dictionary, canvas: Vector2i) -> void:
 		if DirAccess.get_files_at(dir.path_join(sub)).is_empty():
 			DirAccess.remove_absolute(dir.path_join(sub))
 	var text := "; Made by tools/portrait_exporter.gd from art/portraits/components/. Don't edit: export again.\n"
-	text += "; Each slot's variants: {piece: {\"file\", \"pos\"}} (\"main\" when it has no piece name).\n\n"
+	text += "; Each slot's variants: {piece: {\"file\", \"pos\"}} (\"main\" when it has no piece name);\n"
+	text += "; [files]: each art file's variants.\n\n"
 	text += "[canvas]\nsize=%s\n" % var_to_str(canvas)
 	for slot in Portraits.slots():
 		if not parts.has(slot):
@@ -145,6 +169,16 @@ static func _write(parts: Dictionary, canvas: Vector2i) -> void:
 				parts[slot][variant][piece].image.save_png(dir.path_join(file))
 				entry[piece] = {"file": file, "pos": parts[slot][variant][piece].pos}
 			text += "%s=%s\n" % [variant, var_to_str(entry).replace("\n", " ")]
+	# Which art file each variant is from (portrait_rules.cfg can give a file's rules).
+	var files := {}
+	for slot: String in parts:
+		for variant: String in parts[slot]:
+			var from: String = parts[slot][variant].values()[0].from
+			files.get_or_add(from, []).append(variant)
+	text += "\n[files]\n"
+	for entry: Dictionary in art_files():
+		if files.has(entry.file):
+			text += "%s=%s\n" % [entry.file, var_to_str(files[entry.file])]
 	var f := FileAccess.open(dir.path_join("index.cfg"), FileAccess.WRITE)
 	f.store_string(text)
 	f.close()
