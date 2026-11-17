@@ -37,6 +37,7 @@ Autocursor is jarring after reinforcements (make it visually the same as the cam
   auras in Skills.battle_mods would cut it further
 - [ ] House events/dialogue seem to take a while to load
 - [X] After taming, the Beastmaster kept using the selected animation (Tame now clears its facing: check in game)
+- [ ] The swordfighter's generic portrait seems not to work properly
 
 ## Events
 
@@ -57,7 +58,7 @@ Nothing open right now; new gaps go here as campaigns find them.
   designed and not built yet ([docs/permadeath.md](docs/permadeath.md))
 - [ ] Weapon forging
 - [ ] Weapon enchanting
-- [ ] Transforming skills and commands
+- [X] Transforming skills and commands
 - [ ] More janky spell effects:
   - utility spells
   - map-changing spells (freeze water, burning tiles, a breakable earth wall...)
@@ -71,6 +72,15 @@ Nothing open right now; new gaps go here as campaigns find them.
 - [ ] Capture mechanic (will need designing)
 
 - [~] Steed+carry edge case. Built: an unhorsed rider's passenger stays on the mount, a rider who rides it takes the passenger on, and a bolting mount sets it down first (as near as there's room). Left: the carried unit's own options below. When a mounted unit is unmounted somehow while carrying an unit - the carried unit remains with the steed if it survives, and is dropped to the nearest available tile. If a player unit is being carried by a riderless steed, selecting the steed (even if it's not player controlled) will give them two options - to be dropped/dismount/whatever and to tame/take control of the steed (grayed out if the unit is incompatible with the steed), which will cause the unit to mount the steed. If the steed is mounted by another unit, then the carried unit will be then carried by the resulting mounted unit. If the steed is killed, or inventoried, etc, the unit will be dropped to the nearest available tile. If the steed flees the map, the unit is gone from the map too, and what happens to it will depend on future design for unit capture / steed fleeing / etc
+
+- [ ] Review Steal mechanics (stealing weapons should absolutelly be possible, but gated by the thief's stats)
+- [ ] Shoving enemies - it probably should be allowed. Enemies should only do it if a) they decide to target an units they can shove but cannot damage or b) they'll be shoving the target into hazardous terrain (not implemented yet). All Heavy armor classes should have an innate skill that prevents them from being shoved by enemies (but not allies).
+
+- [ ] Skill that makes unit untargettable (for scenary/non-combatents)
+- [ ] Skill that makes the unit un-selectable and un-inspectable (and excluded from the list screen)
+- [ ] Skill that makes the unit be treated as (breakable) terrain
+Example usecase for the two above features: Having Sir Plinth appear in the castle as a statue. This would be accomplished by having him appear in the map as petrified unit that cannot be selected or inspected. Hovering over him would show Sir Plinth, and his HP as if he was destructable terrain.
+
 
 ## Classes and data
 
@@ -125,9 +135,29 @@ More class ideas: [future_class_ideas.txt](future_class_ideas.txt).
 
 - [ ] Layers for variants: weapons, unarmed, gender, race...
 - [~] Map sprites clearly told apart by class, using the faction palette
-- [ ] Portraits in game ([docs/portraits.md](docs/portraits.md))
-- [ ] Tiles
-- [ ] Battle graphics
+
+**Portraits**
+- [~] Portraits in game ([docs/portraits.md](docs/portraits.md))
+- [ ] Hats for every class generic to use
+- [ ] Clothes for every class generic to use
+- [ ] Many more hairstyles
+- [ ] New layers: scars, masks, etc
+- [ ] Put more limiters in the randomization (stop the random position fluctuation for now, mark down which components are incompatible, etc, etc)
+- [ ] Better sort out the color ramp situation
+- [ ] Divide hair into three layers (front for fringes, regular for the back of the head, back for long hair, etc)
+- [ ] Add shadow to portraits in info screen?
+- [ ] Outline solution
+
+**Battle graphics**
+- [ ] Everything
+- [ ] Units
+- [ ] Background
+
+**Tiles**
+- [ ] Everything
+
+**Status Icons**
+- [ ] Everything
 
 ## Presentation
 

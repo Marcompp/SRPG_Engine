@@ -5,31 +5,38 @@ The Squire - uses spears
 
 
 Tier 1:
-The Levy (name tbd) - second spear wielding class, meant to be less formal/professional than the footman
-Maybe an axe-using heavy unit?
+The Levy / Skirmisher (spear) - second spear wielding class, meant to be less formal/professional than the footman (while the Footman has mostly balanced stats, with good Def for a regular foot class and good-ish Dex, the Levy would have a bigger focus on Str over Def, and less Dex, with maybe a tiny bit more Agi) - MAP SPRITE = tier 1 (1, 1)
+Maybe an axe-using heavy unit? (needs a name) (heavy + axe) - would promote to Vanguard or Juggernaut
+An staff-using heavy unit (would need promotions) (heavy + staff) - promote to Stalwart and one other
+Tier 1 sword class (heavy + sword) - low priority, just to complete the set. would probably promote to Vanguard and Paviser?
 
 Tier 1 Lords - another set of tier 1 classes, meant for nobility and/or important units (so that lords don't tipically use the same classes as others)
-Fencer (sword) - more defensive than the Corsair and Swordsman - probably promotes to Swashbuckler and something else
+Fencer (sword) - more defensive and formal than the Corsair and Swordsman - probably promotes to Spellsword, Swashbuckler and something else 
 Lancer (spear) - more speedy than the Footman - probably promotes to Hoplite and something else (maybe Mariner?)
 
 Tier 1 mounted:
-Cowboy (horse + bows?) - 
-Jockey (horse + spear?) - 
+Cowboy (horse + bows?) - straw hat, gets a taming skill, might make sense as a trainee mounted unit if I ever decide to add one, or as the mounted Tracker?
+Jockey (horse + spear?) - less military than the jouster? old timey gentleman / hunter vibes - the mounted levy/
 Shepherd (horse + staff?) - 
-Vagabond (horse + sword?)
+Vagabond (horse + sword?) - the mounted swordsman, I suppose. More a mounted mercenary/myrmidon, less military than the Gallant
+Skirmisher? (horse + axes) - just here for completion's sake
 
 Tier2:
 Battlemage (staff + axe) - 
 Commando? (spear + bow) - 
-Champion? (sword + axe) - a more strong and bulky, shield-wearing sword-using tier 2 class, closer to the hero - some viking vibes
+Champion? (sword + axe) - a more strong and bulky, shield-wearing sword-using tier 2 class, closer to the hero - some viking vibes (name suggestions) - MAP SPRITE = tier 2 (2, 2)
 Spellsword (staff + sword) - more physically inclined than the Sorcerer
 No current ideas for (staff + bow)
+
+Stalwart (heavy + staff + sword + spear) - the premier armor magic class; could work as an alternate promotion to the Guard, Footman, or a future tier 1 heavy sword class, etc in the case of third promotions being a thing
+Templar (name tbd) (heavy + staff + axe + bow?) - the other promotion of the armor magic class, given bows so it could work as the Sentry's third promotion, also the axe armor's third promotion
 
 Tier2 mounted:
 Ronin (horse + swords only) - half-baked idea
 Shepherd (horse + staff + bows) - just here for completion's sake
+Might make sense to have a mono-weapon mounted unit for every weapon in the far future (low priority)
 
-Tier3:
+Tier3 - Those would, I think, be less numerous than the tier 2 classes, and very rare. As in, no generic would ever get them, being used only be the strongest bosses and maybe endgame player characters. Lore-wise, they are reserved to the apex of humanity, and god-tier characters. Lorewise, think, a grandmaster who dedicated their life to reaching the apex of a craft. Or the pinacle of a certain school of combat. The weapon choices are to accomodate every possible path to get there.
 Swordsaint (sword) - promotion of swordmaster?
 Arsenal (bow) - promotion of Marksman?
 Exemplar? (sword + lance + staves) - unified promotion of more knightly classes
@@ -37,7 +44,7 @@ Exemplar? (sword + lance + staves) - unified promotion of more knightly classes
 Armsmaster (all weapons) - unified promotion of several foot classes
 Shura (all weapons) - unified promotion of Berserker, Swashbuckler, Mariner, Huntsman (basically the brute/bandit classes)
 
-Void? (sword + bow) - unified promotion of rogue classes? maybe also Swashbuckler
+Void? (sword + bow + axe?) - unified promotion of rogue classes? maybe also Swashbuckler
 
 Archmage (staff + sword?) - unified promotion of most magic classes?
 Saint (staff + sword + spear) - unified promotion of holy classes?
@@ -54,15 +61,26 @@ Dragonslayer (drake + sword + axe + spear + bow) - unified promotion of drake cl
 
 
 Special:
-Beast (important) - a class that uses no weapons, and fights using racial attacks
+Beast (important) - a class that uses no weapons, and fights using racial attacks - Done
 Alchemist (axe + staff?) - would have to work out the functionality
 Necromancer (staff) - important to exist at some point, summons/raises undead
 Demonologist (staff) - might not be a class, idk, summons demons
 Witch (staff) - flies around on a broom. Cannot mount
 Blacksmith (axe) - probably not needed
-Sabotteur
+Saboteur
 
 More types of ship
 Airship - flying ship
 
 Siege engines?
+
+
+
+
+Promotion rules:
+I'm thinking of giving each tier 1 class an ordered list of classes they can promote to, allowing certain classes to be excluded from the campaign while still always offering the amount of options determined by the campaign (default 2 or 3)
+Ex: the Occultist's promotion list could look something like: 1) Warlock, 2) Necromancer 3) Witch 4) Sorcerer 5) Wizard 
+That way, in a campaign with two promotion options, they would be offered Warlock and Necromancer. In a campaign with 3, they'd also get the Witch as an option. If the campaign excludes Necromancy, then the 3 options would be Warlock, Witch and Sorcerer. If, say, Witch is also excluded, then they get Wizard instead. 
+This would be most relevant when one or more of the promotion options is a special class that might not have a place in certain campaigns
+
+By default: Every class should have at least 2 promotion options, preferebly offering two distinct flavors/niches. In this case, each Tier2 class should be reachable by at most 2 tier1 classes (unless there's no other choice). This might change so that every class gets 3 promotions, at which point the second rule changes (probably to 3)
