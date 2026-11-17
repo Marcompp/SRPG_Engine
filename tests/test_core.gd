@@ -1050,6 +1050,27 @@ func test_mp_bar_grays_when_no_spell_affordable() -> void:
 	check(not mage.can_cast_any(), "Mage with 2 MP can't cast anything")
 
 
+func test_hp_bar_option() -> void:
+	var lord := unit_named("Lord")
+	lord.hp = lord.max_hp
+	lord._shown_hp = lord.max_hp
+	check_eq(Settings.value("hp_bars"), "hurt", "defaults to When hurt")
+	check(not lord.shows_hp_bar(), "When hurt: hidden at full HP")
+	lord.take_damage(3)
+	check(lord.shows_hp_bar(), "shows once hurt, while the bar drains")
+	lord._shown_hp = lord.hp
+	lord.heal(3)
+	check(lord.hp == lord.max_hp and lord.shows_hp_bar(), "healed to full: shows until the bar fills")
+	lord._shown_hp = lord.max_hp
+	check(not lord.shows_hp_bar(), "hidden once it has filled")
+	Settings.set_value("hp_bars", "always")
+	check(lord.shows_hp_bar(), "Always: shows at full HP")
+	Settings.set_value("hp_bars", "off")
+	lord.hp -= 3
+	check(not lord.shows_hp_bar(), "Off: hidden even when hurt")
+	Settings.set_value("hp_bars", "hurt")
+
+
 func test_hover_own_units() -> void:
 	var lord := unit_named("Lord")
 	var cleric := unit_named("Cleric")

@@ -1379,12 +1379,14 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO)
 	# Thin bars near the tile's bottom edge, under the feet. HP: what's being drained (or
 	# filled) shows in BAR_LOSS_COLOR until the bar catches up, and missing HP is dark.
-	var shown := _shown_hp if _shown_hp >= 0.0 else float(hp)
-	var low := minf(shown, hp) / max_hp
-	var high := maxf(shown, hp) / max_hp
-	_draw_bar(27, 2, 0.0, low, HP_COLOR)
-	_draw_bar(27, 2, low, high, BAR_LOSS_COLOR)
-	_draw_bar(27, 2, high, 1.0, Color.BLACK)
+	if shows_hp_bar():
+		var shown := _shown_hp if _shown_hp >= 0.0 else float(hp)
+		var low := minf(shown, hp) / max_hp
+		var high := maxf(shown, hp) / max_hp
+		_draw_bar(27, 2, 0.0, low, HP_COLOR)
+		_draw_bar(27, 2, low, high, BAR_LOSS_COLOR)
+		_draw_bar(27, 2, high, 1.0, Color.BLACK)
+	# The MP bar keeps its place with or without the HP bar, so it doesn't jump.
 	if is_caster():
 		# No dark backing for MP, so spent MP doesn't read like missing HP.
 		_draw_bar(29, 2, 0.0, float(mp) / max_mp, MP_COLOR if can_cast_any() else MP_EMPTY_COLOR)
@@ -1402,6 +1404,18 @@ func _draw_sprite() -> void:
 	draw_texture_rect_region(_sprite.acted if has_acted else _sprite.body, at, src)
 	if _flash > 0.0:
 		draw_texture_rect_region(_sprite.flash, at, src, Color(1, 1, 1, HIT_FLASH_COLOR.a * _flash))
+
+
+## Whether the map draws this unit's HP bar (the HP bars option). "When hurt" hides it
+## at full HP, once a healing bar has finished filling up.
+func shows_hp_bar() -> bool:
+	match Settings.value("hp_bars"):
+		"off":
+			return false
+		"hurt":
+			var shown := _shown_hp if _shown_hp >= 0.0 else float(hp)
+			return hp < max_hp or shown < max_hp
+	return true
 
 
 ## Whether the unit has enough MP for at least one of its spells.

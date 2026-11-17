@@ -28,6 +28,9 @@ const OPTIONS := [  # i18n
 		"choices": [[true, "On"], [false, "Off"]]},
 	{"key": "end_turn_warning", "tab": "Map", "label": "End turn warning",
 		"choices": [[true, "On"], [false, "Off"]]},
+	# The HP bar under each unit on the map (Unit._draw); casters' MP bars always show.
+	{"key": "hp_bars", "tab": "Map", "label": "HP bars",
+		"choices": [["hurt", "When hurt"], ["always", "Always"], ["off", "Off"]]},
 	{"key": "level_up_wait", "tab": "Game", "label": "Level-up window",
 		"choices": [[true, "Wait for Z"], [false, "Auto (2 s)"]]},
 	# Weapons breaking, items got or sent to the convoy: a box that holds the game, or

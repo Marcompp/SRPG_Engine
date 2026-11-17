@@ -186,6 +186,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				battle.ui.options_screen.change(dir.x)
 			elif accept or cancel:
 				battle.ui.options_screen.close()
+				# Units that can't act don't redraw on their own (the HP bars option).
+				for u in battle.units():
+					u.queue_redraw()
 				browse()
 		Battle.State.OBJECTIVE:
 			if accept or cancel:

@@ -329,7 +329,7 @@ Design: [permadeath.md](permadeath.md).
 
 Tabs (Game, Map, Display, Sound), flipped with Q/E; saved to `user://settings.cfg`.
 
-- Game speed, fast-forward speed, text speed, danger zone at start, objective window, autocursor, auto-end turn, end turn warning, level-up window, notices (wait for Z, auto, off), auto save, turn rewinds, zoom, atmosphere, music volume, effects volume.
+- Game speed, fast-forward speed, text speed, danger zone at start, objective window, autocursor, auto-end turn, end turn warning, HP bars (when hurt, always, off), level-up window, notices (wait for Z, auto, off), auto save, turn rewinds, zoom, atmosphere, music volume, effects volume.
 
 ## 26. Controls and input QoL
 
