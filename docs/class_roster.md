@@ -378,7 +378,6 @@ Mounts for promoted riders only, and the promoted foot classes that can ride the
 
 Facts the tables above make easy to miss. Not judgments: some are intended.
 
-- Alpha: icon "axe", but it doesn't wield axe (bow, sword).
 - Beastmaster: no Lv 20 skill.
 - Reaper: no class promotes into it (a promoted-only mount line names it).
 - Stormer: no class promotes into it (a promoted-only mount line names it).

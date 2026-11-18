@@ -166,10 +166,11 @@ Default:
   skills belong to promoted classes, personal skills and scrolls.
 - Terrain movement (Forester, Swimming, Climbing) is innate, and promoted classes keep it.
 - Mounted tier 1 skills are very low impact, so helping only on the unit's own phase is
-  fine there. The horse tier 1 classes' Lv 10 skills each name a kind of ground the horse
-  handles well.
+  fine there.
 
 Soft:
+- The horse tier 1 classes' Lv 10 skills each name a kind of ground the horse handles
+  well (Charge and Luck +4 don't).
 - One class's innate skill is never another's learned skill if any unit could have
   both classes; comparable classes (same category and tier, or same tree) don't share
   learned skills. Masteries of unrelated classes may overlap (Dazzle and Heavenly
@@ -601,6 +602,8 @@ element), Howler (pop-culture echo), Squire (tier 0 named for a combat role), Sp
 
 - Phantom's and Warlock's own innate skills; the Beastmaster's and Mahout's masteries;
   trainee gaps (see [Trainees](#trainees)).
+- Feast (Alpha mastery) is Sol renamed, against the hard ruling that Luna and Sol are
+  never class skills. Kept for now; the user is unconvinced.
 - Whether "units lose nothing on promotion" becomes firmer (Occultist → Sorcerer drops
   Hex).
 - How the mastery level is defined; how tier 3 promotion works.
