@@ -18,6 +18,8 @@ const NAMED_DATA: Array[String] = ["weapons", "items", "classes", "races", "spel
 ## Display text keys of a data entry (its top-level keys only: a roster's unit "name"
 ## isn't one).
 const DATA_TEXT_KEYS: Array[String] = ["name", "description", "cured_text"]
+## Text keys only some files have (other files use the same key for something else).
+const FILE_TEXT_KEYS := {"affiliations": ["title"]}
 const OUTPUT := "res://locale/messages.pot"
 
 const _SINGLE := ["tr", "TranslationServer.translate", "Text.entry"]
@@ -46,7 +48,7 @@ static func collect() -> Dictionary:
 			_add(messages, found, path)
 	for path in _files_deep(DATA_DIR, "cfg"):
 		var file := path.trim_prefix(DATA_DIR).get_basename()
-		for found in scan_data(FileAccess.get_file_as_string(path), NAMED_DATA.has(file)):
+		for found in scan_data(FileAccess.get_file_as_string(path), NAMED_DATA.has(file), FILE_TEXT_KEYS.get(file, [])):
 			_add(messages, found, path)
 	return messages
 
@@ -102,7 +104,7 @@ static func scan_events(source: String) -> Array:
 
 ## Texts in a data file: [{"text", "line"}]. `named`: its entry names are display
 ## names (NAMED_DATA).
-static func scan_data(source: String, named: bool) -> Array:
+static func scan_data(source: String, named: bool, extra_keys: Array = []) -> Array:
 	var result := []
 	var section := ""
 	var header := RegEx.create_from_string("^\\[(.+)\\]$")
@@ -119,7 +121,7 @@ static func scan_data(source: String, named: bool) -> Array:
 		m = field.search(line)
 		if not m:
 			continue
-		if DATA_TEXT_KEYS.has(m.get_string(1)):
+		if DATA_TEXT_KEYS.has(m.get_string(1)) or extra_keys.has(m.get_string(1)):
 			var value = str_to_var(m.get_string(2))
 			if value is String:
 				result.append({"text": value, "line": i + 1})

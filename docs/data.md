@@ -26,6 +26,7 @@ and per-campaign feature toggles.
 | `mounts.cfg` | `Mounts.NAMES` | `[names]` |
 | `renames.cfg` | `Classes.RENAMED`, `Mounts.RENAMED_SPECIES`, `RENAMED_FAMILIES` | `[classes]`, `[species]`, `[families]`: old id -> new id, written by the database editor so older saves load |
 | `names.cfg` | `Names.BY_RACE`, `Names.DEFAULT` | generic unit names: `[default]`, plus a section per race with its own |
+| `affiliations.cfg` | `Affiliations.DATA` | the setting's organizations: `name`, `title` (what its generics are called) and `description` (the info cursor on a member's name) |
 | `ai_presets.cfg` | `AIProfiles.PRESETS` | enemy behavior presets |
 | `weapon_traits.cfg` | `WeaponTraits.LEANINGS`, `GENERIC` | `[leanings]`, `[generic]` |
 | `terrain.cfg` | `BattleMap.TERRAIN` | terrain, by layout key |

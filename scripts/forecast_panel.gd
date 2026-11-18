@@ -445,7 +445,7 @@ func _fill_side(i: int, u: Unit, foe: Unit, stats: Dictionary, can_attack: bool,
 		guarding: bool) -> void:
 	var s: Dictionary = _sides[i]
 	var color: Color = Factions.color_of(u)
-	s.name.text = u.unit_name
+	s.name.text = u.display_name()
 	if s.plate:
 		s.plate.add_theme_stylebox_override("panel", _plate_style(color, i == 1, layout == "cards"))
 		s.plate_line.color = Color(color.lightened(0.45), 0.5)

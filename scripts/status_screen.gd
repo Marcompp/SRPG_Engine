@@ -396,9 +396,12 @@ func _render_left() -> void:
 		portrait.add_child(badge)
 
 	var x := MARGIN + 6
-	var name_label := _label(_left, unit.unit_name, Vector2(MARGIN, 322), &"NameLabel")
+	var name_label := _label(_left, unit.display_name(), Vector2(MARGIN, 322), &"NameLabel")
 	name_label.add_theme_font_size_override("font_size", 36)
 	name_label.size.x = LEFT_WIDTH
+	# Who it is: a curated line, its affiliation's, and a generic's real name.
+	if unit.name_blurb() != "":
+		_entry(name_label, unit.name_blurb())
 	_render_sprite(Vector2(MARGIN + LEFT_WIDTH, 374))
 	_entry(_label(_left, unit.unit_class, Vector2(x, 376)), Glossary.unit_class(unit))
 	_entry(_label(_left, unit.race, Vector2(x, 408), &"SubLabel"), Glossary.race(unit))
@@ -474,7 +477,7 @@ func _render_stats() -> void:
 		if unit.inspire_bonus > 0 and key in ["str", "def"]:
 			text += " " + tr("Inspired: %+d.") % unit.inspire_bonus
 		if unit.carrying and key in ["dex", "agi"]:
-			text += " " + tr("Carrying %s: halved.") % unit.carrying.unit_name
+			text += " " + tr("Carrying %s: halved.") % unit.carrying.display_name()
 		_entry(value_label, text)
 		if change != 0:
 			var mod := _label(_page, "%+d" % change, Vector2(98, row_y + 3), &"SubLabel")
@@ -528,17 +531,17 @@ func _render_situation() -> void:
 		y += LINE
 		for seat in capacity:
 			var filled := seat < unit.passengers.size()
-			_label(_page, "·  " + (unit.passengers[seat].unit_name if filled else "--"), Vector2(x + 16, y),
+			_label(_page, "·  " + (unit.passengers[seat].display_name() if filled else "--"), Vector2(x + 16, y),
 				&"" if filled else &"SubLabel")
 			y += LINE
 	elif unit.can_carry():
 		_label(_page, tr("Carrying"), Vector2(x, y + 7), &"CaptionLabel")
-		_entry(_label(_page, unit.carrying.unit_name if unit.carrying else "--", Vector2(x + VALUE_X, y)),
+		_entry(_label(_page, unit.carrying.display_name() if unit.carrying else "--", Vector2(x + VALUE_X, y)),
 			tr("Mounted units and carriers can Rescue an ally on foot, and Give or Take one from each other. Carrying halves DEX and AGI. Z shows the carried unit."))
 		y += LINE
 	elif unit.carried_by:
 		_label(_page, tr("Carried by"), Vector2(x, y + 7), &"CaptionLabel")
-		_label(_page, unit.carried_by.unit_name, Vector2(x + VALUE_X, y))
+		_label(_page, unit.carried_by.display_name(), Vector2(x + VALUE_X, y))
 		y += LINE
 
 	_render_statuses(Vector2(x, y))
@@ -548,7 +551,7 @@ func _render_situation() -> void:
 		_label(_page, tr("Talk"), Vector2(x, y + 7), &"CaptionLabel")
 		var names: Array[String] = []
 		for other: Unit in talk_partners.call(unit):
-			names.append(other.unit_name)
+			names.append(other.display_name())
 		var talk := _label(_page, ", ".join(names) if not names.is_empty() else "--", Vector2(x + VALUE_X, y))
 		talk.clip_text = true
 		talk.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -1010,7 +1013,7 @@ func _update_detail() -> void:
 	_hint.text = tr("Arrows: select   D/X: back") if detail \
 		else tr("L/R: page  U/D: unit  D: info  X: close")
 	if not detail and linked_unit():
-		_hint.text += "  " + tr("Z: %s") % linked_unit().unit_name
+		_hint.text += "  " + tr("Z: %s") % linked_unit().display_name()
 	var active := detail and not _entries.is_empty()
 	_highlight.visible = active
 	_desc_panel.visible = active

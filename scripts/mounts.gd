@@ -319,7 +319,7 @@ static func from_creature(u: Unit) -> Dictionary:
 	var level := clampi(u.level, 1, level_cap())
 	var record := generate(u.race, 1, {"gender": u.gender, "colors": u.colors})
 	if not u.generic:
-		record.name = u.unit_name
+		record.name = u.real_name()
 	record.level = level
 	for s in STATS + POOLS:
 		var value: int = u.get(Experience.STATS[s])

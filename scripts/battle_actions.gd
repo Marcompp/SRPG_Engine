@@ -1301,9 +1301,10 @@ func map_title() -> String:
 	return title.get_slice(": ", 1) if title.contains(": ") else title
 
 
-## How a biography names a foe: "Garret the Brigand" for generics (a Text entry).
+## How a biography names a foe: "Garret the Bandit" for generics (a Text entry): the
+## records are where a generic's real name shows (see Unit.display_name).
 func foe_label(u: Unit) -> Variant:
-	return Text.entry("{name} the {class}", {"name": u.unit_name, "class": u.own_class()}) if u.generic else u.unit_name
+	return Text.entry("{name} the {title}", {"name": u.real_name(), "title": u.display_name()}) if u.generic else u.real_name()
 
 
 ## Adds a biography entry (a Text entry) for player units (enemies have no Biography page).
@@ -1484,14 +1485,15 @@ func _record_death(u: Unit, how: String) -> void:
 	var killer = _killers.get(u.get_instance_id())
 	var killer_record := {}
 	if is_instance_valid(killer):
-		killer_record = {"name": killer.unit_name, "class": killer.own_class(), "team": Factions.key(killer.team)}
+		killer_record = {"name": killer.real_name(), "class": killer.own_class(), "team": Factions.key(killer.team),
+			"title": killer.display_name() if killer.generic else ""}
 		_slain_by.get_or_add(killer.get_instance_id(), []).append(u.unit_name)
 	u.revert_form()
 	battle.campaign_deaths.append({"name": u.unit_name, "turn": battle.turn, "how": how,
 		"killer": killer_record, "cell": u.cell, "unit": SaveGame.unit_to_dict(u), "spared": lent.get("spared", false)})
 	for o in battle.units():
 		if o != u and o != killer and o.team == u.team and o.hp > 0 and BattleMap.distance(o.cell, u.cell) == 1:
-			_note(o, Text.entry("Saw {ally} fall at {map}.", {"ally": u.unit_name, "map": map_title()}))
+			_note(o, Text.entry("Saw {ally} fall at {map}.", {"ally": u.display_name(), "map": map_title()}))
 
 
 func _remove_dead_and_award(involved: Array[Unit], awards: Array, how := "Fell", spare_mounts := false) -> void:
@@ -1692,7 +1694,7 @@ func learn_skill(u: Unit, skill: String) -> bool:
 		options.assign(u.learned)
 		options.append("Don't learn")  # i18n
 		var index: int = await battle.input.choose(options,
-			tr("{unit}: learn {skill}? Forget:").format({"unit": u.unit_name, "skill": skill}))
+			tr("{unit}: learn {skill}? Forget:").format({"unit": u.display_name(), "skill": skill}))
 		if index >= u.learned.size():
 			return false
 		u.popup(tr("Forgot {skill}").format({"skill": u.learned[index]}), Color.LIGHT_GRAY)

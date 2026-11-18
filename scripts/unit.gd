@@ -32,7 +32,15 @@ const INSPIRED_COLOR := Color("ffb030")
 ## MP bar color when there isn't enough MP for any of the unit's spells.
 const MP_EMPTY_COLOR := Color("8a8a8a")
 
+## Who it is to the code: events, objectives, AI lists and the campaign army find units
+## by it. A named unit's is its roster name. A generic's is GENERIC_KEY + its rolled
+## name, which no map or event can write, so a generic never answers to a character's
+## name; a recruited generic's is its name + "#n" (see BattleEvents.recruit). What the
+## player sees is display_name().
 var unit_name := ""
+## The name a generic rolled (Names), kept as its own once recruited; "" for named
+## units, which go by unit_name, and for beasts (a generic's race when it's a species).
+var given_name := ""
 var team: Team = Team.PLAYER
 var is_lord := false
 ## Class name, a key of Classes.DATA. set_class() copies what the class and race
@@ -63,9 +71,21 @@ var gender := "male"
 ## them ("eye" sets both eyes); the rest are rolled from its race's pools (see
 ## Races.roll_colors).
 var colors := {}
-## Generic units (roster "generic": true) get a random name (see Names) and show
-## their class's initial on the map instead of their name's.
+## Starts a generic's unit_name (see unit_name).
+const GENERIC_KEY := "~"
+## Generic units (roster "generic": true) get a random name (see Names) that stays
+## hidden: they show their title instead (display_name), the real name only in the
+## info cursor on their name (name_blurb), and their class's initial on the map.
+## Recruiting one makes it a named unit.
 var generic := false
+## A generic's title: what its roster calls it ("Bandit", "Lookout"), shown instead
+## of its name. "" falls back to its affiliation's title, then its class.
+var title := ""
+## What it belongs to (Affiliations): roster "affiliation", or the level's for its side.
+var affiliation := ""
+## Roster "about": a curated line for the info cursor on its name (name_blurb); its
+## affiliation's description stands in when there's none.
+var about := ""
 ## Its portrait (see Portraits.for_unit): roster "portrait" names a preset
 ## (data/portrait_presets.cfg) or gives a recipe; otherwise it's rolled for its gender
 ## and colors (a named unit's from its name, so it looks the same in every map), if
@@ -375,7 +395,7 @@ var focused := false
 static func create(p_name: String, p_team: Team, p_cell: Vector2i, stats: Dictionary) -> Unit:
 	var u := Unit.new()
 	u.unit_name = p_name
-	u.name = p_name
+	u.name = p_name if p_name != "" else "Generic"  # a node needs a name; Godot dedupes it
 	u.team = p_team
 	u.is_lord = stats.get("lord", false)
 	u.race = stats.get("race", "Human")
@@ -386,7 +406,13 @@ static func create(p_name: String, p_team: Team, p_cell: Vector2i, stats: Dictio
 	u.colors = Races.roll_colors(u.race, stats.get("colors", {}))
 	u.generic = stats.get("generic", false)
 	if u.generic:
-		u.unit_name = u.race if Races.is_species(u.race) else Names.random(u.race, u.gender)
+		# A beast goes by its species (rosters tell theirs apart: "Warg A").
+		var beast := Races.is_species(u.race)
+		u.title = u.race if beast else p_name
+		u.given_name = "" if beast else Names.random(u.race, u.gender)
+		u.unit_name = GENERIC_KEY + (u.given_name if u.given_name != "" else u.race)
+	u.affiliation = stats.get("affiliation", _level_affiliation(p_team))
+	u.about = stats.get("about", "")
 	u.is_boss = stats.get("boss", false) or stats.get("ai", {}).get("preset", "") == "boss"
 	u.biography.assign(stats.get("bio", []))
 	u.personal_skills.assign(stats.get("skills", []))
@@ -704,10 +730,45 @@ func badge_key() -> String:
 	return "_".join(parts) if not parts.is_empty() else "foot"
 
 
+## The level's affiliation for `team` (Affiliations.for_side), "" outside a level.
+static func _level_affiliation(team: Team) -> String:
+	if not Levels.DATA.has(Levels.selected) and not Chapters.DATA.has(Levels.selected):
+		return ""
+	return Affiliations.for_side(Levels.get_level(Levels.selected), team)
+
+
+## What the game calls it: its name, or a generic's title (its roster's, its
+## affiliation's, or its class). Use unit_name for identity (events, the army).
+func display_name() -> String:
+	if not generic:
+		return real_name()
+	if title != "":
+		return title
+	var from_affiliation: String = Affiliations.get_data(affiliation).get("title", "")
+	return from_affiliation if from_affiliation != "" else unit_class
+
+
+## The info cursor's text on its name: its "about" (or its affiliation's description),
+## and for a generic its real name. "" for nothing to say.
+func name_blurb() -> String:
+	var lines: Array[String] = []
+	var text: String = about if about != "" else Affiliations.get_data(affiliation).get("description", "")
+	if text != "":
+		lines.append(tr(text))
+	if generic and given_name != "":
+		lines.append(tr("Real name: {name}.").format({"name": given_name}))
+	return " ".join(lines)
+
+
+## Its own name, generic or not: what the records (biographies, the fallen) call it.
+func real_name() -> String:
+	return given_name if given_name != "" else unit_name
+
+
 ## The unit's letter: its map token, and its portrait placeholder when it has no
 ## portrait (and, on the status screen, its class has no icon: see ClassIcon).
 func token_letter() -> String:
-	return unit_class.left(1) if generic else unit_name.left(1)
+	return unit_class.left(1) if generic else real_name().left(1)
 
 
 ## Its portrait, or null for none (the placeholder shows).

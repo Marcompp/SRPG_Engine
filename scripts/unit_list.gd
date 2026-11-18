@@ -128,7 +128,7 @@ func _sort() -> void:
 
 func _value(u: Unit, key: String) -> Variant:
 	match key:
-		"name": return u.unit_name
+		"name": return u.display_name()
 		"class": return u.unit_class
 		"lv": return u.level
 		"hp": return u.hp
@@ -162,7 +162,7 @@ func _render() -> void:
 			else (ACTED_TEXT if u.team == Unit.Team.PLAYER and u.has_acted \
 			else (PLAYER_TEXT if u.team == Unit.Team.PLAYER and not u.guest \
 			else Factions.color_of(u).lightened(0.4)))
-		var values := [u.unit_name, u.unit_class, u.level, "%d/%d" % [u.hp, u.max_hp],
+		var values := [u.display_name(), u.unit_class, u.level, "%d/%d" % [u.hp, u.max_hp],
 			u.strength, u.dexterity, u.agility, u.defense, u.mov_text()]
 		var text_color := ACTED_TEXT if u.team == Unit.Team.PLAYER and u.has_acted else UiTheme.TEXT
 		for c in COLUMNS.size():

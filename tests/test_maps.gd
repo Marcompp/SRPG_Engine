@@ -455,7 +455,7 @@ func test_wild_trials_shows_what_it_says() -> void:
 	var vargas := unit_named("Vargas", Unit.Team.ENEMY)
 	check_eq([vargas.unit_class, vargas.own_class(), vargas.weapon.name], ["Beast", "Swordmaster", "Fang"], "the boss starts in form")
 	check(Skills.has(unit_named("Old Bear", Unit.Team.ENEMY), "Dormant"), "the sleeper reads as Dormant")
-	check(unit_named("Warg", Unit.Team.ENEMY) != null, "generic creatures go by their species")
+	check(b.units().any(func(u: Unit) -> bool: return u.generic and u.display_name() == "Warg"), "generic creatures go by their species")
 
 
 func test_wild_trials_plays() -> void:

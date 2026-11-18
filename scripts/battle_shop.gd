@@ -69,7 +69,7 @@ func can_accept() -> bool:
 func no_room() -> String:
 	if not Campaign.active and input.selected.items.size() >= Unit.MAX_ITEMS:
 		return TranslationServer.translate("No room: {unit} carries {n} items.").format(
-			{"unit": input.selected.unit_name, "n": Unit.MAX_ITEMS})
+			{"unit": input.selected.display_name(), "n": Unit.MAX_ITEMS})
 	return ""
 
 

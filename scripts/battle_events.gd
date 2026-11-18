@@ -868,14 +868,14 @@ func _spawn(entries: Array, options: Dictionary) -> int:
 	var appearing: Array[Unit] = []
 	for data: Dictionary in entries:
 		# An army unit taken off the map comes back as it is (see _take_off).
-		var u := off_map_unit(data.name)
+		var u := off_map_unit(data.get("name", ""))
 		var back := u != null
 		# An army unit that fell, or is on the map already, isn't made again.
-		if not back and data.get("team", "enemy") == "player" 				and (battle.fallen_names.has(data.name) or find_unit(data.name) != null):
+		if not back and data.get("team", "enemy") == "player" 				and (battle.fallen_names.has(data.get("name", "")) or find_unit(data.get("name", "")) != null):
 			continue
 		if not back:
 			var team: Unit.Team = maxi(Factions.from_key(data.get("team", "enemy")), 0) as Unit.Team
-			u = Unit.create(data.name, team, data.cell, data)
+			u = Unit.create(data.get("name", ""), team, data.cell, data)
 			u.guest = data.get("guest", false)
 			u.group = data.get("group", "")
 			u.has_acted = team != Unit.Team.PLAYER and team == battle.phases.phase_side
@@ -1140,9 +1140,35 @@ func recruit(u: Unit) -> void:
 		u.temporary_skills.erase(skill)
 	u.set_class(u.unit_class)
 	u.biography.append(Text.entry("Joined the army at {map}.", {"map": battle.actions.map_title()}))
+	# A generic steps out of the crowd: its real name and face show from now on, and
+	# its biography keeps what it was known as.
+	if u.generic:
+		var was := u.display_name()
+		var from: String = Affiliations.get_data(u.affiliation).get("name", "")
+		u.generic = false
+		u.unit_name = _recruit_key(u)
+		var text := "Known as {title} ({affiliation}) before joining." if from != "" else "Known as {title} before joining."  # i18n
+		u.biography.append(Text.entry(text, {"title": was, "affiliation": from}))
 	u.popup(tr("Joined!"), Color.GOLD)
 	u.queue_redraw()
 	battle.refresh_threat()
+
+
+## A recruited generic's unit_name: its name + "#n", the first n no unit here, in the
+## army or among the fallen has. The "#" keeps it apart from every authored name, so two
+## Kyles (or a recruit and a story character) never share one; it shows as its name.
+func _recruit_key(u: Unit) -> String:
+	var taken := {}
+	for other in battle.units():
+		taken[other.unit_name] = true
+	for d: Dictionary in Campaign.army:
+		taken[d.unit_name] = true
+	for f: Dictionary in Campaign.fallen:
+		taken[f.unit.unit_name] = true
+	var n := 1
+	while taken.has("%s#%d" % [u.real_name(), n]):
+		n += 1
+	return "%s#%d" % [u.real_name(), n]
 
 
 ## A unit on the map by name (any side), or null.

@@ -52,7 +52,7 @@ func _turn_note(u: Unit, used: bool, before: String, after: String) -> void:
 	PrepUi.rule(_view, Vector2(LIST.position.x + 14, LIST.end.y - 62), LIST.size.x - 28, 0.3)
 	var say := TranslationServer.translate
 	var text: String = say.call(after if used else before)
-	PrepUi.label(_view, text.format({"unit": u.unit_name}), Vector2(LIST.position.x + 30, LIST.end.y - 46), &"SubLabel", 19)
+	PrepUi.label(_view, text.format({"unit": u.display_name()}), Vector2(LIST.position.x + 30, LIST.end.y - 46), &"SubLabel", 19)
 
 
 func _hints(hints: Array) -> void:
@@ -87,7 +87,7 @@ func show_shop(u: Unit, shop: Dictionary, tab: int, index: int, news: String, us
 		PrepUi.label_right(_view, say.call("Left"), rect.position.x + 520, LIST.position.y + 68, &"CaptionLabel")
 	if rows == 0:
 		PrepUi.label(_view, say.call("Nothing for sale.") if tab == 0 else say.call("{unit} carries nothing.").format(
-			{"unit": u.unit_name}), rect.position + Vector2(44, 8), &"SubLabel")
+			{"unit": u.display_name()}), rect.position + Vector2(44, 8), &"SubLabel")
 	var first := clampi(index - 3, 0, maxi(0, rows - 7))
 	for i in range(first, mini(rows, first + 7)):
 		var r := Rect2(rect.position.x, rect.position.y + (i - first) * ROW, rect.size.x, ROW)
@@ -108,7 +108,7 @@ func show_shop(u: Unit, shop: Dictionary, tab: int, index: int, news: String, us
 	elif not it.is_empty():
 		var y := PrepUi.item_detail(_view, it, SIDE, "", u)
 		if Shop.last_weapon(u, index):
-			_warn(say.call("It's {unit}'s only weapon.").format({"unit": u.unit_name}), y + 12)
+			_warn(say.call("It's {unit}'s only weapon.").format({"unit": u.display_name()}), y + 12)
 	_hints(hints + [["Z", TABS[tab]], ["X", "Leave"]])  # i18n
 
 
@@ -163,7 +163,7 @@ func _shopper(u: Unit, it: Dictionary, entry: Dictionary, comparing: bool) -> vo
 	y = PrepUi.inventory(_view, u, Vector2(x, y), w, SLOT, it if buyable and not to_convoy else {}) + 4
 	if buyable and to_convoy:
 		var note: String = say.call("A guest's purchases go to the convoy.") if Factions.is_teal(u) \
-			else say.call("{unit} is full: it goes to the convoy.").format({"unit": u.unit_name})
+			else say.call("{unit} is full: it goes to the convoy.").format({"unit": u.display_name()})
 		PrepUi.label(_view, note, Vector2(x, y), &"SubLabel", 17)
 	elif buyable and not Campaign.active and u.items.size() >= Unit.MAX_ITEMS:
 		PrepUi.label(_view, say.call("No room."), Vector2(x, y), &"", 17).add_theme_color_override("font_color", PrepUi.WARN)
@@ -181,7 +181,7 @@ func _shopper(u: Unit, it: Dictionary, entry: Dictionary, comparing: bool) -> vo
 		PrepUi.label(_view, it.name, Vector2(x, y), &"TitleLabel", 20)
 		var text: String = say.call("{unit} has no weapon to compare.") if comparing and can \
 			else say.call("{unit} can use it.") if can else say.call("{unit} can't use {type}s.")
-		PrepUi.label_right(_view, text.format({"unit": u.unit_name, "type": say.call(str(it.type))}), x + w, y + 4, &"", 16) \
+		PrepUi.label_right(_view, text.format({"unit": u.display_name(), "type": say.call(str(it.type))}), x + w, y + 4, &"", 16) \
 			.add_theme_color_override("font_color", PrepUi.GOOD if can else PrepUi.WARN)
 		PrepUi.weapon_cells(_view, it, Vector2(x, y + 32), w)
 		var notes := Glossary.weapon_notes(it)
@@ -207,7 +207,7 @@ func show_ranch(u: Unit, ranch: Dictionary, step: String, index: int, offer: Dic
 	var rect := Rect2(LIST.position.x + 56, LIST.position.y + 72, LIST.size.x - 82, LIST.size.y - 150)
 	if step == "list":
 		PrepUi.label(_view, say.call("Steeds for sale"), LIST.position + Vector2(30, 16), &"TitleLabel", 21)
-		PrepUi.label_right(_view, say.call("for %s") % u.unit_name, LIST.end.x - 30, LIST.position.y + 22, &"SubLabel", 17)
+		PrepUi.label_right(_view, say.call("for %s") % u.display_name(), LIST.end.x - 30, LIST.position.y + 22, &"SubLabel", 17)
 		if stock.is_empty():
 			PrepUi.label(_view, say.call("Sold out."), rect.position + Vector2(0, 8), &"SubLabel")
 		for i in mini(stock.size(), int(rect.size.y / 52)):
@@ -271,10 +271,10 @@ func _steed_compare(u: Unit, offer: Dictionary) -> void:
 		&"SubLabel", 17)
 	y += 52
 	PrepUi.token(_view, u, Rect2(x, y, 30, 30))
-	PrepUi.label(_view, u.unit_name, Vector2(x + 40, y), &"NameLabel", 20)
+	PrepUi.label(_view, u.display_name(), Vector2(x + 40, y), &"NameLabel", 20)
 	if u.mount.is_empty():
 		PrepUi.label_right(_view, say.call("on foot now"), x + w, y + 4, &"SubLabel", 17)
-		PrepUi.wrapped(_view, say.call("{unit} rides nothing to compare with. C: the record.").format({"unit": u.unit_name}),
+		PrepUi.wrapped(_view, say.call("{unit} rides nothing to compare with. C: the record.").format({"unit": u.display_name()}),
 			Vector2(x, y + 50), w, &"", 18)
 		return
 	PrepUi.label_right(_view, say.call("rides {mount}, {species} Lv {lv}").format({"mount": u.mount.name,

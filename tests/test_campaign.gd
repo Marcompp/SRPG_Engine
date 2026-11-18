@@ -316,7 +316,8 @@ func test_death_records_and_moments() -> void:
 	var involved: Array[Unit] = [bandit, fighter]
 	await b.actions._remove_dead_and_award(involved, [])
 	var death: Dictionary = b.campaign_deaths[-1]
-	check_eq(death.killer, {"name": bandit.unit_name, "class": "Brute", "team": "enemy"}, "the death records its killer")
+	check_eq(death.killer, {"name": bandit.given_name, "class": "Brute", "team": "enemy", "title": "Bandit"},
+		"the death records its killer, and a generic's title")
 	check_eq(death.cell, Vector2i(4, 4), "and where it fell")
 	check(Text.render(archer.biography[-1]).begins_with("Saw Fighter fall"), "an ally next to it saw it fall")
 	check(lord.biography.all(func(e): return not Text.render(e).begins_with("Saw")), "one further away didn't")

@@ -896,7 +896,8 @@ func test_generic_names() -> void:
 		"lck": 0, "def": 3, "mov": 5, "generic": true, "gender": "female"}
 	var u := Unit.create("Brigand", Unit.Team.ENEMY, Vector2i.ZERO, data)
 	check(u.generic, "marked generic")
-	check(Names.DEFAULT.female.has(u.unit_name), "a random name for its gender (%s)" % u.unit_name)
+	check(Names.DEFAULT.female.has(u.given_name), "a random name for its gender (%s)" % u.given_name)
+	check_eq(u.unit_name, Unit.GENERIC_KEY + u.given_name, "its key: one no map or event can write")
 	check_eq(u.token_letter(), "B", "its map token shows the class's initial")
 	u.free()
 	data.erase("generic")
@@ -909,6 +910,120 @@ func test_generic_names() -> void:
 	check(enemies.filter(func(e): return e.generic).size() >= 5, "chapter enemies are generics")
 	check(unit_named("Commander", Unit.Team.ENEMY) != null, "the boss keeps its name")
 	check(unit_named("Commander", Unit.Team.ENEMY).is_boss, "and is a boss")
+
+
+func _generic(roster_name: String, extra := {}) -> Unit:
+	var data := {"class": "Brute", "items": ["Cheap Axe"], "hp": 20, "str": 5, "dex": 1, "agi": 0,
+		"lck": 0, "def": 3, "mov": 5, "generic": true, "gender": "male"}
+	return Unit.create(roster_name, Unit.Team.ENEMY, Vector2i.ZERO, data.merged(extra, true))
+
+
+func test_generic_titles_and_blurbs() -> void:
+	# The title: the roster's name, else its affiliation's title, else its class.
+	var u := _generic("Lookout", {"affiliation": "bandits"})
+	check_eq(u.display_name(), "Lookout", "the roster names it")
+	check(u.given_name != "", "its real name is rolled (%s)" % u.given_name)
+	check_eq(u.name_blurb(), "A criminal involved in banditry. Real name: %s." % u.given_name,
+		"its blurb: the affiliation's description, then its real name")
+	u.free()
+	u = _generic("", {"affiliation": "bandits"})
+	check_eq(u.display_name(), "Bandit", "unnamed: its affiliation's title")
+	u.free()
+	u = _generic("")
+	check_eq(u.display_name(), "Brute", "no affiliation either: its class")
+	check_eq(u.name_blurb(), "Real name: %s." % u.given_name, "just its real name")
+	u.free()
+	# A level names an affiliation per side; a roster's own wins.
+	Levels.patches[Levels.selected] = {"affiliations": {"enemy": "pirates"}}
+	u = _generic("")
+	check_eq(u.affiliation, "pirates", "the level's affiliation for its side")
+	check_eq(u.display_name(), "Pirate", "and its title")
+	u.free()
+	u = _generic("", {"affiliation": "mercenaries"})
+	check_eq(u.affiliation, "mercenaries", "a roster's own affiliation wins")
+	u.free()
+	Levels.patches.erase(Levels.selected)
+	# Named units show their name; "about" is their curated line.
+	var named := Unit.create("Gorr", Unit.Team.ENEMY, Vector2i.ZERO, {"class": "Brute", "items": [],
+		"hp": 20, "str": 5, "dex": 1, "agi": 0, "lck": 0, "def": 3, "mov": 5,
+		"about": "A young knight. Wise and talented.", "affiliation": "bandits"})
+	check_eq(named.display_name(), "Gorr", "a named unit shows its name")
+	check_eq(named.name_blurb(), "A young knight. Wise and talented.", "its about, over its affiliation's")
+	named.free()
+
+
+func test_generic_names_stay_hidden() -> void:
+	var lord := unit_named("Lord")
+	var u := _generic("Lookout", {"affiliation": "bandits"})
+	u.set_cell(lord.cell + Vector2i.RIGHT)
+	b.units_root.add_child(u)
+	var real := u.given_name
+	var foe_label: Variant = b.actions.foe_label(u)
+	check_eq(Text.render(foe_label), "%s the Lookout" % real, "biographies name it: \"%s the Lookout\"" % real)
+	# The status screen shows the title; the info cursor on it tells the real name.
+	b.ui.show_status(u)
+	var screen: StatusScreen = b.ui.status_screen
+	var texts := _texts(screen)
+	check(texts.has("Lookout"), "the status screen shows its title")
+	check(not texts.any(func(t: String) -> bool: return t.contains(real)), "and not its real name")
+	var on_name: Array = screen._entries.filter(func(e: Dictionary) -> bool: return e.node.text == "Lookout")
+	check(on_name.size() == 1 and on_name[0].text.ends_with("Real name: %s." % real), "the info cursor on its name has it")
+	b.ui.status_screen.hide()
+	# The unit list and the unit card.
+	b.ui.unit_list.open(b.units())
+	check(b.ui.unit_list.units.has(u), "it's listed")
+	var listed: Array = []
+	var stack: Array[Node] = [b.ui.unit_list]
+	while not stack.is_empty():
+		var node: Node = stack.pop_back()
+		if node is Label:
+			listed.append(node.text)
+		stack.append_array(node.get_children())
+	check(listed.has("Lookout") and not listed.any(func(t: String) -> bool: return t.contains(real)),
+		"the unit list shows its title, not its name")
+	b.ui.unit_list.hide()
+	b.ui._fill_card(u)
+	check_eq(b.ui._card_name.text, "Lookout", "the unit card shows its title")
+
+
+func test_recruited_generic_steps_out() -> void:
+	var u := _generic("Lookout", {"affiliation": "bandits"})
+	var real := u.given_name
+	b.events.recruit(u)
+	check(not u.generic, "recruited, it's no longer generic")
+	check_eq(u.unit_name, real + "#1", "its key: its name + #n, apart from any authored name")
+	check_eq(u.display_name(), real, "it shows its real name")
+	check_eq(u.token_letter(), real.left(1), "its token too")
+	check_eq(Text.render(u.biography[-1]), "Known as Lookout (Bandits) before joining.", "its biography keeps what it was")
+	check_eq(u.name_blurb(), "A criminal involved in banditry.", "its blurb keeps its affiliation, not the real-name line")
+	u.free()
+	u = _generic("")
+	b.events.recruit(u)
+	check_eq(Text.render(u.biography[-1]), "Known as Brute before joining.", "without an affiliation")
+	u.free()
+
+
+func test_generic_names_dont_answer_to_events() -> void:
+	# A generic that rolls a character's name isn't that character to events.
+	var lord := unit_named("Lord")
+	var u := _generic("Bandit")
+	u.given_name = "Lord"
+	u.unit_name = Unit.GENERIC_KEY + "Lord"
+	u.set_cell(lord.cell + Vector2i.RIGHT)
+	b.units_root.add_child(u)
+	check_eq(b.events.find_unit("Lord"), lord, "events find the Lord, not a generic named Lord")
+	check_eq(u.display_name(), "Bandit", "it still shows its title")
+	# Two recruits with one name get keys of their own.
+	var first := _generic("Bandit")
+	var second := _generic("Bandit")
+	first.given_name = "Kyle"
+	second.given_name = "Kyle"
+	b.units_root.add_child(first)
+	b.units_root.add_child(second)
+	b.events.recruit(first)
+	b.events.recruit(second)
+	check_eq([first.unit_name, second.unit_name], ["Kyle#1", "Kyle#2"], "Kyle#1 and Kyle#2")
+	check_eq([first.display_name(), second.display_name()], ["Kyle", "Kyle"], "both show as Kyle")
 
 
 func test_kills_and_biography_moments() -> void:

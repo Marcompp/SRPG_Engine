@@ -94,7 +94,8 @@ static var army: Array = []
 ## Shared item storage: overflow from full inventories, managed in the prep screen.
 static var convoy: Array = []
 ## Fallen units: {"unit": dict, "chapter": chapter name, "turn": n, "how": as in
-## DEATH_TEXTS, "killer": {"name", "class", "team" (Factions.key)} or empty, "cell"}.
+## DEATH_TEXTS, "killer": {"name", "class", "team" (Factions.key), "title" (a generic's,
+## else "")} or empty, "cell"}.
 static var fallen: Array = []
 ## Units kept out of deployment: {name: {"chapters": how many more it sits out, this
 ## one included (-1: until an event's @unrest), "wounded": true if it was hurt (the
@@ -338,7 +339,7 @@ static func inseparable(unit_name: String) -> bool:
 static func _inseparable_problem(u: Unit) -> String:
 	if u.mount.is_empty() or not Skills.has(u, "Inseparable"):
 		return ""
-	return TranslationServer.translate("{unit} and {mount} are inseparable.").format({"unit": u.unit_name, "mount": u.mount.name})
+	return TranslationServer.translate("{unit} and {mount} are inseparable.").format({"unit": u.display_name(), "mount": u.mount.name})
 
 
 ## Why `u` can't change class in the stable, or "": below the campaign's
@@ -349,7 +350,7 @@ static func reclass_problem(u: Unit) -> String:
 		needed = 10 if rule("promotion") == "awakening" else 1
 	if u.level >= needed:
 		return ""
-	return TranslationServer.translate("{unit} needs Lv {lv} to change class.").format({"unit": u.unit_name, "lv": needed})
+	return TranslationServer.translate("{unit} needs Lv {lv} to change class.").format({"unit": u.display_name(), "lv": needed})
 
 
 ## The classes `unit_name` could ride `mount` as: more than one when there's a choice
@@ -488,6 +489,13 @@ static func add_recruits() -> void:
 			rider.get_or_add("personal_skills", []).append(data.skill)
 		if ride_problem(rider.unit_name, record, true) == "":
 			assign_mount(rider.unit_name, record, data.get("class", ""), true)
+
+
+## What the player calls an army unit: its given name if it was a generic (its
+## unit_name is then "Kyle#1", see Unit.unit_name), else its name.
+static func shown_name(unit_name: String) -> String:
+	var given: String = army_unit(unit_name).get("given_name", "")
+	return given if given != "" else unit_name
 
 
 static func army_unit(unit_name: String) -> Dictionary:

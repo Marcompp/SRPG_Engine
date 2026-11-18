@@ -443,7 +443,7 @@ func _accept() -> void:
 				current_unit = unit_name
 				_enter("promote_class")
 			else:
-				message = tr("{unit} can promote at Lv {lv}.").format({"unit": unit_name,
+				message = tr("{unit} can promote at Lv {lv}.").format({"unit": Campaign.shown_name(unit_name),
 					"lv": Classes.first_promotion_level(Campaign.army_unit(unit_name).unit_class)})
 		"promote_class":
 			var options := Campaign.promotion_options(Campaign.army_unit(current_unit))
@@ -566,8 +566,8 @@ func _toggle_pick(unit_name: String) -> void:
 		else:
 			picked.erase(unit_name)
 	elif Campaign.away(unit_name) != "":
-		message = tr("{unit} is still recovering.").format({"unit": unit_name}) if Campaign.away(unit_name) == "wounded" \
-			else tr("{unit} is away this chapter.").format({"unit": unit_name})
+		message = tr("{unit} is still recovering.").format({"unit": Campaign.shown_name(unit_name)}) if Campaign.away(unit_name) == "wounded" \
+			else tr("{unit} is away this chapter.").format({"unit": Campaign.shown_name(unit_name)})
 		Sound.play("invalid")
 	elif picked.size() >= slots:
 		message = tr("Only %d units can deploy.") % slots
@@ -1349,7 +1349,7 @@ func _render_unit_detail(u: Unit, problem := "") -> void:
 	var w := SIDE_PANEL.size.x - 52
 	PrepUi.portrait(_view, u, Rect2(x, top, 144, 120))
 	var tx := x + 162
-	PrepUi.label(_view, u.unit_name, Vector2(tx, top), &"NameLabel", 28)
+	PrepUi.label(_view, u.display_name(), Vector2(tx, top), &"NameLabel", 28)
 	PrepUi.label(_view, "%s · %s" % [tr(u.unit_class), tr(u.race)], Vector2(tx, top + 40), &"", 20)
 	PrepUi.label(_view, tr("Lv %d") % u.level + "   " + tr("Exp %d") % u.exp_points, Vector2(tx, top + 68), &"SubLabel", 18)
 	var state := ""
@@ -1404,7 +1404,7 @@ func _render_inventory(u: Unit) -> void:
 	var top := SIDE_PANEL.position.y + 22
 	var w := SIDE_PANEL.size.x - 52
 	PrepUi.portrait(_view, u, Rect2(x, top, 96, 80))
-	PrepUi.label(_view, u.unit_name, Vector2(x + 112, top + 2), &"NameLabel", 26)
+	PrepUi.label(_view, u.display_name(), Vector2(x + 112, top + 2), &"NameLabel", 26)
 	PrepUi.label(_view, "%s · %s" % [tr(u.unit_class), tr("Lv %d") % u.level], Vector2(x + 112, top + 40), &"SubLabel", 18)
 	PrepUi.label(_view, tr("Carrying"), Vector2(x + w - 90, top + 4), &"CaptionLabel", 13)
 	PrepUi.label_right(_view, "%d / %d" % [u.items.size(), Unit.MAX_ITEMS], x + w, top + 24, &"TitleLabel", 24)
@@ -1547,7 +1547,7 @@ func _render_trade() -> void:
 		var panel := Rect2(80 + c * 600, 250, 520, 390)
 		PrepUi.portrait(_view, u, Rect2(panel.position.x + (40 if c == 0 else panel.size.x - 240), 70, 200, 166))
 		PrepUi.panel(_view, panel)
-		PrepUi.label(_view, u.unit_name, panel.position + Vector2(28, 20), &"NameLabel", 26)
+		PrepUi.label(_view, u.display_name(), panel.position + Vector2(28, 20), &"NameLabel", 26)
 		PrepUi.label_right(_view, "%s · %d / %d" % [tr(u.unit_class), u.items.size(), Unit.MAX_ITEMS], panel.end.x - 28,
 			panel.position.y + 26, &"SubLabel", 17)
 		var items := _trade_items(c)
@@ -1561,7 +1561,7 @@ func _render_trade() -> void:
 			if Items.is_weapon(it) and not u.can_wield(it):
 				var strip := Rect2(panel.position.x + 26, panel.end.y - 52, panel.size.x - 52, 36)
 				PrepUi.box(_view, strip, Color(PrepUi.WARN, 0.12), Color(PrepUi.WARN, 0.5))
-				var warn := PrepUi.label(_view, tr("{unit} can't use {type}s.").format({"unit": u.unit_name, "type": tr(str(it.type))}),
+				var warn := PrepUi.label(_view, tr("{unit} can't use {type}s.").format({"unit": u.display_name(), "type": tr(str(it.type))}),
 					strip.position + Vector2(12, 4), &"", 18)
 				warn.add_theme_color_override("font_color", PrepUi.WARN)
 	if held.x >= 0:
@@ -1683,7 +1683,7 @@ func _render_compare(it: Dictionary, side: Rect2, users: Array) -> void:
 	if users.size() > 1:
 		PrepUi.label_right(_view, "◀ Q    E ▶", x + w, y, &"CaptionLabel")
 	PrepUi.token(_view, u, Rect2(x, y + 26, 30, 30))
-	PrepUi.label(_view, unit_name, Vector2(x + 40, y + 26), &"NameLabel", 21)
+	PrepUi.label(_view, Campaign.shown_name(unit_name), Vector2(x + 40, y + 26), &"NameLabel", 21)
 	var held := Shop.compare_with(u, it)
 	y += 70
 	if held.is_empty():

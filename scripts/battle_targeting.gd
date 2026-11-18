@@ -318,31 +318,31 @@ func show_target() -> void:
 		battle.ui.show_shove_forecast(target, battle.map.terrain_at(dest).name, battle.cursor.cell)
 	elif mode == "drag_back":
 		battle.map.show_area([], [battle.actions.drag_back_destination(selected, target), selected.cell])
-		battle.ui.show_cell_forecast(tr("Drag Back {unit}").format({"unit": target.unit_name}), battle.cursor.cell)
+		battle.ui.show_cell_forecast(tr("Drag Back {unit}").format({"unit": target.display_name()}), battle.cursor.cell)
 	elif mode == "trade":
 		battle.ui.show_trade_preview(target, battle.cursor.cell)
 	elif mode in ["give", "take"]:
 		battle.map.show_area([], [target.cell])
 		var text := tr("Give {unit} to {ally}") if mode == "give" else tr("Take {unit} from {ally}")
 		var passenger := selected.carrying if mode == "give" else target.carrying
-		battle.ui.show_cell_forecast(text.format({"unit": passenger.unit_name, "ally": target.unit_name}), battle.cursor.cell)
+		battle.ui.show_cell_forecast(text.format({"unit": passenger.display_name(), "ally": target.display_name()}), battle.cursor.cell)
 	elif mode == "talk":
 		battle.map.show_area([], [target.cell])
-		battle.ui.show_cell_forecast(tr("Talk to {unit}").format({"unit": target.unit_name}), battle.cursor.cell)
+		battle.ui.show_cell_forecast(tr("Talk to {unit}").format({"unit": target.display_name()}), battle.cursor.cell)
 	elif mode == "soothe" or mode == "tame":
 		battle.map.show_area([], [target.cell])
 		var text := tr("Soothe {unit}") if mode == "soothe" else tr("Tame {unit}")
-		battle.ui.show_cell_forecast(text.format({"unit": target.unit_name}), battle.cursor.cell)
+		battle.ui.show_cell_forecast(text.format({"unit": target.display_name()}), battle.cursor.cell)
 	elif mode == "ride":
 		battle.map.show_area([], [target.cell])
 		var classes: Array = selected.mount_options(target.steed_record.species).map(func(c: String) -> String: return tr(c))
-		battle.ui.show_cell_forecast(tr("Ride {unit} as a {class}").format({"unit": target.unit_name,
+		battle.ui.show_cell_forecast(tr("Ride {unit} as a {class}").format({"unit": target.display_name(),
 			"class": " / ".join(PackedStringArray(classes))}), battle.cursor.cell)
 	elif mode == "steal":
 		var names: Array[String] = []
 		for i in battle.actions.stealable_items(target):
 			names.append(target.items[i].name)
-		battle.ui.show_cell_forecast(tr("Steal from {unit}").format({"unit": target.unit_name}) + "\n" + ", ".join(names),
+		battle.ui.show_cell_forecast(tr("Steal from {unit}").format({"unit": target.display_name()}) + "\n" + ", ".join(names),
 			battle.cursor.cell)
 	elif active_spell and Spells.is_support(active_spell):
 		var spell := Spells.get_spell(active_spell)
@@ -451,7 +451,7 @@ func show_area_preview() -> void:
 	var spell := Spells.get_spell(active_spell)
 	var rows: Array = []
 	for v in area_victims():
-		rows.append([v.unit_name, v.hp, Combat.spell_damage(selected, v, spell, battle.map),
+		rows.append([v.display_name(), v.hp, Combat.spell_damage(selected, v, spell, battle.map),
 			Combat.spell_hit_chance(selected, v, spell, battle.map)])
 	for cell in Spells.area_tiles(active_spell, battle.cursor.cell, battle.map):
 		rows.append([battle.map.terrain_at(cell).name, battle.map.tile_hp.get(cell, 0),

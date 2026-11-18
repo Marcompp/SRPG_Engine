@@ -104,9 +104,9 @@ func _ready() -> void:
 	for roster: String in Factions.ROSTERS:
 		if roster != "players":
 			for data in level.get(roster, []):
-				units_root.add_child(Unit.create(data.name, Factions.ROSTERS[roster], data.cell, data))
+				units_root.add_child(Unit.create(data.get("name", ""), Factions.ROSTERS[roster], data.cell, data))
 	for data in level.get("guests", []):
-		var guest := Unit.create(data.name, Unit.Team.PLAYER, data.cell, data)
+		var guest := Unit.create(data.get("name", ""), Unit.Team.PLAYER, data.cell, data)
 		guest.guest = true
 		units_root.add_child(guest)
 	var players := units_of(Unit.Team.PLAYER)

@@ -84,7 +84,7 @@ func _card(e: Dictionary, rect: Rect2, is_selected: bool) -> void:
 	card.modulate = Color.WHITE if bright or is_selected else Color(1, 1, 1, 0.5)
 	add_child(card)
 	PrepUi.token(card, u, Rect2(14, 10, 64, 64), not bright)
-	var name_label := PrepUi.label(card, u.unit_name, Vector2(92, 12), &"NameLabel", 21)
+	var name_label := PrepUi.label(card, u.display_name(), Vector2(92, 12), &"NameLabel", 21)
 	if not bright:
 		name_label.add_theme_color_override("font_color", UiTheme.TEXT)
 	var line: String = e.get("line", "%s · %s" % [tr(u.unit_class), tr("Lv %d") % u.level])

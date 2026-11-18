@@ -92,7 +92,7 @@ func show_trade(left: Unit, right: Unit, cursor: Vector2i, held: Vector2i, scree
 				var strip := Rect2(panel.position.x + 22, panel.end.y - 50, panel.size.x - 44, 36)
 				PrepUi.box(self, strip, Color(PrepUi.WARN, 0.12), Color(PrepUi.WARN, 0.5))
 				var warn := PrepUi.label(self, TranslationServer.translate("{unit} can't use {type}s.").format(
-					{"unit": u.unit_name, "type": TranslationServer.translate(str(it.type))}), strip.position + Vector2(12, 4), &"", 18)
+					{"unit": u.display_name(), "type": TranslationServer.translate(str(it.type))}), strip.position + Vector2(12, 4), &"", 18)
 				warn.add_theme_color_override("font_color", PrepUi.WARN)
 
 

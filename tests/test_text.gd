@@ -22,12 +22,12 @@ func _end(t: Translation) -> void:
 
 func test_entries_render_translated() -> void:
 	var entry := Text.entry("Defeated {foe} at {map}.", {"map": "Hill Fort",
-		"foe": Text.entry("{name} the {class}", {"name": "Garret", "class": "Brigand"})})
+		"foe": Text.entry("{name} the {title}", {"name": "Garret", "title": "Brigand"})})
 	check_eq(Text.render(entry), "Defeated Garret the Brigand at Hill Fort.", "English with no translation")
 	check_eq(Text.render("Raised in the river villages."), "Raised in the river villages.", "plain strings too")
 	check_eq(Text.render(Text.entry("Barely survived {foe} at {map}, with {hp} HP left.",
 		{"foe": "Gorr", "map": "Ford", "hp": 2})), "Barely survived Gorr at Ford, with 2 HP left.", "numbers")
-	var t := _pretend({"Defeated {foe} at {map}.": "{map}: vencio a {foe}.", "{name} the {class}": "{name}, {class}",
+	var t := _pretend({"Defeated {foe} at {map}.": "{map}: vencio a {foe}.", "{name} the {title}": "{name}, {title}",
 		"Brigand": "Bandido"})
 	check_eq(Text.render(entry), "Hill Fort: vencio a Garret, Bandido.", "translated when shown, args too")
 	_end(t)

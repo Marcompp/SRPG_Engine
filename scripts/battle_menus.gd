@@ -299,7 +299,7 @@ func open_steal_menu(foe: Unit) -> void:
 		options.append(tr("%d gold") % foe.gold)
 	battle.map.clear_ranges()
 	battle.cursor.cell = selected.cell
-	open("steal", options, tr("Steal from {unit}").format({"unit": foe.unit_name}))
+	open("steal", options, tr("Steal from {unit}").format({"unit": foe.display_name()}))
 
 
 ## Ride: which class to ride `steed` as, when there's a choice (else it rides at once).
@@ -314,7 +314,7 @@ func open_ride_menu(steed: Unit) -> void:
 	options.assign(ride_choices)
 	battle.map.clear_ranges()
 	battle.cursor.cell = selected.cell
-	open("ride", options, tr("Ride {unit} as").format({"unit": steed.unit_name}))
+	open("ride", options, tr("Ride {unit} as").format({"unit": steed.display_name()}))
 
 
 ## Picks which passenger to unload (skipped when there's only one).
@@ -325,7 +325,7 @@ func open_unload_menu() -> void:
 		return
 	var options: Array[String] = []
 	for p in passenger_choices:
-		options.append(p.unit_name)
+		options.append(p.display_name())
 	open("unload", options)
 
 

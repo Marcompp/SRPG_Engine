@@ -98,7 +98,7 @@ func fill(attacker: Unit, defender: Unit, f: Dictionary, atk_label := "") -> voi
 
 func _fill_side(side: Dictionary, u: Unit, stats: Dictionary, can_strike: bool, label: String) -> void:
 	side.strip.color = Factions.color_of(u)
-	side.name.text = u.unit_name
+	side.name.text = u.display_name()
 	var weapon: Label = side.weapon
 	weapon.text = label if label != "" else stats.get("weapon", u.weapon.get("name", "--"))
 	weapon.remove_theme_color_override("font_color")

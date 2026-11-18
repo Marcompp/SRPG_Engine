@@ -44,13 +44,13 @@ func _rows() -> Array:
 	var u := input.selected
 	if step == "how":
 		var rides: String = say.call(" {mount} goes to the stable.").format({"mount": u.mount.name}) if not u.mount.is_empty() else ""
-		return [["Ride", say.call("{unit} gets on {mount} now.").format({"unit": u.unit_name, "mount": offer.mount.name}) + rides,
+		return [["Ride", say.call("{unit} gets on {mount} now.").format({"unit": u.display_name(), "mount": offer.mount.name}) + rides,
 				Ranch.ride_problem(u, offer.mount)],
 			["Send to Stable", say.call("{mount} waits at the stable until the chapter is won.").format({"mount": offer.mount.name}),
 				Ranch.stable_problem()]]  # i18n
 	if step == "class":
 		return _classes.map(func(c: String) -> Array: return [c, say.call("{unit} rides as a {class}.").format(
-			{"unit": u.unit_name, "class": say.call(c)}), ""])
+			{"unit": u.display_name(), "class": say.call(c)}), ""])
 	return []
 
 
@@ -118,7 +118,7 @@ func _buy(pick: String) -> void:
 	input.battle.actions.buy_steed(u, offer, pick)
 	var text: String = TranslationServer.translate("{unit} rides {mount}.") if pick != "" \
 		else TranslationServer.translate("{mount} goes to the stable.")
-	news = text.format({"unit": u.unit_name, "mount": m.name})
+	news = text.format({"unit": u.display_name(), "mount": m.name})
 	used = true
 	input.move_committed = true
 	step = "list"

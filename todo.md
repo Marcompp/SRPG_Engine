@@ -68,7 +68,6 @@ Nothing open right now; new gaps go here as campaigns find them.
 - [ ] In-battle skill popups
 - More status effect ideas ([docs/status_effects.md](docs/status_effects.md))
 - More faction ideas ([docs/factions.md](docs/factions.md))
-- [ ] Generic names should probably be hidden on the map, only visible somewhere hidden in the info screen? They should become relevant if the generic is recruited or something...
 - [ ] Capture mechanic (will need designing)
 
 - [~] Steed+carry edge case. Built: an unhorsed rider's passenger stays on the mount, a rider who rides it takes the passenger on, and a bolting mount sets it down first (as near as there's room). Left: the carried unit's own options below. When a mounted unit is unmounted somehow while carrying an unit - the carried unit remains with the steed if it survives, and is dropped to the nearest available tile. If a player unit is being carried by a riderless steed, selecting the steed (even if it's not player controlled) will give them two options - to be dropped/dismount/whatever and to tame/take control of the steed (grayed out if the unit is incompatible with the steed), which will cause the unit to mount the steed. If the steed is mounted by another unit, then the carried unit will be then carried by the resulting mounted unit. If the steed is killed, or inventoried, etc, the unit will be dropped to the nearest available tile. If the steed flees the map, the unit is gone from the map too, and what happens to it will depend on future design for unit capture / steed fleeing / etc

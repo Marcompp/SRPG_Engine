@@ -349,7 +349,7 @@ static func item_detail(parent: Control, it: Dictionary, rect: Rect2, where := "
 	if u and Items.is_weapon(it):
 		var can := u.can_wield(it)
 		var note := TranslationServer.translate("{unit} can use it.") if can else TranslationServer.translate("{unit} can't use {type}s.")
-		var n := wrapped(parent, note.format({"unit": u.unit_name, "type": TranslationServer.translate(str(it.type))}), Vector2(x, y), w, &"", 18)
+		var n := wrapped(parent, note.format({"unit": u.display_name(), "type": TranslationServer.translate(str(it.type))}), Vector2(x, y), w, &"", 18)
 		n.add_theme_color_override("font_color", GOOD if can else WARN)
 		y += text_height(n)
 	return y
@@ -370,7 +370,7 @@ static func item_head(parent: Control, it: Dictionary, pos: Vector2, where := ""
 ## how full the bag is, over a rule at `rect`'s y + `height`.
 static func unit_head(parent: Control, u: Unit, rect: Rect2, height := 76.0) -> void:
 	token(parent, u, Rect2(rect.position.x + 22, rect.position.y + 16, 48, 48))
-	label(parent, u.unit_name, rect.position + Vector2(84, 12), &"NameLabel", 24)
+	label(parent, u.display_name(), rect.position + Vector2(84, 12), &"NameLabel", 24)
 	label(parent, TranslationServer.translate(u.unit_class), rect.position + Vector2(84, 44), &"SubLabel", 16)
 	label_right(parent, "%d / %d" % [u.items.size(), Unit.MAX_ITEMS], rect.end.x - 24, rect.position.y + 24,
 		&"SubLabel", 18)

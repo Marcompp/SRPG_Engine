@@ -549,7 +549,7 @@ func _fill_card(unit: Unit) -> void:
 	_face_icon.pixels = ClassIcon.for_class(unit.unit_class)
 	_face_icon.queue_redraw()
 	_face_letter.text = unit.token_letter() if _face_icon.pixels.is_empty() else ""
-	_card_name.text = unit.unit_name
+	_card_name.text = unit.display_name()
 	var sub: Array[String] = [unit.unit_class, tr("Lv %d") % unit.level]
 	if unit.guest:
 		sub.append(tr("Guest"))
@@ -807,7 +807,7 @@ func show_heal_forecast(caster: Unit, target: Unit, spell_name: String, amount: 
 	if Spells.get_spell(spell_name).get("cures", false):
 		effect = tr("Cures {statuses}").format({"statuses": ", ".join(target.statuses.keys())})
 	_spell_label.text = tr("%s  (%d MP)\n%s  %s\n%s  %s") % [
-		spell_name, cost, caster.unit_name, _cost_text(caster, cost), target.unit_name, effect]
+		spell_name, cost, caster.display_name(), _cost_text(caster, cost), target.display_name(), effect]
 	_place(_spell_forecast, _away_right(cursor_cell), false)
 
 
@@ -836,18 +836,18 @@ func show_area_forecast(caster: Unit, spell_name: String, rows: Array, cursor_ce
 
 
 func show_rescue_forecast(target: Unit, cursor_cell: Vector2i) -> void:
-	_spell_label.text = tr("Rescue {unit}\nDEX/AGI halved while carrying").format({"unit": target.unit_name})
+	_spell_label.text = tr("Rescue {unit}\nDEX/AGI halved while carrying").format({"unit": target.display_name()})
 	_place(_spell_forecast, _away_right(cursor_cell), false)
 
 
 ## `verb`: "Drop {unit}" (a rescued ally) or "Unload {unit}" (a ship's passenger), untranslated.
 func show_drop_forecast(carried: Unit, dest_terrain: String, cursor_cell: Vector2i, verb := "Drop {unit}") -> void:
-	_spell_label.text = tr(verb).format({"unit": carried.unit_name}) + "\n-> " + dest_terrain
+	_spell_label.text = tr(verb).format({"unit": carried.display_name()}) + "\n-> " + dest_terrain
 	_place(_spell_forecast, _away_right(cursor_cell), false)
 
 
 func show_board_forecast(ship: Unit, cursor_cell: Vector2i) -> void:
-	_spell_label.text = tr("Board %s\nAboard: %d/%d") % [ship.unit_name, ship.passengers.size(),
+	_spell_label.text = tr("Board %s\nAboard: %d/%d") % [ship.display_name(), ship.passengers.size(),
 		ship.passengers.size() + ship.cargo_space()]
 	_place(_spell_forecast, _away_right(cursor_cell), false)
 
@@ -855,13 +855,13 @@ func show_board_forecast(ship: Unit, cursor_cell: Vector2i) -> void:
 func show_inspire_forecast(allies: Array[Unit], bonus: int, cursor_cell: Vector2i) -> void:
 	var names: Array[String] = []
 	for a in allies:
-		names.append(a.unit_name)
+		names.append(a.display_name())
 	_spell_label.text = tr("Inspire  STR/DEF +%d") % bonus + "\n" + ", ".join(names)
 	_place(_spell_forecast, _away_right(cursor_cell), false)
 
 
 func show_shove_forecast(target: Unit, dest_terrain: String, cursor_cell: Vector2i) -> void:
-	_spell_label.text = tr("Shove") + "\n%s -> %s" % [target.unit_name, dest_terrain]
+	_spell_label.text = tr("Shove") + "\n%s -> %s" % [target.display_name(), dest_terrain]
 	_place(_spell_forecast, _away_right(cursor_cell), false)
 
 
@@ -870,10 +870,10 @@ func show_dance_forecast(target: Unit, duet: Dictionary, cursor_cell: Vector2i) 
 	if duet:
 		var names: Array[String] = []
 		for a: Unit in duet.refreshed:
-			names.append(a.unit_name)
+			names.append(a.display_name())
 		_spell_label.text = tr("Duet") + "\n" + (", ".join(names) if names else tr("Nobody to refresh"))
 	else:
-		_spell_label.text = tr("Dance") + "\n" + tr("{unit} can act again").format({"unit": target.unit_name})
+		_spell_label.text = tr("Dance") + "\n" + tr("{unit} can act again").format({"unit": target.display_name()})
 	_place(_spell_forecast, _away_right(cursor_cell), false)
 
 
@@ -914,11 +914,11 @@ static func unit_notes(unit: Unit) -> Array[String]:
 	if unit.inspire_bonus > 0:
 		lines.append(TranslationServer.translate("Inspired: STR/DEF +%d") % unit.inspire_bonus)
 	if unit.carrying:
-		lines.append(TranslationServer.translate("Carrying: %s (DEX/AGI halved)") % unit.carrying.unit_name)
+		lines.append(TranslationServer.translate("Carrying: %s (DEX/AGI halved)") % unit.carrying.display_name())
 	if unit.is_ship():
 		var names: Array[String] = []
 		for p in unit.passengers:
-			names.append(p.unit_name)
+			names.append(p.display_name())
 		lines.append(TranslationServer.translate("Aboard (%d/%d): %s") % [unit.passengers.size(), unit.passengers.size() + unit.cargo_space(),
 			", ".join(names) if not names.is_empty() else "--"])
 	return lines
@@ -940,7 +940,7 @@ static func item_label(unit: Unit, index: int) -> String:
 
 ## Partner's inventory while choosing who to trade with.
 func show_trade_preview(partner: Unit, cursor_cell: Vector2i) -> void:
-	var lines: Array[String] = [tr("Trade with {unit}").format({"unit": partner.unit_name})]
+	var lines: Array[String] = [tr("Trade with {unit}").format({"unit": partner.display_name()})]
 	for i in partner.items.size():
 		lines.append("  " + item_label(partner, i))
 	if partner.items.is_empty():
@@ -1082,7 +1082,7 @@ func hide_exp() -> void:
 ## stat goes up and a "+1" pops in beside it. Confirm during that shows the rest at
 ## once; after it, confirm closes the window (or it closes itself, see the option).
 func show_level_up(unit: Unit, before: Dictionary, gains: Dictionary) -> void:
-	await _show_level_up(tr("%s  Level Up!  Lv %d") % [unit.unit_name, unit.level],
+	await _show_level_up(tr("%s  Level Up!  Lv %d") % [unit.display_name(), unit.level],
 		before, gains, LEVEL_UP_LAYOUT)
 
 

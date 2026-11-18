@@ -15,4 +15,5 @@ static func random(race: String, gender: String) -> String:
 		# No list for it (no gender: "none"): any of the race's names.
 		for g in lists:
 			pool = pool + lists[g]
+	# Repeats are fine: a generic's name is only shown, never looked up (Unit.unit_name).
 	return pool.pick_random()
