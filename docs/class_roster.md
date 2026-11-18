@@ -1,0 +1,389 @@
+# Class roster (generated)
+
+Generated from the data by `tools/class_roster.gd`; don't edit by hand. Run
+`godot --headless --path . --script res://tools/class_roster.gd` after changing
+classes, promotion bonuses, mount lines or skills. Design intent lives in
+[classes.md](classes.md).
+
+Caps list only what differs from 20 (GBA-style campaigns; uniform-cap campaigns
+ignore them). Default promotion bonus: HP +3, MP +1, STR +1, DEX +1, AGI +1, DEF +1.
+
+## Foot classes
+
+### Tier 1
+
+| Class | Weapons | Move | Innate | Learned | Caps (not 20) | Promotes to |
+|---|---|---|---|---|---|---|
+| Swordsman | sword | foot | – | Lv 10 Speed +2 | – | Swordmaster, Swashbuckler |
+| Footman | spear | foot | – | Lv 10 Open Ground | – | Hoplite, Gladiator |
+| Axeman | axe | foot | – | Lv 10 Strength +2 | – | Berserker, Huntsman |
+| Archer | bow | foot | – | Lv 10 Skill +4 | – | Marksman, Paviser |
+| Rogue | sword | foot | Steal, Lockpick | Lv 10 Evasion | – | Assassin, Phantom |
+| Corsair | sword | foot | Swimming, Loot | Lv 10 Sea Legs | – | Swashbuckler, Mariner |
+| Brute | axe | foot | Climbing, Loot | Lv 10 Highlander | – | Berserker, Gladiator |
+| Tracker | bow | foot | Forester | Lv 10 Ambush | – | Huntsman, Assassin |
+| Guard | spear | heavy | – | Lv 10 Defense +2 | – | Juggernaut, Vanguard |
+| Sentry | bow | heavy | – | Lv 10 Max HP +5 | – | Juggernaut, Paviser |
+| Mage | staff | foot | – | Lv 10 Magic +2 | – | Sorcerer, Wizard |
+| Monk | staff | foot | – | Lv 10 Max MP +5 | – | Chaplain, Wizard |
+| Occultist | staff | foot | Hex | Lv 10 Blood Magic | – | Sorcerer, Warlock |
+
+### Tier 2
+
+| Class | Weapons | Move | Innate | Learned | Caps (not 20) | Promotion bonus | Promotes from |
+|---|---|---|---|---|---|---|---|
+| Swordmaster | sword | foot | Crit +20 | Lv 20 Flow | STR 24, INT 22, DEX 29, AGI 30, DEF 23 | HP +3, STR +2, DEX +3, AGI +3, DEF +1 | Swordsman |
+| Hoplite | spear | foot | Impale | Lv 20 Discipline | STR 26, INT 23, DEX 28, AGI 25, DEF 27 | HP +4, STR +2, DEX +1, AGI +1, DEF +3 | Footman |
+| Gladiator | spear, axe | foot | Climbing, Solo Fighter, Loot | Lv 20 Crowd Pleaser | STR 28, DEX 25, AGI 25, DEF 25 | HP +4, STR +3, DEX +1, AGI +2, DEF +1 | Footman, Brute |
+| Marksman | bow | foot | Bow Range +1 | Lv 20 Precision | STR 27, INT 23, DEX 30, AGI 27, DEF 25 | HP +3, STR +2, DEX +3, AGI +2, DEF +1 | Archer |
+| Assassin | sword, bow | foot | Forester, Steal, Lockpick, Killing Machine | Lv 20 Coup de Grâce | STR 21, INT 23, DEX 30, AGI 29 | HP +2, STR +1, DEX +3, AGI +3, LCK +2 | Rogue, Tracker |
+| Phantom | sword | foot | Steal, Lockpick | Lv 20 Pathfinder | INT 24, DEX 28, AGI 30 | HP +2, DEX +2, AGI +4, LCK +3 | Rogue |
+| Swashbuckler | sword, axe | foot | Swimming, Pass, Loot | Lv 20 Celerity | STR 26, INT 23, DEX 27, AGI 28, DEF 22 | HP +4, STR +2, DEX +2, AGI +2, DEF +1 | Swordsman, Corsair |
+| Mariner | sword, spear | foot | Swimming, Boarder, Loot | Lv 20 Harpoon | STR 27, INT 22, DEX 25, AGI 26, DEF 24 | HP +5, STR +2, DEX +1, AGI +1, DEF +2 | Corsair |
+| Berserker | axe | foot | Climbing, Wrath, Loot | Lv 20 Fury | STR 30, INT 21, DEX 25, AGI 27, DEF 23 | HP +5, STR +3, DEX +1, AGI +1, DEF +1 | Axeman, Brute |
+| Huntsman | bow, axe | foot | Forester, Brawn | Lv 20 Big Game | STR 29, INT 21, DEX 26, AGI 25, DEF 25 | HP +6, STR +3, DEX +1, DEF +1 | Axeman, Tracker |
+| Juggernaut | spear, axe, bow | heavy | Warding | Lv 20 Unstoppable | STR 29, INT 21, DEX 27, AGI 23, DEF 30 | HP +4, STR +2, DEF +4 | Guard, Sentry |
+| Vanguard | spear, sword, axe | heavy | Triangle Adept | Lv 20 Master at Arms | STR 29, INT 23, DEX 28, AGI 24, DEF 29 | HP +4, STR +3, DEX +1, DEF +3 | Guard |
+| Paviser | bow, sword, spear | heavy | Bulwark | Lv 20 Mantlet | STR 27, INT 22, DEX 29, AGI 22, DEF 30 | HP +3, STR +2, DEX +2, DEF +3 | Archer, Sentry |
+| Sorcerer | staff, sword | foot | Spell Range +1 | Lv 20 Spellburn | STR 23, INT 30, DEX 28, AGI 26, DEF 22 | HP +2, MP +4, INT +3, DEX +1, AGI +1 | Mage, Occultist |
+| Chaplain | staff, spear | foot | Exorcism | Lv 20 Prayer | STR 24, INT 27, DEX 26, AGI 24, DEF 26 | HP +3, MP +4, INT +2, AGI +1, LCK +2 | Monk |
+| Wizard | staff | foot | Mana Thrift | Lv 20 Double Cast | INT 29, DEX 28, AGI 27, DEF 23 | HP +2, MP +6, INT +2, AGI +1, LCK +1 | Mage, Monk |
+| Warlock | staff | foot | Hex | Lv 20 Martyrdom | STR 22, INT 28, DEX 26, AGI 24, DEF 23 | HP +6, MP +3, INT +2, DEF +1 | Occultist |
+
+### Special (no promotion)
+
+| Class | Weapons | Move | Innate | Learned | Caps (not 20) | Rides as |
+|---|---|---|---|---|---|---|
+| Performer | sword | foot | Dance | Lv 10 Footwork, Lv 20 Encore | INT 25, DEX 28, AGI 30 | Horse: Gallant |
+| Flagbearer | spear | foot | Inspire | Lv 10 Muster, Lv 20 Hold the Line | STR 24, INT 25, DEX 24, AGI 21, DEF 27 | Horse: Jouster, Pegasus: Flier |
+
+### Trainees (tier 0)
+
+| Class | Weapons | Move | Innate | Learned | Caps (not 20) | Promotes to / skips to |
+|---|---|---|---|---|---|---|
+| Forager | bow | foot | – | Lv 10 Forage | – | Archer, Tracker / Marksman, Huntsman |
+| Lass | spear | foot | – | Lv 10 Flee, Lv 20 Underdog | – | Footman, Guard / Mariner, Hoplite |
+| Rascal | axe | foot | – | Lv 10 Cornered, Lv 20 Unbreakable | – | Axeman, Brute / Gladiator, Vanguard |
+| Urchin | sword | foot | – | Lv 10 Forgettable, Lv 20 Scamper | – | Rogue, Corsair / Assassin, Swordmaster |
+| Lady | staff | foot | – | Lv 10 Pristine, Lv 20 Healer | – | Mage, Monk / Chaplain, Wizard |
+| Farmhand | spear | foot | – | Lv 10 Hale and Hearty | – | Footman, Guard / Mariner, Paviser |
+| Woodcutter | axe | foot | – | Lv 10 Woodsplitter, Lv 20 Cleave | – | Axeman, Brute / Huntsman, Vanguard |
+| Gent | sword | foot | – | Lv 20 Dazzle | – | Swordsman, Corsair / Swashbuckler, Phantom |
+| Elder | staff | foot | – | Lv 10 Meditation | – | Monk, Occultist / Wizard, Warlock |
+
+## Mounted classes
+
+### Horse
+
+Line: sword → Gallant, spear → Jouster, axe → Charger, bow → Outrider, staff → Wayfarer.
+Riders: refuses heavy, ship, spirit, horse. Mount skills: Canto.
+
+| Class | Weapons | Move | Innate | Learned | Caps (not 20) | Promotes to |
+|---|---|---|---|---|---|---|
+| Gallant | sword | horse | – | Lv 10 Dressage | – | Chevalier, Spellknight, Sagittary |
+| Jouster | spear | horse | – | Lv 10 Charge | – | Chevalier, Paladin, Hussar |
+| Outrider | bow | horse | – | Lv 10 Rough Rider | – | Hussar, Ravager, Sagittary |
+| Charger | axe | horse | – | Lv 10 Battering | – | Cataphract, Ravager, Harbinger |
+| Wayfarer | staff | horse | – | Lv 10 Luck +4 | – | Spellknight, Paladin, Harbinger |
+
+| Class | Weapons | Move | Innate | Learned | Caps (not 20) | Promotion bonus | Promotes from |
+|---|---|---|---|---|---|---|---|
+| Chevalier | sword, spear | horse | Escort | Lv 20 Gallop | STR 24, INT 22, DEX 24, AGI 22, DEF 22 | HP +3, STR +2, DEX +1, AGI +1, DEF +2 | Gallant, Jouster |
+| Hussar | bow, spear | horse | Forced March | Lv 20 Full Tilt | STR 24, DEX 24, AGI 24, DEF 22 | HP +3, STR +1, DEX +2, AGI +2, DEF +1 | Jouster, Outrider |
+| Cataphract | axe, spear | horse, heavy | Brace | Lv 20 Barding | STR 26, DEX 24, DEF 28 | HP +3, MP +1, STR +1, DEX +1, AGI +1, DEF +1 *(default)* | Charger |
+| Spellknight | staff, sword | horse | Syphon | Lv 20 Duality | STR 22, INT 26, DEX 22, AGI 22, DEF 22 | HP +3, MP +1, STR +1, DEX +1, AGI +1, DEF +1 *(default)* | Gallant, Wayfarer |
+| Sagittary | sword, bow | horse | Far Shot | Lv 20 Longshot | STR 24, INT 22, DEX 28, AGI 22, DEF 22 | HP +3, MP +1, STR +1, DEX +1, AGI +1, DEF +1 *(default)* | Gallant, Outrider |
+| Ravager | bow, axe | horse | Loot | Lv 20 Cutthroat | STR 26, AGI 24, DEF 22 | HP +3, MP +1, STR +1, DEX +1, AGI +1, DEF +1 *(default)* | Outrider, Charger |
+| Paladin | spear, staff | horse | Shared Blessing | Lv 20 Holy Strike | STR 22, INT 24, DEX 22, AGI 22, DEF 24 | HP +3, MP +1, STR +1, DEX +1, AGI +1, DEF +1 *(default)* | Jouster, Wayfarer |
+| Harbinger | axe, staff | horse, heavy | Dread | Lv 20 Lifetaker | STR 24, INT 24, DEF 28 | HP +3, MP +1, STR +1, DEX +1, AGI +1, DEF +1 *(default)* | Charger, Wayfarer |
+
+### Pegasus
+
+Line: spear → Flier.
+Riders: female only; refuses heavy, ship, spirit, horse. Mount skills: Canto.
+
+| Class | Weapons | Move | Innate | Learned | Caps (not 20) | Promotes to |
+|---|---|---|---|---|---|---|
+| Flier | spear | flying | – | Lv 10 Aloft | – | Whitewing, Skysinger |
+
+| Class | Weapons | Move | Innate | Learned | Caps (not 20) | Promotion bonus | Promotes from |
+|---|---|---|---|---|---|---|---|
+| Whitewing | spear, sword | flying | From Above | Lv 20 Skydance | STR 22, INT 22, DEX 24, AGI 28, DEF 22 | HP +3, MP +1, STR +1, DEX +1, AGI +1, DEF +1 *(default)* | Flier |
+| Skysinger | spear, staff | flying | Skysong | Lv 20 Heavenly Casting | INT 24, DEX 24, AGI 26 | HP +3, MP +1, STR +1, DEX +1, AGI +1, DEF +1 *(default)* | Flier |
+
+### Drake
+
+Line: axe → Drakerider.
+Riders: refuses heavy, ship, spirit, horse. Mount skills: Canto, Fang.
+
+| Class | Weapons | Move | Innate | Learned | Caps (not 20) | Promotes to |
+|---|---|---|---|---|---|---|
+| Drakerider | axe | drake | – | Lv 10 Low Profile | – | Dragoon, Scaleknight |
+
+| Class | Weapons | Move | Innate | Learned | Caps (not 20) | Promotion bonus | Promotes from |
+|---|---|---|---|---|---|---|---|
+| Dragoon | axe, spear | drake | Wyrmbane | Lv 20 Rend | STR 26, DEX 26, AGI 24, DEF 24 | HP +3, MP +1, STR +1, DEX +1, AGI +1, DEF +1 *(default)* | Drakerider |
+| Scaleknight | sword, axe | drake, heavy | Ironscale | Lv 20 Tail Slam | STR 26, INT 22, DEX 24, AGI 22, DEF 28 | HP +3, MP +1, STR +1, DEX +1, AGI +1, DEF +1 *(default)* | Drakerider |
+
+### Camel
+
+Line: staff → Pilgrim.
+Riders: refuses heavy, ship, spirit, horse. Mount skills: Canto.
+
+| Class | Weapons | Move | Innate | Learned | Caps (not 20) | Promotes to |
+|---|---|---|---|---|---|---|
+| Pilgrim | staff | camel | – | Lv 10 Mirage | – | Magus, Faris |
+
+| Class | Weapons | Move | Innate | Learned | Caps (not 20) | Promotion bonus | Promotes from |
+|---|---|---|---|---|---|---|---|
+| Magus | staff, bow | camel | Mana Flow | Lv 20 Mana Burn | INT 26, DEX 26, AGI 22, DEF 22 | HP +3, MP +1, STR +1, DEX +1, AGI +1, DEF +1 *(default)* | Pilgrim |
+| Faris | staff, sword | camel | Sacred Blade | Lv 20 Divine Protection | STR 24, INT 24, DEX 26, AGI 22, DEF 24 | HP +3, MP +1, STR +1, DEX +1, AGI +1, DEF +1 *(default)* | Pilgrim |
+
+### Beast
+
+Line: bow → Packrunner.
+Bear (variant): bow → Beastmaster.
+Riders: promoted only; refuses heavy, ship, spirit, horse. Mount skills: Forester, Drag Back, Fang.
+
+| Class | Weapons | Move | Innate | Learned | Caps (not 20) | Promotes to |
+|---|---|---|---|---|---|---|
+| Packrunner | bow | foot | – | Lv 10 Pack Hunter | – | Alpha, Beastmaster |
+
+| Class | Weapons | Move | Innate | Learned | Caps (not 20) | Promotion bonus | Promotes from |
+|---|---|---|---|---|---|---|---|
+| Alpha | bow, sword | foot | Pragmatist | Lv 20 Feast | STR 26, DEX 24, AGI 24, DEF 22 | HP +3, MP +1, STR +1, DEX +1, AGI +1, DEF +1 *(default)* | Packrunner |
+| Beastmaster | spear, bow | foot | Beast Tamer | – | STR 24, INT 22, DEX 26, AGI 24, DEF 24 | HP +3, MP +1, STR +1, DEX +1, AGI +1, DEF +1 *(default)* | Packrunner |
+
+### Thestral
+
+Line: axe → Reaper.
+Riders: promoted only; refuses heavy, ship, spirit, horse. Mount skills: Canto.
+
+| Class | Weapons | Move | Innate | Learned | Caps (not 20) | Promotion bonus | Promotes from |
+|---|---|---|---|---|---|---|---|
+| Reaper | axe | flying | Reap | Lv 20 Death's Toll | STR 24, INT 24, DEX 26, AGI 24 | HP +3, MP +1, STR +1, DEX +1, AGI +1, DEF +1 *(default)* | *(promoted riders only)* |
+
+### Gryphon
+
+Line: sword → Stormer.
+Riders: promoted only; refuses heavy, ship, spirit, horse. Mount skills: Canto, Talon.
+
+| Class | Weapons | Move | Innate | Learned | Caps (not 20) | Promotion bonus | Promotes from |
+|---|---|---|---|---|---|---|---|
+| Stormer | sword, axe | flying | Dogfighter | Lv 20 Raking Talons | STR 26, DEX 22, AGI 22, DEF 24 | HP +3, MP +1, STR +1, DEX +1, AGI +1, DEF +1 *(default)* | *(promoted riders only)* |
+
+### Elephant
+
+Line: bow → Mahout.
+Riders: promoted only; refuses heavy, ship, spirit, horse. Mount skills: Tusk.
+
+| Class | Weapons | Move | Innate | Learned | Caps (not 20) | Promotion bonus | Promotes from |
+|---|---|---|---|---|---|---|---|
+| Mahout | bow | horse | – | – | STR 30, INT 22, DEX 24, DEF 30 | HP +3, MP +1, STR +1, DEX +1, AGI +1, DEF +1 *(default)* | *(promoted riders only)* |
+
+## Other classes
+
+| Class | Weapons | Move | Innate | Learned | Caps (not 20) | Notes |
+|---|---|---|---|---|---|---|
+| Galley | bow | ship | – | – | – | ship |
+| Wraith | sword | spirit | – | – | – | – |
+| Beast | – | foot | Feral | – | – | creature |
+| Steed | – | foot | – | – | – | creature |
+
+## Promotion graph
+
+Tier 2 classes by number of tier 1 parents (foot and mounted):
+
+- **0:** Reaper, Stormer, Mahout
+- **1:** Swordmaster, Hoplite, Marksman, Phantom, Mariner, Vanguard, Chaplain, Warlock, Cataphract, Whitewing, Skysinger, Dragoon, Scaleknight, Magus, Faris, Alpha, Beastmaster
+- **2:** Gladiator, Assassin, Swashbuckler, Berserker, Huntsman, Juggernaut, Paviser, Sorcerer, Wizard, Chevalier, Hussar, Spellknight, Sagittary, Ravager, Paladin, Harbinger
+
+Trainee skips, and whether one of the trainee's tier 1 classes promotes there:
+
+| Trainee | Skips to | Through its tier 1 |
+|---|---|---|
+| Forager | Marksman | Archer |
+| Forager | Huntsman | Tracker |
+| Lass | Mariner | no |
+| Lass | Hoplite | Footman |
+| Rascal | Gladiator | Brute |
+| Rascal | Vanguard | no |
+| Urchin | Assassin | Rogue |
+| Urchin | Swordmaster | no |
+| Lady | Chaplain | Monk |
+| Lady | Wizard | Mage, Monk |
+| Farmhand | Mariner | no |
+| Farmhand | Paviser | no |
+| Woodcutter | Huntsman | Axeman |
+| Woodcutter | Vanguard | no |
+| Gent | Swashbuckler | Swordsman, Corsair |
+| Gent | Phantom | no |
+| Elder | Wizard | Monk |
+| Elder | Warlock | Occultist |
+
+## Who rides what
+
+Tier 1 and special foot classes, as a Human rider (gender rules are listed per
+family above, not applied here). Species listed: the families, and variants with
+their own line or rider rules.
+
+| Class | Rides as |
+|---|---|
+| Swordsman | Horse: Gallant |
+| Footman | Horse: Jouster, Pegasus: Flier |
+| Axeman | Horse: Charger, Drake: Drakerider |
+| Archer | Horse: Outrider, Warg: Packrunner |
+| Rogue | Horse: Gallant |
+| Corsair | Horse: Gallant |
+| Brute | Horse: Charger, Drake: Drakerider |
+| Tracker | Horse: Outrider, Warg: Packrunner |
+| Guard | – |
+| Sentry | – |
+| Mage | Horse: Wayfarer, Camel: Pilgrim |
+| Monk | Horse: Wayfarer, Camel: Pilgrim |
+| Occultist | Horse: Wayfarer, Camel: Pilgrim |
+| Performer | Horse: Gallant |
+| Flagbearer | Horse: Jouster, Pegasus: Flier |
+
+Mounts for promoted riders only, and the promoted foot classes that can ride them
+(through any tier 1 class that leads there):
+
+- **Thestral** (Reaper): Gladiator, Swashbuckler, Berserker, Huntsman
+- **Gryphon** (Stormer): Swordmaster, Assassin, Phantom, Swashbuckler, Mariner, Sorcerer
+- **Elephant** (Mahout): Marksman, Assassin, Huntsman
+- **Bear** (Beastmaster): Marksman, Assassin, Huntsman
+
+## Class skills
+
+| Skill | Description | Where |
+|---|---|---|
+| Aloft | +15 Avo over water, mountains, fences, fallen trunks and the abyss. | Flier (Lv 10) |
+| Ambush | +15 Hit in forests and thickets. | Tracker (Lv 10) |
+| Barding | Effective weapons and spells aren't effective against it. | Cataphract (Lv 20) |
+| Battering | Effective against breakable tiles (cracked walls, doors, trunks): triple weapon might. | Charger (Lv 10) |
+| Beast Tamer | Can Tame a foe's Beasts too, not just its Steeds: a Spooked one, or one worn down to half HP, joins its side as a mount. | Beastmaster (innate) |
+| Big Game | +5 Atk and +15 Hit against mounted foes (horses and fliers) and beasts. | Huntsman (Lv 20) |
+| Blood Magic | When short on MP for a spell, pays the rest in HP (never its last HP). | Occultist (Lv 10) |
+| Boarder | +20 Hit against foes that get DEF or Avo from their tile. | Mariner (innate) |
+| Bow Range +1 | +1 max range with bows. | Marksman (innate) |
+| Brace | +4 DEF against mounted foes. | Cataphract (innate) |
+| Brawn | Weapons weigh 5 less for it. | Huntsman (innate) |
+| Bulwark | +5 DEF against adjacent foes. | Paviser (innate) |
+| Celerity | +1 MOV. | Swashbuckler (Lv 20) |
+| Charge | +3 Hit per tile moved this turn. | Jouster (Lv 10) |
+| Cleave | +Crit equal to half the target's current HP. | Woodcutter (Lv 20) |
+| Climbing | Hills cost half as much MOV (2 on foot), mountains 4/7 as much (4). | Brute (innate), Gladiator (innate), Berserker (innate) |
+| Cornered | +5 DEF at half HP or less. | Rascal (Lv 10) |
+| Coup de Grâce | A quarter of its crits defeat the foe in one blow (not bosses). | Assassin (Lv 20) |
+| Crit +20 | +20 Crit. | Swordmaster (innate) |
+| Crowd Pleaser | Each foe it defeats: +2 STR and AGI until the start of its next turn (stacks). | Gladiator (Lv 20) |
+| Cutthroat | +20 Crit against a foe that can't strike back at its attack. | Ravager (Lv 20) |
+| Dance | Dance: refresh an adjacent ally that has already acted. Dancing a dancer is a Duet: it refreshes every ally next to either of them (chaining through other dancers), but not the dancers. | Performer (innate) |
+| Dazzle | Foes can't counter its attacks. | Gent (Lv 20) |
+| Death's Toll | DEX/4% chance that a hit defeats the foe in one blow (not bosses). | Reaper (Lv 20) |
+| Defense +2 | +2 DEF. | Guard (Lv 10) |
+| Discipline | +10 Hit, Avo, Crit and Crit avoid. | Hoplite (Lv 20) |
+| Divine Protection | LCK% chance to take no damage from a weapon strike. | Faris (Lv 20) |
+| Dogfighter | +15 Hit and Avo against flying foes. | Stormer (innate) |
+| Double Cast | Once per turn, after casting a spell, can cast again. | Wizard (Lv 20) |
+| Dread | Foes fighting it get -10 Hit, Crit and Crit avoid. | Harbinger (innate) |
+| Dressage | Floors, carpet, thrones and stairs cost 2/3 as much MOV (1 on a horse); never under 1, so on foot it changes nothing. | Gallant (Lv 10) |
+| Duality | DEX% chance: a weapon strike adds half its INT to the damage, a spell half its STR. | Spellknight (Lv 20) |
+| Encore | Once per turn, after Dancing, can Dance again. | Performer (Lv 20) |
+| Escort | Carrying a unit doesn't halve its DEX and AGI. | Chevalier (innate) |
+| Evasion | +10 Avo. | Rogue (Lv 10) |
+| Exorcism | Effective against the undead (triple might or spell power). | Chaplain (innate) |
+| Far Shot | +15 Hit at range 2 or more. | Sagittary (innate) |
+| Feast | DEX% chance to heal HP equal to the damage dealt. | Alpha (Lv 20) |
+| Feral | +3 Atk with natural weapons. | Beast (innate) |
+| Flee | +2 MOV at half HP or less. | Lass (Lv 10) |
+| Flow | After defeating a foe: +20 Avo until its next turn. | Swordmaster (Lv 20) |
+| Footwork | Can move again after Dancing, with the MOV it has left. | Performer (Lv 10) |
+| Forage | Waiting without acting in a forest, finds an item there (once per forest tile each map). | Forager (Lv 10) |
+| Forced March | Waiting without having acted (moving is fine): +2 MOV until the end of its next turn. | Hussar (innate) |
+| Forester | Forests cost 3/4 as much MOV (1.5 on foot), thickets 0.6 as much (6). | Tracker (innate), Assassin (innate), Huntsman (innate) |
+| Forgettable | Foes only go after it when they have nobody else to attack. | Urchin (Lv 10) |
+| From Above | Its weapon strikes and spells ignore the target's terrain DEF and Avo. | Whitewing (innate) |
+| Full Tilt | +2 Crit per tile moved this turn. | Hussar (Lv 20) |
+| Fury | Each strike it misses in a fight gives its next one +15 Crit (stacking until one lands). | Berserker (Lv 20) |
+| Gallop | Canto with its full MOV. | Chevalier (Lv 20) |
+| Hale and Hearty | Recovers 20% of max HP when it Waits without acting. | Farmhand (Lv 10) |
+| Harpoon | +1 max range with spears. | Mariner (Lv 20) |
+| Healer | Healing spells restore twice the HP. | Lady (Lv 20) |
+| Heavenly Casting | Foes can't counter its spells. | Skysinger (Lv 20) |
+| Hex | +15 Hit with spells that inflict a status. | Occultist (innate), Warlock (innate) |
+| Highlander | +15 Hit on hills and mountains. | Brute (Lv 10) |
+| Hold the Line | Its Inspire also cures statuses (but Petrify) and makes its targets immune to new ones until their next turn. | Flagbearer (Lv 20) |
+| Holy Strike | Its weapon strikes hit the lower of the foe's DEF and magic defense. | Paladin (Lv 20) |
+| Impale | +25 Crit against mounted foes (horses and fliers). | Hoplite (innate) |
+| Inspire | Inspire: every adjacent ally gets +STR/DEF until your next phase (+1, plus 1 every 5 levels). | Flagbearer (innate) |
+| Ironscale | Takes 2 less damage from each weapon strike. | Scaleknight (innate) |
+| Killing Machine | Doubles its Crit chance. | Assassin (innate) |
+| Lifetaker | Recovers 50% of max HP after defeating a foe, on either phase. | Harbinger (Lv 20) |
+| Lockpick | Opens chests and doors without a key. | Rogue (innate), Assassin (innate), Phantom (innate) |
+| Longshot | On its own phase: +1 max range with weapons and spells that reach 2 or more. | Sagittary (Lv 20) |
+| Loot | Loot: plunder an intact village (it's ruined, for gold) or open a chest without a key. | Corsair (innate), Brute (innate), Gladiator (innate), Swashbuckler (innate), Mariner (innate), Berserker (innate), Ravager (innate) |
+| Low Profile | +15 Avo against bows. | Drakerider (Lv 10) |
+| Luck +4 | +4 LCK. | Wayfarer (Lv 10) |
+| Magic +2 | +2 INT. | Mage (Lv 10) |
+| Mana Burn | Each hit it lands takes MP from the target, half the damage dealt, and gives it that MP. | Magus (Lv 20) |
+| Mana Flow | Recovers 1 extra MP at the start of each turn. | Magus (innate) |
+| Mana Thrift | Spells cost half their MP (rounded up). | Wizard (innate) |
+| Mantlet | DEX% chance to halve damage from foes at range. | Paviser (Lv 20) |
+| Martyrdom | At half HP or less, +50 Hit with spells that inflict a status. | Warlock (Lv 20) |
+| Master at Arms | When attacked, first takes up the weapon that does best in the weapon triangle. | Vanguard (Lv 20) |
+| Max HP +5 | +5 max HP. | Sentry (Lv 10) |
+| Max MP +5 | +5 max MP. | Monk (Lv 10) |
+| Meditation | Recovers 30% of max MP when it Waits without acting. | Elder (Lv 10) |
+| Mirage | +15 Avo on sand and dunes. | Pilgrim (Lv 10) |
+| Muster | Inspire reaches allies within 2 tiles. | Flagbearer (Lv 10) |
+| Open Ground | +10 Avo on open terrain (plains, paths, sand, snow, floors, bridges). | Footman (Lv 10) |
+| Pack Hunter | +10 Hit and Avo with an ally next to it. | Packrunner (Lv 10) |
+| Pass | Can move through enemies. | Swashbuckler (innate) |
+| Pathfinder | Every tile it can enter costs 1 MOV. | Phantom (Lv 20) |
+| Pragmatist | +10 Hit and Crit against foes at half HP or less. | Alpha (innate) |
+| Prayer | Adjacent allies recover 10% of max HP at the start of each turn. | Chaplain (Lv 20) |
+| Precision | Its hit chance over 100 (before the cap) adds to its Crit. | Marksman (Lv 20) |
+| Pristine | +10 Hit and +15 Avo at full HP. | Lady (Lv 10) |
+| Raking Talons | When it attacks a foe it doesn't double, each of its strikes hits twice. | Stormer (Lv 20) |
+| Reap | +15 Crit against foes at half HP or less. | Reaper (innate) |
+| Rend | Its weapon strikes ignore a quarter of the foe's DEF. | Dragoon (Lv 20) |
+| Rough Rider | Sand, dunes, forests, thickets, hills, mountains, water, snow and ice cost 0.9 as much MOV (never under 1). | Outrider (Lv 10) |
+| Sacred Blade | Its weapon strikes count as Light (the undead are weak to it). | Faris (innate) |
+| Scamper | Can move again after acting, with the MOV it has left. | Urchin (Lv 20) |
+| Sea Legs | +15 Hit on water. | Corsair (Lv 10) |
+| Shared Blessing | Healing an ally with a spell heals itself by as much. | Paladin (innate) |
+| Skill +4 | +4 DEX. | Archer (Lv 10) |
+| Skydance | +30 Avo against foes with less AGI. | Whitewing (Lv 20) |
+| Skysong | Recovers HP equal to its INT at the start of its turn. | Skysinger (innate) |
+| Solo Fighter | +10 Hit and Avo with no ally next to it. | Gladiator (innate) |
+| Speed +2 | +2 AGI. | Swordsman (Lv 10) |
+| Spell Range +1 | +1 max range for spells. | Sorcerer (innate) |
+| Spellburn | +1 Crit per missing MP. | Sorcerer (Lv 20) |
+| Steal | Steal: take an item (not a weapon) from an adjacent foe with lower AGI. | Rogue (innate), Assassin (innate), Phantom (innate) |
+| Strength +2 | +2 STR. | Axeman (Lv 10) |
+| Swimming | Rivers, lakes and the sea cost a third as much MOV (2 on foot); waterfalls 0.3 as much (6). | Corsair (innate), Swashbuckler (innate), Mariner (innate) |
+| Syphon | Recovers 1 MP for every 2 damage its weapons deal in a fight. | Spellknight (innate) |
+| Tail Slam | DEF% chance: a weapon strike adds half its DEF to the damage. | Scaleknight (Lv 20) |
+| Triangle Adept | Doubles the weapon triangle's effects in its fights, for both sides. | Vanguard (innate) |
+| Unbreakable | Above half HP, no single blow can bring it below 1 HP. | Rascal (Lv 20) |
+| Underdog | +40 Crit against foes in promoted classes. | Lass (Lv 20) |
+| Unstoppable | Immune to statuses. Can't be Shoved. | Juggernaut (Lv 20) |
+| Warding | +5 magic defense. | Juggernaut (innate) |
+| Woodsplitter | +5 Atk against wooden foes. | Woodcutter (Lv 10) |
+| Wrath | +30 Crit at or below half HP. | Berserker (innate) |
+| Wyrmbane | +5 Atk against reptiles and dragons. | Dragoon (innate) |
+
+## Data notes
+
+Facts the tables above make easy to miss. Not judgments: some are intended.
+
+- Alpha: icon "axe", but it doesn't wield axe (bow, sword).
+- Beastmaster: no Lv 20 skill.
+- Reaper: no class promotes into it (a promoted-only mount line names it).
+- Stormer: no class promotes into it (a promoted-only mount line names it).
+- Mahout: no class promotes into it (a promoted-only mount line names it).
+- Mahout: no Lv 20 skill.
+- Performer: can ride (Horse: Gallant); class skills come from the mounted class while it does.
+- Flagbearer: can ride (Horse: Jouster, Pegasus: Flier); class skills come from the mounted class while it does.
+- Old ids that saves still map to new classes (renames.cfg), so reusing one as a new class changes what old saves load as: Battlemage, Brigand, Cavalry, Nomad, Thug, Poacher, Turret, Shaman, Swordsmaster, Reaver, Bishop, Bannerman, Equestrian, Gendarme, Raider, Sagittari, Warlord, Drakeknight, Wolfrider, Gryffnight, Cleric.

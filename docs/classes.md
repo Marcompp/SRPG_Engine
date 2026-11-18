@@ -1,691 +1,614 @@
 # Classes (design notes)
 
-Reference for the class system (`scripts/classes.gd`, data in `data/classes.cfg`): what each class is for and
-the rules that shape them. Races are in `docs/races.md`, mounts in
-`docs/mounts.md`, skills in `docs/skills.md`.
+What each class is for, and the rules and guidelines that shape them. This file is
+intent only:
 
-## Principles
+- **What the data says** (weapons, skills, caps, promotion bonuses, promotions, who rides
+  what): [class_roster.md](class_roster.md), generated from `data/` by
+  `tools/class_roster.gd`. Don't repeat it here; it goes stale.
+- **Ideas not decided yet:** [future_class_ideas.txt](../future_class_ideas.txt).
+- Code: `scripts/classes.gd`. Races are in [races.md](races.md), mounts in
+  [mounts.md](mounts.md), skills in [skills.md](skills.md).
 
-- **A class is readable from its map sprite.** Seeing one should tell the player a
-  decent bit about the unit: which weapons it might wield, roughly what its stats
-  look like, what threat or utility it brings, and how to counter it.
-- **A class is a unit's gameplay identity**: what it can and can't do. That's why
-  free reclassing doesn't exist.
-- **Classes are gameplay abstractions**, not in-world institutions or professions.
-- **Names** (renamed 2026-10-25; old ids in `data/renames.cfg`): one word, naming a
-  combat archetype rather than a job or story role. Self-explanatory where possible.
-  Tier 1 names are simple but each has its own identity (Archer, Footman; a bare
-  "weapon-man" only where that is itself an archetype, like Swordsman). Tier 2
-  names sound stronger and more specialised; obscure is fine there (Paviser,
-  Cataphract). Ordinary words are fine even if Fire Emblem uses them, but not its
-  signature coinages. At most one "(mount)-rider" name.
-- **Foot vs mounted:** keeping a unit on foot gives better stats and skills;
-  mounting gives mobility, and with it utility.
+**Status words:** *built* (in the game), *decided* (agreed, not built), *idea* (proposed,
+not decided), *open* (needs a decision). **Strength words**, for rules and guidelines:
+*hard* (never broken), *strong* (broken only deliberately), *default* (the usual answer,
+fine to override with a reason), *soft* (a lean). Wording like "tends to", "usually" or
+"on average" describes a trend, not a rule.
 
-## Reclassing
+## Glossary
 
-The only reclassing available by default:
+- **Tier 0 / trainee:** a tier below tier 1, promoting into it. One weapon type, can't
+  mount, shared caps. Mostly NPCs, civilians and non-combatants, or characters with no
+  fighting background; very rarely enemies. Very weak classes with strong payoffs.
+- **Tier 1:** basic unpromoted classes (Swordsman, Footman, Archer). Shared caps, one
+  weapon type. Not every one has a unique skill, and none has a mastery. The bulk of
+  units for most of a game: being one-dimensional gives them clear strengths,
+  weaknesses and counterplay.
+- **Tier 2:** promoted classes, a step above tier 1. Their own caps. The average one
+  has at least one innate skill and one or two weapon types (heavy foot tier 2 classes
+  up to three). More frequent the further a campaign goes. They're evolutions of the
+  tier 1 classes and partly take on the combined identities of every class that leads
+  to them, so a shared promotion carrying a parent's innate skills is intended.
+- **Tier 3:** ultimate classes, a step above tier 2. Never generic: reserved for
+  ultra-endgame units and very powerful bosses. Readability concerns don't apply; the
+  name should be the ultimate of what it embodies, and the weapons accommodate every
+  path that leads there.
+- **Standalone class:** a class that, as a rule, doesn't promote. Treated as tier 1 for
+  some purposes and tier 2 for others: its own caps, and a mastery. Most special classes
+  are standalone (Performer, Flagbearer, Beast, Steed, ships, spirits).
+- **Special class:** its identity revolves around a special mechanic rather than (just)
+  stats and weapons, like the Performer's refresh. Tends to have weaker or more lopsided
+  stats, not to promote, and not to reclass any other way, mounting included.
+- **Thief class:** has Steal. Counts as a special class.
+- **Looter class:** has Loot or Lockpick. A borderline case: looters can mount and
+  promote.
+- **Heavy (= armoured):** wears heavy armour: on average slightly less MOV than other
+  classes, and the heavy tag for weapon effectiveness and movement. Tends to have
+  better stats to make up for it, and heavy foot tier 2 classes reach more weapon types.
+  Some classes are heavy and mounted: both tags, slightly better stats.
+- **Foot class:** any class that isn't mounted.
+- **Mounted class:** reached mostly by units equipped with a steed. Each steed family
+  opens its own class tree. Weaker stats than foot classes on average. Mounting is a
+  form of reclassing: a way for the player to change and customise a unit's identity.
+- **Horse classes:** unlike other families, split into several trees, one per horse
+  tier 1 class. The unit's tier 1 class picks the tree by default (a roster can
+  override it).
+- **Promoted-only mounts** (Thestral, Gryphon, Elephant, bears): single-node trees, one
+  tier 2 class each. The Beastmaster is the default class for a Beast-family steed that
+  refuses tier 1 riders.
+- **Flying class:** flying movement and weaknesses. Rare and never all-encompassing:
+  only specialised mount families (Pegasus...) or special cases fly innately.
+- **Class skills:** tied to a class, not a steed, race, item or unit. So widely
+  available that they're on average not the highest-impact skills, and their design has
+  to consider that enemies will often use them.
+  - **Innate:** held while in the class; the class's identity. Lost if the unit
+    reclasses (mounting included).
+  - **Learned:** learned by levelling in the class; payoffs, kept if the unit reclasses.
+  - **Mastery:** a learned skill for reaching the class's max level: a powerful payoff,
+    the culmination of the class's identity. For trainee, tier 2 and standalone classes.
+    Rarely seen on enemies, since enemies are rarely max level.
+- **Base class** (engine): the unit's tier 1 foot class, always remembered. Its weapons
+  decide which mounted tier 1 class the unit rides as, and it decides which promotions
+  are offered. See [Foot and mounted](#foot-and-mounted).
+- **Branches** (engine): the promoted class a unit picked in each configuration, keyed
+  "foot" and by mount family (`{"foot": "Hoplite", "Horse": "Paladin"}`).
+- **Professional / self-taught, formal / informal, lord:** descriptions of a class's
+  vibe and theme. Nothing mechanical.
+
+The family headings below (Scouts, Rogues, Casters...) are how this file is organised,
+not categories.
+
+## The hard rule
+
+A class skill can **never** change an attack's damage or attack speed through anything
+that can reasonably fluctuate within a full turn (player phase, enemy phase and the
+rest), and least of all make the damage against the player higher outside the player's
+turn. If unit A with weapon A deals x damage to unit B on the player phase, no class
+skill may make that anything but x on any other phase, however the circumstances around
+both units change.
+
+Its purpose is that such effects are never wielded against the player by enemy troops,
+unless as a deliberate map or game design decision. So:
+
+- **Not covered:** random procs, Hit, Crit, and MP. Magic works differently between
+  phases by nature (magic defense is current MP).
+- **Rarity matters.** A skill few enemies will ever have is less of a problem:
+  - Masteries: max-level enemies are rare, and an enemy that has one is likely a boss,
+    which has its own design considerations.
+  - Trainee skills: trainees are very rarely enemies. Cornered and Unbreakable are fine
+    (they also lower damage rather than raise it, which is more acceptable).
+  - Rare mounts: Raking Talons (Stormer mastery) only strikes twice when it initiates,
+    but there are only a handful of gryphon riders in the world, so generic Stormers,
+    let alone max-level ones, are near non-existent.
+- **Turn order matters.** Crowd Pleaser's buff comes after the Gladiator has used its
+  turn, so an enemy Gladiator never gets it on its own phase. It only shows up against
+  the player when the player loses units to it on their own turn, or for a non-hostile
+  (green or other) Gladiator that kills on the enemy phase, survives and later turns on
+  the player: far edge cases.
+- **Exception:** Inspire (Flagbearer). It's the core of a special class's gimmick, not
+  the kind of thing this rule is about.
+
+## Guidelines
+
+### Goals and context
+
+- **A class is readable from its map sprite** (strong). Different classes' sprites
+  shouldn't blend together, and a class's design should at least hint at what it does.
+  Sprites already swap the weapon they hold to the one equipped, so a class with many
+  weapon types isn't a readability problem.
+- **A class is a unit's gameplay identity** (strong): what it can and can't do. That's
+  why there's no free reclassing.
+- **Foot vs mounted** (default; a balance goal): staying on foot gives better stats and
+  skills; mounting gives mobility, and with it utility.
+- Context: **classes are gameplay abstractions.** Being a "mage" means acting as one,
+  plus the vibe; not belonging to a mage order or holding an in-world qualification.
+- Context: **staves are some of the worst weapons**, leaving casters fairly helpless on
+  the enemy phase, but spells bring a ton of utility.
+- Context: **spells belong to the unit, not the class.** Mage and Monk differ in flavour,
+  skills and maybe stats, not in what they can cast.
+
+### Promotions
+
+- **Every tier 1 class has at least 2 promotions** (strong), and the number offered
+  should be about the same across a tier and class type within a campaign.
+- **A tier 2 class is reached from at most 2 tier 1 classes** (default). To be redefined
+  around the campaign's number of promotion options (see the ordered promotion lists in
+  the ideas file).
+- **Units lose nothing on promotion** (strong, not unbreakable; to evaluate). Today's
+  exception: Occultist → Sorcerer drops Hex.
+- **Promotion bonuses** (soft): not too different in overall power, but they can and
+  should differ a lot in specialisation.
+- **Split promotions only where a second identity exists** (soft).
+
+### Class skills
+
+Hard rulings:
+- Luna and Sol are for personal skills and scrolls, not classes. Death Blow and Savage
+  Blow go on no class. Battle Turner (per-foe scaling) is never a class skill.
+- No class skills of the Vantage, Close Counter or Wary Fighter kind: too strong.
+
+Strong:
+- A promoted class's innate skills are never upgrades of a base class's learned skill,
+  and no skill replaces another.
+- No ally auras: no passive buffs or debuffs to allies around the unit (bonus Hit and
+  the like), innate or mastery. Healing like Prayer's isn't one.
+- No +Atk on a condition that can change between phases or turns (surroundings, HP,
+  equipment, whether the foe can counter). Conditions on fixed traits (the foe's class,
+  race, tags) are fine.
+- No Miracle-type survival skills: unfun as innates on enemies, too dull as masteries.
+- Masteries make the class's fantasy come together (complete the kit, or are
+  thematically awesome), never carry a big downside, don't end fights prematurely and
+  don't snowball on the player phase only (Galeforce).
+
+Default:
+- Tier 1 classes get few, low-impact skills that reinforce their identity; strong
+  skills belong to promoted classes, personal skills and scrolls.
+- Terrain movement (Forester, Swimming, Climbing) is innate, and promoted classes keep it.
+- Mounted tier 1 skills are very low impact, so helping only on the unit's own phase is
+  fine there. The horse tier 1 classes' Lv 10 skills each name a kind of ground the horse
+  handles well.
+
+Soft:
+- One class's innate skill is never another's learned skill if any unit could have
+  both classes; comparable classes (same category and tier, or same tree) don't share
+  learned skills. Masteries of unrelated classes may overlap (Dazzle and Heavenly
+  Casting are fine).
+- No enemy-debuff auras as masteries.
+- No Aegis-type skills on mounted classes.
+- No status effects as a mastery's payoff.
+- There are already many +Crit masteries; look elsewhere first.
+
+Process: skill names are placeholders. Every proposed skill comes with its reason, and
+the turned-down lists below are checked first.
+
+### Names
+
+Renamed 2026-10-25; old ids are in `data/renames.cfg`, so reusing an old name as a new
+class changes what old saves load as.
+
+- **One word** (strong).
+- **A combat archetype, not a job or story role** (default, with nuance). Trainees are
+  the exception: they're civilians, named for who they are (look, station, trade), and
+  their weapon is incidental. Gendered names are fine where the sprite is (the Lass's
+  skirt, the Lady's dress).
+- **Tier feel** (default): tier 1 names are simple but have their own identity (Archer,
+  Footman; a bare "weapon-man" only where that is itself an archetype, like Swordsman).
+  Tier 2 names sound stronger and more specialised; obscure is fine (Paviser,
+  Cataphract).
+- **No Fire Emblem signature coinages** (strong-ish). Ordinary words are fine even if
+  FE uses them.
+- **"Knight" alone is off-limits** (rule).
+- **Gender-neutral** (default).
+- **At most one "(mount)-rider" name** (soft).
+
+### Caps
+
+- Caps depend on the campaign (`Campaign.RULES`): uniform (Thracia: every stat but HP
+  and MP at 20, MP 40) or by class (GBA: HP 80, MP 60 and LCK 30 for every class, the
+  rest per class). A class's `caps` lists only what differs from 20.
+- **Tier 2 and standalone caps for STR, INT, DEX, AGI and DEF run from 20 to 30**
+  (rule for now; may be reworked). Tier 1 and trainee classes keep the shared 20s.
+- **Not balanced by totals** (default).
+- **Trends** (default): special classes and the rogue family get the lowest or most
+  lopsided caps; heavy classes the highest, then single-weapon specialists, the
+  bow-locked Marksman favoured most. INT is also intelligence: physical classes can
+  have it by character (Flagbearer, Performer 25), and casters can have STR. Anchors:
+  Marksman DEX 30, Swordmaster AGI 30, Juggernaut DEF 30, Berserker STR 30, Phantom
+  STR 20, Assassin DEF 20.
+- Mounted caps: see [mounts.md](mounts.md). Merchant (when built): STR 25, INT 25,
+  DEX 25, AGI 23, DEF 23.
+
+## Systems
+
+### Reclassing
+
+The only reclassing available by default (*built*):
 
 - **Promotion** (in prep, from Lv 15, keeps the level).
 - **Mounting** (in prep): every unit has a foot and a mounted configuration. The
-  player weighs not only the unit's usefulness in each, but also the skills it
-  will learn by being raised in that class.
+  player weighs not only the unit's usefulness in each, but also the skills it learns
+  by being raised in that class.
 
-Planned: a costly, out-of-the-way reclass for players who really want it, like
-FE Fates' seals.
+*Idea:* a costly, out-of-the-way reclass for players who really want it, like FE
+Fates' seals.
 
-### Foot and mounted classes (built 2026-10-19)
+### Foot and mounted
 
-- **Base tier:** the mounts decide (built 2026-10-19, see [mounts_roadmap.md](mounts_roadmap.md)
-  steps 1-2): each mount family's `line` maps a weapon to the mounted class a rider
-  with it becomes (on a horse, every sword user is a Gallant), and its rider
-  rules (tags, tier, gender) say who may ride at all. A new foot class rides whatever
-  matches its weapons. A roster entry may override the pairing for a special
-  character (`"mounts"`).
-- **Promotion picks only the current configuration's branch.** A unit on foot picks
-  among its foot class's promotions; a mounted unit picks among its mounted class's.
-  One decision at a time.
-- **The other branch is picked the first time the unit switches** (mounts or
-  dismounts in prep): prep asks for its promoted class then. The choice is
-  permanent, like a promotion. A unit that never switches never has to choose.
-- So foot and mounted classes each have their own `promotes_to`, and the mounted
-  tree is independent of the foot tree (the Jouster can promote into Paladin directly).
-- The unit keeps both classes (foot and mounted, the second possibly not chosen yet);
-  both are saved. A unit remembers its tier 1 foot class (`base_class`; a roster's
-  promoted class uses the first class that promotes into it, or the roster's
-  `"base_class"`) and the promoted class picked in each configuration (`branches`:
-  "foot" and each mount family). A unit can ride several families, each picked once.
-- **Special classes don't promote**, and riding doesn't change that: a mounted
-  Performer stays a Gallant.
+*Built 2026-10-19* (see [mounts_roadmap.md](mounts_roadmap.md) steps 1-2):
 
-Decided while building (revisit freely):
-- **Promotion bonus:** stats are the rider's own, so the bonus is applied once, by
-  the class picked at promotion. The branch picked later gives no second bonus.
-  Fine if promotion bonuses stay similar across classes.
-- **Losing the mount mid-battle (Loyal)** when the foot branch isn't chosen yet:
-  the first promotion listed, for good. No asking mid-battle.
-- **The later pick is free:** any promotion of the other configuration's base class,
-  whatever was picked first.
-- **Old saves** rebuild both from the unit's foot class; a mount it can't ride any
-  more (a Swordsman on a pegasus) goes back to the stable.
+- **Base tier:** each mount family's `line` maps a weapon to the mounted class a rider
+  with it becomes (on a horse, every sword user is a Gallant); its rider rules (tags,
+  tier, gender) say who may ride at all. A roster entry may override the pairing for a
+  special character (`"mounts"`).
+- **Promotion picks only the current configuration's branch:** a unit on foot picks
+  among its foot class's promotions, a mounted unit among its mounted class's. The
+  mounted tree is independent of the foot tree.
+- **The other branch is picked the first time the unit switches** (mounts or dismounts
+  in prep), permanently. A unit that never switches never chooses. The later pick is
+  free: any promotion of the other configuration's base class.
+- **Promotion bonus:** stats are the rider's own, so the bonus comes once, from the
+  class picked at promotion; the branch picked later gives none.
+- **Losing the mount mid-battle (Loyal)** before the foot branch is chosen: the first
+  promotion listed, for good. No asking mid-battle.
+- **Old saves** rebuild both from the unit's foot class; a mount it can't ride any more
+  goes back to the stable.
+- **Special classes don't promote**, and riding doesn't change that. *Decided, not
+  built:* special classes (Performer, Flagbearer, thieves) can't mount at all; today
+  they can, and lose Dance or Inspire while mounted (see [todo.md](../todo.md)).
 
-### Split promotions (under consideration)
+### Learned skills and masteries
 
-A base class may promote into one of two classes. Only where a second identity
-exists, not for symmetry. Ideas so far are in the promotion tree below.
+- Learned skills: Lv 10 for tier 1 classes. Since promotion keeps the level, promoting
+  late delays a mastery (learned skills cap at 5, `Skills.LEARNED_CAP`).
+- Masteries: today at Lv 20 for every class that has one. *Open:* how the mastery
+  level is defined against each tier's level cap.
+- Mounted classes' learned skills are on the class, learned by the rider (decided
+  2026-11-01).
+- *Proposed:* the class a unit is in when it reaches the level teaches it, mounted or not.
 
-## Skills
+### Trainees
 
-- **Innate skills are the class's identity.** Base classes get few, low-impact ones;
-  strong skills belong to promoted classes (or personal skills and scrolls).
-- **Learned skills (Lv 10) are small rewards** for sticking with a class. A promoted
-  class's innate skills are never upgrades of a base class's learned skill.
-- **Enemy consistency:** class skills end up on enemies, so they must not change
-  damage or attack speed depending on who initiates, and no damage procs. Numbers a
-  player checks on their turn must still hold on the enemy phase. (Coup de Grâce on the
-  Assassin is an accepted exception.) Defensive procs (Aegis, Miracle) are fine.
-- No ally auras as class skills, innate or mastery (Fortify, Charisma).
-- Terrain movement (Forester, Swimming, Climbing) is innate, and promoted classes
-  keep it.
-- Skill names are placeholders.
-- **Mastery skill** (agreed 2026-10-25): every promoted class, and every special
-  class (they don't promote), teaches one at Lv 20.
-  Since promotion keeps the level, promoting late delays it (learned skills cap at 5,
-  `Skills.LEARNED_CAP`). It's the reward for reaching the class's apex, so it makes
-  the class's fantasy come together: it completes the kit, or it's thematically
-  awesome. Never a big downside attached, and no auras.
+*Built 2026-11-01.* Sprites in `art/map_sprites/trainees.ase`.
 
-Proposed:
-- **Which class teaches:** the one the unit is in when it reaches the level, mounted
-  or not. So mounted classes need their own Lv 10 skills (they have none yet).
+- **Promotion:** into tier 1 from Lv 5 (`Classes.TRAINEE_PROMOTION_LEVEL`), or from Lv 15
+  straight into one of its own tier 2 classes (`skips_to`), which may lie outside its
+  tier 1 classes' trees. Skipping gives both promotion bonuses (the tier 1 class's and
+  the tier 2's), and the base class becomes the tier 1 class that leads there (or the
+  first). Promoting into tier 1 late misses that class's Lv 10 skill: that's the
+  trade-off.
+- **Skills:** no innates. A Lv 10 skill that a unit promoting early trades for its tier
+  1 class's, and a Lv 20 mastery meant to be stronger than average: worth staying a
+  trainee for, so a Swordmaster or Assassin carrying it instead of its own mastery is a
+  reward. A unit that stays to Lv 20 and then promotes never reaches Lv 20 in its tier
+  2 class, so it trades that mastery for the trainee's.
+- **Waiting** (Hale and Hearty, Meditation) means the Wait command with nothing else done
+  that turn (moving and trading are fine); an enemy that only moves rests too.
 
-### Foot class skill lineup (agreed 2026-10-25)
+### Looting
 
-Most of it isn't in the data yet: **built** marks what is, *(new)* a skill that
-doesn't exist yet. Numbers are first drafts.
-
-**Tier 1** (innate, Lv 10):
-
-| Class | Innate | Lv 10 | Status |
-|---|---|---|---|
-| Swordsman | – | Speed +2 | built |
-| Footman | – | Open Ground | built |
-| Axeman | – | Strength +2 | built |
-| Archer | – | Skill +4 | built |
-| Rogue | Steal, Lockpick (no Forester: the Tracker owns forests) | Evasion | built |
-| Corsair | Swimming, **Loot** | Sea Legs | built |
-| Brute | Climbing, **Loot** | Highlander | built |
-| Tracker | Forester | Ambush | built |
-| Guard | – | Defense +2 | built |
-| Sentry | – | Max HP +5 | built |
-| Mage | – | Magic +2 | built |
-| Monk | – | Max MP +5 | built |
-| Occultist | **Hex**: +15 Hit with status spells | **Blood Magic** | built |
-| Performer | Dance | Footwork; Lv 20 **Encore**: once per turn, after Dancing, it can Dance a second ally (it still gets no action back itself) | built |
-| Flagbearer | Inspire | **Muster**: Inspire reaches 2 tiles; Lv 20 **Hold the Line**: every ally it Inspires is cured of its statuses (all but Petrify, which still needs Restore or a Panacea) and becomes Unbroken (a new status: immune to new statuses until the start of the next player phase) | built |
-
-Loot: plunders chests (no key needed) and villages. A player who loots a village
-ruins it for its `loot_gold` (300 by default) instead of its visit reward. Enemies
-loot villages only with the skill; chests, with it or a way to open them.
-
-**Tier 2** (innate, Lv 20 mastery):
-
-| Class | Innate | Mastery | Status |
-|---|---|---|---|
-| Swordmaster | Crit +20 | **Flow**: after defeating a foe, +20 Avo until its next turn | built |
-| Hoplite | Impale | **Discipline**: +10 Hit, Avo, Crit and Crit avoid | built |
-| Gladiator | Climbing, Solo Fighter, Loot | **Crowd Pleaser**: each foe it defeats gives +2 STR and AGI until the start of its next turn (stacks) | built |
-| Berserker | Climbing, Wrath, Loot | **Fury**: each strike it misses in a fight gives its next strike +15 Crit | built |
-| Marksman | Bow Range +1 | **Precision**: its in-battle hit chance above 100 (before the cap) becomes Crit, one for one | built |
-| Assassin | Forester, Steal, Lockpick, **Killing Machine**: doubles Crit | **Coup de Grâce** (reworked from DEX/4%): a quarter of its crits kill outright; bosses are immune | built |
-| Phantom | Steal, Lockpick, plus something once Steal is rebalanced | Pathfinder | built, minus the open innate |
-| Swashbuckler | Swimming, Pass, Loot | **Celerity**: +1 MOV (for now) | built |
-| Mariner | Swimming, Loot, **Boarder**: +20 Hit against foes that get DEF or Avo from their tile | **Harpoon**: +1 max range with spears (the trident thrown) | built |
-| Huntsman | Forester, Brawn | **Big Game**: +5 Atk and +15 Hit against mounted foes and beasts, monsters once they have a tag (numbers open) | built |
-| Juggernaut | Warding | **Unstoppable**: immune to statuses; can't be Shoved or Dragged Back | built, minus Drag Back (it doesn't exist yet) |
-| Vanguard | Triangle Adept | **Master at Arms**: when attacked, switches to the weapon that wins the triangle | built |
-| Paviser | Bulwark | **Mantlet** (Aegis's effect, renamed): DEX% chance to halve damage from foes at range | built |
-| Sorcerer | Spell Range +1 | **Spellburn**: +1 Crit per missing MP (its magic defence is its current MP, so it trades defence for offence as it casts; +1 per 2 if too strong) | built |
-| Chaplain | **Exorcism**: effective (x3) against the undead | **Prayer** | built |
-| Wizard | **Mana Thrift**: spells cost half their MP (rounded up) | **Double Cast**: once per turn, casts a second spell | built |
-| Warlock | **Hex** (for now) | **Martyrdom**: at half HP or less, +50 Hit with status spells (casting through Blood Magic gets it there) | built |
-
-Decided along the way: Spellburn raises the unit's Crit on every attack, not only
-spells. Big Game counts mounted foes and beasts until monsters get a tag. Enemy
-Assassins move to Killing Machine and the crit-based kill too. Looting needs the Loot
-skill on either side (an enemy of another class that loots gets it as a personal
-skill); a player who loots a village gets gold (the village's own amount, or a
-default), not its visit reward.
-
-### Build plan
-
-In phases, a commit after each:
-
-0. **Data only:** the Rogue and Phantom drop Forester; Lv 20 Celerity (Swashbuckler),
-   Prayer (Chaplain, no longer innate), Mantlet (Paviser: Aegis's effect, renamed),
-   Discipline (Hoplite) and Big Game (Huntsman); the Occultist's Blood Magic moves to
-   Lv 10.
-1. **One skill key or condition each:** Killing Machine (crit multiplier), the
-   crit-based kill (a proc on crit, replacing Coup de Grâce), Precision (hit chance above
-   100, before the cap, becomes Crit), Spellburn, Mana Thrift (one function for a
-   spell's cost: the menu, the forecast, the AI and payment all read `spell.mp` today),
-   Exorcism (a skill granting effectiveness, through the check weapons use), Hex (a
-   "casting a status spell" condition), Muster (Inspire range), Unstoppable (immune to
-   every status, can't be Shoved; Drag Back immunity once Drag Back exists).
-2. **Temporary buffs as statuses** (statuses are already skill sources): statuses that
-   end at the start of the unit's next phase, stacking statuses, and an after-combat
-   "give myself a status on a kill". Then Flow, Crowd Pleaser and Hold the Line
-   (cures, plus the Unbroken status) are mostly data.
-3. **Combat flow and turns:** Fury (misses tracked per fight; the forecast shows the
-   base Crit), Master at Arms (a defending Vanguard switches weapons before the fight,
-   and the attacker's forecast shows it), Encore and Double Cast (the command comes
-   back once per turn; player units only at first, the AI ignores them), Loot (a player
-   command, loot gold for villages, enemy looting gated on the skill).
-
-Waiting on other work: the Phantom's extra innate skill (the Steal rebalance) and
-Unstoppable's Drag Back immunity (Drag Back). Each phase also covers tests, status
-screen and glossary text, and the translation template.
-
-## Stats
-
-- Caps depend on the campaign (`Campaign.RULES`): uniform (Thracia: every stat but
-  HP and MP at 20, MP 40) or by class (GBA: HP 80, MP 60 and LCK 30 for every class,
-  the rest per class). A class's `caps` lists only what differs from 20.
-- Class caps (agreed 2026-11-02, foot promoted and special classes; mounted classes
-  to decide): STR, INT, DEX, AGI and DEF, each from 20 to 30 (a few may break 30
-  later). Not balanced by totals. Trends: special classes and the rogue family get
-  the lowest or most lopsided caps; heavy classes the highest, then weapon specialists
-  (one weapon type), with the bow-locked Marksman favored most. INT is also
-  intelligence: physical classes have it by character (Flagbearer, Performer 25),
-  and casters can have STR. Anchors: Marksman DEX 30, Swordmaster AGI 30, Juggernaut
-  DEF 30, Berserker STR 30, Phantom STR 20, Assassin DEF 20. Tier 1, trainee
-  classes and the Galley and Wraith keep 20s. Mounted classes: see docs/mounts.md.
-- Merchant (not built yet), when it is: STR 25, INT 25, DEX 25, AGI 23, DEF 23.
-- Promotion bonuses are per class (`data/promotion_bonuses.cfg`).
-- Class growths: not decided.
+Loot plunders chests (no key needed) and villages. A player who loots a village ruins it
+for its `loot_gold` (300 by default) instead of its visit reward. Enemies loot villages
+only with the skill; chests, with it or a way to open them. An enemy of another class
+that loots gets Loot as a personal skill.
 
 ## Foot classes
 
 Your run-of-the-mill, reliable units: mostly good combat stats.
 
-### Swordsman → Swordmaster
+### Swords
 
-- **Swordsman:** the fast duelist. Hits often, dodges, low power. Lv 10 Speed +2.
-- **Swordmaster:** high risk, high reward. Very high crit and AGI, weak defenses
-  (it survives by dodging) and unremarkable attack (it kills with crits and personal
-  procs), but very good at both. The hype-moment, aura class. Innate Crit +20.
-- Open: a slower, sturdier sword class (FE's Mercenary to the Swordsman's
-  Myrmidon). **Fencer** is one idea; the name fits best if its sturdiness comes from
-  parrying and countering.
+- **Swordsman:** the fast duelist. Hits often, dodges, low power.
+- **Swordmaster:** high risk, high reward. Very high crit and AGI, weak defenses (it
+  survives by dodging) and unremarkable attack (it kills with crits and personal procs),
+  but very good at both. The hype-moment, aura class. Flow (+Avo after a kill) rewards
+  the kill-and-dodge loop.
+- **Swashbuckler** (from Swordsman and Corsair): a movement specialist among foot units,
+  the agile road.
+- *Idea:* a slower, sturdier sword class (FE's Mercenary to the Swordsman's Myrmidon).
+  **Fencer** fits best if its sturdiness comes from parrying and countering.
 
-### Footman → Hoplite or Gladiator
+### Spears
 
-- **Footman:** FE's Soldier. The all-rounder, and the most common enemy. Lv 10 Open
-  Ground (+Avo on open terrain).
-- **Hoplite:** almost a reward for sticking with the most boring class. Good,
-  balanced stats, especially DEF and DEX. Impale punishes mounted units.
-- **Gladiator** (added 2026-10-25, shared with Brute): the arena duelist. Adds axes; Loot, Climbing (from
-  the Brute) and Solo Fighter (+Hit and Avo with no ally adjacent), so it shines
-  one-on-one, away from the line.
+- **Footman:** FE's Soldier. The all-rounder, and the most common enemy.
+- **Hoplite:** almost a reward for sticking with the most boring class. Good, balanced
+  stats, especially DEF and DEX. Impale punishes mounted units; Discipline is a flat,
+  reliable mastery.
+- **Gladiator** (from Footman and Brute): the arena duelist, shining one-on-one away
+  from the line (Solo Fighter). Crowd Pleaser stacks with each kill.
 
-### Axeman → Berserker or Huntsman
+### Axes
 
 - **Axeman:** raw power, less accuracy. Closer to FE5's Axe Fighters than to GBA FE's
-  Fighters. Lv 10 Strength +2.
-- **Berserker** (shared with Brute): see Brute.
+  Fighters.
+- **Berserker** (from Axeman and Brute): high risk, high reward. As a player unit,
+  ideally like FE6's Berserkers: either they miss, or they one-shot. Fury turns misses
+  into the next strike's crit.
+- **Huntsman** (from Axeman and Tracker): imagined as FE's Warrior, a big class with
+  heavy base damage; its promotion bonus is mostly HP and STR. Big Game is due a rework.
 
-### Archer → Marksman
+### Bows
 
-- **Archer:** ranged chip damage and anti-air. Among the strongest player-phase units,
-  to make up for rarely countering on the enemy phase: good stats all round,
-  especially DEX, decent AGI and STR. Lv 10 Skill +4. Planned: Forester, and **Keen
-  Eye** (more sight in fog of war, once fog exists).
+- **Archer:** ranged chip damage and anti-air. Among the strongest player-phase units, to
+  make up for rarely countering on the enemy phase: good stats all round, especially
+  DEX, decent AGI and STR. *Planned:* Forester, and **Keen Eye** (more sight in fog of war, once fog
+  exists).
 - **Marksman:** the best player-phase unit. Bow Range +1 lets it avoid almost all
   counterattacks while supporting defensive formations and terrain. Very good stats.
+  Precision turns overflow Hit into Crit.
 
 ## Scouts
 
-Alternatives to the plain foot units, with different stat focuses and a terrain
-they cross well. They open up map design, and appear more on the enemy side.
+Alternatives to the plain foot units, with different stat focuses and a terrain they
+cross well. They open up map design, and appear more on the enemy side.
 
-### Corsair → Swashbuckler or Mariner
-
-- **Corsair:** FE's Pirate, with swords so it doesn't overlap the Brute. Swimming;
-  Lv 10 Sea Legs (+Hit on water).
-- **Swashbuckler:** a movement specialist among foot units. Adds axes; Swimming,
-  Pass, Loot. Could also be a Fencer promotion if Fencer exists.
-- **Mariner** (added 2026-10-26, name provisional): the Corsair's sturdy road, where
-  the Swashbuckler is the agile one. Swords and spears (a trident); Swimming, Loot, and Boarder
-  (+20 Hit against foes that get DEF or Avo from their tile: it storms dug-in
-  positions, on any map); masters Harpoon at Lv 20.
-
-### Brute → Berserker or Gladiator
-
-- **Brute:** FE's Brigand. Low hit but high HP: good early-game enemies. Climbing;
-  Lv 10 Highlander (+Hit on hills and mountains).
-- **Berserker:** high risk, high reward. As a player unit, ideally like FE6's
-  Berserkers: either they miss, or they one-shot. Climbing and Loot (from the Brute), Wrath.
-
-### Tracker → Huntsman or Assassin
-
-- **Tracker:** a woodland bow user (originally imagined as a bow-using rogue).
-  Forester; Lv 10 Ambush (+Hit in forests). Overlaps the Archer; kept separate for
-  now, to revisit.
-- **Huntsman:** imagined as FE's Warrior: a big class with heavy base damage, hence
-  bows and axes; its promotion bonus is mostly HP and STR. Forester, Brawn. Shared with
-  the Axeman (2026-10-25).
+- **Corsair:** FE's Pirate, with swords so it doesn't overlap the Brute.
+- **Mariner** (name provisional): the Corsair's sturdy road, where the Swashbuckler is
+  the agile one. A lightly armoured warrior charging with a two-handed spear or trident;
+  a thematic vibe, not a literal terrain. Boarder storms dug-in positions on any map;
+  Harpoon throws the trident.
+- **Brute:** FE's Brigand. Low hit but high HP: good early-game enemies.
+- **Tracker:** a woodland bow user (originally imagined as a bow-using rogue). Overlaps
+  the Archer; kept separate for now, to revisit. Owns forests: the Rogue line has no
+  Forester (the Assassin gets it through the Tracker).
 
 ## Rogues
 
-Not scouts so much as specialized utility units: a specific role rather than
-combat.
+Specialised utility units: a specific role rather than combat. The Rogue and its
+promotions are thieves, so special classes.
 
-### Rogue → Assassin or Phantom
+- **Rogue:** Steal and Lockpick are unique utility and should feel very impactful. In
+  level design, enemy thieves are anti-turtling incentives: they grab treasure and flee,
+  so the player has to pick up the pace.
+- **Assassin** (from Rogue and Tracker): makes Rogues more combat-viable, though far from
+  reliable. Their main value is still the Rogue skills. Killing Machine (doubles crit)
+  gives a low-damage, high-crit identity, distinct from the Swordmaster's
+  crit-and-dodge; Coup de Grâce (a quarter of its crits kill outright, not bosses) is
+  something of a gimmick and an accepted class identity.
+- **Phantom:** all-in utility, the Rogue's other road, themed on a phantom thief.
+  Pathfinder (every tile costs 1 MOV) at Lv 20. *Open:* its own innate, once Steal is
+  rebalanced.
 
-- **Rogue:** Steal and Lockpick are unique utility and should feel very impactful.
-  In level design, enemy thieves are anti-turtling incentives: they grab treasure and
-  flee, so the player has to pick up the pace. Lv 10 Evasion. (No Forester since
-  2026-10-25: the Tracker owns forests.)
-- **Assassin:** makes Rogues more combat-viable, though far from reliable. Their main
-  value is still the Rogue skills; Coup de Grâce is something of a gimmick. Adds bows.
-  Idea: **Killing Machine** (doubles crit) for a low-damage, high-crit identity
-  (keep it distinct from the Swordmaster's crit-and-dodge).
-- **Phantom** (added 2026-10-25; the Trickster idea): all-in utility, the Rogue's
-  other road. Swords only, like the Rogue; keeps Steal and Lockpick, and
-  masters Pathfinder at Lv 20 (every tile costs 1 MOV), the first Lv 20 skill.
+## Armour
 
-## Armor
+The clearest roles of all: very tanky enemies with clear weaknesses, and reliable tanks
+that can take a hit on the player side.
 
-The clearest roles of all: very tanky enemies with clear weaknesses, and reliable
-tanks that can take a hit on the player side.
-
-- **Guard:** enemy-phase focused, placed in the path of melee units. Lv 10
-  Defense +2.
-- **Sentry:** player-phase focused, very safe chip damage, with built-in counterplay:
-  it can be surrounded when alone. Lv 10 Max HP +5.
-- **Juggernaut** (shared): more of the same, able to fill both roles. Spears, axes,
-  bows; Warding (+magic defense).
-- **Vanguard** (added 2026-10-25; Guard's second promotion): the armoured line
-  fighter. Spears, swords, axes: the whole triangle, so it can always pick the winning
-  side of it, and Triangle Adept doubles the triangle's effects (both sides').
-- **Paviser** (added 2026-10-25; shared by Archer and Sentry): the
-  armoured archer behind a pavise. Bows, swords, spears; Bulwark (+5 DEF against
-  adjacent foes) covers the archer's weak spot up close, with fixed numbers (it had
-  the Pavise proc at first).
+- **Guard:** enemy-phase focused, placed in the path of melee units.
+- **Sentry:** player-phase focused, very safe chip damage, with built-in counterplay: it
+  can be surrounded when alone.
+- **Juggernaut** (from Guard and Sentry): more of the same, able to fill both roles.
+  Warding adds magic defense; Unstoppable makes it immune to statuses and repositioning.
+- **Vanguard:** the armoured line fighter. The whole triangle, so it can always pick the
+  winning side, and Triangle Adept doubles the triangle's effects (both sides'). Master
+  at Arms switches to the winning weapon when attacked.
+- **Paviser** (from Archer and Sentry): the armoured archer behind a pavise. Bulwark
+  covers the archer's weak spot up close with fixed numbers (it had a proc at first);
+  Mantlet halves ranged damage on a DEX% chance.
 
 ## Casters
 
-Staves are some of the worst weapons, leaving casters fairly helpless on the enemy
-phase, but they bring a ton of utility from spells. **Spells belong to the unit,
-not the class.** Mage and Monk differ in flavor, skills and maybe stat
-distribution, not in what they can cast.
+- **Mage:** the aggressive one, INT-focused.
+- **Monk** (once Cleric, Priest): the defensive, utility one, max-MP-focused.
+- **Occultist:** the dark mage, for cultists and the like. Hex helps status spells;
+  Blood Magic pays a spell's missing MP in HP (never the last), which also leaves it at
+  low MP, so open to magic.
+- **Sorcerer** (from Mage and Occultist): adds swords. Spellburn trades defence for
+  offence as it casts (magic defense is current MP); it raises Crit on every attack,
+  not only spells.
+- **Chaplain:** adds spears; the anti-undead holy caster (Exorcism), with Prayer's
+  healing at Lv 20.
+- **Wizard** (from Mage and Monk): the pure caster, staves only. Mana Thrift, then Double
+  Cast.
+- **Warlock:** the Occultist's own road. Staves only, status spells and a
+  self-sacrificial game plan; the highest-HP caster. Martyrdom pays off Blood Magic.
+  *Open:* its own innate (it borrows Hex).
 
-- **Mage:** the aggressive one, INT-focused. Lv 10 Magic +2.
-- **Monk** (renamed 2026-11-05 from Cleric; also once called Priest): the defensive,
-  utility one, max-MP-focused. Lv 10 Max MP +5.
-- **Occultist** (added 2026-10-23 as Shaman): the dark mage, for cultists and the
-  like. Blood Magic: short on MP, it pays the rest of a spell's cost in HP (never its
-  last HP), which also leaves it at low MP, so open to magic. Promotes into Sorcerer
-  or Warlock.
-- **Sorcerer** (adds swords; Spell Range +1) and **Chaplain** (adds spears; Prayer):
-  more of the same.
-- **Warlock** (added 2026-10-28; the Occultist's own promotion, beside the Sorcerer):
-  staves only, status spells and a self-sacrificial game plan; the highest-HP caster
-  (+6 HP on promotion). Hex (for now); Lv 20 Martyrdom.
-- **Wizard** (added 2026-10-25; Mage's and Monk's second promotion): the pure
-  caster. Staves only; Mana Flow (+1 MP a turn), so it casts more often.
+## Standalone and special classes
 
-## Special classes
+They don't promote, and are defined by one special function; their learned skills
+enhance it.
 
-They don't promote (for now) and are defined by one special function; their
-learned skills enhance it.
+- **Performer:** Dance refreshes an ally so it can move again.
+  - **Duet:** Dancing an ally that can also Dance (and has acted) doesn't refresh it.
+    Instead, every ally next to either dancer is refreshed. Dancers caught in that area
+    join the troupe and extend it, so the effect chains. The troupe itself is never
+    refreshed. That is the one rule that stops two dancers from refreshing each other
+    forever: each Duet costs one dancer's action and gives no dancer an action back.
+    There is no other limit. Setting up a Duet takes careful positioning and at least
+    two deployment slots, and that is the cost.
+- **Flagbearer:** Inspire buffs adjacent allies; Muster extends it, Hold the Line makes
+  it cleanse.
+- **Beast** (*built 2026-11-09*): no weapon types, not a class a unit reclasses into. For
+  non-humanoid monsters and animals (wild Bears, Wyverns, Drakes, Sea Serpents) and
+  transformed states (Werewolves, Dragons). They fight with natural weapons
+  ([mounts.md](mounts.md)), racial attacks and spells; Feral adds Mt to natural weapons
+  (name provisional). Their race is their species (`"race": "Warg"`), which sets their
+  movement, tags, skills and sprite.
+- **Steed** (*built 2026-11-09*): for riderless mounts that don't fight. No skills; a
+  mount with no natural weapon can't attack or counter.
+- **Galley:** a ship.
+- **Wraith** (*retired*): spirit movement now comes from the Ghost race. Still used 5
+  times in `data/levels/`; those become Ghost units in a regular class.
+- *Idea:* **Merchant**, an axe-using special class (see [todo.md](../todo.md)).
 
-- **Performer:** Dance refreshes an ally so it can move again. Lv 10 Footwork.
-  - **Duet:** Dancing an ally that can also Dance (and has acted) doesn't refresh
-    it. Instead, every ally next to either dancer is refreshed. Dancers caught in
-    that area join the troupe and extend it, so the effect chains. The troupe
-    itself is never refreshed. That is the one rule that stops two dancers from
-    refreshing each other forever: each Duet costs one dancer's action and gives
-    no dancer an action back. There is no other limit. Setting up a Duet takes
-    careful positioning and at least two deployment slots, and that is the cost.
-- **Flagbearer:** Inspire buffs adjacent allies.
+## Trainees
 
-Open: whether they can mount.
-
-## Trainees and civilians (tier 0)
-
-Added 2026-11-01. Civilians first: cutscene characters, NPCs and villagers to protect,
-and the odd trainee unit. Sprites in `art/map_sprites/trainees.ase`.
-
-- **Names say who the person is**, never a combat role (the exception to the naming
-  rule above): the weapon is incidental. Gendered names are fine where the sprite
-  is (the Lass's skirt, the Lady's dress).
-- **Promotion:** into tier 1 from Lv 5 (`Classes.TRAINEE_PROMOTION_LEVEL`), or from
-  Lv 15 straight into one of its own tier 2 classes (`skips_to`), which may lie
-  outside its tier 1 classes' trees. Skipping gives both promotion bonuses (the
-  tier 1 class's and the tier 2's), and its base class becomes its tier 1 class
-  that leads there (or the first that does). Promoting into tier 1 late misses that
-  class's Lv 10 skill: that's the trade-off.
-- **They ride nothing.**
-- **Skills** (2026-11-01): no innate ones. A Lv 10 skill that a unit promoting
-  early trades for its tier 1 class's, and a Lv 20 mastery meant to be stronger than
-  average: the kind of skill worth staying a trainee for, so that a Swordmaster or
-  Assassin carrying it instead of its own mastery is a reward. A unit that stays to
-  Lv 20 and then promotes never reaches Lv 20 in its tier 2 class, so it trades that
-  class's mastery for the trainee's. Learned skills are kept for good.
-
-| Class | Lv 10 | Lv 20 |
+| Class | Sprite | Notes |
 |---|---|---|
-| Forager | **Forage**: Waiting in a forest finds a Potion, Antidote or Ether (each tile once a map) | open (Bounty, a better Forage, was too weak) |
-| Lass | Flee | **Underdog**: +40 Crit against foes in promoted classes |
-| Rascal | Cornered | Unbreakable |
-| Urchin | Forgettable (weak; kept for now) | **Scamper**: Canto on foot (for now) |
-| Lady | Pristine | Healer |
-| Farmhand | **Hale and Hearty** (name wip): Waiting without acting restores 20% HP | open |
-| Woodcutter | Woodsplitter | **Cleave**: +Crit equal to half the target's current HP (rechecked each strike, so a follow-up after a hit gets less) |
-| Gent | open | Dazzle |
-| Elder | **Meditation**: Waiting without acting restores 30% MP | open (needs to be far better than Precognition) |
+| Forager | hooded youth | Placeholder name. Forage finds a Potion, Antidote or Ether (each tile once a map). *Open:* Lv 20 (Bounty, a better Forage, was too weak) |
+| Lass | girl in a skirt | Underdog: +Crit against promoted foes |
+| Rascal | boy | Cornered, Unbreakable (see [the hard rule](#the-hard-rule)) |
+| Urchin | street kid | Forgettable is weak, kept for now. Scamper is Canto on foot (for now) |
+| Lady | woman in a dress | Pristine, then Healer |
+| Farmhand | farmer with a pitchfork | Hale and Hearty (name wip). *Open:* Lv 20 |
+| Woodcutter | | Cleave: +Crit from the target's current HP, rechecked each strike |
+| Gent | man with a cane | Dazzle. *Open:* Lv 10 |
+| Elder | | Meditation. *Open:* Lv 20, far better than Precognition |
 
-Turned down: Bounty, Steal (Urchin: too weak, and an Urchin can still become an
-Assassin), Battle Turner (Farmhand), Pompous (big downside, so not for a class),
-Well-Heeled (a personal skill), Poise (too weak), Precognition (Elder), Tireless and
-Dig In (Farmhand), Lore and Gathered Power (Elder), Cleave as "hits a second foe", and Atk from the foe's HP (no class skill grants Atk directly).
-Waiting means the Wait command with nothing else done that turn (moving and trading
-are fine); an enemy that only moves rests too.
-
-| Class | Weapon | Sprite | Tier 1 (Lv 5) | Tier 2 (Lv 15) |
-|---|---|---|---|---|
-| Forager | Bow | hooded youth | Archer, Tracker | Marksman, Huntsman |
-| Lass | Spear | girl in a skirt | Footman, Guard | Mariner, Hoplite |
-| Rascal | Axe | boy | Axeman, Brute | Gladiator, Vanguard |
-| Urchin | Sword | street kid | Rogue, Corsair | Assassin, Swordmaster |
-| Lady | Staff | woman in a dress | Mage, Monk | Chaplain, Wizard |
-| Farmhand | Spear | farmer with a pitchfork | Footman, Guard | Mariner, Paviser |
-| Woodcutter | Axe | | Axeman, Brute | Huntsman, Vanguard |
-| Gent | Sword | man with a cane | Swordsman, Corsair | Swashbuckler, Phantom |
-| Elder | Staff | | Monk, Occultist | Wizard, Warlock |
-
-Open: Forager is a placeholder name; the second tier 2 picks marked "?" in the first
-draft (Hoplite, Vanguard, Swordmaster, Paviser); a bow civilian for the empty sprite
-cell; whether the Gent's second tier 1 is Corsair or Rogue.
+*Open:* the second tier 2 picks first marked "?" (Hoplite, Vanguard, Swordmaster,
+Paviser); a bow civilian for the empty sprite cell; whether the Gent's second tier 1 is
+Corsair or Rogue.
 
 ## Mounted classes
 
 Mounted utility by default, but not the stats or utility of foot units. Each mount
-family has its own class line (see [mounts.md](mounts.md)); variants within a family
-(a Kelpie, a Destrier) share it. The species sets movement and tags. All get Canto
-for now, except Beasts (Forester instead; Drag Back once it's designed) and the
-Mahout. Mounted classes have no Lv 10 skills yet. The new families' lines
-(2026-10-19) follow mounts.md's family table, "?" guesses included.
+family has its own class line (see [mounts.md](mounts.md)); variants within a family (a
+Kelpie, a Destrier) share it unless they have their own line. The species sets movement
+and tags. Canto comes from the mount, not the class (Beasts have Forester and Drag Back
+instead).
 
-**Horse:**
+### Horse
 
-| Base | Weapons | Rides for |
-|---|---|---|
-| Gallant | Sword | Swordsman, Rogue, Corsair, Performer |
-| Jouster *(was Cavalry)* | Spear | Footman, Flagbearer |
-| Charger *(was Outrider, before that Raider)* | Axe | Axeman, Brute |
-| Outrider *(was Nomad)* | Bow | Archer, Tracker |
-| Wayfarer *(renamed from Battlemage)* | Staff | Mage, Monk, Occultist |
+The horse's base classes are Gallant (sword), Jouster (spear), Charger (axe), Outrider
+(bow) and Wayfarer (staff). Their promotions cover the weapon pairs; each promoted class
+promotes from the base classes of its two weapons (the Cataphract only from the
+Charger).
 
-| Promoted | Weapons | Notes |
-|---|---|---|
-| Chevalier | Sword, Spear | The plain, quintessential mounted class |
-| Hussar | Bow, Spear | |
-| Cataphract *(replaces Warlord)* | Axe, Spear | Heavy and mounted: a niche apart from the Chevalier. Moves as a horse but counts as heavy too (`tags`: Pike and Hammer both effective) |
-| Ravager | Bow, Axe | Mounted equivalent of Berserkers and Huntsmen |
-| Paladin | Spear, Staff | Promotes from Jouster and Wayfarer |
-| Spellknight | Staff, Sword | Mounted Sorcerer |
-| Sagittary | Sword, Bow | Promotes from Gallant and Outrider |
-| Harbinger | Axe, Staff | Armored: counts as heavy, like the Cataphract. Promotes from Charger and Wayfarer |
-
-**Pegasus** (female spear users): Flier (Spear; rides for Footman, Flagbearer) →
-Whitewing (Spear, Sword) or Skysinger (Spear, Staff). These replace the old display
-names (a Jouster, then called Cavalry, on a pegasus used to show as "Flier").
-
-**Drake** (axe users): Drakerider (Axe; rides for Axeman, Brute) → Dragoon (Axe, Spear)
-or Scaleknight (Sword, Axe; counts as heavy).
-
-**Camel** (staff users; added 2026-10-31): Pilgrim (Staff; rides for Mage, Monk,
-Occultist) → Magus (Staff, Bow) or Faris (Staff, Sword). The Magus is the scholarly
-caster, both of its weapons at range; the Faris is the holy warrior, a healer who
-fights up front (the Spellknight's weapons, but leaning Monk rather than Sorcerer).
-Camels move as a `camel`: sand and dunes cost 0.7, like a path; everywhere else, as a
-horse. Weak to Pikes, like horses (the Horse tag). Mounted classes have no skills beyond Canto yet.
-
-**Beast** (wargs and bears): Packrunner (Bow; rides for Archer, Tracker) → Alpha (Bow,
-Axe) or Beastmaster (Spear, Bow). Forester (from the mount), no Canto. Bears take promoted riders
-only and give Beastmasters only (the Bear variant's own line).
-
-**Promoted riders only.** These families' lines point straight at a promoted class,
-so only promoted riders wielding that weapon get it.
-
-| Family | Class | Weapons | Rides for |
-|---|---|---|---|
-| Thestral | Reaper | Axe | Berserker, Swashbuckler, Huntsman |
-| Gryphon | Stormer | Sword, Axe | Swordmaster, Assassin, Swashbuckler, Sorcerer |
-| Elephant | Mahout | Bow | Marksman, Assassin, Huntsman |
-| Beast (bears) | Beastmaster | Spear, Bow | Marksman, Assassin, Huntsman; on a warg, Marksman and Huntsman can also pick Alpha, through their tier 1 class |
-
-### Mounted class skill lineup (built 2026-11-02, horse, pegasus, drake and camel tier 1s)
-
-Everything in the table is built. Still open: the pegasus, drake, camel and beast
-promotions, the Packrunner, and the promoted-only mounts (Reaper, Stormer, Mahout).
-Mounted tier 1 skills are meant to be very low impact, so a
-skill that only helps on the unit's own phase is fine there. Horse Lv 10 skills each
-name a kind of ground the horse handles well.
-
-| Class | Innate | Lv 10 / Lv 20 |
-|---|---|---|
-| Jouster | Canto | **Charge**: +3 Hit per tile moved this turn (moves take the shortest path, so tiles moved can't be padded) |
-| Gallant | Canto | **Dressage** *(name tbd)*: a Swimming-style ratio on indoor tiles (floor, carpet, throne, stairs). The 1 MOV floor makes it do next to nothing on foot, as intended |
-| Charger | Canto | **Battering**: effective against breakable tiles (map `tile_hp` overrides still count) |
-| Outrider | Canto | **Rough Rider** *(name tbd)*: about 0.9 on a wide range of rough tiles; the generalist counterpart to Forester and Climbing, and stacks with them |
-| Wayfarer | Canto | Luck +4 |
-| Flier | Canto | **Aloft**: +15 Avo over water, mountains, fences (cracked ones too), fallen trunks and the abyss |
-| Pilgrim | Canto | **Mirage**: +15 Avo on sand and dunes |
-| Drakerider | Canto | **Low Profile**: +15 Avo against bows (pygmy drakes ride close to the ground) |
-| Packrunner | Forester (from the mount) | **Pack Hunter**: +10 Hit and Avo with an ally next to it |
-| Chevalier | Canto, **Escort**: no DEX/AGI halving while carrying | **Gallop**: Canto with full MOV |
-| Ravager | Canto, Loot | **Cutthroat**: +20 Crit against a foe that can't counter it (out of range, no weapon, asleep...) |
-| Hussar | Canto, **Forced March**: Waiting without having acted (moving is fine) gives +2 MOV until the end of its next turn | **Full Tilt**: +2 Crit per tile moved this turn |
-| Cataphract | Canto, **Brace**: +4 DEF against mounted foes | **Barding** (built: the Warding Charm's skill, renamed from a second "Warding"): effective weapons and spells aren't effective against it |
-| Sagittary | Canto, Far Shot | **Longshot**: on its own phase, ranged attacks (any weapon or spell that reaches 2 or more) get +1 max range, so a 1-2 knife or a spell gains too. It stacks with the Marksman's Bow Range +1: a Marksman that mounts, masters the Sagittary and dismounts reaches +2 on its turn |
-| Spellknight | Canto, **Syphon**: recovers 1 MP for every 2 damage its weapons deal in a fight (MP is also its magic defense) | **Duality** *(Ignis renamed, name tbd)*: DEX% chance that a weapon strike adds half its INT, or a spell half its STR |
-| Harbinger | Canto, **Dread**: foes fighting it get -10 Hit, -10 Crit and -10 Crit avoid | **Lifetaker**, reworked: 50% HP after any kill, on either phase (it was player phase only; no other unit has it) |
-| Paladin | Canto, **Shared Blessing**: healing an ally with a spell heals itself by as much | **Holy Strike** *(for now)*: its weapon strikes target the lower of the foe's DEF and magic defense |
-
-Deadeye (+Crit at range) is wanted in the engine, but not for the Sagittary.
-
-Other families (built 2026-11-02):
-
-| Class | Innate | Lv 20 |
-|---|---|---|
-| Alpha | Forester (mount), **Pragmatist**: +10 Hit and Crit against foes at half HP or less | **Feast** (Sol renamed; kept for now, the user is unconvinced): DEX% chance to heal by the damage dealt |
-| Whitewing | Canto, **From Above**: its weapon strikes and spells ignore the target's terrain DEF and Avo | **Skydance** *(name for now)*: +30 Avo against foes with less AGI (may be too strong; to see in play) |
-| Skysinger | Canto, **Skysong** (FE's Imbue): recovers HP equal to its INT at the start of its turn | **Heavenly Casting** *(name for now)*: foes can't counter its spells |
-| Dragoon | Canto, **Wyrmbane**: +5 Atk against reptiles and dragons | **Rend**: its weapon strikes ignore a quarter of the foe's DEF |
-| Scaleknight | Canto, **Ironscale**: 2 less damage from each weapon strike | **Tail Slam**: DEF% chance that a weapon strike adds half its DEF |
-| Magus | Canto, **Mana Flow**: +1 MP at the start of each turn | **Mana Burn**: each hit it lands (weapon or spell) takes MP from the target, half the damage, and gives it that MP |
-| Faris | Canto, **Sacred Blade**: its weapon strikes count as Light (the undead are weak to it) | **Divine Protection** *(for now)*: LCK% chance to take no damage from a weapon strike |
-| Stormer | Canto, **Dogfighter**: +15 Hit and Avo against fliers | **Raking Talons**: when it initiates against a foe it doesn't double, each strike hits twice (like a brave weapon) |
-| Reaper | Canto, **Reap**: +15 Crit against foes at half HP or less | **Death's Toll**: DEX/4% chance that a hit kills outright (not bosses); the original Coup de Grâce, beside the Assassin's crit-based one |
-
-Open: the Beastmaster (waits for capture and taming) and the Mahout (waits for a
-couple of missing mechanics; Howdah, carrying 2 allies like a ship's hold, has merit,
-Siege Tower, them attacking from inside, overcomplicates it). Thestrals are fully
-corporeal in this setting. No statuses as a mastery's payoff.
-
-Earmarked: **Snatch** (Rescue a foe that isn't a boss and drop it elsewhere): very
-cool, but not as a mastery. Mount skills rather than class skills: Basking (10% HP at
-the start of its turn on open ground), maybe Overflight (Pass).
-
-Turned down along the way: Pack Tactics (an ally's attack drawing a follow-up strike:
-not an effect for this engine), Takedown (fine, but too many +Crit masteries), Sky
-Dancer (underwhelming), Dogfighter as the Whitewing's mastery (most fliers it meets are
-other Whitewings), Evasive Maneuvers and Slipstream (Whitewing), Storm Song (a Skysinger
-comes from a physical class, so no advanced spells), Plainsong, spell-only From Above
-and Updraft (Skysinger), Jump, High Jump and Lancet (explore beyond Final Fantasy's
-Dragoon), Bonebreaker and Sunder (Dragoon), Basking and Dragonhide (the Scaleknight
-leans on physical defense; Dragonhide, half spell damage, was too strong next to the
-Juggernaut's Warding), Scholar (the Magus is promoted, with few levels left), Remote
-Casting (far too strong for any class), Insight, Arcane Arrows, Studied Weakness and
-Exploit (the Magus is about magic and MP), Dune Fighter, Pure of Heart, Horse Fright
-(camel riders carry the Horse tag too), Absolution (the Faris isn't a healer),
-Sandstorm (masteries shouldn't be that conditional), Radiance and Holy Fervor (Faris),
-Horsebane, Storm Feathers and Skybane (Stormer), Unseen, Death's Grip, Phantom Flight
-and Inevitable (Reaper), Towering (Mahout, too weak). Faris: "stat stick" is relative
-to the Paladin; it's still a mounted class, with lower stats than foot classes.
-
-Identities for the other families' promoted classes (from the user, 2026-11-02):
-- **Alpha:** the pack leader, the family's front-line brawler.
-- **Beastmaster:** the mount and taming utility class, for acquiring mounts beyond
-  what the game gives. Innate: **Beast Tamer** (2026-11-11), Tame a foe's Beasts too,
-  not just its Steeds: a Spooked one, or one at half HP or less. Its mastery is still open.
-- **Whitewing:** the quintessential flying class, an agile aerial duelist.
-- **Skysinger:** the only flying mage class (not just a healer).
-- **Dragoon:** the more offensive evolution of the Drakerider, inspired by Final
-  Fantasy's Dragoon.
-- **Scaleknight:** a very tanky class.
-- **Magus:** the scholarly caster, both of its weapons at range.
-- **Faris:** more of a stat stick than the Paladin.
-- **Stormer:** slower than the pegasus classes, but stronger and tankier.
-- **Reaper:** death on black wings. **Mahout:** a slow, living siege platform.
-
-Identities for the promoted horse classes (from the user):
-- **Hussar:** shock troops, for cavalry charges and dynamic entries. Idea: a
-  mastery like Charge that raises Crit.
+Identities (from the user):
+- **Chevalier:** the plain, quintessential mounted class. Escort lets it carry without
+  the DEX/AGI penalty; Gallop at Lv 20.
+- **Hussar:** shock troops, for cavalry charges and dynamic entries ("dynamic entry":
+  riding in from across the map mid-battle to join or reinforce a front, not the start of
+  the battle). Full Tilt is the Charge-like mastery that raises Crit.
 - **Cataphract:** the quintessential heavy cavalry, the tankiest horse class, keeping
-  both horse and armor counterplay: less tanky than foot armor, less mobile than the
-  other horse classes, decent at both. Barding could work as a mastery, but it's
-  unexciting.
-- **Ravager:** a Brute on a horse. STR and maybe HP; Loot plus horse movement makes
-  it a rogue-like utility unit.
+  both horse and armour counterplay: less tanky than foot armour, less mobile than the
+  other horse classes, decent at both. Barding works as a mastery but is unexciting.
+- **Ravager:** a Brute on a horse. STR and maybe HP; Loot plus horse movement makes it a
+  rogue-like utility unit.
 - **Paladin:** a holy warrior who heals and fights on horseback.
 - **Spellknight:** the quintessential mounted caster. Nothing that undercuts the
   high-STR caster as its own identity.
-- **Sagittary:** a sniper on a horse: ranged focus, but below the Marksman.
+- **Sagittary:** a sniper on a horse: ranged focus, but below the Marksman. Longshot
+  stacks with Bow Range +1 (a Marksman that masters the Sagittary and dismounts reaches
+  +2 on its turn).
 - **Harbinger:** the dark lord, the black knight. In play an all-rounder (mounted,
   heavy, physical and magic at once): a one-man army.
-- "Dynamic entry" (Hussar) means riding in from across the map mid-battle to join or
-  reinforce a front, not the start of the battle.
 
-Drakes (setting): lesser cousins of dragons, about as related as monkeys to humans;
-wingless dragons to look at, animal intelligence, physical powerhouses (claws,
-fangs, spiky scales, horns, tail). They live in mountains, deserts and underground.
-Pygmy drakes (horse-sized, much lower to the ground) are native to the continent's
+Deadeye (+Crit at range) is wanted in the engine, but not for the Sagittary.
+
+### Other families
+
+- **Pegasus** (female spear users): Flier → **Whitewing**, the quintessential flying
+  class, an agile aerial duelist; or **Skysinger**, the only flying mage class (not just
+  a healer). A Skysinger comes from a physical class, so no advanced spells.
+- **Drake** (axe users): Drakerider → **Dragoon**, the more offensive evolution, inspired
+  by Final Fantasy's Dragoon (Wyrmbane is due a rework); or **Scaleknight**, a very tanky
+  class leaning on physical defense.
+- **Camel** (staff users): Pilgrim → **Magus**, the scholarly caster, both its weapons
+  at range, about magic and MP; or **Faris**, the holy warrior who fights up front (the
+  Spellknight's weapons, leaning Monk rather than Sorcerer), more of a stat stick than
+  the Paladin (still mounted, so lower stats than foot classes).
+  Camels move as a `camel`: sand and dunes cost 0.7, like a path; elsewhere, as a horse.
+  Weak to Pikes, like horses (the Horse tag).
+- **Beast** (wargs and bears): Packrunner → **Alpha**, the pack leader, the family's
+  front-line brawler; or **Beastmaster**, the mount and taming utility class, for
+  acquiring mounts beyond what the game gives (Beast Tamer). Bears take promoted riders
+  only and give Beastmasters only. *Open:* the Beastmaster's mastery; Feast (Sol
+  renamed) on the Alpha is kept for now, the user is unconvinced.
+- **Thestral** → **Reaper:** death on black wings. Thestrals are fully corporeal here.
+  Death's Toll is the original Coup de Grâce (DEX/4% to kill outright, not bosses), beside
+  the Assassin's crit-based one.
+- **Gryphon** → **Stormer:** slower than the pegasus classes, but stronger and tankier.
+- **Elephant** → **Mahout:** a slow, living siege platform. *Open:* its skills, waiting
+  on missing mechanics. Howdah (carrying 2 allies like a ship's hold) has merit; Siege
+  Tower (attacking from inside) overcomplicates it.
+- Skydance (Whitewing mastery) may be too strong; to see in play.
+
+### Setting notes
+
+Drakes: lesser cousins of dragons, about as related as monkeys to humans; wingless
+dragons to look at, animal intelligence, physical powerhouses (claws, fangs, spiky
+scales, horns, tail). They live in mountains, deserts and underground, and don't breathe
+fire. Pygmy drakes (horse-sized, much lower to the ground) are native to the continent's
 mountains, domesticated by mountain peoples, and the Lizals' preferred mount.
 
-Earmarked: **Basking** (10% HP at the start of its turn on open, sunlit ground), too
-strong for a class, but a candidate rare skill drakes can have or learn as mounts.
+### Earmarked
 
-Turned down: Fire Breath for drakes (drakes don't breathe fire in this setting);
-Far Shot and Harry (Hussar); Trample (Cataphract); Envenom as the Ravager's mastery (too
-weak); Pillage (foes it defeats leave it their items: far too strong, for any player
-unit); Renewal for the Paladin (too strong); Spellbreaker, Seal Ward and Siphon
-(Spellknight; Arcane Edge too, since it undercuts high-STR casters). Crit Ward and
-Barding as innates (unfun on every enemy Cataphract); Medic (Paladin, heal the unit
-it carries) interesting but awkward. Second round (2026-11-01): Crag Rider and Cave-born
-(Drakerider); Breach and First Wave (Hussar); Momentum Guard and Hold Fast (Cataphract:
-no new movement rules); Ransack (Canto already follows Looting and opening, and a
-Charger-raised Ravager has Battering); Mana Flow and Spellstrike (Spellknight, further
-off than Arcane Edge and Siphon); Blight and Undying/Miracle (Harbinger: Miracle is
-unfun on enemies, too dull for a mastery); Miracle (Paladin, lame as a mastery).
-Shared Grace (Paladin) works, but other options are being explored. Third round: Ruthless
-(Ravager: no class skill gives Atk on a condition that can change between phases or
-turns, like surroundings, HP, MP, equipment or whether the foe can counter; fixed traits
-like the foe's class, race or tags are fine), Mark (Sagittary), Battle Turner
-(never a class skill). Fourth round: Suppress (Sagittary: no status effects as its payoff),
+- **Snatch** (Rescue a foe that isn't a boss and drop it elsewhere): very cool, but not
+  as a mastery.
+- Mount skills rather than class skills: **Basking** (10% HP at the start of its turn on
+  open, sunlit ground; too strong for a class, a rare drake skill), maybe **Overflight**
+  (Pass).
+
+## Skill notes
+
+Intent behind skills, beyond their descriptions (in [class_roster.md](class_roster.md)).
+Numbers are first drafts.
+
+- **Names still provisional:** Dressage, Rough Rider, Duality (Ignis renamed), Skydance,
+  Heavenly Casting, Holy Strike, Divine Protection, Hale and Hearty, Feral.
+- **Charge** (Jouster): moves take the shortest path, so tiles moved can't be padded.
+- **Dressage** (Gallant): a Swimming-style ratio on indoor tiles; the 1 MOV floor makes it
+  do next to nothing on foot, as intended.
+- **Rough Rider** (Outrider): about 0.9 on a wide range of rough tiles, the generalist
+  counterpart to Forester and Climbing, and stacks with them.
+- **Spellburn** (Sorcerer): +1 Crit per missing MP; +1 per 2 if too strong.
+- **Big Game** (Huntsman): counts mounted foes and beasts, monsters once they have a tag.
+- **Lifetaker** (Harbinger): reworked to work on either phase (it was player phase only).
+- **Barding** (Cataphract): the Warding Charm's skill, renamed from a second "Warding".
+- **Mantlet** (Paviser): Aegis's effect, renamed.
+- **Encore** and **Double Cast**: the command comes back once per turn; player units only
+  at first, the AI ignores them.
+- Enemy Assassins use Killing Machine and the crit-based kill too.
+
+## Turned down
+
+Check these before proposing a skill or name again.
+
+**Foot and trainees:** Bounty, Steal (Urchin: too weak, and an Urchin can still become
+an Assassin), Battle Turner (Farmhand, and never a class skill), Pompous (big downside,
+so not for a class), Well-Heeled (a personal skill), Poise (too weak), Precognition
+(Elder), Tireless and Dig In (Farmhand), Lore and Gathered Power (Elder), Cleave as "hits
+a second foe" and as Atk from the foe's HP, Executioner x4 crits (ends fights), Galeforce
+(Swordmaster: player-phase snowball), Close Counter and Wary Fighter (too strong), Fortify
+and Charisma (ally auras), Miracle-type survival skills.
+
+**Horse:** Fire Breath for drakes; Far Shot and Harry, Breach and First Wave (Hussar);
+Trample, Momentum Guard and Hold Fast (Cataphract: no new movement rules), Crit Ward and
+Barding as innates (unfun on every enemy Cataphract); Envenom as the Ravager's mastery
+(too weak), Pillage (far too strong, for any player unit), Ransack (Canto already follows
+Looting and opening, and a Charger-raised Ravager has Battering), Ruthless (Atk on a
+changing condition); Renewal (too strong), Medic (interesting but awkward), Miracle (lame
+as a mastery) for the Paladin, Shared Grace (works, but other options were explored);
+Spellbreaker, Seal Ward, Siphon, Arcane Edge (undercuts high-STR casters), Mana Flow and
+Spellstrike (Spellknight); Crag Rider and Cave-born (Drakerider); Blight, Undying/Miracle,
+Blood Magic and Mana Flow (Harbinger); Mark, Suppress (no statuses as payoff) and
 Sniper's Nest (a sniper in cover doesn't fit a mounted class; +1 bow range as the payoff
-could work), Blood Magic and Mana Flow (Harbinger innate).
+could work) (Sagittary); Sunder (statuses as payoff).
 
-## Promotion tree (draft)
+**Other families:** Pack Tactics (an ally's attack drawing a follow-up strike: not an
+effect for this engine), Takedown (fine, but too many +Crit masteries), Sky Dancer
+(underwhelming), Dogfighter as the Whitewing's mastery (most fliers it meets are other
+Whitewings), Evasive Maneuvers and Slipstream (Whitewing), Storm Song (Skysinger comes
+from a physical class), Plainsong, spell-only From Above and Updraft (Skysinger), Jump,
+High Jump and Lancet (explore beyond Final Fantasy's Dragoon), Bonebreaker and Sunder
+(Dragoon), Basking and Dragonhide (Scaleknight: it leans on physical defense; half spell
+damage was too strong next to the Juggernaut's Warding), Scholar (the Magus is promoted,
+with few levels left), Remote Casting (far too strong for any class), Insight, Arcane
+Arrows, Studied Weakness and Exploit (the Magus is about magic and MP), Dune Fighter,
+Pure of Heart, Horse Fright (camel riders carry the Horse tag too), Absolution (the Faris
+isn't a healer), Sandstorm (masteries shouldn't be that conditional), Radiance and Holy
+Fervor (Faris), Horsebane, Storm Feathers and Skybane (Stormer), Unseen, Death's Grip,
+Phantom Flight and Inevitable (Reaper), Towering (Mahout, too weak).
 
-Status: **current** = in the game; **idea** = proposed, not decided.
-
-| Base | Promotes to | Status |
-|---|---|---|
-| Swordsman | Swordmaster | current |
-| | Swashbuckler (Sword, Axe), shared with Corsair | idea |
-| Footman | Hoplite | current |
-| | Gladiator (Spear, Axe; Climbing, Solo Fighter), shared with Brute | current |
-| Axeman | Berserker | current |
-| | Huntsman, shared with Tracker | current |
-| Archer | Marksman | current |
-| | Paviser (Bow, Sword, Spear; heavy; Bulwark), shared with Sentry | current |
-| Corsair | Swashbuckler | current |
-| | Mariner (Sword, Spear; Swimming), name provisional | current |
-| Brute | Berserker | current |
-| | Gladiator | current |
-| Tracker | Huntsman | current |
-| | Assassin, shared with Rogue | current |
-| Rogue | Assassin | current |
-| | Phantom (the Trickster idea): all-in utility, Sword; Pathfinder at Lv 20 | current |
-| Guard | Juggernaut | current |
-| | Vanguard (Spear, Sword, Axe; heavy; Triangle Adept) | current |
-| Sentry | Juggernaut | current |
-| | Paviser, shared with Archer | current |
-| Mage | Sorcerer | current |
-| | Wizard (Staff; Mana Thrift), shared with Monk | current |
-| Monk | Chaplain | current |
-| | Wizard | current |
-| Occultist | Sorcerer, shared with Mage | built |
-| | Warlock (Staff): status spells, self-sacrifice, the highest-HP caster | built |
-| Performer, Flagbearer | – | no promotion |
-
-
-This is the foot tree. The mounted base classes have their own (see Foot and mounted
-classes):
-
-| Base | Promotes to | Status |
-|---|---|---|
-| Gallant | Chevalier | current |
-| | Spellknight, shared with Wayfarer | current |
-| | Sagittary, swords and bows, shared with Outrider | current |
-| Jouster | Chevalier | current |
-| | Paladin, shared with Wayfarer | current |
-| | Hussar, shared with Outrider | current |
-| Charger | Cataphract | current |
-| | Ravager, shared with Outrider | current |
-| | Harbinger, shared with Wayfarer | current |
-| Outrider | Hussar | current |
-| | Ravager, shared with Charger | current |
-| | Sagittary, swords and bows, shared with Gallant | current |
-| Wayfarer | Spellknight | current |
-| | Paladin | current |
-| | Harbinger; armored, axes and staves | current |
-| Flier (Pegasus) | Whitewing (Spear, Sword), Skysinger (Spear, Staff) | current |
-| Drakerider (Drake) | Dragoon (Axe, Spear), Scaleknight (Sword, Axe; heavy) | current |
-| Pilgrim (Camel) | Magus (Staff, Bow), Faris (Staff, Sword) | current |
-| Packrunner (Beast) | Alpha (Bow, Axe), Beastmaster (Spear, Bow) | current |
-
-## Planned and missing
-
-- **Steed** (built 2026-11-09): the same kind of class, for riderless mounts that don't
-  fight. No skills; a mount with no natural weapon can't attack or counter.
-- **Beast** (built 2026-11-09): a special class with no weapon types and no promotion, not one a unit reclasses into. For
-  actual non-humanoid monsters and animals (wild Bears, Wyverns, Drakes, Sea Serpents)
-  and transformed states (Werewolves, Dragons). They fight with natural weapons
-  ([mounts.md](mounts.md)), racial attacks and spells; an innate skill adds Mt to
-  natural weapons (Feral, +3 Atk; name provisional). Their race is their species
-  (`"race": "Warg"`), which sets their movement, tags, skills and sprite.
-- **A mounted armored class:** Cataphract (built). Open: can Guard and Sentry mount (today
-  armor can't)?
-- **The full promotion tree**, if split promotions happen.
-
-## Retired
-
-- **Wraith:** spirit movement now comes from the Ghost race. Still used 5 times in
-  the maps in `data/levels/`; those become Ghost units in a regular class.
+**Names:** Gendarme and Bishop (in-world institutions), Highlander, Archpriest and
+Warlock at tier 1 (too strong), Prowler (sneaky when the class isn't), Windcaller (wrong
+element), Howler (pop-culture echo), Squire (tier 0 named for a combat role), Spearman
+(bare weapon-man), Dracoknight, Nomad, Cavalier, Trickster, Harrier (FE coinages).
 
 ## Open questions
 
-- Split promotions: yes or no, and which.
-- Fencer: whether it exists, and its role.
-- Tracker vs Archer overlap (revisit later).
-- Can armor mount? (Special classes can; they just don't promote.)
-- Class growths, and per-class caps for promoted classes.
-- The Lv 20 mastery skill and the "class you're in teaches" rule (proposed).
-- ~~Mounted classes' learned skills: on the class, or learned by the mount?~~ Decided
-  2026-11-01: on the class, learned by the rider.
-- The Warlock's own innate skill (it borrows Hex for now).
+- Phantom's and Warlock's own innate skills; the Beastmaster's and Mahout's masteries;
+  trainee gaps (see [Trainees](#trainees)).
+- Whether "units lose nothing on promotion" becomes firmer (Occultist → Sorcerer drops
+  Hex).
+- How the mastery level is defined; how tier 3 promotion works.
+- Special classes can't mount: decided, to build.
+- *Idea:* heavy mounted classes get less MOV than their family's other classes (subject
+  to balance).
+- Can armour mount? (Today it can't.)
+- Fencer: whether it exists, and its role. Tracker vs Archer overlap.
+- Class growths.
+- Whether Unstoppable still needs anything for Drag Back (Drag Back as built moves the
+  user and an ally, not a foe).

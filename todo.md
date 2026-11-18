@@ -87,7 +87,12 @@ More class ideas: [future_class_ideas.txt](future_class_ideas.txt).
 
 - [ ] The Warlock's own innate skill (it borrows the Occultist's Hex for now)
 - [ ] Classes for pure monster units with no weapons
-- [ ] Rogue counts as a special class in some ways and can't mount
+- [ ] Special classes can't mount: Performer, Flagbearer and thief classes (Steal: Rogue,
+  Assassin, Phantom) ride today, and lose Dance/Inspire while mounted. Thieves count as
+  special classes in other ways too
+- [ ] Rework Big Game (Huntsman) and Wyrmbane (Dragoon)
+- [ ] (idea, subject to balance) Heavy mounted classes (Cataphract, Harbinger, Scaleknight)
+  get less MOV than their family's other classes; today MOV comes only from the mount
 - [ ] The Levy (name TBD): a second tier 1 spear class, promoting to Mariner or Gladiator
 - [ ] Merchant, a special class: uses axes, with the innate skills Bargain (lower shop prices)
   and Inventory (the unit and adjacent units can use the convoy)
