@@ -35,6 +35,9 @@ extends RefCounted
 ##              classes, its skips_to promoted ones (skipping tier 1), each from the
 ##              campaign's promotion level for it (see promotion_level). Its units
 ##              ride nothing.
+## rides:       false: its units ride nothing, like a trainee's (special classes:
+##              Performer, Flagbearer, the thieves). Checked on the unit's base class
+##              and its foot classes (see rides).
 ## creature:    a body, not a job (Beast, Steed): the unit is drawn as its race, the
 ##              steeds sheet's cell for its species (see MapSprites.sprite_of).
 ## promotes_to: classes this one can promote into, in order of preference: foot
@@ -208,6 +211,15 @@ static func bases_of(class_id: String) -> Array:
 	return DATA.keys().filter(func(id: String) -> bool: return promotions(id).has(class_id))
 
 
+## Whether a unit with tier 1 foot class `base` and `branches` (as in foot_options) may
+## ride at all: not a trainee, and neither its base class nor its promoted foot class
+## says "rides": false (a Gent that skipped to Phantom has the Rogue as its base).
+static func rides(base: String, branches: Dictionary) -> bool:
+	if is_trainee(base) or not DATA.get(base, {}).get("rides", true):
+		return false
+	return DATA.get(branches.get("foot", ""), {}).get("rides", true)
+
+
 ## A unit's foot classes, from its tier 1 foot class `base` and the promoted classes
 ## it has picked (`branches`: "foot" and mount families): its own, or while a promoted
 ## unit hasn't picked one yet, its base class's promotions.
@@ -228,7 +240,7 @@ static func foot_options(base: String, branches: Dictionary) -> Array:
 ## A family it has picked a class for gives that one, if this species' line allows it.
 ## Several are options (prep asks); none: it can't ride it.
 static func mount_options(base: String, branches: Dictionary, overrides: Dictionary, species: String) -> Array:
-	if is_trainee(base):
+	if not rides(base, branches):
 		return []
 	var family := Mounts.family(species)
 	var line: Dictionary = Mounts.species_data(species).get("line", {})

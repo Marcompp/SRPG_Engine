@@ -30,13 +30,13 @@ func test_mounted_classes_and_stats() -> void:
 	check_eq(knight.unit_class, "Jouster", "and on a horse, a Jouster")
 	# Innate skills: the mounted class's, not the foot class's (a mounted Swordsmaster
 	# is a Chevalier, without the Swordsmaster's Crit).
-	var rogue := unit_named("Archer")
-	rogue.set_class("Rogue")
-	rogue.mount_up(Mounts.generate("Rouncey", 1, {"skills": ["Loyal"]}))
-	check(not Skills.has(rogue, "Steal") and not Skills.has(rogue, "Lockpick"), "a mounted Rogue doesn't steal")
-	check(Skills.has(rogue, "Canto") and Skills.has(rogue, "Loyal"), "the mounted class's and the mount's skills count")
-	rogue.dismount()
-	check(Skills.has(rogue, "Steal"), "back on foot, it steals again")
+	var corsair := unit_named("Archer")
+	corsair.set_class("Corsair")
+	corsair.mount_up(Mounts.generate("Rouncey", 1, {"skills": ["Loyal"]}))
+	check(not Skills.has(corsair, "Loot") and not Skills.has(corsair, "Swimming"), "a mounted Corsair doesn't loot")
+	check(Skills.has(corsair, "Canto") and Skills.has(corsair, "Loyal"), "the mounted class's and the mount's skills count")
+	corsair.dismount()
+	check(Skills.has(corsair, "Loot"), "back on foot, it loots again")
 	var tracker := Unit.create("Tracker", Unit.Team.PLAYER, Vector2i.ZERO, {"class": "Tracker", "items": [],
 		"hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5, "mov": 5})
 	tracker.mount_up(Mounts.generate("Rouncey", 1))
@@ -88,6 +88,16 @@ func test_who_can_ride() -> void:
 	check_eq(Mounts.ride_problem({"class": "Footman", "race": "Human", "gender": "female"}, "Pegasus"), "", "a female Footman can")
 	check_eq(Mounts.ride_problem({"class": "Mage", "race": "Elf", "gender": "male"}, "Rouncey"), "", "casters can ride")
 	check(Mounts.ride_problem({"class": "Farmhand", "race": "Human", "gender": "female"}, "Pegasus") != "", "trainees ride nothing")
+	# Special classes ("rides": false) ride nothing, whatever the species.
+	for c: String in ["Performer", "Flagbearer", "Rogue", "Assassin", "Phantom"]:
+		check(not Classes.get_data(c).get("rides", true), "%s is marked as not riding" % c)
+		for sp: String in Mounts.SPECIES:
+			check(Classes.mount_options(c, {}, {}, sp).is_empty(), "%s can't ride a %s" % [c, sp])
+		check_eq(Mounts.ride_problem({"class": c, "race": "Human", "gender": "female"}, "Rouncey"),
+			"A %s doesn't ride." % c, "%s: prep says why" % c)
+	check(Classes.mount_options("Rogue", {"foot": "Phantom"}, {}, "Rouncey").is_empty(), "nor once promoted")
+	check(not Classes.rides("Swordsman", {"foot": "Phantom"}), "a promoted foot class that doesn't ride stops it too")
+	check(Classes.rides("Swordsman", {"foot": "Swashbuckler"}), "others still ride")
 	# Class lines: every line names a mounted class; mounted classes promote into
 	# mounted classes; a tier 1 target is tier 1 unless the line is for promoted riders.
 	for species: String in Mounts.SPECIES:
@@ -451,13 +461,16 @@ func test_family_lines() -> void:
 	check_eq(Mounts.family("Hippogryph"), "Gryphon", "a hippogryph is a gryphon...")
 	check(Array(Mounts.species_data("Hippogryph").tags).has("horse"), "...and a horse (Pikes)")
 	# Promoted-only families: a promoted foot class pairs directly.
-	var assassin := unit_named("Archer")
-	assassin.set_class("Rogue")
-	assassin.promote("Assassin")
-	check_eq(assassin.mount_options("Gryphon"), ["Stormer"], "an Assassin rides a gryphon as a Stormer")
-	check_eq(assassin.mount_options("Bear"), ["Beastmaster"], "and a bear as a Beastmaster")
-	assassin.mount_up(Mounts.generate("Elephant"))
-	check(assassin.unit_class == "Mahout" and assassin.tags.has("heavy"), "and an elephant as a heavy Mahout")
+	var swashbuckler := unit_named("Archer")
+	swashbuckler.set_class("Corsair")
+	swashbuckler.promote("Swashbuckler")
+	check_eq(swashbuckler.mount_options("Gryphon"), ["Stormer"], "a Swashbuckler rides a gryphon as a Stormer")
+	var bowman := unit_named("Archer")
+	bowman.set_class("Archer")
+	bowman.promote("Marksman")
+	check_eq(bowman.mount_options("Bear"), ["Beastmaster"], "a Marksman a bear as a Beastmaster")
+	bowman.mount_up(Mounts.generate("Elephant"))
+	check(bowman.unit_class == "Mahout" and bowman.tags.has("heavy"), "and an elephant as a heavy Mahout")
 	var marksman := unit_named("Lord")
 	marksman.set_class("Archer")
 	marksman.promote("Marksman")
@@ -524,8 +537,8 @@ func test_promoted_units_pick_branches() -> void:
 	# Specials don't promote, mounted or not; a roster can pair a unit its own way.
 	var dancer := unit_named("Archer")
 	dancer.set_class("Performer")
-	dancer.mount_up(Mounts.generate("Rouncey"))
-	check(dancer.promotion_options().is_empty(), "a mounted Performer doesn't promote")
+	check(dancer.promotion_options().is_empty() and dancer.mount_options("Rouncey").is_empty(),
+		"a Performer neither promotes nor rides")
 	var odd := Unit.create("Odd", Unit.Team.PLAYER, Vector2i.ZERO, {"class": "Hoplite", "mounts": {"Horse": "Outrider"},
 		"items": [], "lv": 5, "hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5, "mov": 5,
 		"mount": {"species": "Rouncey"}})

@@ -26,9 +26,11 @@ const ROSTER_DIRS: Array[String] = ["res://data/levels/", "res://data/campaigns/
 const MENTION_DIRS: Array[String] = ["res://scripts/", "res://tests/", "res://tools/", "res://docs/", "res://events/"]
 const MENTION_FILES: Array[String] = ["res://README.md"]
 const ABILITIES: Array[String] = ["ship"]
+## Fields that default to true: stored only as false (true removes them).
+const STORED_FALSE: Array[String] = ["rides"]
 ## Every field a class can have (see Classes), in the order a changed class writes them.
 const FIELDS: Array[String] = ["icon", "weapons", "move", "tags", "abilities", "capacity",
-	"skills", "learn", "promoted", "trainee", "creature", "promotes_to", "skips_to", "caps"]
+	"skills", "learn", "promoted", "trainee", "creature", "rides", "promotes_to", "skips_to", "caps"]
 
 var doc := CfgDocument.open(CLASSES_FILE)
 ## Changes not saved yet (renames and deletes save at once).
@@ -46,7 +48,8 @@ func get_entry(id: String) -> Dictionary:
 ## Sets a field; an empty value (false, 0, "", [], {}) removes it. Unchanged fields keep
 ## their text; the class's fields are kept in FIELDS order.
 func set_field(id: String, field: String, value: Variant) -> void:
-	var empty: bool = value == null or (value is bool and not value) or (value is int and value == 0) \
+	var empty: bool = value == null or (value is bool and not value and not STORED_FALSE.has(field)) \
+		or (value is bool and value and STORED_FALSE.has(field)) or (value is int and value == 0) \
 		or ((value is String or value is Array or value is Dictionary) and value.is_empty())
 	if get_entry(id).get(field) == value and not empty:
 		return
@@ -212,6 +215,8 @@ func problems() -> Array[String]:
 				say.call("skips to %s, which isn't a promoted foot class" % p)
 		if c.has("skips_to") and not trainee:
 			say.call("only trainee classes skip to tier 2")
+		if c.has("rides") and (c.rides != false or mounted):
+			say.call("\"rides\" is only written as false, on a foot class")
 		if trainee and (c.get("promoted", false) or mounted):
 			say.call("a trainee class is unpromoted and on foot")
 		if c.get("promoted", false) and c.has("promotes_to"):

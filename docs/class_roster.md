@@ -54,8 +54,8 @@ ignore them). Default promotion bonus: HP +3, MP +1, STR +1, DEX +1, AGI +1, DEF
 
 | Class | Weapons | Move | Innate | Learned | Caps (not 20) | Rides as |
 |---|---|---|---|---|---|---|
-| Performer | sword | foot | Dance | Lv 10 Footwork, Lv 20 Encore | INT 25, DEX 28, AGI 30 | Horse: Gallant |
-| Flagbearer | spear | foot | Inspire | Lv 10 Muster, Lv 20 Hold the Line | STR 24, INT 25, DEX 24, AGI 21, DEF 27 | Horse: Jouster, Pegasus: Flier |
+| Performer | sword | foot | Dance | Lv 10 Footwork, Lv 20 Encore | INT 25, DEX 28, AGI 30 | – |
+| Flagbearer | spear | foot | Inspire | Lv 10 Muster, Lv 20 Hold the Line | STR 24, INT 25, DEX 24, AGI 21, DEF 27 | – |
 
 ### Trainees (tier 0)
 
@@ -235,7 +235,7 @@ their own line or rider rules.
 | Footman | Horse: Jouster, Pegasus: Flier |
 | Axeman | Horse: Charger, Drake: Drakerider |
 | Archer | Horse: Outrider, Warg: Packrunner |
-| Rogue | Horse: Gallant |
+| Rogue | – |
 | Corsair | Horse: Gallant |
 | Brute | Horse: Charger, Drake: Drakerider |
 | Tracker | Horse: Outrider, Warg: Packrunner |
@@ -244,16 +244,16 @@ their own line or rider rules.
 | Mage | Horse: Wayfarer, Camel: Pilgrim |
 | Monk | Horse: Wayfarer, Camel: Pilgrim |
 | Occultist | Horse: Wayfarer, Camel: Pilgrim |
-| Performer | Horse: Gallant |
-| Flagbearer | Horse: Jouster, Pegasus: Flier |
+| Performer | – |
+| Flagbearer | – |
 
 Mounts for promoted riders only, and the promoted foot classes that can ride them
 (through any tier 1 class that leads there):
 
 - **Thestral** (Reaper): Gladiator, Swashbuckler, Berserker, Huntsman
-- **Gryphon** (Stormer): Swordmaster, Assassin, Phantom, Swashbuckler, Mariner, Sorcerer
-- **Elephant** (Mahout): Marksman, Assassin, Huntsman
-- **Bear** (Beastmaster): Marksman, Assassin, Huntsman
+- **Gryphon** (Stormer): Swordmaster, Swashbuckler, Mariner, Sorcerer
+- **Elephant** (Mahout): Marksman, Huntsman
+- **Bear** (Beastmaster): Marksman, Huntsman
 
 ## Class skills
 
@@ -385,6 +385,4 @@ Facts the tables above make easy to miss. Not judgments: some are intended.
 - Stormer: no class promotes into it (a promoted-only mount line names it).
 - Mahout: no class promotes into it (a promoted-only mount line names it).
 - Mahout: no Lv 20 skill.
-- Performer: can ride (Horse: Gallant); class skills come from the mounted class while it does.
-- Flagbearer: can ride (Horse: Jouster, Pegasus: Flier); class skills come from the mounted class while it does.
 - Old ids that saves still map to new classes (renames.cfg), so reusing one as a new class changes what old saves load as: Battlemage, Brigand, Cavalry, Nomad, Thug, Poacher, Turret, Shaman, Swordsmaster, Reaver, Bishop, Bannerman, Equestrian, Gendarme, Raider, Sagittari, Warlord, Drakeknight, Wolfrider, Gryffnight, Cleric.

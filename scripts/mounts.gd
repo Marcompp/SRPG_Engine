@@ -414,12 +414,14 @@ static func rider_tags(foot_class: String, race: String) -> Array:
 ## (its foot class, also named in the messages), "race", "gender", and optionally
 ## "tags" (before mounting; default rider_tags()), "promoted" and "options" (the
 ## classes it could ride as; default: Classes.mount_options for a tier 1 "class")}.
-## The rules, in order: refused and required tags, tier, a class for its weapons,
+## The rules, in order: a class that rides nothing (trainees, "rides": false), refused and required tags, tier, a class for its weapons,
 ## its race's bans, gender.
 static func ride_problem(rider: Dictionary, species: String) -> String:
 	var rules: Dictionary = species_data(species).riders
 	var plural := species if species.ends_with("s") else species + "s"
 	var tags: Array = rider.get("tags", rider_tags(rider["class"], rider.race))
+	if not Classes.DATA.get(rider["class"], {}).get("rides", true) or Classes.is_trainee(rider["class"]):
+		return TranslationServer.translate("A {class} doesn't ride.").format({"class": rider["class"]})
 	for tag: String in rules.refuse_tags:
 		if tags.has(tag):
 			return TranslationServer.translate(REFUSAL_TEXTS.get(tag, "{species} won't carry this rider.")).format({"species": plural})

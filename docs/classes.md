@@ -261,9 +261,13 @@ Fates' seals.
   promotion listed, for good. No asking mid-battle.
 - **Old saves** rebuild both from the unit's foot class; a mount it can't ride any more
   goes back to the stable.
-- **Special classes don't promote**, and riding doesn't change that. *Decided, not
-  built:* special classes (Performer, Flagbearer, thieves) can't mount at all; today
-  they can, and lose Dance or Inspire while mounted (see [todo.md](../todo.md)).
+- **Special classes don't promote**, and riding doesn't change that.
+- **Special classes don't ride** (Performer, Flagbearer, and the thieves Rogue,
+  Assassin and Phantom): their class says `rides=false`, checked on the unit's base
+  class and its promoted foot class (`Classes.rides`), so a unit that skipped to
+  Phantom can't either. Prep says "A Performer doesn't ride." Trainees ride nothing
+  the same way. It's a class flag rather than a tag, since it does more than make the
+  unit a target for counter-weapons.
 
 ### Learned skills and masteries
 
@@ -614,7 +618,6 @@ element), Howler (pop-culture echo), Squire (tier 0 named for a combat role), Sp
 - Whether "units lose nothing on promotion" becomes firmer (Occultist → Sorcerer drops
   Hex).
 - How the mastery level is defined; how tier 3 promotion works.
-- Special classes can't mount: decided, to build.
 - *Idea:* heavy mounted classes get less MOV than their family's other classes (subject
   to balance).
 - Can armour mount? (Today it can't.)

@@ -89,9 +89,7 @@ Spellsword, Druid, Stalwart, Witch) is planned in [docs/classes_roadmap.md](docs
 
 - [ ] The Warlock's own innate skill (it borrows the Occultist's Hex for now)
 - [ ] Classes for pure monster units with no weapons
-- [ ] Special classes can't mount: Performer, Flagbearer and thief classes (Steal: Rogue,
-  Assassin, Phantom) ride today, and lose Dance/Inspire while mounted. Thieves count as
-  special classes in other ways too
+- [ ] Thieves count as special classes in other ways too (riding is done: `rides=false`)
 - [ ] Rework Big Game (Huntsman) and Wyrmbane (Dragoon)
 - [ ] (idea, subject to balance) Heavy mounted classes (Cataphract, Harbinger, Scaleknight)
   get less MOV than their family's other classes; today MOV comes only from the mount

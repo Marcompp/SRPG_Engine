@@ -33,6 +33,7 @@ var _move: OptionButton
 var _weapons: HFlowContainer
 var _promoted: CheckBox
 var _trainee: CheckBox
+var _rides: CheckBox
 ## Read-only: what the mount lines say about the class (they're the mounts' data).
 var _mount_info: Label
 var _promotes: HFlowContainer
@@ -153,6 +154,11 @@ func _build() -> void:
 	_trainee.text = "Trainee (tier 0)"
 	_trainee.toggled.connect(func(on: bool): _set_field("trainee", on))
 	tier_row.add_child(_trainee)
+	# Stored only when off ("rides": false): riding is the default.
+	_rides = CheckBox.new()
+	_rides.text = "Can ride (off: special classes, thieves)"
+	_rides.toggled.connect(func(on: bool): _set_field("rides", on))
+	tier_row.add_child(_rides)
 	_mount_info = Label.new()
 	_mount_info.autowrap_mode = TextServer.AUTOWRAP_WORD
 	_mount_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -336,6 +342,7 @@ func _fill_form() -> void:
 	_promoted.button_pressed = c.get("promoted", false)
 	var trainee: bool = c.get("trainee", false)
 	_trainee.button_pressed = trainee
+	_rides.button_pressed = c.get("rides", true)
 	# Who rides what is the mounts' data (data/mount_families.cfg, mount_species.cfg).
 	var all_lines := ClassDatabase.lines()
 	var mounted := db.is_mounted(current, all_lines)

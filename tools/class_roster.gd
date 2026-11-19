@@ -361,7 +361,7 @@ func _notes() -> void:
 		var icon_weapon: String = ICON_WEAPON.get(d.get("icon", ""), "")
 		if icon_weapon != "" and not d.get("weapons", []).has(icon_weapon):
 			notes.append("%s: icon \"%s\", but it doesn't wield %s (%s)." % [c, d.icon, icon_weapon, _list(d.get("weapons", []))])
-		if Classes.tier(c) == "special" and _is_foot(c) and _rides_as(c) != "–":
+		if (Classes.tier(c) == "special" or d.get("rides", true) == false) and _is_foot(c) and _rides_as(c) != "–":
 			notes.append("%s: can ride (%s); class skills come from the mounted class while it does." % [c, _rides_as(c)])
 	notes.append("Old ids that saves still map to new classes (renames.cfg), so reusing one as a new class changes what old saves load as: %s." % ", ".join(Classes.RENAMED.keys()))
 	for p in ClassDatabase.new().problems():

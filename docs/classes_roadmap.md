@@ -56,16 +56,14 @@ Built 2026-11-19:
 
 Not done: a per-campaign override of a single class's list (no need yet).
 
-### 2. [ ] Special classes can't mount
+### 2. [x] Special classes can't mount
 
-This is already on the to-do list. Merchant and Witch need it, and it also fixes
-Performer, Flagbearer and the thief classes riding.
-
-- Probably a `special` tag that every family's rider rules refuse (added to
-  `Mounts.DEFAULT_REFUSED`), or a tier check in `ride_problem`.
-- Thieves count as special, so Rogue, Assassin and Phantom get it as well.
-- *Question:* whether the Witch (a promoted class that flies on its own) is "special"
-  for this purpose or simply refuses riding.
+Built 2026-11-19: a class field `rides=false` (Performer, Flagbearer, Rogue, Assassin,
+Phantom), checked on the unit's base class and promoted foot class by
+`Classes.rides`, the way trainees already rode nothing. Prep says "A Performer doesn't
+ride." The database editor has a "Can ride" checkbox. A narrow flag, not a general
+`special` field: the thieves' other special behaviours get designed on their own.
+The Merchant and the Witch get it when they're built.
 
 ## Phase 2: classes that fit the existing trees
 
