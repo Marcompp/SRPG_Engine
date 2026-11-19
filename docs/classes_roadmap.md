@@ -221,6 +221,9 @@ later doesn't appear in a 2-option campaign; those are marked **slot 3+ only**.
 
 ## Phase 6: wrap-up after each class
 
+- Added to the Unarmed Parade test map (`data/levels/unarmed_parade.cfg`) on both sides
+  (male player, female generic enemy): its test fails until every class is there.
+  Each side has free cells left in its 12x10 block (enlarged 2026-11-19).
 - `tools/class_roster.gd` regenerated and its data notes clean.
 - `docs/classes.md`: identity entry, glossary terms where new.
 - `future_class_ideas.txt` and `todo.md` updated (the Levy and Merchant items come off
