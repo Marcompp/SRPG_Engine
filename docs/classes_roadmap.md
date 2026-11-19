@@ -34,8 +34,8 @@ until that class is built.
 
 Every class exists in `classes.cfg` as a shell: weapons, movement, icon, promotions,
 `rides=false` for the Merchant and Witch, and both sides of the Unarmed Parade. All
-of them still lack skills (innates, Lv 10 and Lv 20), map sprites and promotion
-bonuses (they use the default). Caps are set. Steps marked `[~]` are at that
+of them still lack skills (innates, Lv 10 and Lv 20) and map sprites. Caps and
+promotion bonuses are set. Steps marked `[~]` are at that
 stage.
 
 New classes were added at slot 3 or later of existing lists, except the slot-2 changes
@@ -49,8 +49,8 @@ listing it earliest (`Classes.bases_of`).
 - *Settled 2026-11-19:* the Warder's slot 2 stays Battlemage and the Druid isn't
   special, for now; the Juggernaut's 3 parents in the first two slots (Guard, Sentry,
   Bruiser) are an accepted exception.
-- **Skills and promotion bonuses** for every new class (deferred). Caps are set
-  (2026-11-19), along with rebalanced caps for the Berserker, Gladiator, Mariner,
+- **Skills** for every new class (deferred). Caps and promotion bonuses are set
+  (2026-11-19; every class's promotion bonus also gained MP +2), along with rebalanced caps for the Berserker, Gladiator, Mariner,
   Swashbuckler, Sorcerer and Warlock.
 - **Mount cap with class caps:** `docs/mounts.md` agrees on 12, the code
   (`Campaign.GBA_MOUNT_CAP`) uses 15. It decides how the Witch compares with the
