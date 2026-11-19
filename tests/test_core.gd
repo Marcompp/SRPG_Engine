@@ -1122,6 +1122,31 @@ func test_shove_pushes_ally() -> void:
 	check_eq(b.state, b.State.IDLE, "back to browsing")
 
 
+## Ram (the Bruiser's): Shove pushes up to 2 tiles, as far as the way is clear.
+func test_ram_shoves_further() -> void:
+	var knight := unit_named("Knight")
+	var fighter := unit_named("Fighter")
+	var lord := unit_named("Lord")
+	clear_board([knight, fighter, lord])
+	knight.set_cell(Vector2i(4, 6))
+	fighter.set_cell(Vector2i(5, 6))
+	knight.personal_skills.assign(["Ram"])
+	check_eq(b.actions.shove_destination(knight, fighter), Vector2i(7, 6), "two tiles with Ram")
+	lord.set_cell(Vector2i(7, 6))
+	check_eq(b.actions.shove_destination(knight, fighter), Vector2i(6, 6), "one when the second is taken")
+	lord.set_cell(Vector2i(6, 6))
+	check(not b.actions.can_shove(knight, fighter), "none when the first is taken")
+	lord.set_cell(Vector2i(10, 9))
+	b.cursor.cell = knight.cell
+	await press(KEY_Z)
+	await press(KEY_Z)
+	await pick("Shove")
+	check_eq(b.map.area_cells, [Vector2i(7, 6)], "the preview shows where it lands")
+	await press(KEY_Z)
+	check_eq(fighter.cell, Vector2i(7, 6), "pushed two cells")
+	knight.personal_skills.clear()
+
+
 func test_drag_back() -> void:
 	var lord := unit_named("Lord")
 	var fighter := unit_named("Fighter")

@@ -49,7 +49,9 @@ listing it earliest (`Classes.bases_of`).
 - *Settled 2026-11-19:* the Warder's slot 2 stays Battlemage and the Druid isn't
   special, for now; the Juggernaut's 3 parents in the first two slots (Guard, Sentry,
   Bruiser) are an accepted exception.
-- **Skills** for every new class (deferred). Caps and promotion bonuses are set
+- **Skills:** the tier 1 classes are done (2026-11-19: Bruiser Ram, Fencer Riposte,
+  Warder Max MP +5, Shaman Attunement; the Monk swapped Max MP +5 for Serenity), except
+  the Skirmisher's Lv 10. Tier 2 innates and masteries are next. Caps and promotion bonuses are set
   (2026-11-19; every class's promotion bonus also gained MP +2), along with rebalanced caps for the Berserker, Gladiator, Mariner,
   Swashbuckler, Sorcerer and Warlock.
 - **Mount cap with class caps:** `docs/mounts.md` agrees on 12, the code

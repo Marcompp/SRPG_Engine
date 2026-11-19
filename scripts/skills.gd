@@ -114,6 +114,10 @@ extends RefCounted
 ## convoy_reach: it can use the convoy on the map (the Convoy command), and so can
 ##             allied army units within this many tiles of it (Inventory: 1). The
 ##             highest counts; a campaign's only, and not for guests.
+## shove_distance: how many tiles its Shove pushes (Ram: 2), stopping before the first
+##             one the target can't take (BattleActions.shove_path).
+## terrain_bonus_factor: its own tile's DEF and Avo bonuses times this (Attunement:
+##             1.5, rounded down); penalties are unchanged (BattleMap.unit_terrain_avoid).
 ## per_gold:   battle modifiers that grow with the army's gold: {"per": 1000, "max": 5,
 ##             "battle": {"atk": 1}} gives +1 Atk per 1000 gold, at most 5 times (Golden
 ##             Lance). Its "if" conditions apply as for "battle".
@@ -212,7 +216,7 @@ const EFFECT_KEYS: Array[String] = ["description", "stats", "command", "turn_sta
 	"hidden", "excludes", "no_move", "move", "tags", "foot_mov", "handling", "canto_after", "overlooked", "per_gold", "damage_mp", "sturdy", "oblivious", "per_foe",
 	"rest", "per_tile_moved", "foe_battle", "no_carry_penalty", "lower_defense", "effective_tiles", "shared_heal",
 	"weapon_mp", "ranged_bonus", "ignore_terrain", "pierce", "strike_reduction", "mana_burn", "weapon_element",
-	"twin_strikes", "buy_discount", "convoy_reach"]
+	"twin_strikes", "buy_discount", "convoy_reach", "shove_distance", "terrain_bonus_factor"]
 const AFTER_EFFECTS: Array[String] = ["heal", "refresh", "damage_foe", "damage_near_foe", "inflict", "gain_status"]
 const MAP_RULES: Array[String] = ["pass", "pathfinder", "canto", "gallop"]
 ## Actions "canto_after" can name.

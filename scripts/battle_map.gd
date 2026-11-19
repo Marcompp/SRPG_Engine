@@ -285,11 +285,19 @@ func terrain_avoid(cell: Vector2i) -> int:
 
 ## Terrain DEF/AVO the unit actually gets where it stands (fliers get none).
 func unit_terrain_def(u: Unit) -> int:
-	return 0 if NO_TERRAIN_BONUS.has(u.move_type) else terrain_def(u.cell)
+	return 0 if NO_TERRAIN_BONUS.has(u.move_type) else _amplified(u, terrain_def(u.cell))
 
 
 func unit_terrain_avoid(u: Unit) -> int:
-	return 0 if NO_TERRAIN_BONUS.has(u.move_type) else terrain_avoid(u.cell)
+	return 0 if NO_TERRAIN_BONUS.has(u.move_type) else _amplified(u, terrain_avoid(u.cell))
+
+
+## A tile bonus with `u`'s Skills "terrain_bonus_factor" applied (Attunement: 1.5,
+## rounded down). Penalties (a negative Avo) stay as they are.
+func _amplified(u: Unit, bonus: int) -> int:
+	if bonus <= 0:
+		return bonus
+	return floori(bonus * maxf(1.0, Skills.highest_float(u, "terrain_bonus_factor")))
 
 
 ## Fraction of max HP this cell restores at the start of its occupant's phase.

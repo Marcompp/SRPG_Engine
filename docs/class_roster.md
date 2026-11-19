@@ -15,7 +15,7 @@ ignore them). Default promotion bonus: HP +3, MP +3, STR +1, DEX +1, AGI +1, DEF
 | Class | Weapons | Move | Innate | Learned | Caps (not 20) | Promotes to |
 |---|---|---|---|---|---|---|
 | Swordsman | sword | foot | – | Lv 10 Speed +2 | – | 1. Swordmaster, 2. Champion, *3. Spellsword*, *4. Swashbuckler* |
-| Fencer | sword | foot | – | – | – | 1. Spellsword, 2. Swashbuckler, *3. Swordmaster*, *4. Champion* |
+| Fencer | sword | foot | – | Lv 10 Riposte | – | 1. Spellsword, 2. Swashbuckler, *3. Swordmaster*, *4. Champion* |
 | Footman | spear | foot | – | Lv 10 Open Ground | – | 1. Hoplite, 2. Commando, *3. Paviser*, *4. Chaplain* |
 | Skirmisher | spear | foot | – | – | – | 1. Mariner, 2. Gladiator, *3. Vanguard* |
 | Axeman | axe | foot | – | Lv 10 Strength +2 | – | 1. Huntsman, 2. Champion, *3. Battlemage*, *4. Berserker* |
@@ -26,12 +26,12 @@ ignore them). Default promotion bonus: HP +3, MP +3, STR +1, DEX +1, AGI +1, DEF
 | Tracker | bow | foot | Forester | Lv 10 Ambush | – | 1. Huntsman, 2. Assassin, *3. Druid* |
 | Guard | spear | heavy | – | Lv 10 Defense +2 | – | 1. Juggernaut, 2. Vanguard, *3. Stalwart* |
 | Sentry | bow | heavy | – | Lv 10 Max HP +5 | – | 1. Juggernaut, 2. Paviser, *3. Commando* |
-| Bruiser | axe | heavy | – | – | – | 1. Vanguard, 2. Juggernaut, *3. Champion* |
-| Warder | staff | heavy | – | – | – | 1. Stalwart, 2. Battlemage, *3. Chaplain* |
+| Bruiser | axe | heavy | – | Lv 10 Ram | – | 1. Vanguard, 2. Juggernaut, *3. Champion* |
+| Warder | staff | heavy | – | Lv 10 Max MP +5 | – | 1. Stalwart, 2. Battlemage, *3. Chaplain* |
 | Mage | staff | foot | – | Lv 10 Magic +2 | – | 1. Sorcerer, 2. Wizard, *3. Battlemage*, *4. Spellsword* |
-| Monk | staff | foot | – | Lv 10 Max MP +5 | – | 1. Chaplain, 2. Wizard, *3. Stalwart*, *4. Druid* |
+| Monk | staff | foot | – | Lv 10 Serenity | – | 1. Chaplain, 2. Wizard, *3. Stalwart*, *4. Druid* |
 | Occultist | staff | foot | Hex | Lv 10 Blood Magic | – | 1. Warlock, 2. Witch, *3. Sorcerer*, *4. Wizard* |
-| Shaman | staff | foot | – | – | – | 1. Druid, 2. Battlemage, *3. Wizard*, *4. Warlock* |
+| Shaman | staff | foot | – | Lv 10 Attunement | – | 1. Druid, 2. Battlemage, *3. Wizard*, *4. Warlock* |
 
 ### Tier 2
 
@@ -281,6 +281,7 @@ Mounts for promoted riders only, and the promoted foot classes that can ride the
 |---|---|---|
 | Aloft | +15 Avo over water, mountains, fences, fallen trunks and the abyss. | Flier (Lv 10) |
 | Ambush | +15 Hit in forests and thickets. | Tracker (Lv 10) |
+| Attunement | Its tile's DEF and Avo bonuses count half again (rounded down). | Shaman (Lv 10) |
 | Barding | Effective weapons and spells aren't effective against it. | Cataphract (Lv 20) |
 | Bargain | Pays 25% less in shops on the map (not the prep Shop; selling is unchanged). | Merchant (innate) |
 | Battering | Effective against breakable tiles (cracked walls, doors, trunks): triple weapon might. | Charger (Lv 10) |
@@ -358,7 +359,7 @@ Mounts for promoted riders only, and the promoted foot classes that can ride the
 | Martyrdom | At half HP or less, +50 Hit with spells that inflict a status. | Warlock (Lv 20) |
 | Master at Arms | When attacked, first takes up the weapon that does best in the weapon triangle. | Vanguard (Lv 20) |
 | Max HP +5 | +5 max HP. | Sentry (Lv 10) |
-| Max MP +5 | +5 max MP. | Monk (Lv 10) |
+| Max MP +5 | +5 max MP. | Warder (Lv 10) |
 | Meditation | Recovers 30% of max MP when it Waits without acting. | Elder (Lv 10) |
 | Mirage | +15 Avo on sand and dunes. | Pilgrim (Lv 10) |
 | Muster | Inspire reaches allies within 2 tiles. | Flagbearer (Lv 10) |
@@ -371,12 +372,15 @@ Mounts for promoted riders only, and the promoted foot classes that can ride the
 | Precision | Its hit chance over 100 (before the cap) adds to its Crit. | Marksman (Lv 20) |
 | Pristine | +10 Hit and +15 Avo at full HP. | Lady (Lv 10) |
 | Raking Talons | When it attacks a foe it doesn't double, each of its strikes hits twice. | Stormer (Lv 20) |
+| Ram | Shove pushes up to 2 tiles (as far as the way is clear). | Bruiser (Lv 10) |
 | Reap | +15 Crit against foes at half HP or less. | Reaper (innate) |
 | Rend | Its weapon strikes ignore a quarter of the foe's DEF. | Dragoon (Lv 20) |
+| Riposte | +10 Hit and +5 Crit when attacked. | Fencer (Lv 10) |
 | Rough Rider | Sand, dunes, forests, thickets, hills, mountains, water, snow and ice cost 0.9 as much MOV (never under 1). | Outrider (Lv 10) |
 | Sacred Blade | Its weapon strikes count as Light (the undead are weak to it). | Faris (innate) |
 | Scamper | Can move again after acting, with the MOV it has left. | Urchin (Lv 20) |
 | Sea Legs | +15 Hit on water. | Corsair (Lv 10) |
+| Serenity | Recovers 10% of max MP at the start of each turn. | Monk (Lv 10) |
 | Shared Blessing | Healing an ally with a spell heals itself by as much. | Paladin (innate) |
 | Skill +4 | +4 DEX. | Archer (Lv 10) |
 | Skydance | +30 Avo against foes with less AGI. | Whitewing (Lv 20) |

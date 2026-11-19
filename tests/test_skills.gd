@@ -874,6 +874,42 @@ func test_ai_canto_and_range_personal_skills() -> void:
 	check_eq(archer.max_range, 2, "weapons are left alone")
 
 
+## The 2026-11-19 tier 1 skills: Riposte (Fencer) and Attunement (Shaman). Ram is in
+## test_core (with Shove).
+func test_new_tier1_skills() -> void:
+	var pair := await _duel()
+	var lord: Unit = pair[0]
+	var brig: Unit = pair[1]
+	# Riposte: +10 Hit, +5 Crit when attacked, nothing when attacking.
+	var attacking: Dictionary = Combat.forecast(lord, brig, b.map).atk
+	var defending: Dictionary = Combat.forecast(brig, lord, b.map).def
+	lord.personal_skills.assign(["Riposte"])
+	check_eq(Combat.forecast(lord, brig, b.map).atk.hit, attacking.hit, "Riposte: nothing on its own attack")
+	var now: Dictionary = Combat.forecast(brig, lord, b.map).def
+	check_eq([now.hit, now.crit], [mini(defending.hit + 10, 100), mini(defending.crit + 5, 100)], "Riposte: +10 Hit, +5 Crit when attacked")
+	lord.personal_skills.clear()
+	# Attunement: tile DEF and Avo bonuses x1.5, rounded down; plains stay 0.
+	var cell := Vector2i(-1, -1)
+	for y in b.map.grid.size():
+		for x in b.map.grid[y].length():
+			var c := Vector2i(x, y)
+			if cell.x < 0 and b.map.terrain_avoid(c) > 1 and b.unit_at(c) == null and b.can_stand_on(lord, c):
+				cell = c
+	check(cell.x >= 0, "a tile with an Avo bonus to test on")
+	lord.set_cell(cell)
+	var avo: int = b.map.unit_terrain_avoid(lord)
+	var def: int = b.map.unit_terrain_def(lord)
+	lord.personal_skills.assign(["Attunement"])
+	check_eq(b.map.unit_terrain_avoid(lord), floori(avo * 1.5), "Attunement: Avo bonus x1.5")
+	check_eq(b.map.unit_terrain_def(lord), floori(def * 1.5), "and DEF")
+	lord.personal_skills.clear()
+	# Serenity (Monk): 10% of max MP at the start of each turn.
+	var before := Skills.turn_mp(lord)
+	lord.personal_skills.assign(["Serenity"])
+	check_eq(Skills.turn_mp(lord), before + ceili(lord.max_mp * 0.1), "Serenity: +10% max MP per turn")
+	lord.personal_skills.clear()
+
+
 func test_class_skill_effects() -> void:
 	var pair := await _duel()
 	var lord: Unit = pair[0]
@@ -1262,7 +1298,8 @@ func test_max_hp_weight_and_crit_skills() -> void:
 			["Swashbuckler", "Celerity"], ["Phantom", "Pathfinder"]]:
 		check_eq(Classes.get_data(mastery[0]).learn[20], mastery[1], "%s masters %s" % mastery)
 	check(not Classes.get_data("Rogue").skills.has("Forester"), "the Tracker owns forests, not the Rogue")
-	check_eq(Classes.get_data("Monk").learn[10], "Max MP +5", "Monk Lv 10: Max MP +5")
+	check_eq(Classes.get_data("Warder").learn[10], "Max MP +5", "Warder Lv 10: Max MP +5 (the Monk's until 2026-11-19)")
+	check_eq(Classes.get_data("Monk").learn[10], "Serenity", "Monk Lv 10: Serenity")
 	check(Classes.get_data("Vanguard").skills.has("Triangle Adept"), "Vanguard: Triangle Adept")
 
 

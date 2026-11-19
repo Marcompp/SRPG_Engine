@@ -263,8 +263,33 @@ Fates' seals.
   free: any promotion of the other configuration's base class.
 - **Promotion bonus:** stats are the rider's own, so the bonus comes once, from the
   class picked at promotion; the branch picked later gives none.
-- **Losing the mount mid-battle (Loyal)** before the foot branch is chosen: the first
-  promotion listed, for good. No asking mid-battle.
+- **Losing the mount mid-battle (Loyal)** before the foot branch is chosen: the mounted
+  class's `dismounts_to`, for good, with no asking mid-battle (*built 2026-11-19*). It's
+  the promoted foot class closest by weapons, even outside the unit's own tree (a
+  Chevalier from a Swordsman becomes a Mariner); the unit keeps its base class and
+  still rides. A hidden, costly backdoor into otherwise impossible builds (a Loyal
+  steed is rare and dies for it): never shown on the stat screen, at most hinted at in
+  dialogue. A unit whose race bars the class falls back to the first promotion listed.
+  Only applies with no foot branch: a promoted unit that has one goes back to it.
+
+  | Mounted | Unhorsed |
+  |---|---|
+  | Chevalier, Whitewing | Mariner |
+  | Hussar, Beastmaster | Commando |
+  | Cataphract, Dragoon | Gladiator |
+  | Scaleknight, Stormer | Champion |
+  | Spellknight, Faris | Spellsword |
+  | Paladin, Skysinger | Chaplain |
+  | Harbinger | Battlemage |
+  | Ravager | Huntsman |
+  | Magus | Druid |
+  | Reaper | Berserker |
+  | Mahout | Marksman |
+  | Sagittary, Alpha | Marksman (*stopgap*: no light sword and bow foot class yet) |
+
+  Tests hold it to the weapons: each target must have all its mounted class's weapons,
+  and a stopgap fails the tests once a fitting foot class exists. *Set aside:* heavy
+  mounted classes becoming armour (armour can't ride, so it would ground them).
 - **Old saves** rebuild both from the unit's foot class; a mount it can't ride any more
   goes back to the stable.
 - **Special classes don't promote**, and riding doesn't change that.
@@ -326,7 +351,7 @@ Your run-of-the-mill, reliable units: mostly good combat stats.
 - **Fencer** (lord tier 1): formal and defensive, DEX-focused; a lord's sword class,
   so lords don't use everyone's classes. Its sturdiness should come from parrying and
   countering. Promotes to Spellsword and Swashbuckler (Swordmaster and Champion
-  after). *Added 2026-11-19 without skills (to design).*
+  after). Lv 10 **Riposte**: +10 Hit, +5 Crit when attacked (the "countering" half). *Added 2026-11-19.*
 - **Champion** (sword, axe; from Swordsman and Axeman in slot 2, then Corsair, Bruiser
   and Fencer): the strong, bulky, shield-carrying sword class, mostly
   well-rounded, with a viking feel; FE's Hero. Its innate is meant to be a shield parry,
@@ -420,18 +445,21 @@ that can take a hit on the player side.
 - **Bruiser** (axe tier 1): player-phase melee armour, the look of a quarterback
   (padded, helmeted, charging). STR and DEF, less DEX than the Guard: the Guard holds a
   line, the Bruiser drives into one. Promotes to Vanguard and Juggernaut (Champion
-  third, leaving the armour). Skill hook idea: knockback, once shoving exists. *Added 2026-11-19 without skills (to design).*
+  third, leaving the armour). Lv 10 **Ram**: its Shove pushes up to 2 tiles (as far as
+  the way is clear); it covers enemy shoving too once that exists. *Added 2026-11-19; tier 2 skills to design.*
 - **Warder** (staff tier 1): the caster that can stand on the front line, the Monk's
   defensive mirror: warding spells, short-range healing. High DEF plus MP (magic
   defence) makes it tough both ways. Promotes to Stalwart and Battlemage (Chaplain
-  third). *Added 2026-11-19 without skills (to design).*
+  third). Lv 10 **Max MP +5** (the Monk's until 2026-11-19): more MP is more magic defence. *Added 2026-11-19.*
 - **Stalwart** (staff, sword, spear; from Warder, then Guard and Monk at slot 3): the
   premier armoured caster, a holy knight. *Added 2026-11-19 without skills (to design).*
 
 ## Casters
 
 - **Mage:** the aggressive one, INT-focused.
-- **Monk** (once Cleric, Priest): the defensive, utility one, max-MP-focused.
+- **Monk** (once Cleric, Priest): the defensive, utility one, MP-focused. Serenity (Lv 10,
+  since 2026-11-19: 10% of max MP each turn) refills its MP, which is also its magic
+  defence; Max MP +5 went to the Warder.
 - **Occultist:** the dark mage, for cultists and the like. Hex helps status spells;
   Blood Magic pays a spell's missing MP in HP (never the last), which also leaves it at
   low MP, so open to magic.
@@ -451,7 +479,7 @@ that can take a hit on the player side.
   2026-11-19: no mastery yet.*
 - **Shaman** (staff tier 1): informal, spiritual, tribal, more defensive; exoteric,
   support and terraforming spells. A Wizard reads as a wise man, hence Shaman → Wizard.
-  Promotes to Druid and Battlemage (Wizard, Warlock after). *Added 2026-11-19 without skills (to design).*
+  Promotes to Druid and Battlemage (Wizard, Warlock after). Lv 10 **Attunement**: its tile's DEF and Avo bonuses count half again (rounded down). *Added 2026-11-19.*
 - **Battlemage** (staff, axe; from Shaman, then Mage, Axeman, Warder): the casters'
   bruiser, the most physical of them (top caster STR, DEF level with the Chaplain),
   and among axe users one of the least lopsided. *Added 2026-11-19 without skills (to design).*

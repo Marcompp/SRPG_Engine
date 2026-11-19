@@ -511,8 +511,26 @@ func do_open_door(u: Unit, cell: Vector2i) -> void:
 ## Shove (FE9): push an adjacent ally one cell straight away from the shover.
 ## Every unit can Shove; it ends the shover's turn and leaves the target's
 ## action state alone.
+## Where a Shove lands `target`: the last cell of shove_path, or (when it can't move at
+## all) the first cell it would have gone to.
 func shove_destination(shover: Unit, target: Unit) -> Vector2i:
-	return target.cell + (target.cell - shover.cell)
+	var path := shove_path(shover, target)
+	return path.back() if not path.is_empty() else target.cell + (target.cell - shover.cell)
+
+
+## The cells a Shove moves `target` through, straight away from `shover`: one, or up to
+## the shover's Skills "shove_distance" (Ram: 2), stopping before the first cell the
+## target can't stand on or that's taken. Empty: it can't be shoved at all.
+func shove_path(shover: Unit, target: Unit) -> Array[Vector2i]:
+	var step := target.cell - shover.cell
+	var path: Array[Vector2i] = []
+	var cell := target.cell
+	for i in maxi(1, Skills.highest(shover, "shove_distance", 1)):
+		cell += step
+		if not battle.can_stand_on(target, cell) or battle.unit_at(cell) != null:
+			break
+		path.append(cell)
+	return path
 
 
 ## The landing cell must be on the map, enterable by the target in one move, and empty.
@@ -523,8 +541,7 @@ func can_shove(shover: Unit, target: Unit) -> bool:
 		return false
 	if not shover.can_shove() or not target.can_be_shoved():
 		return false
-	var dest := shove_destination(shover, target)
-	return battle.can_stand_on(target, dest) and battle.unit_at(dest) == null
+	return not shove_path(shover, target).is_empty()
 
 
 func shove_targets(u: Unit) -> Array[Unit]:
@@ -536,12 +553,12 @@ func shove_targets(u: Unit) -> Array[Unit]:
 
 
 func do_shove(shover: Unit, target: Unit) -> void:
-	var dest := shove_destination(shover, target)
+	var path: Array[Vector2i] = [target.cell]
+	path.append_array(shove_path(shover, target))
 	battle.map.clear_ranges()
 	shover.popup(tr("Shove"), Color.WHITE)
 	shover.face(target.cell)
 	await shover.lunge(target.cell)
-	var path: Array[Vector2i] = [target.cell, dest]
 	await target.move_along(path)
 	await get_tree().create_timer(0.2).timeout
 	shover.face_clear()
@@ -1078,7 +1095,7 @@ func _apply_strike(a: Unit, d: Unit, result: Dictionary, dealt: Array[Unit]) -> 
 func _loyal_save(d: Unit) -> String:
 	var old_class := d.unit_class
 	var sacrificed: bool = not d.mount.get("skills", []).has("Loyal")
-	var lost := d.dismount()
+	var lost := d.dismount("", true)
 	d.class_changed(old_class, false, true)
 	d.hp = 1
 	var args := {"mount": lost.name, "species": str(lost.species).to_lower(), "map": map_title()}
@@ -1521,7 +1538,7 @@ func _remove_dead_and_award(involved: Array[Unit], awards: Array, how := "Fell",
 					or spare_mounts and not u.mount.is_empty() and not Skills.has(u, "Inseparable"):
 				_unhorsed.erase(u)
 				var old_class := u.unit_class
-				steed = u.dismount()
+				steed = u.dismount("", true)
 				u.class_changed(old_class, false, true)
 			_record_death(u, how)
 			var killer = _killers.get(u.get_instance_id())
