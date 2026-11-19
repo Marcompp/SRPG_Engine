@@ -83,7 +83,9 @@ Example usecase for the two above features: Having Sir Plinth appear in the cast
 
 ## Classes and data
 
-More class ideas: [future_class_ideas.txt](future_class_ideas.txt).
+More class ideas: [future_class_ideas.txt](future_class_ideas.txt). The next batch
+(Merchant, Skirmisher, Bruiser, Warder, Shaman, Fencer, Champion, Commando, Battlemage,
+Spellsword, Druid, Stalwart, Witch) is planned in [docs/classes_roadmap.md](docs/classes_roadmap.md).
 
 - [ ] The Warlock's own innate skill (it borrows the Occultist's Hex for now)
 - [ ] Classes for pure monster units with no weapons

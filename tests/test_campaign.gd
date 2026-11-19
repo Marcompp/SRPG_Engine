@@ -362,6 +362,26 @@ func test_promotion() -> void:
 	check(Text.render(promoted.biography[-1]).begins_with("Promoted to Swordmaster"), "logged")
 
 
+## promotion_branches and unavailable_classes: the first N of the ordered list that
+## the campaign doesn't leave out; placing a unit in a left-out class still works.
+func test_promotion_branches() -> void:
+	Campaign.start_new()
+	var lord: Dictionary = Campaign.army_unit("Lord")
+	lord.level = Campaign.rule("promotion_levels").tier1
+	var full := Classes.promotions("Swordsman")
+	check_eq(Campaign.promotion_options(lord), full.slice(0, 2), "two branches by default")
+	Campaign.overrides = {"promotion_branches": 1}
+	check_eq(Campaign.promotion_options(lord), [full[0]], "fewer when the campaign says so, from the front")
+	Campaign.overrides = {"promotion_branches": 1, "unavailable_classes": [full[0]]}
+	check_eq(Campaign.promotion_options(lord), [full[1]], "an unavailable class is skipped, the next one fills in")
+	check_eq(Classes.promotions("Swordsman"), full, "the full list is unchanged")
+	check_eq(Classes.offered_promotions("Charger").size(), Classes.promotions("Charger").size(),
+		"mounted trees offer every class whatever the count")
+	Campaign.promote("Lord", full[0])
+	check_eq(Campaign.army_unit("Lord").unit_class, full[0], "an unavailable class can still be given directly")
+	Campaign.overrides = {}
+
+
 func test_trainee_promotion() -> void:
 	Campaign.start_new()
 	var lord: Dictionary = Campaign.army_unit("Lord")

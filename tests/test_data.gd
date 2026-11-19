@@ -30,6 +30,10 @@ func test_data_loads_like_constants() -> void:
 		for key: String in Campaign.RULE_VALUES:
 			check(Campaign.RULE_VALUES[key].has(Campaign.rule(key, campaign)), "campaign %s: a known %s rule" % [campaign, key])
 		_check_campaign_levels(campaign)
+		var branches: Variant = Campaign.rule("promotion_branches", campaign)
+		check(branches is int and branches >= 1, "campaign %s: promotion_branches is a number from 1" % campaign)
+		for c: String in Campaign.rule("unavailable_classes", campaign):
+			check(Classes.DATA.has(c), "campaign %s: unavailable class %s exists" % [campaign, c])
 		for chapter: String in info.chapters:
 			check(Chapters.DATA.has(chapter) and not Levels.DATA.has(chapter),
 				"campaign %s: chapter %s loads, and isn't also a test map's id" % [campaign, chapter])

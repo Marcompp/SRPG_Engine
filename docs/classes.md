@@ -132,9 +132,16 @@ unless as a deliberate map or game design decision. So:
 
 - **Every tier 1 class has at least 2 promotions** (strong), and the number offered
   should be about the same across a tier and class type within a campaign.
-- **A tier 2 class is reached from at most 2 tier 1 classes** (default). To be redefined
-  around the campaign's number of promotion options (see the ordered promotion lists in
-  the ideas file).
+- **A tier 2 class is reached from at most 2 tier 1 classes** (default), counting the
+  first two slots of each list (what a default campaign offers). To be redefined around
+  the campaign's number of promotion branches. The roster's promotion graph counts it.
+- **Promotion lists are ordered** (engine). A foot tier 1 or trainee class's
+  `promotes_to` (and `skips_to`) is in order of preference; a campaign offers the first
+  `promotion_branches` (default 2) that aren't in its `unavailable_classes`, so a
+  class a campaign leaves out (a Necromancer in a campaign without necromancy) is
+  replaced by the next one down. Unavailable only means not offered: a level, event
+  or roster can still put a unit in it. Mounted trees are their family's design and
+  offer every available class.
 - **Units lose nothing on promotion** (strong, not unbreakable; to evaluate). Today's
   exception: Occultist → Sorcerer drops Hex.
 - **Promotion bonuses** (soft): not too different in overall power, but they can and

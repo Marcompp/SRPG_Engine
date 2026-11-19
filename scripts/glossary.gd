@@ -88,8 +88,8 @@ static func unit_class(unit: Unit) -> String:
 	var promotions := unit.promotion_options()
 	if Classes.is_trainee(unit.unit_class):
 		text += " " + TranslationServer.translate("Promotes to {tier1} from Lv {lv}, or to {tier2} from Lv {late}.").format({
-			"tier1": ", ".join(Classes.promotions(unit.unit_class)), "lv": Campaign.rule("promotion_levels").trainee,
-			"tier2": ", ".join(data.get("skips_to", [])), "late": Campaign.rule("promotion_levels").skip})
+			"tier1": ", ".join(Classes.offered_promotions(unit.unit_class)), "lv": Campaign.rule("promotion_levels").trainee,
+			"tier2": ", ".join(Classes.offered_promotions(unit.unit_class, "skips_to")), "late": Campaign.rule("promotion_levels").skip})
 	elif not promotions.is_empty():
 		text += " " + TranslationServer.translate("Promotes to %s.") % ", ".join(promotions)
 	elif data.get("promoted", false):

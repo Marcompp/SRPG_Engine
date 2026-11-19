@@ -144,17 +144,34 @@ func _foot() -> void:
 	lines.append("## Foot classes\n")
 	lines.append("### Tier 1\n")
 	_table(_ids(func(c): return foot.call(c) and Classes.tier(c) == "tier1"),
-		"Promotes to", func(c): return _list(Classes.promotions(c)))
+		"Promotes to", func(c): return _ordered(Classes.promotions(c)))
 	lines.append("### Tier 2\n")
 	_table(_ids(func(c): return foot.call(c) and Classes.tier(c) == "tier2"),
-		"Promotes from", func(c): return _list(Classes.bases_of(c)), true)
+		"Promotes from (slot)", _parents, true)
 	lines.append("### Special (no promotion)\n")
 	_table(_ids(func(c): return foot.call(c) and Classes.tier(c) == "special"),
 		"Rides as", _rides_as)
 	lines.append("### Trainees (tier 0)\n")
 	_table(_ids(func(c): return Classes.tier(c) == "trainee"),
 		"Promotes to / skips to", func(c): return "%s / %s" % [
-			_list(Classes.promotions(c)), _list(Classes.DATA[c].get("skips_to", []))])
+			_ordered(Classes.promotions(c)), _ordered(Classes.DATA[c].get("skips_to", []))])
+
+
+## An ordered promotion list with slot numbers; slots past the default 2 are marked,
+## since only a campaign with more promotion_branches offers them.
+func _ordered(list: Array) -> String:
+	if list.is_empty():
+		return "–"
+	var parts: Array = []
+	for i in list.size():
+		parts.append(("%d. %s" if i < 2 else "*%d. %s*") % [i + 1, list[i]])
+	return ", ".join(parts)
+
+
+## The tier 1 (or trainee) classes that promote into `c`, each with its slot there.
+func _parents(c: String) -> String:
+	var b := Classes.bases_of(c)
+	return _list(b.map(func(p): return "%s (%d)" % [p, Classes.promotions(p).find(c) + 1]))
 
 
 func _mounted() -> void:
@@ -220,10 +237,16 @@ func _other() -> void:
 
 func _promotions() -> void:
 	lines.append("## Promotion graph\n")
-	lines.append("Tier 2 classes by number of tier 1 parents (foot and mounted):\n")
+	lines.append("Tier 2 classes by number of tier 1 parents that list them in their first two")
+	lines.append("slots (what a default campaign offers; mounted trees offer every slot), later")
+	lines.append("slots in brackets:\n")
 	var by_count := {}
 	for c: String in _ids(func(c): return Classes.tier(c) == "tier2"):
-		by_count.get_or_add(Classes.bases_of(c).size(), []).append(c)
+		var bases := Classes.bases_of(c)
+		# Mounted trees offer every class whatever the count (Classes.offered_promotions).
+		var early := bases.filter(func(p): return Classes.is_mounted(p) or Classes.promotions(p).find(c) < 2).size()
+		var late := bases.size() - early
+		by_count.get_or_add(early, []).append(c + (" (+%d)" % late if late > 0 else ""))
 	var counts := by_count.keys()
 	counts.sort()
 	for n: int in counts:

@@ -269,8 +269,29 @@ func _check(flow: HFlowContainer, text: String, on_toggle: Callable, on := false
 
 
 func _checked(flow: HFlowContainer) -> Array:
-	return flow.get_children().filter(func(c: CheckBox) -> bool: return c.button_pressed).map(
+	return flow.get_children().filter(func(c: Node) -> bool: return c is CheckBox and c.button_pressed).map(
 		func(c: CheckBox) -> String: return c.text)
+
+
+## Ordered checks (promotions: a campaign offers the first few): the listed ones first,
+## in their order, each but the first with a "<" button that moves it one earlier;
+## then the unlisted `candidates`. Checking one adds it at the end.
+func _ordered_checks(flow: HFlowContainer, field: String, listed: Array, candidates: Array) -> void:
+	for i in listed.size():
+		if i > 0:
+			var earlier := Button.new()
+			earlier.text = "<"
+			earlier.tooltip_text = "Offer %s before %s" % [listed[i], listed[i - 1]]
+			earlier.pressed.connect(func():
+				var order := listed.duplicate()
+				order[i] = listed[i - 1]
+				order[i - 1] = listed[i]
+				_set_field(field, order))
+			flow.add_child(earlier)
+		_check(flow, "%s" % listed[i], func(_on): _set_field(field, _checked(flow)), true)
+	for id in candidates:
+		if not listed.has(id):
+			_check(flow, id, func(_on): _set_field(field, _checked(flow)), false)
 
 
 # --- Showing a class ------------------------------------------------------------------
@@ -333,18 +354,20 @@ func _fill_form() -> void:
 	# and the promoted ones it skips to (and whatever it lists already).
 	_clear(_promotes)
 	_clear(_skips)
-	var listed: Array = c.get("promotes_to", [])
-	var skips: Array = c.get("skips_to", [])
+	# Both lists are ordered (a campaign offers the first few: Classes.offered_promotions).
+	var fit_promotes: Array = []
+	var fit_skips: Array = []
 	for id in db.ids():
 		var p := db.get_entry(id)
 		var promoted: bool = p.get("promoted", false)
 		var foot := not db.is_mounted(id, all_lines)
-		var fits: bool = (not promoted and foot and not p.get("trainee", false)) if trainee \
-			else (promoted and not foot == mounted and not c.get("promoted", false))
-		if listed.has(id) or fits:
-			_check(_promotes, id, func(_on): _set_field("promotes_to", _checked(_promotes)), listed.has(id))
-		if skips.has(id) or (trainee and promoted and foot):
-			_check(_skips, id, func(_on): _set_field("skips_to", _checked(_skips)), skips.has(id))
+		if (not promoted and foot and not p.get("trainee", false)) if trainee \
+				else (promoted and not foot == mounted and not c.get("promoted", false)):
+			fit_promotes.append(id)
+		if trainee and promoted and foot:
+			fit_skips.append(id)
+	_ordered_checks(_promotes, "promotes_to", c.get("promotes_to", []), fit_promotes)
+	_ordered_checks(_skips, "skips_to", c.get("skips_to", []), fit_skips)
 	_skills.text = ", ".join(c.get("skills", []))
 	var learn: Dictionary = c.get("learn", {})
 	_learn.text = ", ".join(learn.keys().map(func(lv): return "%s: %s" % [lv, learn[lv]]))

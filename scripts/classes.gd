@@ -37,10 +37,11 @@ extends RefCounted
 ##              ride nothing.
 ## creature:    a body, not a job (Beast, Steed): the unit is drawn as its race, the
 ##              steeds sheet's cell for its species (see MapSprites.sprite_of).
-## promotes_to: classes this one can promote into: foot classes into foot classes,
-##              mounted into mounted ones. Promotion happens in the
-##              battle prep screen and keeps the unit's level.
-## skips_to:    trainee classes only: see trainee.
+## promotes_to: classes this one can promote into, in order of preference: foot
+##              classes into foot classes, mounted into mounted ones. A campaign
+##              offers the first few that it doesn't leave out (offered_promotions).
+##              Promotion happens in the battle prep screen and keeps the unit's level.
+## skips_to:    trainee classes only: see trainee. Ordered and offered the same way.
 ## caps:        its own stat caps, used when the campaign's stat caps go by class
 ##              (Campaign.RULES "stat_caps").
 
@@ -161,8 +162,21 @@ static func get_data(class_id: String) -> Dictionary:
 	return DATA[class_id]
 
 
+## Every class it can promote into, in its order of preference (the full list: what
+## a promotion offers is offered_promotions).
 static func promotions(class_id: String) -> Array:
 	return DATA.get(class_id, {}).get("promotes_to", [])
+
+
+## What a promotion from `class_id` offers under the campaign's rules: the first
+## "promotion_branches" of its promotes_to (`field`: "skips_to" for a trainee's skips)
+## that aren't "unavailable_classes" (see Campaign.RULES). Mounted trees are their
+## family's design, so they offer every available class whatever the count.
+static func offered_promotions(class_id: String, field := "promotes_to") -> Array:
+	var unavailable: Array = Campaign.rule("unavailable_classes")
+	var available: Array = DATA.get(class_id, {}).get(field, []).filter(
+		func(c: String) -> bool: return not unavailable.has(c))
+	return available if is_mounted(class_id) else available.slice(0, Campaign.rule("promotion_branches"))
 
 
 ## `id`, or what it was renamed to if it's no longer a class (see RENAMED).
@@ -202,7 +216,7 @@ static func foot_options(base: String, branches: Dictionary) -> Array:
 		return [branches.foot]
 	if not DATA.has(base):
 		return []
-	return promotions(base) if not branches.is_empty() else [base]
+	return offered_promotions(base) if not branches.is_empty() else [base]
 
 
 ## The classes a unit (as in foot_options; `overrides`: its roster "mounts", {family:
@@ -232,7 +246,7 @@ static func mount_options(base: String, branches: Dictionary, overrides: Diction
 		if DATA[target].get("promoted", false):
 			found = [target] if promoted else []
 		elif DATA.get(base, {}).get("weapons", []).any(func(w): return line.get(w, "") == target) or overrides.has(family):
-			found = promotions(target) if promoted else [target]
+			found = offered_promotions(target) if promoted else [target]
 		for c in found:
 			if not result.has(c):
 				result.append(c)
@@ -248,7 +262,7 @@ static func mount_options(base: String, branches: Dictionary, overrides: Diction
 static func promotion_options(base: String, branches: Dictionary, current: String, level := -1) -> Array:
 	if not branches.is_empty() or promotions(base).is_empty():
 		return []
-	var result: Array = promotions(current) + DATA.get(current, {}).get("skips_to", [])
+	var result: Array = offered_promotions(current) + offered_promotions(current, "skips_to")
 	return result.filter(func(c: String) -> bool: return level < 0 or level >= promotion_level(current, c))
 
 

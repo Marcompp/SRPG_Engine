@@ -47,13 +47,20 @@ extends RefCounted
 ##                                   one it left there
 ##   reclass_level:    the level a unit needs to change class by riding or getting off
 ##                     (prep's Stable); null: 10 with "awakening", none otherwise.
+## Promotion choices (Classes.offered_promotions):
+##   promotion_branches:  how many classes a promotion offers: the first this many of
+##                        the class's ordered promotes_to (and a trainee's skips_to)
+##                        that aren't unavailable.
+##   unavailable_classes: classes this campaign leaves out of promotion offers. Only
+##                        offers: a level, event or roster can still place a unit in
+##                        one, and a unit already in one keeps it.
 ## Dictionary rules merge over their defaults: a campaign lists only what it changes.
 const RULES := {"death": "permadeath", "stat_caps": "uniform", "uniform_cap": 20, "luck_cap": null, "mp_cap": null,
 	"mount_cap": null, "mount_level_cap": null,
 	"level_caps": {"trainee": Experience.LEVEL_CAP, "tier1": Experience.LEVEL_CAP, "tier2": Experience.LEVEL_CAP,
 		"special": Experience.LEVEL_CAP},
 	"promotion_levels": {"trainee": 5, "skip": 15, "tier1": 15}, "learn_levels": {},
-	"promotion": "keep", "reclass_level": null}
+	"promotion": "keep", "reclass_level": null, "promotion_branches": 2, "unavailable_classes": []}
 ## The values each rule can take (checked by the data tests), for those with a list.
 const RULE_VALUES := {"death": ["permadeath", "retreat", "wounded"], "stat_caps": ["uniform", "class"],
 	"promotion": ["keep", "reset", "awakening", "per_class"]}

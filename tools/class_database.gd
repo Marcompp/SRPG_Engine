@@ -199,6 +199,12 @@ func problems() -> Array[String]:
 					say.call("promotes to %s, which isn't a tier 1 foot class" % p)
 			elif not promo.get("promoted", false) or is_mounted(p, all_lines) != mounted:
 				say.call("promotes to %s, which isn't a promoted %s class" % [p, "mounted" if mounted else "foot"])
+		for field in ["promotes_to", "skips_to"]:
+			var listed: Array = c.get(field, [])
+			for p in listed:
+				if listed.count(p) > 1:
+					say.call("lists %s twice in %s" % [p, field])
+					break
 		for p in c.get("skips_to", []):
 			if not doc.has_section(p):
 				say.call("skips to unknown class %s" % p)
