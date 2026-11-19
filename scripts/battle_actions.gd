@@ -52,6 +52,19 @@ func castable_spells(u: Unit) -> Array[String]:
 ## Adjacent units on the same team; trading is allowed even if they already acted.
 ## A carried unit trades too: with its carrier, or anyone next to the carrier (each
 ## carried unit comes right after its carrier). Teal units (guests) don't trade.
+## Whether `u` can use the convoy on the map (the Convoy command): in a campaign, an
+## army unit (not a guest) with Inventory (Skills "convoy_reach"), or within that reach
+## of an allied one that has it.
+func can_use_convoy(u: Unit) -> bool:
+	if not Campaign.active or u.team != Unit.Team.PLAYER or Factions.is_teal(u):
+		return false
+	for ally in battle.units_of(u.team):
+		var reach := Skills.highest(ally, "convoy_reach", -1)
+		if reach >= 0 and not Factions.is_teal(ally) and BattleMap.distance(u.cell, ally.cell) <= reach:
+			return true
+	return false
+
+
 func trade_partners(u: Unit) -> Array[Unit]:
 	var result: Array[Unit] = []
 	if Factions.is_teal(u):

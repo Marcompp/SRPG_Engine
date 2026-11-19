@@ -960,6 +960,13 @@ func hide_trade() -> void:
 	item_window.close()
 
 
+## The convoy beside `u`'s items (ItemWindow.show_convoy): `column` 0 its items, 1 the
+## convoy; `index` the row.
+func show_convoy(u: Unit, convoy: Array, column: int, index: int, news: String) -> void:
+	hide_info()
+	item_window.show_convoy(u, convoy, column, index, news, _hd.root.size)
+
+
 ## A map shop's screen (ShopWindow.show_shop), with the battle's funds.
 func show_shop(u: Unit, shop: Dictionary, tab: int, index: int, news: String, used: bool, comparing := false) -> void:
 	hide_info()

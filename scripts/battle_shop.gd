@@ -1,7 +1,8 @@
 class_name BattleShop
 extends RefCounted
 ## A shop on the map (part of BattleInput, as `input.shop`), for the unit standing on
-## it: Buy (into its inventory, or the convoy when that's full or it's a guest) and Sell
+## it: Buy (into its inventory, or the convoy when that's full or it's a guest; at its
+## Bargain price, Shop.buy_price) and Sell
 ## (from its inventory), on one screen with its items always in view (ShopWindow).
 ## Buying or selling ends its turn once it leaves; just looking doesn't. What sells
 ## out stays sold out (the stock lives on the map object, saved with the battle). C: a
@@ -61,7 +62,7 @@ func can_accept() -> bool:
 		return false
 	if tab == 1:
 		return Items.sell_price(input.selected.items[index]) > 0
-	return Shop.buy_problem(_shop.stock[index], input.battle.gold) == "" and no_room() == ""
+	return Shop.buy_problem(_shop.stock[index], input.battle.gold, input.selected) == "" and no_room() == ""
 
 
 ## Why a purchase can't be carried away, or "": with no campaign there's no convoy for
@@ -80,13 +81,13 @@ func accept() -> void:
 	var battle := input.battle
 	if tab == 0:
 		var entry: Dictionary = _shop.stock[index]
-		var why := Shop.buy_problem(entry, battle.gold)
+		var why := Shop.buy_problem(entry, battle.gold, u)
 		if why == "":
 			why = no_room()
 		if why != "":
 			news = why
 		else:
-			battle.gold -= Items.cost(entry.item)
+			battle.gold -= Shop.buy_price(entry.item, u)
 			Shop.take(entry)
 			news = battle.actions.give_item(u, entry.item)
 			_bought()

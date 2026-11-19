@@ -52,6 +52,13 @@ nothing (it isn't your army's purse).
   inventory. Its items stay in view the whole time, with where a purchase would go.
   Buying or selling ends the unit's turn when it leaves; leaving without one goes back
   to the unit menu. The screen says which applies.
+- **Bargain** (the Merchant's skill, `buy_discount`): the unit pays 25% less in shops on
+  the map, and the stock shows its price (in green when lower). Not in the prep Shop,
+  and selling pays the same (`Shop.buy_price`).
+- **Convoy on the map** (the Merchant's Inventory, `convoy_reach`): in a campaign, the
+  Merchant and the army units next to it get a Convoy command (not guests). Like the
+  prep screen's Convoy: the unit's items beside the convoy's, Z puts one in or takes
+  one out. Like Trade, it doesn't use up the turn.
 - **Comparing (C):** the side panel shows a weapon's details; C switches it to the
   weapon set beside the one a unit holds (its equipped one if it's the same type, else
   its first usable one of the type, else its equipped one): each number, the change, ▲

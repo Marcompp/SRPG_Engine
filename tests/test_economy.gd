@@ -171,6 +171,70 @@ func test_map_shop() -> void:
 	check(lord.has_acted, "shopping ends the turn")
 
 
+## Bargain (the Merchant's): 25% off in shops on the map, not in prep, not when selling.
+func test_map_shop_bargain() -> void:
+	var lord := unit_named("Lord")
+	var shop_cell := Vector2i(4, 2)
+	_shop_at(shop_cell, ["Potion"])
+	b.gold = 1000
+	lord.set_class("Merchant")
+	lord.set_cell(shop_cell)
+	lord.items.assign([Items.make("Cheap Sword")])
+	var price := Items.cost("Potion")
+	check(Skills.has(lord, "Bargain"), "a Merchant has Bargain")
+	check_eq(Shop.buy_price("Potion", lord), price - price * 25 / 100, "it pays 25% less")
+	check_eq(Shop.buy_price("Potion"), price, "the prep screen (no buyer) pays full price")
+	await open_menu_in_place(lord)
+	await pick("Shop")
+	await press(KEY_Z)
+	check_eq(b.gold, 1000 - Shop.buy_price("Potion", lord), "charged the Bargain price")
+	await press(KEY_RIGHT)
+	var sword: Dictionary = lord.items[0]
+	await press(KEY_Z)
+	check_eq(b.gold, 1000 - Shop.buy_price("Potion", lord) + Items.sell_price(sword), "selling pays as usual")
+	await press(KEY_X)
+
+
+## Inventory (the Merchant's): it and the army units next to it get Convoy on the map,
+## which moves items between the unit and the convoy like the prep screen's Convoy.
+func test_map_convoy() -> void:
+	var players: Array = b.units_of(Unit.Team.PLAYER)
+	var merchant: Unit = players[0]
+	var ally: Unit = players[1]
+	isolate([merchant, ally])
+	merchant.set_class("Merchant")
+	merchant.set_cell(Vector2i(3, 3))
+	ally.set_cell(Vector2i(6, 6))
+	var convoy_before := Campaign.convoy.duplicate()
+	Campaign.active = true
+	Campaign.convoy = [Items.make("Potion")]
+	check(b.actions.can_use_convoy(merchant), "a Merchant can use the convoy")
+	check(not b.actions.can_use_convoy(ally), "an ally far from it can't")
+	ally.set_cell(Vector2i(4, 3))
+	check(b.actions.can_use_convoy(ally), "one next to it can")
+	ally.guest = true
+	check(not b.actions.can_use_convoy(ally), "a guest can't")
+	ally.guest = false
+	Campaign.active = false
+	check(not b.actions.can_use_convoy(merchant), "no convoy outside a campaign")
+	Campaign.active = true
+	ally.items.assign([Items.make("Cheap Sword")])
+	await open_menu_in_place(ally)
+	await pick("Convoy")
+	check_eq(b.state, Battle.State.CONVOY, "the convoy screen opens")
+	await press(KEY_Z)
+	check(ally.items.is_empty() and Campaign.convoy.size() == 2, "its item goes into the convoy")
+	check_eq(b.input.convoy.column, 1, "nothing left to give: the cursor moves to the convoy")
+	await press(KEY_Z)
+	check(ally.items.size() == 1 and Campaign.convoy.size() == 1, "and takes one back")
+	await press(KEY_X)
+	check_eq(b.input.menus.context, "unit", "back to the unit menu")
+	check(not ally.has_acted, "using the convoy doesn't end the turn")
+	b.ui.hide_menu()
+	Campaign.active = false
+	Campaign.convoy = convoy_before
+
+
 func test_map_shop_limited_stock() -> void:
 	var lord := unit_named("Lord")
 	var shop_cell := Vector2i(4, 2)

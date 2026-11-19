@@ -54,15 +54,24 @@ static func take(entry: Dictionary) -> void:
 		entry.count -= 1
 
 
-static func can_afford(item_name: String, gold: int) -> bool:
-	return Items.cost(item_name) > 0 and Items.cost(item_name) <= gold
+## What `buyer` pays for `item_name`: its price, less the buyer's discount (Bargain:
+## Skills "buy_discount", in shops on the map). No buyer (the prep screen): the price.
+static func buy_price(item_name: String, buyer: Unit = null) -> int:
+	var price := Items.cost(item_name)
+	if buyer == null:
+		return price
+	return price - price * clampi(Skills.highest(buyer, "buy_discount", 0), 0, 100) / 100
 
 
-## Why an entry can't be bought with `gold`, or "".
-static func buy_problem(entry: Dictionary, gold: int) -> String:
+static func can_afford(item_name: String, gold: int, buyer: Unit = null) -> bool:
+	return Items.cost(item_name) > 0 and buy_price(item_name, buyer) <= gold
+
+
+## Why an entry can't be bought with `gold` (by `buyer`, see buy_price), or "".
+static func buy_problem(entry: Dictionary, gold: int, buyer: Unit = null) -> String:
 	if sold_out(entry):
 		return TranslationServer.translate("{item} is sold out.").format({"item": entry.item})
-	if not can_afford(entry.item, gold):
+	if not can_afford(entry.item, gold, buyer):
 		return TranslationServer.translate("Not enough gold for {item}.").format({"item": entry.item})
 	return ""
 

@@ -68,7 +68,7 @@ ignore them). Default promotion bonus: HP +3, MP +1, STR +1, DEX +1, AGI +1, DEF
 |---|---|---|---|---|---|---|
 | Performer | sword | foot | Dance | Lv 10 Footwork, Lv 20 Encore | INT 25, DEX 28, AGI 30 | – |
 | Flagbearer | spear | foot | Inspire | Lv 10 Muster, Lv 20 Hold the Line | STR 24, INT 25, DEX 24, AGI 21, DEF 27 | – |
-| Merchant | axe | foot | – | – | – | – |
+| Merchant | axe | foot | Bargain, Inventory | – | – | – |
 
 ### Trainees (tier 0)
 
@@ -282,6 +282,7 @@ Mounts for promoted riders only, and the promoted foot classes that can ride the
 | Aloft | +15 Avo over water, mountains, fences, fallen trunks and the abyss. | Flier (Lv 10) |
 | Ambush | +15 Hit in forests and thickets. | Tracker (Lv 10) |
 | Barding | Effective weapons and spells aren't effective against it. | Cataphract (Lv 20) |
+| Bargain | Pays 25% less in shops on the map (not the prep Shop; selling is unchanged). | Merchant (innate) |
 | Battering | Effective against breakable tiles (cracked walls, doors, trunks): triple weapon might. | Charger (Lv 10) |
 | Beast Tamer | Can Tame a foe's Beasts too, not just its Steeds: a Spooked one, or one worn down to half HP, joins its side as a mount. | Beastmaster (innate) |
 | Big Game | +5 Atk and +15 Hit against mounted foes (horses and fliers) and beasts. | Huntsman (Lv 20) |
@@ -340,6 +341,7 @@ Mounts for promoted riders only, and the promoted foot classes that can ride the
 | Holy Strike | Its weapon strikes hit the lower of the foe's DEF and magic defense. | Paladin (Lv 20) |
 | Impale | +25 Crit against mounted foes (horses and fliers). | Hoplite (innate) |
 | Inspire | Inspire: every adjacent ally gets +STR/DEF until your next phase (+1, plus 1 every 5 levels). | Flagbearer (innate) |
+| Inventory | Convoy: use the convoy on the map. Allies next to it can too. | Merchant (innate) |
 | Ironscale | Takes 2 less damage from each weapon strike. | Scaleknight (innate) |
 | Killing Machine | Doubles its Crit chance. | Assassin (innate) |
 | Lifetaker | Recovers 50% of max HP after defeating a foe, on either phase. | Harbinger (Lv 20) |

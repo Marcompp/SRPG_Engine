@@ -6,7 +6,8 @@ class_name Battle
 
 ## What input is accepted right now: BUSY while anything animates, GAME_OVER at the end.
 ## FORMATION: the prep screen's Check Map, before the battle starts (see BattleInput).
-enum State { IDLE, FORMATION, SELECTED, MENU, TARGETING, AREA_TARGET, TRADE, SHOP, RANCH, STATUS, UNIT_LIST, OBJECTIVE, OPTIONS, CHOICE, DIALOGUE, BUSY, GAME_OVER }
+enum State { IDLE, FORMATION, SELECTED, MENU, TARGETING, AREA_TARGET, TRADE, SHOP, RANCH, STATUS, UNIT_LIST, OBJECTIVE, OPTIONS, CHOICE, DIALOGUE, BUSY, GAME_OVER,
+	CONVOY }
 
 @onready var map: BattleMap = $Map
 @onready var units_root: Node2D = $Units

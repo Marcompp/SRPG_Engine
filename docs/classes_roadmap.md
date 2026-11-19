@@ -46,10 +46,9 @@ after). A unit placed straight into a promoted class takes as its base the paren
 listing it earliest (`Classes.bases_of`).
 
 **Decisions left:**
-- **Juggernaut has 3 parents in the first two slots** (Guard, Sentry, Bruiser; default
-  at most 2).
-- **Warder's slot 2:** Battlemage (the ideas file's order, used for now) or Chaplain.
-- **Druid:** special or not.
+- *Settled 2026-11-19:* the Warder's slot 2 stays Battlemage and the Druid isn't
+  special, for now; the Juggernaut's 3 parents in the first two slots (Guard, Sentry,
+  Bruiser) are an accepted exception.
 - **Skills, caps and promotion bonuses** for every new class (deferred).
 - **Map sprite cells:** Skirmisher (1, 1), Bruiser (2, 2) and Fencer (3, 4) on the tier
   1 sheet; the Warder and Shaman need room (the staff column is full); tier 2 cells for
@@ -124,6 +123,11 @@ map sprite, and whether trainees list it.
   is fine. Otherwise a stat skill (Guard: Defense +2, Sentry: Max HP +5).
 
 ### 5. [~] Merchant (special, standalone)
+
+Built 2026-11-19: Bargain (`buy_discount=25`: 25% off in map shops, via
+`Shop.buy_price`; not in prep, not when selling) and Inventory (`convoy_reach=1`: a
+Convoy command on the map for it and adjacent army units, `BattleConvoy`, put and
+take, doesn't end the turn). Left: its mastery, caps and map sprite.
 
 - Axes. Innates **Bargain** (lower shop prices) and **Inventory** (the unit and the
   units next to it can use the convoy). Its own caps; masteries possible.

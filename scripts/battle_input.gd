@@ -16,6 +16,7 @@ var menus := BattleMenus.new(self)
 var targeting := BattleTargeting.new(self)
 var trade := BattleTrade.new(self)
 var shop := BattleShop.new(self)
+var convoy := BattleConvoy.new(self)
 var ranch := BattleRanch.new(self)
 var formation := BattleFormation.new(self)
 
@@ -245,6 +246,13 @@ func _unhandled_input(event: InputEvent) -> void:
 				trade.accept()
 			elif cancel:
 				trade.cancel()
+		Battle.State.CONVOY:
+			if dir != Vector2i.ZERO:
+				convoy.move(dir)
+			elif accept:
+				convoy.accept()
+			elif cancel:
+				convoy.cancel()
 		Battle.State.SHOP:
 			if dir != Vector2i.ZERO:
 				shop.move(dir)
@@ -323,6 +331,8 @@ func _accept_valid() -> bool:
 			return not battle.ui.menu_disabled.has(battle.ui.menu_index)
 		Battle.State.SHOP:
 			return shop.can_accept()
+		Battle.State.CONVOY:
+			return convoy.can_accept()
 		Battle.State.RANCH:
 			return ranch.can_accept()
 	return true

@@ -138,6 +138,8 @@ func open_unit_menu() -> void:
 		unable.call()
 	if not battle.actions.trade_partners(selected).is_empty():
 		options.append("Trade")  # i18n
+	if battle.actions.can_use_convoy(selected):
+		options.append("Convoy")  # i18n
 	if not battle.actions.shove_targets(selected).is_empty():
 		options.append("Shove")  # i18n
 	if not battle.actions.drag_back_targets(selected).is_empty():
@@ -435,6 +437,8 @@ func accept() -> void:
 					open_unload_menu()
 				"Trade":
 					targeting.start_units("trade", battle.actions.trade_partners(selected))
+				"Convoy":
+					input.convoy.open()
 				"Steal":
 					targeting.start_units("steal", battle.actions.steal_targets(selected))
 				"Talk":

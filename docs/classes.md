@@ -470,8 +470,10 @@ enhance it.
     two deployment slots, and that is the cost.
 - **Flagbearer:** Inspire buffs adjacent allies; Muster extends it, Hold the Line makes
   it cleanse.
-- **Merchant** (axe, doesn't ride): Bargain (lower shop prices) and Inventory (it and
-  adjacent units can use the convoy), both still to design and build. *Added 2026-11-19 without skills or caps (to design).*
+- **Merchant** (axe, doesn't ride): **Bargain** pays 25% less in shops on the map (not
+  in prep; selling unchanged); **Inventory** gives it and the army units next to it a
+  Convoy command on the map, working like the prep screen's Convoy (put and take; it
+  doesn't end the turn). *Built 2026-11-19; no mastery or caps yet.*
 - **Beast** (*built 2026-11-09*): no weapon types, not a class a unit reclasses into. For
   non-humanoid monsters and animals (wild Bears, Wyverns, Drakes, Sea Serpents) and
   transformed states (Werewolves, Dragons). They fight with natural weapons

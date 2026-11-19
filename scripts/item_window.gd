@@ -96,6 +96,57 @@ func show_trade(left: Unit, right: Unit, cursor: Vector2i, held: Vector2i, scree
 				warn.add_theme_color_override("font_color", PrepUi.WARN)
 
 
+## The convoy on the map (BattleConvoy), laid out like Trade: `u`'s items on the left,
+## the convoy on the right (scrolling to keep the cursor in view, with how many it
+## holds). `column`: 0 the unit's side, 1 the convoy's; `index` the row; `news` (the
+## last move's outcome) in a strip under them.
+func show_convoy(u: Unit, convoy: Array, column: int, index: int, news: String, screen: Vector2) -> void:
+	_clear()
+	visible = true
+	var height := HEAD + Unit.MAX_ITEMS * ROW + 70
+	var gap := 40.0
+	var x0 := (screen.x - 2 * TRADE_WIDTH - gap) / 2.0
+	var y := screen.y - BattleUI.MARGIN - height
+	var arrow := PrepUi.label(self, "⇄", Vector2(x0 + TRADE_WIDTH, y + height / 2.0 - 24), &"TitleLabel", 30)
+	arrow.size.x = gap
+	arrow.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	# The unit.
+	var left := Rect2(x0, y, TRADE_WIDTH, height)
+	PrepUi.panel(self, left)
+	PrepUi.unit_head(self, u, left, HEAD)
+	for i in Unit.MAX_ITEMS:
+		var r := Rect2(left.position.x + 56, left.position.y + HEAD + 8 + i * ROW, TRADE_WIDTH - 82, ROW)
+		if column == 0 and i == index:
+			PrepUi.band(self, Rect2(r.position.x - 46, r.position.y, r.size.x + 60, ROW))
+		var it: Dictionary = u.items[i] if i < u.items.size() else {}
+		var note: String = TranslationServer.translate("E") if i == u.equipped_index() else PrepUi.wear_note(it)
+		PrepUi.item_row(self, it, r, note, not it.is_empty() and Items.is_weapon(it) and not u.can_wield(it))
+	# The convoy: a window of rows around the cursor.
+	var right := Rect2(x0 + TRADE_WIDTH + gap, y, TRADE_WIDTH, height)
+	PrepUi.panel(self, right)
+	PrepUi.label(self, TranslationServer.translate("Convoy ({n})").format({"n": convoy.size()}),
+		right.position + Vector2(28, 22), &"TitleLabel", 26)
+	var shown := Unit.MAX_ITEMS
+	var first := clampi((index if column == 1 else 0) - shown / 2, 0, maxi(0, convoy.size() - shown))
+	for i in shown:
+		var row := first + i
+		var r := Rect2(right.position.x + 56, right.position.y + HEAD + 8 + i * ROW, TRADE_WIDTH - 82, ROW)
+		if column == 1 and row == index:
+			PrepUi.band(self, Rect2(r.position.x - 46, r.position.y, r.size.x + 60, ROW))
+		var it: Dictionary = convoy[row] if row < convoy.size() else {}
+		PrepUi.item_row(self, it, r, PrepUi.wear_note(it), not it.is_empty() and Items.is_weapon(it) and not u.can_wield(it))
+	if convoy.is_empty():
+		PrepUi.label(self, TranslationServer.translate("(empty)"), right.position + Vector2(56, HEAD + 14), &"SubLabel", 20)
+	if first > 0:
+		PrepUi.label(self, "▲", Vector2(right.end.x - 40, right.position.y + HEAD - 18), &"SubLabel", 18)
+	if first + shown < convoy.size():
+		PrepUi.label(self, "▼", Vector2(right.end.x - 40, right.end.y - 70), &"SubLabel", 18)
+	if news != "":
+		var strip := Rect2(left.position.x + 22, left.end.y - 50, left.size.x - 44, 36)
+		PrepUi.box(self, strip, Color(UiTheme.GOLD, 0.10), Color(UiTheme.GOLD, 0.4))
+		PrepUi.label(self, news, strip.position + Vector2(12, 4), &"", 18)
+
+
 func close() -> void:
 	_clear()
 	visible = false

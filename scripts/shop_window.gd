@@ -74,7 +74,7 @@ func show_shop(u: Unit, shop: Dictionary, tab: int, index: int, news: String, us
 		it = Items.make(stock[index].item) if tab == 0 else u.items[index]
 	var change := 0
 	if not it.is_empty():
-		change = -Items.cost(it.name) if tab == 0 else Items.sell_price(it)
+		change = -Shop.buy_price(it.name, u) if tab == 0 else Items.sell_price(it)
 	var keeper: Dictionary = shop.get("keeper", {})
 	_top(keeper, Shop.keeper_line(keeper, ["buy", "sell"][tab]), news, gold, change)
 
@@ -131,7 +131,7 @@ func _tabs(tab: int) -> void:
 ## it can't be had.
 func _stock_row(entry: Dictionary, r: Rect2, gold: int, u: Unit) -> void:
 	var item := Items.make(entry.item)
-	var faded := Shop.buy_problem(entry, gold) != "" or (not Campaign.active and u.items.size() >= Unit.MAX_ITEMS)
+	var faded := Shop.buy_problem(entry, gold, u) != "" or (not Campaign.active and u.items.size() >= Unit.MAX_ITEMS)
 	PrepUi.item_row(_view, item, Rect2(r.position.x, r.position.y, 420, r.size.y), "", faded)
 	var left := Shop.left(entry)
 	if left >= 0:
@@ -139,8 +139,11 @@ func _stock_row(entry: Dictionary, r: Rect2, gold: int, u: Unit) -> void:
 			r.position.x + 520, r.position.y + 6, &"SubLabel", 19)
 		if left == 0:
 			l.add_theme_color_override("font_color", PrepUi.FADED)
-	var p := PrepUi.label_right(_view, PrepUi.thousands(Items.cost(entry.item)), r.end.x, r.position.y + 6, &"", 20)
-	p.add_theme_color_override("font_color", PrepUi.FADED if faded else UiTheme.GOLD_BRIGHT)
+	# Bargain's price (Shop.buy_price), shown as such.
+	var price := Shop.buy_price(entry.item, u)
+	var p := PrepUi.label_right(_view, PrepUi.thousands(price), r.end.x, r.position.y + 6, &"", 20)
+	p.add_theme_color_override("font_color", PrepUi.FADED if faded else
+		(PrepUi.GOOD if price < Items.cost(entry.item) else UiTheme.GOLD_BRIGHT))
 
 
 func _sell_row(item: Dictionary, r: Rect2) -> void:
