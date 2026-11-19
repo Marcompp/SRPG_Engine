@@ -146,8 +146,8 @@ unless as a deliberate map or game design decision. So:
   exception: Occultist → Sorcerer drops Hex (Sorcerer is the Occultist's slot 3 since
   2026-11-19).
 - **Promotion bonuses** (soft): not too different in overall power, but they can and
-  should differ a lot in specialisation. Totals run 12–14 counting MP (physical 13, heavy
-  12–13, casters 13–14); every class gains at least MP +2, since magic defence is
+  should differ a lot in specialisation. Foot totals run 12–14 counting MP (physical 13, heavy
+  12–13, casters 13–14; mounted 10–11); every class gains at least MP +2, since magic defence is
   current MP (default: HP +3, MP +3, +1 to STR, DEX, AGI and DEF).
 - **Split promotions only where a second identity exists** (soft).
 
