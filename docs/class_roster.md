@@ -375,7 +375,7 @@ Mounts for promoted riders only, and the promoted foot classes that can ride the
 | Ram | Shove pushes up to 2 tiles (as far as the way is clear). | Bruiser (Lv 10) |
 | Reap | +15 Crit against foes at half HP or less. | Reaper (innate) |
 | Rend | Its weapon strikes ignore a quarter of the foe's DEF. | Dragoon (Lv 20) |
-| Riposte | +10 Hit and +5 Crit when attacked. | Fencer (Lv 10) |
+| Riposte | +5 Hit, +5 Crit and +5 Avo when attacked. | Fencer (Lv 10) |
 | Rough Rider | Sand, dunes, forests, thickets, hills, mountains, water, snow and ice cost 0.9 as much MOV (never under 1). | Outrider (Lv 10) |
 | Sacred Blade | Its weapon strikes count as Light (the undead are weak to it). | Faris (innate) |
 | Scamper | Can move again after acting, with the MOV it has left. | Urchin (Lv 20) |

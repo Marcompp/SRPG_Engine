@@ -880,13 +880,17 @@ func test_new_tier1_skills() -> void:
 	var pair := await _duel()
 	var lord: Unit = pair[0]
 	var brig: Unit = pair[1]
-	# Riposte: +10 Hit, +5 Crit when attacked, nothing when attacking.
+	# Riposte: +5 Hit, Crit and Avo when attacked, nothing when attacking.
 	var attacking: Dictionary = Combat.forecast(lord, brig, b.map).atk
 	var defending: Dictionary = Combat.forecast(brig, lord, b.map).def
 	lord.personal_skills.assign(["Riposte"])
 	check_eq(Combat.forecast(lord, brig, b.map).atk.hit, attacking.hit, "Riposte: nothing on its own attack")
 	var now: Dictionary = Combat.forecast(brig, lord, b.map).def
-	check_eq([now.hit, now.crit], [mini(defending.hit + 10, 100), mini(defending.crit + 5, 100)], "Riposte: +10 Hit, +5 Crit when attacked")
+	check_eq([now.hit, now.crit], [mini(defending.hit + 5, 100), mini(defending.crit + 5, 100)], "Riposte: +5 Hit and Crit when attacked")
+	var foe_hit: int = Combat.forecast(brig, lord, b.map).atk.hit
+	lord.personal_skills.clear()
+	check_eq(foe_hit, maxi(Combat.forecast(brig, lord, b.map).atk.hit - 5, 0), "and +5 Avo (the attacker's Hit drops by 5)")
+	lord.personal_skills.assign(["Riposte"])
 	lord.personal_skills.clear()
 	# Attunement: tile DEF and Avo bonuses x1.5, rounded down; plains stay 0.
 	var cell := Vector2i(-1, -1)

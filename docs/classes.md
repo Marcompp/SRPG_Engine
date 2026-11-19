@@ -351,7 +351,7 @@ Your run-of-the-mill, reliable units: mostly good combat stats.
 - **Fencer** (lord tier 1): formal and defensive, DEX-focused; a lord's sword class,
   so lords don't use everyone's classes. Its sturdiness should come from parrying and
   countering. Promotes to Spellsword and Swashbuckler (Swordmaster and Champion
-  after). Lv 10 **Riposte**: +10 Hit, +5 Crit when attacked (the "countering" half). *Added 2026-11-19.*
+  after). Lv 10 **Riposte**: +5 Hit, Crit and Avo when attacked (parrying and countering). *Added 2026-11-19.*
 - **Champion** (sword, axe; from Swordsman and Axeman in slot 2, then Corsair, Bruiser
   and Fencer): the strong, bulky, shield-carrying sword class, mostly
   well-rounded, with a viking feel; FE's Hero. Its innate is meant to be a shield parry,
