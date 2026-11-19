@@ -225,8 +225,11 @@ class changes what old saves load as.
   have it by character (Flagbearer, Performer 25), and casters can have STR. Anchors:
   Marksman DEX 30, Swordmaster AGI 30, Juggernaut DEF 30, Berserker STR 30, Phantom
   STR 20, Assassin DEF 20.
-- Mounted caps: see [mounts.md](mounts.md). Merchant (when built): STR 25, INT 25,
-  DEX 25, AGI 23, DEF 23.
+- **Distribution matters more than totals**; a point of total either way means little.
+  Compare heavy classes among themselves, and fliers with the mounted fliers.
+- Totals by category (2026-11-19): heavy 130–133; physical foot 126–132; casters
+  126–128; the Witch 122 (lives by flight); rogue line 122–123; special 121–123.
+- Mounted caps: see [mounts.md](mounts.md).
 
 ## Systems
 
@@ -321,11 +324,11 @@ Your run-of-the-mill, reliable units: mostly good combat stats.
 - **Fencer** (lord tier 1): formal and defensive, DEX-focused; a lord's sword class,
   so lords don't use everyone's classes. Its sturdiness should come from parrying and
   countering. Promotes to Spellsword and Swashbuckler (Swordmaster and Champion
-  after). *Added 2026-11-19 without skills or caps (to design).*
+  after). *Added 2026-11-19 without skills (to design).*
 - **Champion** (sword, axe; from Swordsman and Axeman in slot 2, then Corsair, Bruiser
   and Fencer): the strong, bulky, shield-carrying sword class, mostly
   well-rounded, with a viking feel; FE's Hero. Its innate is meant to be a shield parry,
-  distinct from the Swashbuckler. *Added 2026-11-19 without skills or caps (to design).*
+  distinct from the Swashbuckler. *Added 2026-11-19 without skills (to design).*
 
 ### Spears
 
@@ -340,7 +343,7 @@ Your run-of-the-mill, reliable units: mostly good combat stats.
 - **Commando** (spear, bow; name a placeholder, Ranger the leading candidate; from
   Footman in slot 2, then Archer and Sentry; later the Lancer's first promotion):
   fast infantry covering ranges 1 and 2 without magic, through its weapons rather than a
-  skill. Has to suit a lord. *Added 2026-11-19 without skills or caps (to design).*
+  skill. Has to suit a lord. *Added 2026-11-19 without skills (to design).*
 - **Gladiator** (from Skirmisher and Brute; the Footman's until 2026-11-19): the arena duelist, shining one-on-one away
   from the line (Solo Fighter). Crowd Pleaser stacks with each kill.
 
@@ -415,13 +418,13 @@ that can take a hit on the player side.
 - **Bruiser** (axe tier 1): player-phase melee armour, the look of a quarterback
   (padded, helmeted, charging). STR and DEF, less DEX than the Guard: the Guard holds a
   line, the Bruiser drives into one. Promotes to Vanguard and Juggernaut (Champion
-  third, leaving the armour). Skill hook idea: knockback, once shoving exists. *Added 2026-11-19 without skills or caps (to design).*
+  third, leaving the armour). Skill hook idea: knockback, once shoving exists. *Added 2026-11-19 without skills (to design).*
 - **Warder** (staff tier 1): the caster that can stand on the front line, the Monk's
   defensive mirror: warding spells, short-range healing. High DEF plus MP (magic
   defence) makes it tough both ways. Promotes to Stalwart and Battlemage (Chaplain
-  third). *Added 2026-11-19 without skills or caps (to design).*
+  third). *Added 2026-11-19 without skills (to design).*
 - **Stalwart** (staff, sword, spear; from Warder, then Guard and Monk at slot 3): the
-  premier armoured caster, a holy knight. *Added 2026-11-19 without skills or caps (to design).*
+  premier armoured caster, a holy knight. *Added 2026-11-19 without skills (to design).*
 
 ## Casters
 
@@ -443,17 +446,20 @@ that can take a hit on the player side.
 - **Witch** (the Occultist's slot 2): flies on a broom (innate **Flying**: flying
   movement, counts as a flier, like the Winged race skill) and keeps Hex. Can't
   mount (`rides=false`). Staves. Map sprite: special sheet, cell (4, 1). *Added
-  2026-11-19: no mastery or caps yet.*
+  2026-11-19: no mastery yet.*
 - **Shaman** (staff tier 1): informal, spiritual, tribal, more defensive; exoteric,
   support and terraforming spells. A Wizard reads as a wise man, hence Shaman → Wizard.
-  Promotes to Druid and Battlemage (Wizard, Warlock after). *Added 2026-11-19 without skills or caps (to design).*
-- **Battlemage** (staff, axe; from Shaman, then Mage, Axeman, Warder): the only foot
-  class with staff and axe. Identity open. *Added 2026-11-19 without skills or caps (to design).*
+  Promotes to Druid and Battlemage (Wizard, Warlock after). *Added 2026-11-19 without skills (to design).*
+- **Battlemage** (staff, axe; from Shaman, then Mage, Axeman, Warder): the casters'
+  bruiser, the most physical of them (top caster STR, DEF level with the Chaplain),
+  and among axe users one of the least lopsided. *Added 2026-11-19 without skills (to design).*
 - **Spellsword** (staff, sword; from Fencer, then Swordsman, Mage): more physical than
   the Sorcerer; its innate and caps must set it apart from the other sword-and-staff
-  classes (Sorcerer, Spellknight, Faris). *Added 2026-11-19 without skills or caps (to design).*
-- **Druid** (staff, bow; from Shaman, then Tracker, Monk): nature and terraforming;
-  has to differ from the Magus (same weapons). Special or not is open. *Added 2026-11-19 without skills or caps (to design).*
+  classes (Sorcerer, Spellknight, Faris). *Added 2026-11-19 without skills (to design).*
+- **Druid** (staff, bow; from Shaman, then Tracker, Monk): a bestial nature warrior
+  (running through the woods, howling with the wolves): the lowest DEX of any bow
+  user or caster, decent STR and AGI. Has to differ from the Magus (same weapons).
+  Not special, for now. *Added 2026-11-19 without skills (to design).*
 
 ## Standalone and special classes
 
@@ -473,7 +479,7 @@ enhance it.
 - **Merchant** (axe, doesn't ride): **Bargain** pays 25% less in shops on the map (not
   in prep; selling unchanged); **Inventory** gives it and the army units next to it a
   Convoy command on the map, working like the prep screen's Convoy (put and take; it
-  doesn't end the turn). *Built 2026-11-19; no mastery or caps yet.*
+  doesn't end the turn). *Built 2026-11-19; no mastery yet.*
 - **Beast** (*built 2026-11-09*): no weapon types, not a class a unit reclasses into. For
   non-humanoid monsters and animals (wild Bears, Wyverns, Drakes, Sea Serpents) and
   transformed states (Werewolves, Dragons). They fight with natural weapons

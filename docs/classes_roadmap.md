@@ -34,8 +34,8 @@ until that class is built.
 
 Every class exists in `classes.cfg` as a shell: weapons, movement, icon, promotions,
 `rides=false` for the Merchant and Witch, and both sides of the Unarmed Parade. All
-of them still lack skills (innates, Lv 10 and Lv 20), tier 2 and special caps, map
-sprites and promotion bonuses (they use the default). Steps marked `[~]` are at that
+of them still lack skills (innates, Lv 10 and Lv 20), map sprites and promotion
+bonuses (they use the default). Caps are set. Steps marked `[~]` are at that
 stage.
 
 New classes were added at slot 3 or later of existing lists, except the slot-2 changes
@@ -49,7 +49,12 @@ listing it earliest (`Classes.bases_of`).
 - *Settled 2026-11-19:* the Warder's slot 2 stays Battlemage and the Druid isn't
   special, for now; the Juggernaut's 3 parents in the first two slots (Guard, Sentry,
   Bruiser) are an accepted exception.
-- **Skills, caps and promotion bonuses** for every new class (deferred).
+- **Skills and promotion bonuses** for every new class (deferred). Caps are set
+  (2026-11-19), along with rebalanced caps for the Berserker, Gladiator, Mariner,
+  Swashbuckler, Sorcerer and Warlock.
+- **Mount cap with class caps:** `docs/mounts.md` agrees on 12, the code
+  (`Campaign.GBA_MOUNT_CAP`) uses 15. It decides how the Witch compares with the
+  mounted fliers.
 - **Map sprite cells:** Skirmisher (1, 1), Bruiser (2, 2) and Fencer (3, 4) on the tier
   1 sheet; the Warder and Shaman need room (the staff column is full); tier 2 cells for
   the six new tier 2 classes; a special-sheet cell for the Merchant.
@@ -127,7 +132,7 @@ map sprite, and whether trainees list it.
 Built 2026-11-19: Bargain (`buy_discount=25`: 25% off in map shops, via
 `Shop.buy_price`; not in prep, not when selling) and Inventory (`convoy_reach=1`: a
 Convoy command on the map for it and adjacent army units, `BattleConvoy`, put and
-take, doesn't end the turn). Left: its mastery, caps and map sprite.
+take, doesn't end the turn). Left: its mastery and map sprite.
 
 - Axes. Innates **Bargain** (lower shop prices) and **Inventory** (the unit and the
   units next to it can use the convoy). Its own caps; masteries possible.
@@ -247,7 +252,7 @@ later doesn't appear in a 2-option campaign; those are marked **slot 3+ only**.
 
 Built 2026-11-19: the Occultist's slot 2; innates Flying (new skill: flying movement and
 the flier tag) and Hex; `rides=false`; map sprite in the special sheet's cell (4, 1).
-Left: its mastery and caps.
+Left: its mastery.
 
 - An Occultist promotion; an Archwitch tier 3 can wait.
 - Its flying comes from the class (`move="flying"` with no mount), like a special case.
