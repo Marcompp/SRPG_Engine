@@ -362,9 +362,9 @@ func test_stable_and_mounted_promotion() -> void:
 	check_eq(fighter.unit_class, "Cataphract", "promoted while mounted")
 	check(fighter.tags.has("horse") and fighter.tags.has("heavy"), "a Cataphract counts as a horse and as heavy")
 	check_eq(fighter.branches, {"Horse": "Cataphract"}, "its foot class isn't picked yet")
-	check_eq(Campaign.dismount_options("Fighter"), ["Berserker", "Huntsman"], "on foot it would be the Axeman's promotions")
+	check_eq(Campaign.dismount_options("Fighter"), Classes.offered_promotions("Axeman"), "on foot it would be the Axeman's promotions")
 	Campaign.unassign_mount("Fighter")
-	check_eq(Campaign.army_unit("Fighter").unit_class, "Berserker", "the only one: no need to ask")
+	check_eq(Campaign.army_unit("Fighter").unit_class, Classes.offered_promotions("Axeman")[0], "unassigned: the first one")
 	check(not Campaign.can_promote(Campaign.army_unit("Fighter")), "promoted once, in both configurations")
 	# The prep screen has a Stable.
 	Campaign.save()

@@ -32,26 +32,23 @@ until that class is built.
 
 ## Status (2026-11-19)
 
-Every class but the Witch exists in `classes.cfg` as a shell: weapons, movement, icon,
-promotions, `rides=false` for the Merchant, and both sides of the Unarmed Parade. All
+Every class exists in `classes.cfg` as a shell: weapons, movement, icon, promotions,
+`rides=false` for the Merchant and Witch, and both sides of the Unarmed Parade. All
 of them still lack skills (innates, Lv 10 and Lv 20), tier 2 and special caps, map
 sprites and promotion bonuses (they use the default). Steps marked `[~]` are at that
 stage.
 
-New classes were added at slot 3 or later of existing lists, so what today's campaigns
-offer is unchanged. The ideas file's proposed slot-2 changes are listed under
-**Decisions left**.
+New classes were added at slot 3 or later of existing lists, except the slot-2 changes
+decided 2026-11-19: Swordsman → Swordmaster, Champion (Spellsword, Swashbuckler after);
+Axeman → Huntsman, Champion (Battlemage, Berserker after); Footman → Hoplite,
+Commando (Paviser, Chaplain after); Occultist → Warlock, Witch (Sorcerer, Wizard
+after). A unit placed straight into a promoted class takes as its base the parent
+listing it earliest (`Classes.bases_of`).
 
 **Decisions left:**
-- **Slot-2 reorders** from the ideas file (they change what 2-branch campaigns offer):
-  Swordsman → Champion in slot 2 (dropping Swashbuckler), Axeman → Champion in slot 2,
-  Footman → Commando in slot 2 (dropping Gladiator).
-- **Too many or too few parents in the first two slots** (default: at most 2), from the
-  roster's promotion graph: Gladiator, Swashbuckler and Juggernaut have 3; Champion
-  and Commando have none, so 2-branch campaigns never offer them. The reorders above
-  fix Gladiator, Champion and Commando.
+- **Juggernaut has 3 parents in the first two slots** (Guard, Sentry, Bruiser; default
+  at most 2).
 - **Warder's slot 2:** Battlemage (the ideas file's order, used for now) or Chaplain.
-- **The Witch:** its place in the Occultist's list, whether it's special, its mechanic.
 - **Druid:** special or not.
 - **Skills, caps and promotion bonuses** for every new class (deferred).
 - **Map sprite cells:** Skirmisher (1, 1), Bruiser (2, 2) and Fencer (3, 4) on the tier
@@ -242,7 +239,11 @@ later doesn't appear in a 2-option campaign; those are marked **slot 3+ only**.
 
 ## Phase 5: Witch
 
-### 15. [ ] Witch (staff; flies on a broom; can't mount)
+### 15. [~] Witch (staff; flies on a broom; can't mount)
+
+Built 2026-11-19: the Occultist's slot 2; innates Flying (new skill: flying movement and
+the flier tag) and Hex; `rides=false`; map sprite in the special sheet's cell (4, 1).
+Left: its mastery and caps.
 
 - An Occultist promotion; an Archwitch tier 3 can wait.
 - Its flying comes from the class (`move="flying"` with no mount), like a special case.

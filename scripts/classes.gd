@@ -205,10 +205,16 @@ static func is_mounted(class_id: String) -> bool:
 	return _mounted.has(class_id)
 
 
-## Classes that promote into `class_id`, in file order: tier 1 ones for a promoted
-## class, trainee ones for a tier 1 class (skips_to doesn't count).
+## Classes that promote into `class_id`: tier 1 ones for a promoted class, trainee ones
+## for a tier 1 class (skips_to doesn't count). Those listing it earliest come first
+## (a Chaplain's base is the Monk, its slot 1, not the Footman, its slot 4), then file
+## order: a unit placed straight into a promoted class takes the first as its base.
 static func bases_of(class_id: String) -> Array:
-	return DATA.keys().filter(func(id: String) -> bool: return promotions(id).has(class_id))
+	var found: Array = DATA.keys().filter(func(id: String) -> bool: return promotions(id).has(class_id))
+	var result: Array = []
+	for slot in range(found.reduce(func(m, id): return maxi(m, promotions(id).find(class_id)), 0) + 1):
+		result.append_array(found.filter(func(id: String) -> bool: return promotions(id).find(class_id) == slot))
+	return result
 
 
 ## Whether a unit with tier 1 foot class `base` and `branches` (as in foot_options) may

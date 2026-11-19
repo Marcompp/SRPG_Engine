@@ -143,7 +143,8 @@ unless as a deliberate map or game design decision. So:
   or roster can still put a unit in it. Mounted trees are their family's design and
   offer every available class.
 - **Units lose nothing on promotion** (strong, not unbreakable; to evaluate). Today's
-  exception: Occultist → Sorcerer drops Hex.
+  exception: Occultist → Sorcerer drops Hex (Sorcerer is the Occultist's slot 3 since
+  2026-11-19).
 - **Promotion bonuses** (soft): not too different in overall power, but they can and
   should differ a lot in specialisation.
 - **Split promotions only where a second identity exists** (soft).
@@ -315,14 +316,14 @@ Your run-of-the-mill, reliable units: mostly good combat stats.
   survives by dodging) and unremarkable attack (it kills with crits and personal procs),
   but very good at both. The hype-moment, aura class. Flow (+Avo after a kill) rewards
   the kill-and-dodge loop.
-- **Swashbuckler** (from Swordsman and Corsair): a movement specialist among foot units,
+- **Swashbuckler** (from Corsair and Fencer; Swordsman's slot 4 since 2026-11-19): a movement specialist among foot units,
   the agile road.
 - **Fencer** (lord tier 1): formal and defensive, DEX-focused; a lord's sword class,
   so lords don't use everyone's classes. Its sturdiness should come from parrying and
   countering. Promotes to Spellsword and Swashbuckler (Swordmaster and Champion
   after). *Added 2026-11-19 without skills or caps (to design).*
-- **Champion** (sword, axe; from Swordsman, Axeman, Corsair, Fencer, Bruiser, all slot 3
-  or later for now): the strong, bulky, shield-carrying sword class, mostly
+- **Champion** (sword, axe; from Swordsman and Axeman in slot 2, then Corsair, Bruiser
+  and Fencer): the strong, bulky, shield-carrying sword class, mostly
   well-rounded, with a viking feel; FE's Hero. Its innate is meant to be a shield parry,
   distinct from the Swashbuckler. *Added 2026-11-19 without skills or caps (to design).*
 
@@ -337,17 +338,17 @@ Your run-of-the-mill, reliable units: mostly good combat stats.
   stats, especially DEF and DEX. Impale punishes mounted units; Discipline is a flat,
   reliable mastery.
 - **Commando** (spear, bow; name a placeholder, Ranger the leading candidate; from
-  Footman, Archer and Sentry, slot 3 for now; later the Lancer's first promotion):
+  Footman in slot 2, then Archer and Sentry; later the Lancer's first promotion):
   fast infantry covering ranges 1 and 2 without magic, through its weapons rather than a
   skill. Has to suit a lord. *Added 2026-11-19 without skills or caps (to design).*
-- **Gladiator** (from Footman and Brute): the arena duelist, shining one-on-one away
+- **Gladiator** (from Skirmisher and Brute; the Footman's until 2026-11-19): the arena duelist, shining one-on-one away
   from the line (Solo Fighter). Crowd Pleaser stacks with each kill.
 
 ### Axes
 
 - **Axeman:** raw power, less accuracy. Closer to FE5's Axe Fighters than to GBA FE's
   Fighters.
-- **Berserker** (from Axeman and Brute): high risk, high reward. As a player unit,
+- **Berserker** (from Brute; Axeman's slot 4 since 2026-11-19): high risk, high reward. As a player unit,
   ideally like FE6's Berserkers: either they miss, or they one-shot. Fury turns misses
   into the next strike's crit.
 - **Huntsman** (from Axeman and Tracker): imagined as FE's Warrior, a big class with
@@ -439,6 +440,10 @@ that can take a hit on the player side.
 - **Warlock:** the Occultist's own road. Staves only, status spells and a
   self-sacrificial game plan; the highest-HP caster. Martyrdom pays off Blood Magic.
   *Open:* its own innate (it borrows Hex).
+- **Witch** (the Occultist's slot 2): flies on a broom (innate **Flying**: flying
+  movement, counts as a flier, like the Winged race skill) and keeps Hex. Can't
+  mount (`rides=false`). Staves. Map sprite: special sheet, cell (4, 1). *Added
+  2026-11-19: no mastery or caps yet.*
 - **Shaman** (staff tier 1): informal, spiritual, tribal, more defensive; exoteric,
   support and terraforming spells. A Wizard reads as a wise man, hence Shaman → Wizard.
   Promotes to Druid and Battlemage (Wizard, Warlock after). *Added 2026-11-19 without skills or caps (to design).*
@@ -652,7 +657,7 @@ element), Howler (pop-culture echo), Squire (tier 0 named for a combat role), Sp
 - Feast (Alpha mastery) is Sol renamed, against the hard ruling that Luna and Sol are
   never class skills. Kept for now; the user is unconvinced.
 - Whether "units lose nothing on promotion" becomes firmer (Occultist → Sorcerer drops
-  Hex).
+  Hex; slot 3 now).
 - How the mastery level is defined; how tier 3 promotion works.
 - *Idea:* heavy mounted classes get less MOV than their family's other classes (subject
   to balance).
