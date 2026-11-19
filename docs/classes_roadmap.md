@@ -30,6 +30,38 @@ until that class is built.
 - **The Skirmisher has no innate** for now; not every tier 1 class needs one
   (2026-11-19).
 
+## Status (2026-11-19)
+
+Every class but the Witch exists in `classes.cfg` as a shell: weapons, movement, icon,
+promotions, `rides=false` for the Merchant, and both sides of the Unarmed Parade. All
+of them still lack skills (innates, Lv 10 and Lv 20), tier 2 and special caps, map
+sprites and promotion bonuses (they use the default). Steps marked `[~]` are at that
+stage.
+
+New classes were added at slot 3 or later of existing lists, so what today's campaigns
+offer is unchanged. The ideas file's proposed slot-2 changes are listed under
+**Decisions left**.
+
+**Decisions left:**
+- **Slot-2 reorders** from the ideas file (they change what 2-branch campaigns offer):
+  Swordsman → Champion in slot 2 (dropping Swashbuckler), Axeman → Champion in slot 2,
+  Footman → Commando in slot 2 (dropping Gladiator).
+- **Too many or too few parents in the first two slots** (default: at most 2), from the
+  roster's promotion graph: Gladiator, Swashbuckler and Juggernaut have 3; Champion
+  and Commando have none, so 2-branch campaigns never offer them. The reorders above
+  fix Gladiator, Champion and Commando.
+- **Warder's slot 2:** Battlemage (the ideas file's order, used for now) or Chaplain.
+- **The Witch:** its place in the Occultist's list, whether it's special, its mechanic.
+- **Druid:** special or not.
+- **Skills, caps and promotion bonuses** for every new class (deferred).
+- **Map sprite cells:** Skirmisher (1, 1), Bruiser (2, 2) and Fencer (3, 4) on the tier
+  1 sheet; the Warder and Shaman need room (the staff column is full); tier 2 cells for
+  the six new tier 2 classes; a special-sheet cell for the Merchant.
+- **Trainee lists:** whether trainees promote or skip into any new class.
+- **Old save names:** Battlemage and Shaman were old ids (the Wayfarer's and
+  Occultist's before 2026-10-25); they're off `renames.cfg` now, as the database editor
+  does when a name is reused.
+
 ## Phase 1: foundations
 
 These steps come first because nearly every new tier 2 class is a third or later
@@ -75,17 +107,16 @@ Built 2026-11-19: the class (promotes to Mariner, Gladiator, then Vanguard), its
 Unarmed Parade units, its classes.md entry. Left: its Lv 10 skill (decided later), its
 map sprite, and whether trainees list it.
 
-
 - The self-taught sibling of the Footman: more STR, less DEF and DEX, a little more AGI.
   No innate for now.
 - Promotes to Mariner and Gladiator, with Vanguard reserved for slot 3.
 - Map sprite: tier 1 sheet, cell (1, 1).
 - Rascal, Lass and Farmhand could list it in their `promotes_to` and `skips_to` lists.
-- The Footman's slot 2 moves from Gladiator to Commando in step 6, not here.
+- The Footman's slot 2 moving from Gladiator to Commando is a decision left (see Status).
 - *Question:* its Lv 10 skill. It must not repeat the Footman's or Axeman's (soft
   rule on overlapping skills).
 
-### 4. [ ] Bruiser (heavy axe tier 1)
+### 4. [~] Bruiser (heavy axe tier 1)
 
 - Player-phase melee armour: STR and DEF, less DEX than the Guard. The Guard holds a
   line; the Bruiser drives into one.
@@ -95,7 +126,7 @@ map sprite, and whether trainees list it.
   "shoving enemies" to-do item, and it changes position, not damage, so the hard rule
   is fine. Otherwise a stat skill (Guard: Defense +2, Sentry: Max HP +5).
 
-### 5. [ ] Merchant (special, standalone)
+### 5. [~] Merchant (special, standalone)
 
 - Axes. Innates **Bargain** (lower shop prices) and **Inventory** (the unit and the
   units next to it can use the convoy). Its own caps; masteries possible.
@@ -117,7 +148,7 @@ are (2, 2), (0, 3), (2, 3) and row 4. Champion is pencilled in at (2, 2).
 The parent slots below come from the ideas file. A class reachable only from slot 3 or
 later doesn't appear in a 2-option campaign; those are marked **slot 3+ only**.
 
-### 6. [ ] Champion (sword, axe)
+### 6. [~] Champion (sword, axe)
 
 - The sturdy, shield-carrying sword class: well-rounded, with a viking feel. Its
   innate is a shield parry. It has to stand apart from the Swashbuckler.
@@ -130,7 +161,7 @@ later doesn't appear in a 2-option campaign; those are marked **slot 3+ only**.
   and the Princess campaign's units are offered. Check the campaign and level data that
   name Swashbuckler or Gladiator.
 
-### 7. [ ] Commando (spear, bow); the name is a placeholder
+### 7. [~] Commando (spear, bow); the name is a placeholder
 
 - Fast infantry that covers ranges 1 and 2 without magic. The coverage comes from its
   weapons, not from a skill.
@@ -143,14 +174,14 @@ later doesn't appear in a 2-option campaign; those are marked **slot 3+ only**.
   - Lancer, slot 1, later.
 - *Questions:* the final name. Whether the Tracker's "Ranger" idea is the same class.
 
-### 8. [ ] Battlemage (staff, axe)
+### 8. [~] Battlemage (staff, axe)
 
 - Parents: Shaman (slot 2), Mage (slot 3), Axeman (slot 3), Warder (slot 4).
 - Until the Shaman exists, it's **slot 3+ only**.
 - *Questions:* identity. Ideas: a melee caster, an MP-fed axe user, or a "terraforming
   bruiser". Its tier 3 (Archmage or Exemplar) can wait.
 
-### 9. [ ] Spellsword (staff, sword)
+### 9. [~] Spellsword (staff, sword)
 
 - More physical than the Sorcerer.
 - Parents: Fencer (slot 1, step 12), Swordsman (slot 3), Mage (slot 4).
@@ -159,7 +190,7 @@ later doesn't appear in a 2-option campaign; those are marked **slot 3+ only**.
   use sword and staff. Its weapons alone won't, so its innate and caps must. It could
   also wait for the Fencer.
 
-### 10. [ ] Druid (staff, bow)
+### 10. [~] Druid (staff, bow)
 
 - Parents: Shaman (slot 1), Tracker (slot 3), Monk (slot 4).
 - *Questions:*
@@ -167,7 +198,7 @@ later doesn't appear in a 2-option campaign; those are marked **slot 3+ only**.
   - Its kit needs to differ from the Magus, which uses the same weapons on a camel.
     Nature or terraforming spells are an obvious direction.
 
-### 11. [ ] Stalwart (heavy; staff, sword, spear)
+### 11. [~] Stalwart (heavy; staff, sword, spear)
 
 - The premier armoured caster: a holy knight.
 - Parents: Warder (slot 1), Guard (slot 3), Monk (slot 3).
@@ -176,7 +207,7 @@ later doesn't appear in a 2-option campaign; those are marked **slot 3+ only**.
 
 ## Phase 4: tier 1 classes that need phase 3
 
-### 12. [ ] Fencer (sword tier 1, lord)
+### 12. [~] Fencer (sword tier 1, lord)
 
 - Formal and defensive, DEX-focused; more defensive than the Swordsman and Corsair.
   One of the lord tier 1 classes, so lords don't use the same classes as everyone else.
@@ -188,7 +219,7 @@ later doesn't appear in a 2-option campaign; those are marked **slot 3+ only**.
     planned as a shield parry. Keep the two distinct, or make one lead into the other.
   - Its Lv 10 skill.
 
-### 13. [ ] Warder (heavy staff tier 1)
+### 13. [~] Warder (heavy staff tier 1)
 
 - The caster that can stand on the front line: defensive and warding spells,
   short-range healing. The defensive mirror of the Monk.
@@ -200,7 +231,7 @@ later doesn't appear in a 2-option campaign; those are marked **slot 3+ only**.
     lays down the armour) or Battlemage.
   - Juggernaut's skill Warding echoes the class name. Rename one?
 
-### 14. [ ] Shaman (staff tier 1)
+### 14. [~] Shaman (staff tier 1)
 
 - Informal, spiritual, tribal, more defensive. Exoteric, support and terraforming
   spells.

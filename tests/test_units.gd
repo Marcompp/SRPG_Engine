@@ -357,8 +357,8 @@ func test_class_data_is_consistent() -> void:
 		for p in c.get("skips_to", []):
 			check(trainee and Classes.DATA.has(p) and Classes.DATA[p].get("promoted", false),
 				"%s: a trainee skipping to a promoted class (%s)" % [id, p])
-	check_eq(Classes.promotions("Guard"), ["Juggernaut", "Vanguard"], "Guard -> Juggernaut or Vanguard")
-	check_eq(Classes.promotions("Sentry"), ["Juggernaut", "Paviser"], "Sentry -> Juggernaut or Paviser")
+	check_eq(Classes.offered_promotions("Guard"), ["Juggernaut", "Vanguard"], "Guard -> Juggernaut or Vanguard (by default)")
+	check_eq(Classes.offered_promotions("Sentry"), ["Juggernaut", "Paviser"], "Sentry -> Juggernaut or Paviser (by default)")
 	var lord := unit_named("Lord")
 	lord.level = 7
 	lord.set_class("Swordmaster")

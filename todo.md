@@ -93,8 +93,8 @@ Spellsword, Druid, Stalwart, Witch) is planned in [docs/classes_roadmap.md](docs
 - [ ] Rework Big Game (Huntsman) and Wyrmbane (Dragoon)
 - [ ] (idea, subject to balance) Heavy mounted classes (Cataphract, Harbinger, Scaleknight)
   get less MOV than their family's other classes; today MOV comes only from the mount
-- [ ] Merchant, a special class: uses axes, with the innate skills Bargain (lower shop prices)
-  and Inventory (the unit and adjacent units can use the convoy)
+- [ ] Merchant's skills: Bargain (lower shop prices) and Inventory (the unit and adjacent
+  units can use the convoy); the class exists ([docs/classes_roadmap.md](docs/classes_roadmap.md))
 - [ ] (low priority) A third set of tier 1 classes for lords:
   - Sword: Fencer, promoting to Swashbuckler or Vanguard/Duelist
   - Spear: Lancer, promoting to Hoplite or Vanguard

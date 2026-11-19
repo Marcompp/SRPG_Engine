@@ -317,8 +317,14 @@ Your run-of-the-mill, reliable units: mostly good combat stats.
   the kill-and-dodge loop.
 - **Swashbuckler** (from Swordsman and Corsair): a movement specialist among foot units,
   the agile road.
-- *Idea:* a slower, sturdier sword class (FE's Mercenary to the Swordsman's Myrmidon).
-  **Fencer** fits best if its sturdiness comes from parrying and countering.
+- **Fencer** (lord tier 1): formal and defensive, DEX-focused; a lord's sword class,
+  so lords don't use everyone's classes. Its sturdiness should come from parrying and
+  countering. Promotes to Spellsword and Swashbuckler (Swordmaster and Champion
+  after). *Added 2026-11-19 without skills or caps (to design).*
+- **Champion** (sword, axe; from Swordsman, Axeman, Corsair, Fencer, Bruiser, all slot 3
+  or later for now): the strong, bulky, shield-carrying sword class, mostly
+  well-rounded, with a viking feel; FE's Hero. Its innate is meant to be a shield parry,
+  distinct from the Swashbuckler. *Added 2026-11-19 without skills or caps (to design).*
 
 ### Spears
 
@@ -330,6 +336,10 @@ Your run-of-the-mill, reliable units: mostly good combat stats.
 - **Hoplite:** almost a reward for sticking with the most boring class. Good, balanced
   stats, especially DEF and DEX. Impale punishes mounted units; Discipline is a flat,
   reliable mastery.
+- **Commando** (spear, bow; name a placeholder, Ranger the leading candidate; from
+  Footman, Archer and Sentry, slot 3 for now; later the Lancer's first promotion):
+  fast infantry covering ranges 1 and 2 without magic, through its weapons rather than a
+  skill. Has to suit a lord. *Added 2026-11-19 without skills or caps (to design).*
 - **Gladiator** (from Footman and Brute): the arena duelist, shining one-on-one away
   from the line (Solo Fighter). Crowd Pleaser stacks with each kill.
 
@@ -401,6 +411,16 @@ that can take a hit on the player side.
 - **Paviser** (from Archer and Sentry): the armoured archer behind a pavise. Bulwark
   covers the archer's weak spot up close with fixed numbers (it had a proc at first);
   Mantlet halves ranged damage on a DEX% chance.
+- **Bruiser** (axe tier 1): player-phase melee armour, the look of a quarterback
+  (padded, helmeted, charging). STR and DEF, less DEX than the Guard: the Guard holds a
+  line, the Bruiser drives into one. Promotes to Vanguard and Juggernaut (Champion
+  third, leaving the armour). Skill hook idea: knockback, once shoving exists. *Added 2026-11-19 without skills or caps (to design).*
+- **Warder** (staff tier 1): the caster that can stand on the front line, the Monk's
+  defensive mirror: warding spells, short-range healing. High DEF plus MP (magic
+  defence) makes it tough both ways. Promotes to Stalwart and Battlemage (Chaplain
+  third). *Added 2026-11-19 without skills or caps (to design).*
+- **Stalwart** (staff, sword, spear; from Warder, then Guard and Monk at slot 3): the
+  premier armoured caster, a holy knight. *Added 2026-11-19 without skills or caps (to design).*
 
 ## Casters
 
@@ -419,6 +439,16 @@ that can take a hit on the player side.
 - **Warlock:** the Occultist's own road. Staves only, status spells and a
   self-sacrificial game plan; the highest-HP caster. Martyrdom pays off Blood Magic.
   *Open:* its own innate (it borrows Hex).
+- **Shaman** (staff tier 1): informal, spiritual, tribal, more defensive; exoteric,
+  support and terraforming spells. A Wizard reads as a wise man, hence Shaman → Wizard.
+  Promotes to Druid and Battlemage (Wizard, Warlock after). *Added 2026-11-19 without skills or caps (to design).*
+- **Battlemage** (staff, axe; from Shaman, then Mage, Axeman, Warder): the only foot
+  class with staff and axe. Identity open. *Added 2026-11-19 without skills or caps (to design).*
+- **Spellsword** (staff, sword; from Fencer, then Swordsman, Mage): more physical than
+  the Sorcerer; its innate and caps must set it apart from the other sword-and-staff
+  classes (Sorcerer, Spellknight, Faris). *Added 2026-11-19 without skills or caps (to design).*
+- **Druid** (staff, bow; from Shaman, then Tracker, Monk): nature and terraforming;
+  has to differ from the Magus (same weapons). Special or not is open. *Added 2026-11-19 without skills or caps (to design).*
 
 ## Standalone and special classes
 
@@ -435,6 +465,8 @@ enhance it.
     two deployment slots, and that is the cost.
 - **Flagbearer:** Inspire buffs adjacent allies; Muster extends it, Hold the Line makes
   it cleanse.
+- **Merchant** (axe, doesn't ride): Bargain (lower shop prices) and Inventory (it and
+  adjacent units can use the convoy), both still to design and build. *Added 2026-11-19 without skills or caps (to design).*
 - **Beast** (*built 2026-11-09*): no weapon types, not a class a unit reclasses into. For
   non-humanoid monsters and animals (wild Bears, Wyverns, Drakes, Sea Serpents) and
   transformed states (Werewolves, Dragons). They fight with natural weapons

@@ -41,7 +41,7 @@ func test_class_table_checks_out() -> void:
 	check(db.dirty, "unsaved changes")
 	db.set_field("Swordsman", "skills", [])
 	check(not db.get_entry("Swordsman").has("skills"), "an empty value removes the field")
-	check(db.name_problem("Guard") != "" and db.name_problem("A/B") != "" and db.name_problem("Fencer") == "", "names")
+	check(db.name_problem("Guard") != "" and db.name_problem("A/B") != "" and db.name_problem("Pikeman") == "", "names")
 	check(db.is_mounted("Gallant") and db.is_mounted("Chevalier") and not db.is_mounted("Swordsman"),
 		"mounted classes come from the mount lines")
 	check("\n".join(db.references("Gallant")).contains("sword riders of Horse"), "Gallant is used by the Horse line")
@@ -72,11 +72,13 @@ func test_rename_is_exact() -> void:
 		"nothing else in classes.cfg changes")
 	check(texts[ClassDatabase.SPRITES_FILE].contains("\"Nomad\": [4, 3]"), "its sprite")
 	var renames: Dictionary = ClassDatabase.parsed(texts[ClassDatabase.RENAMES_FILE]).classes
-	check(renames.get("Wayfarer") == "Nomad" and renames.get("Battlemage") == "Nomad" and not renames.has("Nomad"),
-		"saves follow, older renames lead to the new name, and an old name that's a class again stops being renamed")
+	check(renames.get("Wayfarer") == "Nomad" and not renames.has("Nomad"),
+		"saves follow, and an old name that's a class again stops being renamed")
 	check(not db.dirty and db.doc.has_section("Wayfarer"), "a dry run changes nothing")
 	# Rosters: classes change, unit names don't.
 	result = db.rename("Brute", "Bandit", true)
+	renames = ClassDatabase.parsed(result.texts[ClassDatabase.RENAMES_FILE]).classes
+	check(renames.get("Brigand") == "Bandit" and renames.get("Thug") == "Bandit", "older renames lead to the new name")
 	var frozen: String = result.texts["res://data/levels/frozen_pass.cfg"]
 	check(frozen.contains("\"name\": \"Raider\", \"cell\": Vector2i(3, 0), \"class\": \"Bandit\""), "roster classes")
 	check(result.texts.has(ClassDatabase.BONUSES_FILE) == CfgDocument.open(ClassDatabase.BONUSES_FILE).has_section("Brute"),
