@@ -69,7 +69,12 @@ The Merchant and the Witch get it when they're built.
 
 These need no new tier 2 classes.
 
-### 3. [ ] Skirmisher (spear tier 1)
+### 3. [~] Skirmisher (spear tier 1)
+
+Built 2026-11-19: the class (promotes to Mariner, Gladiator, then Vanguard), its
+Unarmed Parade units, its classes.md entry. Left: its Lv 10 skill (decided later), its
+map sprite, and whether trainees list it.
+
 
 - The self-taught sibling of the Footman: more STR, less DEF and DEX, a little more AGI.
   No innate for now.

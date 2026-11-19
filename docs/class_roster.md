@@ -16,6 +16,7 @@ ignore them). Default promotion bonus: HP +3, MP +1, STR +1, DEX +1, AGI +1, DEF
 |---|---|---|---|---|---|---|
 | Swordsman | sword | foot | – | Lv 10 Speed +2 | – | 1. Swordmaster, 2. Swashbuckler |
 | Footman | spear | foot | – | Lv 10 Open Ground | – | 1. Hoplite, 2. Gladiator |
+| Skirmisher | spear | foot | – | – | – | 1. Mariner, 2. Gladiator, *3. Vanguard* |
 | Axeman | axe | foot | – | Lv 10 Strength +2 | – | 1. Berserker, 2. Huntsman |
 | Archer | bow | foot | – | Lv 10 Skill +4 | – | 1. Marksman, 2. Paviser |
 | Rogue | sword | foot | Steal, Lockpick | Lv 10 Evasion | – | 1. Assassin, 2. Phantom |
@@ -34,16 +35,16 @@ ignore them). Default promotion bonus: HP +3, MP +1, STR +1, DEX +1, AGI +1, DEF
 |---|---|---|---|---|---|---|---|
 | Swordmaster | sword | foot | Crit +20 | Lv 20 Flow | STR 24, INT 22, DEX 29, AGI 30, DEF 23 | HP +3, STR +2, DEX +3, AGI +3, DEF +1 | Swordsman (1) |
 | Hoplite | spear | foot | Impale | Lv 20 Discipline | STR 26, INT 23, DEX 28, AGI 25, DEF 27 | HP +4, STR +2, DEX +1, AGI +1, DEF +3 | Footman (1) |
-| Gladiator | spear, axe | foot | Climbing, Solo Fighter, Loot | Lv 20 Crowd Pleaser | STR 28, DEX 25, AGI 25, DEF 25 | HP +4, STR +3, DEX +1, AGI +2, DEF +1 | Footman (2), Brute (2) |
+| Gladiator | spear, axe | foot | Climbing, Solo Fighter, Loot | Lv 20 Crowd Pleaser | STR 28, DEX 25, AGI 25, DEF 25 | HP +4, STR +3, DEX +1, AGI +2, DEF +1 | Footman (2), Skirmisher (2), Brute (2) |
 | Marksman | bow | foot | Bow Range +1 | Lv 20 Precision | STR 27, INT 23, DEX 30, AGI 27, DEF 25 | HP +3, STR +2, DEX +3, AGI +2, DEF +1 | Archer (1) |
 | Assassin | sword, bow | foot | Forester, Steal, Lockpick, Killing Machine | Lv 20 Coup de Grâce | STR 21, INT 23, DEX 30, AGI 29 | HP +2, STR +1, DEX +3, AGI +3, LCK +2 | Rogue (1), Tracker (2) |
 | Phantom | sword | foot | Steal, Lockpick | Lv 20 Pathfinder | INT 24, DEX 28, AGI 30 | HP +2, DEX +2, AGI +4, LCK +3 | Rogue (2) |
 | Swashbuckler | sword, axe | foot | Swimming, Pass, Loot | Lv 20 Celerity | STR 26, INT 23, DEX 27, AGI 28, DEF 22 | HP +4, STR +2, DEX +2, AGI +2, DEF +1 | Swordsman (2), Corsair (1) |
-| Mariner | sword, spear | foot | Swimming, Boarder, Loot | Lv 20 Harpoon | STR 27, INT 22, DEX 25, AGI 26, DEF 24 | HP +5, STR +2, DEX +1, AGI +1, DEF +2 | Corsair (2) |
+| Mariner | sword, spear | foot | Swimming, Boarder, Loot | Lv 20 Harpoon | STR 27, INT 22, DEX 25, AGI 26, DEF 24 | HP +5, STR +2, DEX +1, AGI +1, DEF +2 | Skirmisher (1), Corsair (2) |
 | Berserker | axe | foot | Climbing, Wrath, Loot | Lv 20 Fury | STR 30, INT 21, DEX 25, AGI 27, DEF 23 | HP +5, STR +3, DEX +1, AGI +1, DEF +1 | Axeman (1), Brute (1) |
 | Huntsman | bow, axe | foot | Forester, Brawn | Lv 20 Big Game | STR 29, INT 21, DEX 26, AGI 25, DEF 25 | HP +6, STR +3, DEX +1, DEF +1 | Axeman (2), Tracker (1) |
 | Juggernaut | spear, axe, bow | heavy | Warding | Lv 20 Unstoppable | STR 29, INT 21, DEX 27, AGI 23, DEF 30 | HP +4, STR +2, DEF +4 | Guard (1), Sentry (1) |
-| Vanguard | spear, sword, axe | heavy | Triangle Adept | Lv 20 Master at Arms | STR 29, INT 23, DEX 28, AGI 24, DEF 29 | HP +4, STR +3, DEX +1, DEF +3 | Guard (2) |
+| Vanguard | spear, sword, axe | heavy | Triangle Adept | Lv 20 Master at Arms | STR 29, INT 23, DEX 28, AGI 24, DEF 29 | HP +4, STR +3, DEX +1, DEF +3 | Skirmisher (3), Guard (2) |
 | Paviser | bow, sword, spear | heavy | Bulwark | Lv 20 Mantlet | STR 27, INT 22, DEX 29, AGI 22, DEF 30 | HP +3, STR +2, DEX +2, DEF +3 | Archer (2), Sentry (2) |
 | Sorcerer | staff, sword | foot | Spell Range +1 | Lv 20 Spellburn | STR 23, INT 30, DEX 28, AGI 26, DEF 22 | HP +2, MP +4, INT +3, DEX +1, AGI +1 | Mage (1), Occultist (1) |
 | Chaplain | staff, spear | foot | Exorcism | Lv 20 Prayer | STR 24, INT 27, DEX 26, AGI 24, DEF 26 | HP +3, MP +4, INT +2, AGI +1, LCK +2 | Monk (1) |
@@ -197,8 +198,9 @@ slots (what a default campaign offers; mounted trees offer every slot), later
 slots in brackets:
 
 - **0:** Reaper, Stormer, Mahout
-- **1:** Swordmaster, Hoplite, Marksman, Phantom, Mariner, Vanguard, Chaplain, Warlock, Cataphract, Whitewing, Skysinger, Dragoon, Scaleknight, Magus, Faris, Alpha, Beastmaster
-- **2:** Gladiator, Assassin, Swashbuckler, Berserker, Huntsman, Juggernaut, Paviser, Sorcerer, Wizard, Chevalier, Hussar, Spellknight, Sagittary, Ravager, Paladin, Harbinger
+- **1:** Swordmaster, Hoplite, Marksman, Phantom, Vanguard (+1), Chaplain, Warlock, Cataphract, Whitewing, Skysinger, Dragoon, Scaleknight, Magus, Faris, Alpha, Beastmaster
+- **2:** Assassin, Swashbuckler, Mariner, Berserker, Huntsman, Juggernaut, Paviser, Sorcerer, Wizard, Chevalier, Hussar, Spellknight, Sagittary, Ravager, Paladin, Harbinger
+- **3:** Gladiator
 
 Trainee skips, and whether one of the trainee's tier 1 classes promotes there:
 
@@ -233,6 +235,7 @@ their own line or rider rules.
 |---|---|
 | Swordsman | Horse: Gallant |
 | Footman | Horse: Jouster, Pegasus: Flier |
+| Skirmisher | Horse: Jouster, Pegasus: Flier |
 | Axeman | Horse: Charger, Drake: Drakerider |
 | Archer | Horse: Outrider, Warg: Packrunner |
 | Rogue | – |

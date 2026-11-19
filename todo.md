@@ -93,7 +93,6 @@ Spellsword, Druid, Stalwart, Witch) is planned in [docs/classes_roadmap.md](docs
 - [ ] Rework Big Game (Huntsman) and Wyrmbane (Dragoon)
 - [ ] (idea, subject to balance) Heavy mounted classes (Cataphract, Harbinger, Scaleknight)
   get less MOV than their family's other classes; today MOV comes only from the mount
-- [ ] The Levy (name TBD): a second tier 1 spear class, promoting to Mariner or Gladiator
 - [ ] Merchant, a special class: uses axes, with the innate skills Bargain (lower shop prices)
   and Inventory (the unit and adjacent units can use the convoy)
 - [ ] (low priority) A third set of tier 1 classes for lords:

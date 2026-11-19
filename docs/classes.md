@@ -323,6 +323,10 @@ Your run-of-the-mill, reliable units: mostly good combat stats.
 ### Spears
 
 - **Footman:** FE's Soldier. The all-rounder, and the most common enemy.
+- **Skirmisher** (the Levy): the Footman's self-taught sibling, a conscript rather
+  than a professional. More STR, less DEF and DEX, a little more AGI. Promotes to
+  Mariner and Gladiator (Vanguard third). No innate for now; its Lv 10 skill is
+  still to decide.
 - **Hoplite:** almost a reward for sticking with the most boring class. Good, balanced
   stats, especially DEF and DEX. Impale punishes mounted units; Discipline is a flat,
   reliable mastery.
