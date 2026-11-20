@@ -578,7 +578,9 @@ Champion, Lady to Warder and Battlemage (the proper lady who snaps: a scary
 powerhouse under the politeness). The Witch stays the Occultist's alone. Also third:
 Rascal to Bruiser, Urchin to Swordsman (skipping to Swashbuckler), Gent to Corsair
 (skipping to Spellsword), Forager to Sentry (the only bow class left without a new
-one), and the Rogue to Swashbuckler. Skips are what suits the trainee itself, not a
+one), Farmhand skipping to Chaplain (the country friar), Woodcutter skipping to
+Champion (the fairy-tale woodcutter turned hero), the Rogue to Swashbuckler, and the
+Brute to Swashbuckler, Champion, then Huntsman (an outlaw first). Skips are what suits the trainee itself, not a
 continuation of its tier 1 promotions.
 
 ## Mounted classes
