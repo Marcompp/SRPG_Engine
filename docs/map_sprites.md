@@ -2,8 +2,11 @@
 
 Replacing the map's placeholder unit tokens with 32x32 pixel-art map sprites, drawn in
 layers so a unit's look can follow its class, race, character and equipment. The sheets
-are in `art/map_sprites/` (`tier1.ase`: the generic human version of each tier 1 class;
-`tier2.ase`: the same for tier 2, with a weapon layer per weapon type;
+are in `art/map_sprites/` (`tier1.ase`: the generic human version of each foot tier 1
+class, a column per weapon (bow, spear, axe, sword, staff) and the heavy classes on the
+bottom row; `tier1_mounted.ase`: the mounted tier 1 classes, horses on the top row and
+the other families on the third (split off 2026-11-20); `tier2.ase`: the foot tier 2
+classes laid out the same way, with a weapon layer per weapon type;
 `special.ase`: the special classes, 5x3 cells; `trainees.ase`: trainee and civilian
 classes, laid out like tier1; `tier2_mounted.ase`: the mounted tier 2 classes, laid out
 like tier2; both 2026-10-30). A new sheet starts as a copy of an

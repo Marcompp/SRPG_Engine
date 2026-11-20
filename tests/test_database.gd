@@ -70,7 +70,7 @@ func test_rename_is_exact() -> void:
 			changed.append(after[i])
 	check_eq(changed, ["[Nomad]"],
 		"nothing else in classes.cfg changes")
-	check(texts[ClassDatabase.SPRITES_FILE].contains("\"Nomad\": [4, 3]"), "its sprite")
+	check(texts[ClassDatabase.SPRITES_FILE].contains("\"Nomad\": [4, 0]"), "its sprite")
 	var renames: Dictionary = ClassDatabase.parsed(texts[ClassDatabase.RENAMES_FILE]).classes
 	check(renames.get("Wayfarer") == "Nomad" and not renames.has("Nomad"),
 		"saves follow, and an old name that's a class again stops being renamed")

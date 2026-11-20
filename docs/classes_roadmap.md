@@ -60,9 +60,12 @@ listing it earliest (`Classes.bases_of`).
 - **Mount cap with class caps:** `docs/mounts.md` agrees on 12, the code
   (`Campaign.GBA_MOUNT_CAP`) uses 15. It decides how the Witch compares with the
   mounted fliers.
-- **Map sprite cells:** Skirmisher (1, 1), Bruiser (2, 2) and Fencer (3, 4) on the tier
-  1 sheet; the Warder and Shaman need room (the staff column is full); tier 2 cells for
-  the six new tier 2 classes; a special-sheet cell for the Merchant.
+- **Map sprite cells** (sheets reorganised 2026-11-20: the mounted tier 1 classes moved
+  to `tier1_mounted.ase`; tier 1 and tier 2 have a column per weapon and a heavy bottom
+  row). Drawn: every tier 1 class of the batch (Skirmisher (1, 1), Fencer (3, 3), Shaman
+  (4, 3), Bruiser (2, 4), Warder (4, 4); the Sentry redrawn at (0, 4), its old design
+  now the Bruiser's), Champion and Druid. To draw: tier 2 Commando (1, 2), Spellsword
+  (3, 2), Battlemage (2, 3), Stalwart (4, 4); a special-sheet cell for the Merchant.
 - **Old save names:** Battlemage and Shaman were old ids (the Wayfarer's and
   Occultist's before 2026-10-25); they're off `renames.cfg` now, as the database editor
   does when a name is reused.
@@ -126,7 +129,7 @@ tier 1 (2026-11-20), the Lass's third.
 - Player-phase melee armour: STR and DEF, less DEX than the Guard. The Guard holds a
   line; the Bruiser drives into one.
 - Promotes to Vanguard and Juggernaut, then Champion (slot 3, non-heavy, step 6).
-- Map sprite: tier 1 sheet, cell (2, 2). The portrait uses the armoured outfit rule.
+- Map sprite: tier 1 sheet, cell (2, 4) (the heavy row). The portrait uses the armoured outfit rule.
 - *Questions:* its skill hook. Option: a Lv 10 knockback or shove. This depends on the
   "shoving enemies" to-do item, and it changes position, not damage, so the hard rule
   is fine. Otherwise a stat skill (Guard: Defense +2, Sentry: Max HP +5).
@@ -223,7 +226,7 @@ later doesn't appear in a 2-option campaign; those are marked **slot 3+ only**.
   One of the lord tier 1 classes, so lords don't use the same classes as everyone else.
 - Promotes to Spellsword and Swashbuckler, then Swordmaster (slot 3) and Champion
   (slot 4).
-- Map sprite: tier 1 sheet, cell (3, 4) (the sword column's last free cell).
+- Map sprite: tier 1 sheet, cell (3, 3).
 - *Questions:*
   - Its innate, if any: parrying fits the identity, but the Champion's innate is
     planned as a shield parry. Keep the two distinct, or make one lead into the other.
@@ -234,8 +237,7 @@ later doesn't appear in a 2-option campaign; those are marked **slot 3+ only**.
 - The caster that can stand on the front line: defensive and warding spells,
   short-range healing. The defensive mirror of the Monk.
 - Promotes to Stalwart, then slot 2, then Battlemage (slot 4) and Chaplain.
-- Map sprite: the tier 1 sheet's staff column is full. The sheet grows by a row, or
-  the column layout gets an exception.
+- Map sprite: tier 1 sheet, cell (4, 4) (the heavy row).
 - *Questions:*
   - Slot 2, now that Templar and Bastion are out: Chaplain (non-heavy, the priest who
     lays down the armour) or Battlemage.
@@ -246,7 +248,7 @@ later doesn't appear in a 2-option campaign; those are marked **slot 3+ only**.
 - Informal, spiritual, tribal, more defensive. Exoteric, support and terraforming
   spells.
 - Promotes to Druid, Battlemage, Wizard, then Warlock.
-- Map sprite: the same staff-column problem as the Warder.
+- Map sprite: tier 1 sheet, cell (4, 3).
 - *Question:* what sets it apart from the Mage, Monk and Occultist beyond theme (its
   starting spells, its Lv 10 skill).
 
