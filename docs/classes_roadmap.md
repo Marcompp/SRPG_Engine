@@ -50,8 +50,7 @@ listing it earliest (`Classes.bases_of`).
   special, for now; the Juggernaut's 3 parents in the first two slots (Guard, Sentry,
   Bruiser) are an accepted exception.
 - **Skills:** the tier 1 classes are done (2026-11-19: Bruiser Ram, Fencer Riposte,
-  Warder Max MP +5, Shaman Attunement; the Monk swapped Max MP +5 for Serenity), except
-  the Skirmisher's Lv 10. Tier 2 and special skills (2026-11-19): Champion Veteran and
+  Warder Max MP +5, Shaman Attunement, Skirmisher Sally; the Monk swapped Max MP +5 for Serenity). Tier 2 and special skills (2026-11-19): Champion Veteran and
   Parry, Commando Skirmish and Quick Draw, Battlemage Arcane Hide and Runeblow,
   Spellsword Imbue and Flourish, Stalwart Mana Plate, Witch Hexcraft, Merchant Golden
   Arm, Stalwart Arcane Aegis. Open: the Druid's second innate and
@@ -111,8 +110,7 @@ These need no new tier 2 classes.
 ### 3. [~] Skirmisher (spear tier 1)
 
 Built 2026-11-19: the class (promotes to Mariner, Gladiator, then Vanguard), its
-Unarmed Parade units, its classes.md entry. Left: its Lv 10 skill (decided later), its
-map sprite, and whether trainees list it.
+Unarmed Parade units, its classes.md entry, its Lv 10 Sally. Left: its map sprite, and whether trainees list it.
 
 - The self-taught sibling of the Footman: more STR, less DEF and DEX, a little more AGI.
   No innate for now.

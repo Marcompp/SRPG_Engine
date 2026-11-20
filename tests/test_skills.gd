@@ -874,7 +874,8 @@ func test_ai_canto_and_range_personal_skills() -> void:
 	check_eq(archer.max_range, 2, "weapons are left alone")
 
 
-## The 2026-11-19 tier 1 skills: Riposte (Fencer) and Attunement (Shaman). Ram is in
+## The 2026-11-19 tier 1 skills: Riposte (Fencer), Sally (Skirmisher) and Attunement
+## (Shaman). Ram is in
 ## test_core (with Shove).
 func test_new_tier1_skills() -> void:
 	var pair := await _duel()
@@ -890,7 +891,11 @@ func test_new_tier1_skills() -> void:
 	var foe_hit: int = Combat.forecast(brig, lord, b.map).atk.hit
 	lord.personal_skills.clear()
 	check_eq(foe_hit, maxi(Combat.forecast(brig, lord, b.map).atk.hit - 5, 0), "and +5 Avo (the attacker's Hit drops by 5)")
-	lord.personal_skills.assign(["Riposte"])
+	# Sally: +10 Hit and +5 Crit when initiating, nothing when attacked.
+	lord.personal_skills.assign(["Sally"])
+	var sally: Dictionary = Combat.forecast(lord, brig, b.map).atk
+	check_eq([sally.hit, sally.crit], [mini(attacking.hit + 10, 100), mini(attacking.crit + 5, 100)], "Sally: +10 Hit and +5 Crit when initiating")
+	check_eq(Combat.forecast(brig, lord, b.map).def.hit, defending.hit, "Sally: nothing when attacked")
 	lord.personal_skills.clear()
 	# Attunement: tile DEF and Avo bonuses x1.5, rounded down; plains stay 0.
 	var cell := Vector2i(-1, -1)

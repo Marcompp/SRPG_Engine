@@ -17,7 +17,7 @@ ignore them). Default promotion bonus: HP +3, MP +3, STR +1, DEX +1, AGI +1, DEF
 | Swordsman | sword | foot | – | Lv 10 Speed +2 | – | 1. Swordmaster, 2. Champion, *3. Spellsword*, *4. Swashbuckler* |
 | Fencer | sword | foot | – | Lv 10 Riposte | – | 1. Spellsword, 2. Swashbuckler, *3. Swordmaster*, *4. Champion* |
 | Footman | spear | foot | – | Lv 10 Open Ground | – | 1. Hoplite, 2. Commando, *3. Paviser*, *4. Chaplain* |
-| Skirmisher | spear | foot | – | – | – | 1. Mariner, 2. Gladiator, *3. Vanguard* |
+| Skirmisher | spear | foot | – | Lv 10 Sally | – | 1. Mariner, 2. Gladiator, *3. Vanguard* |
 | Axeman | axe | foot | – | Lv 10 Strength +2 | – | 1. Huntsman, 2. Champion, *3. Battlemage*, *4. Berserker* |
 | Archer | bow | foot | – | Lv 10 Skill +4 | – | 1. Marksman, 2. Paviser, *3. Commando* |
 | Rogue | sword | foot | Steal, Lockpick | Lv 10 Evasion | – | 1. Assassin, 2. Phantom |
@@ -388,6 +388,7 @@ Mounts for promoted riders only, and the promoted foot classes that can ride the
 | Rough Rider | Sand, dunes, forests, thickets, hills, mountains, water, snow and ice cost 0.9 as much MOV (never under 1). | Outrider (Lv 10) |
 | Runeblow | INT% chance: an axe strike hits the lower of the foe's DEF and magic defense. | Battlemage (Lv 20) |
 | Sacred Blade | Its weapon strikes count as Light (the undead are weak to it). | Faris (innate) |
+| Sally | +10 Hit and +5 Crit when initiating combat. | Skirmisher (Lv 10) |
 | Scamper | Can move again after acting, with the MOV it has left. | Urchin (Lv 20) |
 | Sea Legs | +15 Hit on water. | Corsair (Lv 10) |
 | Serenity | Recovers 10% of max MP at the start of each turn. | Monk (Lv 10) |
