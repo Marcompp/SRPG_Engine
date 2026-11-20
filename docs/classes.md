@@ -571,10 +571,15 @@ Paviser); a bow civilian for the empty sprite cell.
 
 *2026-11-20, the new classes:* the Farmhand is the levy (Skirmisher first), the
 Woodcutter the heavy axe (Bruiser before the bandit Brute), the Gent a duellist
-(Fencer, Swordsman; skips to Swashbuckler or Spellsword), the Elder the village wise one
+(Fencer, Swordsman; skips to Swashbuckler or Phantom, the gentleman thief), the Elder the village wise one
 (Shaman first; skips to Druid). Slot 3 fallbacks only (offered when a campaign leaves out
 one of the first two): Lass to Skirmisher and Gladiator, Forager to Druid, Rascal to
-Champion, Lady to Warder and Stalwart. The Witch stays the Occultist's alone.
+Champion, Lady to Warder and Battlemage (the proper lady who snaps: a scary
+powerhouse under the politeness). The Witch stays the Occultist's alone. Also third:
+Rascal to Bruiser, Urchin to Swordsman (skipping to Swashbuckler), Gent to Corsair
+(skipping to Spellsword), Forager to Sentry (the only bow class left without a new
+one), and the Rogue to Swashbuckler. Skips are what suits the trainee itself, not a
+continuation of its tier 1 promotions.
 
 ## Mounted classes
 

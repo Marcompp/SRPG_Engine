@@ -20,7 +20,7 @@ ignore them). Default promotion bonus: HP +3, MP +3, STR +1, DEX +1, AGI +1, DEF
 | Skirmisher | spear | foot | – | Lv 10 Sally | – | 1. Mariner, 2. Gladiator, *3. Vanguard* |
 | Axeman | axe | foot | – | Lv 10 Strength +2 | – | 1. Huntsman, 2. Champion, *3. Battlemage*, *4. Berserker* |
 | Archer | bow | foot | – | Lv 10 Skill +4 | – | 1. Marksman, 2. Paviser, *3. Commando* |
-| Rogue | sword | foot | Steal, Lockpick | Lv 10 Evasion | – | 1. Assassin, 2. Phantom |
+| Rogue | sword | foot | Steal, Lockpick | Lv 10 Evasion | – | 1. Assassin, 2. Phantom, *3. Swashbuckler* |
 | Corsair | sword | foot | Swimming, Loot | Lv 10 Sea Legs | – | 1. Swashbuckler, 2. Mariner, *3. Champion* |
 | Brute | axe | foot | Climbing, Loot | Lv 10 Highlander | – | 1. Berserker, 2. Gladiator |
 | Tracker | bow | foot | Forester | Lv 10 Ambush | – | 1. Huntsman, 2. Assassin, *3. Druid* |
@@ -45,7 +45,7 @@ ignore them). Default promotion bonus: HP +3, MP +3, STR +1, DEX +1, AGI +1, DEF
 | Marksman | bow | foot | Bow Range +1 | Lv 20 Precision | STR 27, INT 23, DEX 30, AGI 27, DEF 25 | HP +3, MP +2, STR +2, DEX +3, AGI +2, DEF +1 | Archer (1) |
 | Assassin | sword, bow | foot | Forester, Steal, Lockpick, Killing Machine | Lv 20 Coup de Grâce | STR 21, INT 23, DEX 30, AGI 29 | HP +2, MP +2, STR +1, DEX +3, AGI +3, LCK +2 | Rogue (1), Tracker (2) |
 | Phantom | sword | foot | Steal, Lockpick | Lv 20 Pathfinder | INT 24, DEX 28, AGI 30 | HP +2, MP +2, DEX +2, AGI +4, LCK +3 | Rogue (2) |
-| Swashbuckler | sword, axe | foot | Swimming, Pass, Loot | Lv 20 Celerity | STR 26, INT 23, DEX 27, AGI 29, DEF 22 | HP +4, MP +2, STR +2, DEX +2, AGI +2, DEF +1 | Corsair (1), Fencer (2), Swordsman (4) |
+| Swashbuckler | sword, axe | foot | Swimming, Pass, Loot | Lv 20 Celerity | STR 26, INT 23, DEX 27, AGI 29, DEF 22 | HP +4, MP +2, STR +2, DEX +2, AGI +2, DEF +1 | Corsair (1), Fencer (2), Rogue (3), Swordsman (4) |
 | Mariner | sword, spear | foot | Swimming, Boarder, Loot | Lv 20 Harpoon | STR 28, INT 22, DEX 25, AGI 27, DEF 24 | HP +5, MP +2, STR +2, DEX +1, AGI +2, DEF +1 | Skirmisher (1), Corsair (2) |
 | Berserker | axe | foot | Climbing, Wrath, Loot | Lv 20 Fury | STR 30, INT 21, DEX 25, AGI 28, DEF 23 | HP +4, MP +2, STR +3, DEX +1, AGI +2, DEF +1 | Brute (1), Axeman (4) |
 | Huntsman | bow, axe | foot | Forester, Brawn | Lv 20 Big Game | STR 29, INT 21, DEX 26, AGI 25, DEF 25 | HP +6, MP +2, STR +3, DEX +1, DEF +1 | Axeman (1), Tracker (1) |
@@ -74,14 +74,14 @@ ignore them). Default promotion bonus: HP +3, MP +3, STR +1, DEX +1, AGI +1, DEF
 
 | Class | Weapons | Move | Innate | Learned | Caps (not 20) | Promotes to / skips to |
 |---|---|---|---|---|---|---|
-| Forager | bow | foot | – | Lv 10 Forage | – | 1. Archer, 2. Tracker / 1. Marksman, 2. Huntsman, *3. Druid* |
+| Forager | bow | foot | – | Lv 10 Forage | – | 1. Archer, 2. Tracker, *3. Sentry* / 1. Marksman, 2. Huntsman, *3. Druid* |
 | Lass | spear | foot | – | Lv 10 Flee, Lv 20 Underdog | – | 1. Footman, 2. Guard, *3. Skirmisher* / 1. Mariner, 2. Hoplite, *3. Gladiator* |
-| Rascal | axe | foot | – | Lv 10 Cornered, Lv 20 Unbreakable | – | 1. Axeman, 2. Brute / 1. Gladiator, 2. Vanguard, *3. Champion* |
-| Urchin | sword | foot | – | Lv 10 Forgettable, Lv 20 Scamper | – | 1. Rogue, 2. Corsair / 1. Assassin, 2. Swordmaster |
-| Lady | staff | foot | – | Lv 10 Pristine, Lv 20 Healer | – | 1. Mage, 2. Monk, *3. Warder* / 1. Chaplain, 2. Wizard, *3. Stalwart* |
+| Rascal | axe | foot | – | Lv 10 Cornered, Lv 20 Unbreakable | – | 1. Axeman, 2. Brute, *3. Bruiser* / 1. Gladiator, 2. Vanguard, *3. Champion* |
+| Urchin | sword | foot | – | Lv 10 Forgettable, Lv 20 Scamper | – | 1. Rogue, 2. Corsair, *3. Swordsman* / 1. Assassin, 2. Swordmaster, *3. Swashbuckler* |
+| Lady | staff | foot | – | Lv 10 Pristine, Lv 20 Healer | – | 1. Mage, 2. Monk, *3. Warder* / 1. Chaplain, 2. Wizard, *3. Battlemage* |
 | Farmhand | spear | foot | – | Lv 10 Hale and Hearty | – | 1. Skirmisher, 2. Footman, *3. Guard* / 1. Mariner, 2. Paviser |
 | Woodcutter | axe | foot | – | Lv 10 Woodsplitter, Lv 20 Cleave | – | 1. Axeman, 2. Bruiser, *3. Brute* / 1. Huntsman, 2. Vanguard |
-| Gent | sword | foot | – | Lv 20 Dazzle | – | 1. Fencer, 2. Swordsman / 1. Swashbuckler, 2. Spellsword, *3. Phantom* |
+| Gent | sword | foot | – | Lv 20 Dazzle | – | 1. Fencer, 2. Swordsman, *3. Corsair* / 1. Swashbuckler, 2. Phantom, *3. Spellsword* |
 | Elder | staff | foot | – | Lv 10 Meditation | – | 1. Shaman, 2. Monk, *3. Occultist* / 1. Druid, 2. Wizard, *3. Warlock* |
 
 ## Mounted classes
@@ -211,7 +211,7 @@ slots in brackets:
 
 - **0:** Reaper, Stormer, Mahout
 - **1:** Swordmaster (+1), Hoplite, Commando (+2), Marksman, Phantom, Berserker (+1), Stalwart (+2), Sorcerer (+1), Chaplain (+2), Warlock (+1), Witch, Spellsword (+2), Druid (+2), Cataphract, Whitewing, Skysinger, Dragoon, Scaleknight, Magus, Faris, Alpha, Beastmaster
-- **2:** Champion (+3), Gladiator, Assassin, Swashbuckler (+1), Mariner, Huntsman, Vanguard (+1), Paviser (+1), Wizard (+2), Battlemage (+2), Chevalier, Hussar, Spellknight, Sagittary, Ravager, Paladin, Harbinger
+- **2:** Champion (+3), Gladiator, Assassin, Swashbuckler (+2), Mariner, Huntsman, Vanguard (+1), Paviser (+1), Wizard (+2), Battlemage (+2), Chevalier, Hussar, Spellknight, Sagittary, Ravager, Paladin, Harbinger
 - **3:** Juggernaut
 
 Trainee skips, and whether one of the trainee's tier 1 classes promotes there:
@@ -225,20 +225,21 @@ Trainee skips, and whether one of the trainee's tier 1 classes promotes there:
 | Lass | Hoplite | Footman |
 | Lass | Gladiator | Skirmisher |
 | Rascal | Gladiator | Brute |
-| Rascal | Vanguard | no |
-| Rascal | Champion | Axeman |
+| Rascal | Vanguard | Bruiser |
+| Rascal | Champion | Axeman, Bruiser |
 | Urchin | Assassin | Rogue |
-| Urchin | Swordmaster | no |
+| Urchin | Swordmaster | Swordsman |
+| Urchin | Swashbuckler | Rogue, Corsair, Swordsman |
 | Lady | Chaplain | Monk, Warder |
 | Lady | Wizard | Mage, Monk |
-| Lady | Stalwart | Monk, Warder |
+| Lady | Battlemage | Mage, Warder |
 | Farmhand | Mariner | Skirmisher |
 | Farmhand | Paviser | Footman |
 | Woodcutter | Huntsman | Axeman |
 | Woodcutter | Vanguard | Bruiser |
-| Gent | Swashbuckler | Fencer, Swordsman |
-| Gent | Spellsword | Fencer, Swordsman |
+| Gent | Swashbuckler | Fencer, Swordsman, Corsair |
 | Gent | Phantom | no |
+| Gent | Spellsword | Fencer, Swordsman |
 | Elder | Druid | Shaman, Monk |
 | Elder | Wizard | Shaman, Monk, Occultist |
 | Elder | Warlock | Shaman, Occultist |

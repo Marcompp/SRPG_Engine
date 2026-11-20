@@ -395,7 +395,7 @@ func test_trainee_promotion() -> void:
 	check(not Campaign.can_promote(lord), "which promotes again at Lv 15")
 	# Staying a trainee until Lv 15 opens its own tier 2 classes too, with both bonuses.
 	lord.merge({"unit_class": "Gent", "base_class": "Gent", "branches": {}, "level": Campaign.rule("promotion_levels").tier1}, true)
-	check_eq(Campaign.promotion_options(lord), ["Fencer", "Swordsman", "Swashbuckler", "Spellsword"], "or skip to tier 2 at Lv 15")
+	check_eq(Campaign.promotion_options(lord), ["Fencer", "Swordsman", "Swashbuckler", "Phantom"], "or skip to tier 2 at Lv 15")
 	var str_before: int = lord.strength
 	var gains := Campaign.promote("Lord", "Swashbuckler")
 	lord = Campaign.army_unit("Lord")
