@@ -672,9 +672,13 @@ func _offer_bonus_action() -> bool:
 		var kind: String = Skills.get_data(skill).get("bonus_action", "")
 		var dance := kind == "dance" and last_action == "dance" and not battle.actions.dance_targets(selected).is_empty()
 		var magic := kind == "magic" and last_action == "spell" and not battle.actions.castable_spells(selected).is_empty()
-		if dance or magic:
+		# Flourish: a spell, then a weapon attack, or the other way round.
+		var strike := kind == "flourish" and last_action == "spell" and battle.actions.can_attack_any(selected)
+		var spell := kind == "flourish" and last_action in ["attack", "ranged_attack"] \
+			and not battle.actions.castable_spells(selected).is_empty()
+		if dance or magic or strike or spell:
 			selected.bonus_used = true
-			selected.bonus_only = "Dance" if dance else "Magic"  # i18n
+			selected.bonus_only = "Dance" if dance else ("Attack" if strike else "Magic")  # i18n
 			move_committed = true
 			battle.map.clear_ranges()
 			battle.cursor.cell = selected.cell

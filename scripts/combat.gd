@@ -85,12 +85,7 @@ static func attack_speed(u: Unit) -> int:
 # what the stats screen shows; the matchup functions below build on them.
 
 static func base_attack(u: Unit) -> int:
-	return weapon_power(u) + Weapons.mt(u.weapon)
-
-
-## The stat its weapon strikes add: STR, or the higher of STR and INT (Spellblade).
-static func weapon_power(u: Unit) -> int:
-	return maxi(u.combat_str(), u.combat_int()) if Skills.flag(u, "weapon_uses_int") else u.combat_str()
+	return u.combat_str() + Weapons.mt(u.weapon)
 
 
 static func base_hit(u: Unit) -> int:

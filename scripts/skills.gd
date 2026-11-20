@@ -37,7 +37,8 @@ extends RefCounted
 ##             triangle against the attacker, if it can strike back with it (Master at
 ##             Arms; see Combat.triangle_weapon).
 ## bonus_action: "dance" or "magic": once per turn, after Dancing or casting, it can do
-##             that again (Encore, Double Cast; player units only for now).
+##             that again (Encore, Double Cast); "flourish": after casting it can attack,
+##             after attacking it can cast (Flourish). Player units only for now.
 ## rally_status: its Inspire also cures its targets' statuses (all but lingering ones
 ##             and buffs) and gives them this status (Hold the Line: "Unbroken").
 ## command:    adds a unit menu command: "dance", "inspire", "steal", "drag_back".
@@ -120,8 +121,9 @@ extends RefCounted
 ##             (Mana Plate; see stat_bonus).
 ## res_per_def: +1 magic defense for every this many of its DEF (Arcane Hide; see
 ##             Combat.magic_defense).
-## weapon_uses_int: true: its weapon strikes use the higher of its STR and INT
-##             (Spellblade; Combat.weapon_power). Weight still weighs on STR.
+## imbue:      {element: status}: casting a spell of that element gives it that status
+##             (Imbue: "Fire Blade"..., each a weapon_element until its next turn); a
+##             new one replaces the last. See BattleActions.imbue.
 ## auto_reach: true: when attacked by a foe its weapon can't counter, it first takes
 ##             up one that can (Quick Draw; Master at Arms' "auto_weapon" also
 ##             weighs the triangle). See Combat.triangle_weapon.
@@ -234,7 +236,7 @@ const EFFECT_KEYS: Array[String] = ["description", "stats", "command", "turn_sta
 	"rest", "per_tile_moved", "foe_battle", "no_carry_penalty", "lower_defense", "effective_tiles", "shared_heal",
 	"weapon_mp", "ranged_bonus", "ignore_terrain", "pierce", "strike_reduction", "mana_burn", "weapon_element",
 	"twin_strikes", "buy_discount", "convoy_reach", "shove_distance", "terrain_bonus_factor", "def_per_mp", "res_per_def",
-	"weapon_uses_int", "auto_reach", "canto_tiles", "hexcraft"]
+	"imbue", "auto_reach", "canto_tiles", "hexcraft"]
 const AFTER_EFFECTS: Array[String] = ["heal", "refresh", "damage_foe", "damage_near_foe", "inflict", "gain_status"]
 const MAP_RULES: Array[String] = ["pass", "pathfinder", "canto", "gallop"]
 ## Actions "canto_after" can name.
@@ -1146,7 +1148,7 @@ static func problems_in(skill: String, d: Dictionary) -> Array[String]:
 	if d.get("after_combat", {}).get("effect", "") in ["inflict", "gain_status"] \
 			and not Statuses.DATA.has(d.after_combat.get("value", "")):
 		problems.append("%s: after_combat %s needs a status as its value" % [skill, d.after_combat.effect])
-	if d.has("bonus_action") and not d.bonus_action in ["dance", "magic"]:
+	if d.has("bonus_action") and not d.bonus_action in ["dance", "magic", "flourish"]:
 		problems.append("%s: unknown bonus action %s" % [skill, d.bonus_action])
 	if d.has("rally_status") and not Statuses.DATA.has(d.rally_status):
 		problems.append("%s: unknown rally status %s" % [skill, d.rally_status])

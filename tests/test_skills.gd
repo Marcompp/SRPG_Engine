@@ -915,7 +915,7 @@ func test_new_tier1_skills() -> void:
 
 
 ## The 2026-11-19 tier 2 and mastery skills: Veteran, Parry, Skirmish, Quick Draw,
-## Arcane Hide, Runeblow, Spellblade, Mana Plate, Hexcraft and Golden Arm.
+## Arcane Hide, Runeblow, Imbue, Flourish, Mana Plate, Hexcraft and Golden Arm.
 func test_new_tier2_skills() -> void:
 	var pair := await _duel()
 	var lord: Unit = pair[0]
@@ -931,14 +931,21 @@ func test_new_tier2_skills() -> void:
 	var parry: Dictionary = Skills.get_data("Parry")
 	check_eq([parry.proc.on, parry.proc.rate, parry.proc.effect, parry["if"].range], ["defend", "dex", "reduce", [1, 1]],
 		"Parry: DEX% to halve damage, adjacent foes only")
-	# Spellblade: weapon strikes use the higher of STR and INT.
-	lord.intelligence = lord.strength + 7
-	var str_attack := Combat.base_attack(lord)
-	lord.personal_skills.assign(["Spellblade"])
-	check_eq(Combat.base_attack(lord), str_attack + 7, "Spellblade: INT when it's higher")
-	lord.intelligence = 0
-	check_eq(Combat.base_attack(lord), str_attack, "STR when that is")
+	# Imbue: an elemental spell lends its element to its weapon until its next turn.
+	lord.personal_skills.assign(["Imbue"])
+	b.actions.imbue(lord, "Ember")
+	check(lord.statuses.has("Fire Blade") and Skills.weapon_elements(lord).has("fire"), "Imbue: Ember makes a Fire Blade")
+	var bolt := ""
+	for sp: String in Spells.DATA:
+		if Spells.DATA[sp].get("element", "") == "lightning":
+			bolt = sp
+			break
+	b.actions.imbue(lord, bolt)
+	check(lord.statuses.has("Lightning Blade") and not lord.statuses.has("Fire Blade"), "a new element replaces the last")
+	check_eq(Statuses.get_data("Lightning Blade").get("ends", ""), "phase_start", "until its next turn")
+	lord.statuses.clear()
 	lord.personal_skills.clear()
+	check(Skills.get_data("Flourish").bonus_action == "flourish", "Flourish: a bonus action")
 	# Mana Plate: +1 DEF per 10 MP, up to +6.
 	var def := lord.combat_def()
 	var max_mp_before := lord.base_max_mp
@@ -1340,6 +1347,31 @@ func test_bonus_actions() -> void:
 	dancer.learned.clear()
 	check(Classes.get_data("Performer").learn[20] == "Encore" and Classes.get_data("Wizard").learn[20] == "Double Cast",
 		"Performers master Encore, Wizards Double Cast")
+	# Flourish: after casting it can attack, after attacking it can cast; once per turn.
+	var brig := unit_named("Brigand", Unit.Team.ENEMY)
+	if brig == null:
+		brig = _spawn_enemy(Vector2i(2, 7))
+	brig.set_cell(Vector2i(2, 7))
+	cleric.has_acted = false
+	cleric.learned.assign(["Flourish"])
+	cleric.mp = cleric.max_mp
+	knight.hp = 1
+	knight.set_cell(Vector2i(2, 5))
+	check(b.actions.can_attack_any(cleric), "the caster can attack the foe next to it")
+	b.input.selected = cleric
+	b.input.last_action = "spell"
+	check(b.input._offer_bonus_action(), "Flourish: after casting, a bonus action")
+	check_eq(b.ui.menu_options, ["Attack", "Wait"] as Array[String], "an attack")
+	check(not b.input._offer_bonus_action(), "once per turn")
+	cleric.bonus_used = false
+	b.input.last_action = "attack"
+	check(b.input._offer_bonus_action(), "after attacking, a bonus action too")
+	check_eq(b.ui.menu_options, ["Magic", "Wait"] as Array[String], "a spell")
+	cleric.bonus_used = false
+	cleric.bonus_only = ""
+	cleric.learned.clear()
+	b.ui.hide_menu()
+	check(Classes.get_data("Spellsword").learn[20] == "Flourish", "Spellswords master Flourish")
 
 
 func test_blood_magic() -> void:

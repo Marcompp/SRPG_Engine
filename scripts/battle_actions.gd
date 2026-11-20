@@ -469,7 +469,22 @@ func do_break(u: Unit, cell: Vector2i) -> void:
 
 ## A single-target spell (or racial attack) cast at a breakable tile: it always hits,
 ## for Combat.spell_tile_damage; no counter, no EXP (as a weapon Break).
+## Imbue (Skills "imbue"): casting `spell_name` gives `caster` the status its element
+## maps to (Fire Blade...: its weapon strikes count as that element until its next
+## turn), replacing an earlier one.
+func imbue(caster: Unit, spell_name: String) -> void:
+	var element: String = Spells.get_spell(spell_name).get("element", "")
+	for skill in Skills.of(caster):
+		var table: Dictionary = Skills.get_data(skill).get("imbue", {})
+		if table.has(element):
+			for s: String in table.values():
+				caster.statuses.erase(s)
+			Statuses.inflict(caster, table[element])
+			return
+
+
 func cast_at_tile(caster: Unit, cell: Vector2i, spell_name: String) -> void:
+	imbue(caster, spell_name)
 	battle.map.clear_ranges()
 	var amount := spell_tile_damage(caster, spell_name, cell)
 	caster.spend_mp(Spells.cost(caster, spell_name))
@@ -847,6 +862,7 @@ func do_dance(dancer: Unit, target: Unit) -> void:
 
 
 func cast_heal(caster: Unit, target: Unit, spell_name: String) -> void:
+	imbue(caster, spell_name)
 	var spell := Spells.get_spell(spell_name)
 	var amount := Spells.heal_amount(caster, spell, target)
 	caster.spend_mp(Spells.cost(caster, spell_name))
@@ -939,6 +955,7 @@ func _weapon_broke(u: Unit) -> void:
 
 ## Single-target damage spell: one cast (never doubles), then the target may counter once.
 func do_spell_attack(caster: Unit, target: Unit, spell_name: String) -> void:
+	imbue(caster, spell_name)
 	provoke(caster, target)
 	await battle.events.before_battle(caster, target)
 	var spell := Spells.get_spell(spell_name)
@@ -974,6 +991,7 @@ func do_spell_attack(caster: Unit, target: Unit, spell_name: String) -> void:
 ## in the blast always take damage (Spells.area_tiles). Terraforming spells then change
 ## the target cell, hit or miss.
 func cast_area(caster: Unit, center: Vector2i, spell_name: String) -> void:
+	imbue(caster, spell_name)
 	var spell := Spells.get_spell(spell_name)
 	var victims := Spells.area_targets(caster, spell_name, center, battle.units(), battle.map)
 	var tiles := {}  # cell -> damage, worked out before anything breaks

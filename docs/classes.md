@@ -501,10 +501,16 @@ that can take a hit on the player side.
   defense: the one swing that cracks armour). *Added 2026-11-19.*
 - **Spellsword** (staff, sword; from Fencer, then Swordsman, Mage): more physical than
   the Sorcerer; its innate and caps must set it apart from the other sword-and-staff
-  classes (Sorcerer, Spellknight, Faris). **Spellblade** (its weapon strikes use the
-  higher of STR and INT). Mastery open: something that brings in the lower stat too,
-  as a proc or MP-fuelled (a passive quarter was too strong; Duality is the
-  Spellknight's). *Added 2026-11-19.*
+  classes (Sorcerer, Spellknight, Faris). The tier 2 Fencer: a finesse fighter that
+  routes around problems with magic rather than overpowering them, and a physical unit
+  pivoting into magic. **Imbue**: casting an elemental spell lends its element to its
+  weapon strikes until its next turn (a "Fire Blade"... status). Mastery **Flourish**:
+  once per turn, after casting it can attack, or after attacking it can cast (cast,
+  imbue, strike in one turn). Turned down on the way: Spellblade as "weapons use the
+  higher of STR and INT", a sword that turns magic at range 2 (too centralising),
+  Spellweave (too strong as a passive). Equilibrium (+2 Hit and Avo per point STR and
+  INT are within 10 of each other) is the alternative mastery, or a tier 3 idea.
+  *Added 2026-11-19.*
 - **Druid** (staff, bow; from Shaman, then Tracker, Monk): a bestial nature warrior
   (running through the woods, howling with the wolves): the lowest DEX of any bow
   user or caster, decent STR and AGI. Has to differ from the Magus (same weapons).

@@ -59,7 +59,7 @@ ignore them). Default promotion bonus: HP +3, MP +3, STR +1, DEX +1, AGI +1, DEF
 | Warlock | staff | foot | Hex | Lv 20 Martyrdom | STR 23, INT 29, DEX 26, AGI 25, DEF 23 | HP +6, MP +5, INT +2, DEF +1 | Occultist (1), Shaman (4) |
 | Witch | staff | foot | Flying, Hex | Lv 20 Hexcraft | INT 28, DEX 26, AGI 28 | HP +2, MP +6, INT +2, AGI +3, LCK +1 | Occultist (2) |
 | Battlemage | staff, axe | foot | Arcane Hide | Lv 20 Runeblow | STR 27, INT 25, DEX 26, AGI 24, DEF 26 | HP +4, MP +4, STR +2, INT +2, DEF +2 | Warder (2), Shaman (2), Axeman (3), Mage (3) |
-| Spellsword | staff, sword | foot | Spellblade | – | STR 25, INT 26, DEX 27, AGI 27, DEF 23 | HP +3, MP +4, STR +2, INT +2, DEX +1, AGI +2 | Fencer (1), Swordsman (3), Mage (4) |
+| Spellsword | staff, sword | foot | Imbue | Lv 20 Flourish | STR 25, INT 26, DEX 27, AGI 27, DEF 23 | HP +3, MP +4, STR +2, INT +2, DEX +1, AGI +2 | Fencer (1), Swordsman (3), Mage (4) |
 | Druid | staff, bow | foot | – | – | STR 26, INT 26, DEX 25, AGI 26, DEF 24 | HP +4, MP +4, STR +2, INT +2, AGI +2 | Shaman (1), Tracker (3), Monk (4) |
 
 ### Special (no promotion)
@@ -322,6 +322,7 @@ Mounts for promoted riders only, and the promoted foot classes that can ride the
 | Feast | DEX% chance to heal HP equal to the damage dealt. | Alpha (Lv 20) |
 | Feral | +3 Atk with natural weapons. | Beast (innate) |
 | Flee | +2 MOV at half HP or less. | Lass (Lv 10) |
+| Flourish | Once per turn, after casting a spell it can attack, or after attacking it can cast. | Spellsword (Lv 20) |
 | Flow | After defeating a foe: +20 Avo until its next turn. | Swordmaster (Lv 20) |
 | Flying | Flies (the Witch's broom). Counts as a flier. | Witch (innate) |
 | Footwork | Can move again after Dancing, with the MOV it has left. | Performer (Lv 10) |
@@ -343,6 +344,7 @@ Mounts for promoted riders only, and the promoted foot classes that can ride the
 | Highlander | +15 Hit on hills and mountains. | Brute (Lv 10) |
 | Hold the Line | Its Inspire also cures statuses (but Petrify) and makes its targets immune to new ones until their next turn. | Flagbearer (Lv 20) |
 | Holy Strike | Its weapon strikes hit the lower of the foe's DEF and magic defense. | Paladin (Lv 20) |
+| Imbue | Casting an elemental spell lends its element to its weapon strikes until its next turn. | Spellsword (innate) |
 | Impale | +25 Crit against mounted foes (horses and fliers). | Hoplite (innate) |
 | Inspire | Inspire: every adjacent ally gets +STR/DEF until your next phase (+1, plus 1 every 5 levels). | Flagbearer (innate) |
 | Inventory | Convoy: use the convoy on the map. Allies next to it can too. | Merchant (innate) |
@@ -396,7 +398,6 @@ Mounts for promoted riders only, and the promoted foot classes that can ride the
 | Solo Fighter | +10 Hit and Avo with no ally next to it. | Gladiator (innate) |
 | Speed +2 | +2 AGI. | Swordsman (Lv 10) |
 | Spell Range +1 | +1 max range for spells. | Sorcerer (innate) |
-| Spellblade | Its weapon strikes use the higher of its STR and INT. | Spellsword (innate) |
 | Spellburn | +1 Crit per missing MP. | Sorcerer (Lv 20) |
 | Steal | Steal: take an item (not a weapon) from an adjacent foe with lower AGI. | Rogue (innate), Assassin (innate), Phantom (innate) |
 | Strength +2 | +2 STR. | Axeman (Lv 10) |
@@ -418,7 +419,6 @@ Mounts for promoted riders only, and the promoted foot classes that can ride the
 Facts the tables above make easy to miss. Not judgments: some are intended.
 
 - Stalwart: no Lv 20 skill.
-- Spellsword: no Lv 20 skill.
 - Druid: no Lv 20 skill.
 - Beastmaster: no Lv 20 skill.
 - Reaper: no class promotes into it (a promoted-only mount line names it).
