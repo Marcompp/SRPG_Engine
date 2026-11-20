@@ -459,8 +459,9 @@ that can take a hit on the player side.
 - **Stalwart** (staff, sword, spear; from Warder, then Guard and Monk at slot 3): the
   premier armoured caster; less religion-coded than the Chaplain, and a natural pick
   for an endgame boss, so its skills keep counterplay. **Mana Plate** (+1 DEF per 10 MP
-  it has, up to +6): casting thins its armour too. Mastery open (Arcane Aegis, an
-  INT% chance to halve spell damage, is under consideration). *Added 2026-11-19.*
+  it has, up to +6): casting thins its armour too. Mastery **Arcane Aegis**: an INT%
+  chance to halve damage from spells (a chance, not immunity, so mages can still
+  try). *Added 2026-11-19.*
 
 ## Casters
 

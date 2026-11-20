@@ -996,6 +996,22 @@ func test_new_tier2_skills() -> void:
 	lord.set_class(lord_class)
 	lord.items.assign([Items.make("Cheap Sword")])
 	lord.equip(0)
+	# Arcane Aegis: an INT% chance to halve spell damage (a proc that rolls on spells).
+	var mage := Unit.create("Hexer", Unit.Team.ENEMY, lord.cell + Vector2i(0, 2), {"class": "Mage", "items": [],
+		"spells": ["Ember"], "hp": 30, "str": 1, "int": 20, "dex": 30, "agi": 5, "lck": 5, "def": 1, "mov": 5, "mp": 20})
+	b.units_root.add_child(mage)
+	lord.mp = 0
+	lord.personal_skills.assign(["Arcane Aegis"])
+	lord.intelligence = 100
+	var halved := 0
+	for i in 20:
+		var hit: Dictionary = Combat.spell_strike(mage, lord, Spells.get_spell("Ember"), b.map)
+		if hit.hit and hit.procs.any(func(p): return p[1] == "Arcane Aegis"):
+			halved += 1
+	check(halved > 0, "Arcane Aegis: at 100 INT, spell hits get halved")
+	lord.intelligence = 0
+	lord.personal_skills.clear()
+	mage.queue_free()
 	# Hexcraft: weighted random statuses, and none against LCK 31 or more.
 	var seen := {}
 	for i in 300:

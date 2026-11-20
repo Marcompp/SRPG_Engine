@@ -595,6 +595,13 @@ static func spell_strike(caster: Unit, target: Unit, spell: Dictionary, map: Bat
 			dmg += floori(other * proc.value)
 			result.procs.append([caster, skill])
 			break
+	# Arcane Aegis: a "reduce" proc of the target's that rolls against spells.
+	for skill in Skills.procs(target, caster, map, false, "spell"):
+		var guard: Dictionary = Skills.get_data(skill).proc
+		if guard.effect == "reduce" and dmg > 0 and Skills.roll_proc(target, skill):
+			dmg -= floori(dmg * guard.value)
+			result.procs.append([target, skill])
+			break
 	var held := Skills.sturdy(target, dmg * (CRIT_MULTIPLIER if result.crit else 1))
 	if held[1] != "":
 		result.procs.append([target, held[1]])

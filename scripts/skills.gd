@@ -78,6 +78,8 @@ extends RefCounted
 ##             "wary_fighter" (nobody doubles in its fights), "no_counter" (foes can't
 ##             counter its attacks), "counter_any" (counters at any range when armed).
 ## proc:       rolls on each strike: {"on": "attack"/"defend"/"crit" (an attack proc
+##             that only rolls on a crit)/"spell" (a "reduce" defense proc that rolls on
+##             each spell hit it takes: Arcane Aegis; weapon strikes don't roll it)
 ##             that only rolls on a crit), "rate", "effect",
 ##             "value"}. Rate: a number, or a stat of the owner ("dex", "lck", "lv",
 ##             also "dex/2" or "lck*2"). Effects (see PROC_EFFECTS): "pierce" (ignore
@@ -1254,7 +1256,7 @@ static func problems_in(skill: String, d: Dictionary) -> Array[String]:
 	if d.has("proc"):
 		if not PROC_EFFECTS.has(d.proc.get("effect", "")):
 			problems.append("%s: unknown proc effect" % skill)
-		if not d.proc.get("on", "") in ["attack", "defend", "crit"]:
+		if not d.proc.get("on", "") in ["attack", "defend", "crit", "spell"]:
 			problems.append("%s: proc needs on: attack/defend" % skill)
 		if d.proc.get("effect", "") == "stat_damage" and not PROC_STATS.has(d.proc.get("stat", "")):
 			problems.append("%s: stat_damage needs a stat" % skill)

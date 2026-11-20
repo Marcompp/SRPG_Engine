@@ -52,7 +52,7 @@ ignore them). Default promotion bonus: HP +3, MP +3, STR +1, DEX +1, AGI +1, DEF
 | Juggernaut | spear, axe, bow | heavy | Warding | Lv 20 Unstoppable | STR 29, INT 21, DEX 27, AGI 23, DEF 30 | HP +4, MP +2, STR +2, DEF +4 | Guard (1), Sentry (1), Bruiser (2) |
 | Vanguard | spear, sword, axe | heavy | Triangle Adept | Lv 20 Master at Arms | STR 29, INT 23, DEX 28, AGI 24, DEF 29 | HP +4, MP +2, STR +3, DEX +1, DEF +3 | Bruiser (1), Guard (2), Skirmisher (3) |
 | Paviser | bow, sword, spear | heavy | Bulwark | Lv 20 Mantlet | STR 27, INT 22, DEX 29, AGI 22, DEF 30 | HP +3, MP +2, STR +2, DEX +2, DEF +3 | Archer (2), Sentry (2), Footman (3) |
-| Stalwart | staff, sword, spear | heavy | Mana Plate | – | STR 26, INT 28, DEX 26, AGI 22, DEF 29 | HP +4, MP +4, INT +2, DEF +3 | Warder (1), Guard (3), Monk (3) |
+| Stalwart | staff, sword, spear | heavy | Mana Plate | Lv 20 Arcane Aegis | STR 26, INT 28, DEX 26, AGI 22, DEF 29 | HP +4, MP +4, INT +2, DEF +3 | Warder (1), Guard (3), Monk (3) |
 | Sorcerer | staff, sword | foot | Spell Range +1 | Lv 20 Spellburn | STR 23, INT 30, DEX 28, AGI 26, DEF 21 | HP +2, MP +6, INT +3, DEX +1, AGI +1 | Mage (1), Occultist (3) |
 | Chaplain | staff, spear | foot | Exorcism | Lv 20 Prayer | STR 24, INT 27, DEX 26, AGI 24, DEF 26 | HP +3, MP +6, INT +2, AGI +1, LCK +2 | Monk (1), Warder (3), Footman (4) |
 | Wizard | staff | foot | Mana Thrift | Lv 20 Double Cast | INT 29, DEX 28, AGI 27, DEF 23 | HP +2, MP +8, INT +2, AGI +1, LCK +1 | Mage (2), Monk (2), Shaman (3), Occultist (4) |
@@ -281,6 +281,7 @@ Mounts for promoted riders only, and the promoted foot classes that can ride the
 |---|---|---|
 | Aloft | +15 Avo over water, mountains, fences, fallen trunks and the abyss. | Flier (Lv 10) |
 | Ambush | +15 Hit in forests and thickets. | Tracker (Lv 10) |
+| Arcane Aegis | INT% chance to halve damage from spells. | Stalwart (Lv 20) |
 | Arcane Hide | +1 magic defense for every 4 DEF. | Battlemage (innate) |
 | Attunement | Its tile's DEF and Avo bonuses count half again (rounded down). | Shaman (Lv 10) |
 | Barding | Effective weapons and spells aren't effective against it. | Cataphract (Lv 20) |
@@ -418,7 +419,6 @@ Mounts for promoted riders only, and the promoted foot classes that can ride the
 
 Facts the tables above make easy to miss. Not judgments: some are intended.
 
-- Stalwart: no Lv 20 skill.
 - Druid: no Lv 20 skill.
 - Beastmaster: no Lv 20 skill.
 - Reaper: no class promotes into it (a promoted-only mount line names it).
