@@ -563,12 +563,18 @@ enhance it.
 | Lady | woman in a dress | Pristine, then Healer |
 | Farmhand | farmer with a pitchfork | Hale and Hearty (name wip). *Open:* Lv 20 |
 | Woodcutter | | Cleave: +Crit from the target's current HP, rechecked each strike |
-| Gent | man with a cane | Dazzle. *Open:* Lv 10 |
+| Gent | man with a cane | Dazzle. Fencer first: the gentleman duellist. *Open:* Lv 10 |
 | Elder | | Meditation. *Open:* Lv 20, far better than Precognition |
 
 *Open:* the second tier 2 picks first marked "?" (Hoplite, Vanguard, Swordmaster,
-Paviser); a bow civilian for the empty sprite cell; whether the Gent's second tier 1 is
-Corsair or Rogue.
+Paviser); a bow civilian for the empty sprite cell.
+
+*2026-11-20, the new classes:* the Farmhand is the levy (Skirmisher first), the
+Woodcutter the heavy axe (Bruiser before the bandit Brute), the Gent a duellist
+(Fencer, Swordsman; skips to Swashbuckler or Spellsword), the Elder the village wise one
+(Shaman first; skips to Druid). Slot 3 fallbacks only (offered when a campaign leaves out
+one of the first two): Lass to Skirmisher and Gladiator, Forager to Druid, Rascal to
+Champion, Lady to Warder and Stalwart. The Witch stays the Occultist's alone.
 
 ## Mounted classes
 

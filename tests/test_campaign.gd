@@ -388,20 +388,20 @@ func test_trainee_promotion() -> void:
 	lord.merge({"unit_class": "Gent", "base_class": "Gent", "branches": {}, "level": 4}, true)
 	check(not Campaign.can_promote(lord), "a trainee can't promote at Lv 4")
 	lord.level = Campaign.rule("promotion_levels").trainee
-	check_eq(Campaign.promotion_options(lord), ["Swordsman", "Corsair"], "into tier 1 at Lv 5")
+	check_eq(Campaign.promotion_options(lord), ["Fencer", "Swordsman"], "into tier 1 at Lv 5")
 	Campaign.promote("Lord", "Swordsman")
 	lord = Campaign.army_unit("Lord")
 	check_eq([lord.unit_class, lord.base_class, lord.branches], ["Swordsman", "Swordsman", {}], "a tier 1 unit now")
 	check(not Campaign.can_promote(lord), "which promotes again at Lv 15")
 	# Staying a trainee until Lv 15 opens its own tier 2 classes too, with both bonuses.
 	lord.merge({"unit_class": "Gent", "base_class": "Gent", "branches": {}, "level": Campaign.rule("promotion_levels").tier1}, true)
-	check_eq(Campaign.promotion_options(lord), ["Swordsman", "Corsair", "Swashbuckler", "Phantom"], "or skip to tier 2 at Lv 15")
+	check_eq(Campaign.promotion_options(lord), ["Fencer", "Swordsman", "Swashbuckler", "Spellsword"], "or skip to tier 2 at Lv 15")
 	var str_before: int = lord.strength
 	var gains := Campaign.promote("Lord", "Swashbuckler")
 	lord = Campaign.army_unit("Lord")
-	check_eq([lord.unit_class, lord.base_class, lord.branches], ["Swashbuckler", "Swordsman", {"foot": "Swashbuckler"}],
+	check_eq([lord.unit_class, lord.base_class, lord.branches], ["Swashbuckler", "Fencer", {"foot": "Swashbuckler"}],
 		"skipped, from the tier 1 class of its own that leads there")
-	var expected: int = Classes.promotion_bonus("Swashbuckler").get("str", 0) + Classes.promotion_bonus("Swordsman").get("str", 0)
+	var expected: int = Classes.promotion_bonus("Swashbuckler").get("str", 0) + Classes.promotion_bonus("Fencer").get("str", 0)
 	check_eq([lord.strength - str_before, gains.str], [expected, expected], "both bonuses")
 	lord.merge({"unit_class": "Gent", "base_class": "Gent", "branches": {}}, true)
 	Campaign.promote("Lord", "Phantom")

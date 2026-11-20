@@ -74,15 +74,15 @@ ignore them). Default promotion bonus: HP +3, MP +3, STR +1, DEX +1, AGI +1, DEF
 
 | Class | Weapons | Move | Innate | Learned | Caps (not 20) | Promotes to / skips to |
 |---|---|---|---|---|---|---|
-| Forager | bow | foot | – | Lv 10 Forage | – | 1. Archer, 2. Tracker / 1. Marksman, 2. Huntsman |
-| Lass | spear | foot | – | Lv 10 Flee, Lv 20 Underdog | – | 1. Footman, 2. Guard / 1. Mariner, 2. Hoplite |
-| Rascal | axe | foot | – | Lv 10 Cornered, Lv 20 Unbreakable | – | 1. Axeman, 2. Brute / 1. Gladiator, 2. Vanguard |
+| Forager | bow | foot | – | Lv 10 Forage | – | 1. Archer, 2. Tracker / 1. Marksman, 2. Huntsman, *3. Druid* |
+| Lass | spear | foot | – | Lv 10 Flee, Lv 20 Underdog | – | 1. Footman, 2. Guard, *3. Skirmisher* / 1. Mariner, 2. Hoplite, *3. Gladiator* |
+| Rascal | axe | foot | – | Lv 10 Cornered, Lv 20 Unbreakable | – | 1. Axeman, 2. Brute / 1. Gladiator, 2. Vanguard, *3. Champion* |
 | Urchin | sword | foot | – | Lv 10 Forgettable, Lv 20 Scamper | – | 1. Rogue, 2. Corsair / 1. Assassin, 2. Swordmaster |
-| Lady | staff | foot | – | Lv 10 Pristine, Lv 20 Healer | – | 1. Mage, 2. Monk / 1. Chaplain, 2. Wizard |
-| Farmhand | spear | foot | – | Lv 10 Hale and Hearty | – | 1. Footman, 2. Guard / 1. Mariner, 2. Paviser |
-| Woodcutter | axe | foot | – | Lv 10 Woodsplitter, Lv 20 Cleave | – | 1. Axeman, 2. Brute / 1. Huntsman, 2. Vanguard |
-| Gent | sword | foot | – | Lv 20 Dazzle | – | 1. Swordsman, 2. Corsair / 1. Swashbuckler, 2. Phantom |
-| Elder | staff | foot | – | Lv 10 Meditation | – | 1. Monk, 2. Occultist / 1. Wizard, 2. Warlock |
+| Lady | staff | foot | – | Lv 10 Pristine, Lv 20 Healer | – | 1. Mage, 2. Monk, *3. Warder* / 1. Chaplain, 2. Wizard, *3. Stalwart* |
+| Farmhand | spear | foot | – | Lv 10 Hale and Hearty | – | 1. Skirmisher, 2. Footman, *3. Guard* / 1. Mariner, 2. Paviser |
+| Woodcutter | axe | foot | – | Lv 10 Woodsplitter, Lv 20 Cleave | – | 1. Axeman, 2. Bruiser, *3. Brute* / 1. Huntsman, 2. Vanguard |
+| Gent | sword | foot | – | Lv 20 Dazzle | – | 1. Fencer, 2. Swordsman / 1. Swashbuckler, 2. Spellsword, *3. Phantom* |
+| Elder | staff | foot | – | Lv 10 Meditation | – | 1. Shaman, 2. Monk, *3. Occultist* / 1. Druid, 2. Wizard, *3. Warlock* |
 
 ## Mounted classes
 
@@ -220,22 +220,28 @@ Trainee skips, and whether one of the trainee's tier 1 classes promotes there:
 |---|---|---|
 | Forager | Marksman | Archer |
 | Forager | Huntsman | Tracker |
-| Lass | Mariner | no |
+| Forager | Druid | Tracker |
+| Lass | Mariner | Skirmisher |
 | Lass | Hoplite | Footman |
+| Lass | Gladiator | Skirmisher |
 | Rascal | Gladiator | Brute |
 | Rascal | Vanguard | no |
+| Rascal | Champion | Axeman |
 | Urchin | Assassin | Rogue |
 | Urchin | Swordmaster | no |
-| Lady | Chaplain | Monk |
+| Lady | Chaplain | Monk, Warder |
 | Lady | Wizard | Mage, Monk |
-| Farmhand | Mariner | no |
+| Lady | Stalwart | Monk, Warder |
+| Farmhand | Mariner | Skirmisher |
 | Farmhand | Paviser | Footman |
 | Woodcutter | Huntsman | Axeman |
-| Woodcutter | Vanguard | no |
-| Gent | Swashbuckler | Swordsman, Corsair |
+| Woodcutter | Vanguard | Bruiser |
+| Gent | Swashbuckler | Fencer, Swordsman |
+| Gent | Spellsword | Fencer, Swordsman |
 | Gent | Phantom | no |
-| Elder | Wizard | Monk, Occultist |
-| Elder | Warlock | Occultist |
+| Elder | Druid | Shaman, Monk |
+| Elder | Wizard | Shaman, Monk, Occultist |
+| Elder | Warlock | Shaman, Occultist |
 
 ## Who rides what
 

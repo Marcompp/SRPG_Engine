@@ -63,7 +63,6 @@ listing it earliest (`Classes.bases_of`).
 - **Map sprite cells:** Skirmisher (1, 1), Bruiser (2, 2) and Fencer (3, 4) on the tier
   1 sheet; the Warder and Shaman need room (the staff column is full); tier 2 cells for
   the six new tier 2 classes; a special-sheet cell for the Merchant.
-- **Trainee lists:** whether trainees promote or skip into any new class.
 - **Old save names:** Battlemage and Shaman were old ids (the Wayfarer's and
   Occultist's before 2026-10-25); they're off `renames.cfg` now, as the database editor
   does when a name is reused.
@@ -110,7 +109,8 @@ These need no new tier 2 classes.
 ### 3. [~] Skirmisher (spear tier 1)
 
 Built 2026-11-19: the class (promotes to Mariner, Gladiator, then Vanguard), its
-Unarmed Parade units, its classes.md entry, its Lv 10 Sally. Left: its map sprite, and whether trainees list it.
+Unarmed Parade units, its classes.md entry, its Lv 10 Sally. Left: its map sprite. Trainees: the Farmhand's first
+tier 1 (2026-11-20), the Lass's third.
 
 - The self-taught sibling of the Footman: more STR, less DEF and DEX, a little more AGI.
   No innate for now.
