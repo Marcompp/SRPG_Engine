@@ -95,7 +95,9 @@ unless as a deliberate map or game design decision. So:
   phases by nature (magic defense is current MP).
 - **Rarity matters.** A skill few enemies will ever have is less of a problem:
   - Masteries: max-level enemies are rare, and an enemy that has one is likely a boss,
-    which has its own design considerations.
+    which has its own design considerations. Rampage (Berserker) cuts the damage it
+    takes while Berserk, a status that can arrive mid-phase: allowed on that ground,
+    and because it lowers damage.
   - Trainee skills: trainees are very rarely enemies. Cornered and Unbreakable are fine
     (they also lower damage rather than raise it, which is more acceptable).
   - Rare mounts: Raking Talons (Stormer mastery) only strikes twice when it initiates,
@@ -177,6 +179,13 @@ Default:
 - Terrain movement (Forester, Swimming, Climbing) is innate, and promoted classes keep it.
 - Mounted tier 1 skills are very low impact, so helping only on the unit's own phase is
   fine there.
+- **Weapon specialists** (*built 2026-11-20*): the single-weapon tier 2
+  classes carry a flat Crit innate as their specialist mark, plus a second innate that
+  carries the variety (it can be less impactful). By how central crit is to the class:
+  Swordmaster +20, Berserker +15, Hoplite and Warlock +10, Marksman and Wizard +5. Their other skills mostly look beyond Crit, so the mark doesn't become the
+  whole kit. The Witch is a special class, not a specialist, and gets none.
+- **Emergent interactions are a goal.** Skills aren't narrowed to head off combos with
+  other skills; a skill players build around (Way of the Sword) is the intended result.
 
 Soft:
 - The horse tier 1 classes' Lv 10 skills each name a kind of ground the horse handles
@@ -345,7 +354,11 @@ Your run-of-the-mill, reliable units: mostly good combat stats.
 - **Swordmaster:** high risk, high reward. Very high crit and AGI, weak defenses (it
   survives by dodging) and unremarkable attack (it kills with crits and personal procs),
   but very good at both. The hype-moment, aura class. Flow (+Avo after a kill) rewards
-  the kill-and-dodge loop.
+  the kill-and-dodge loop. *Built 2026-11-20:* a second innate beside Crit +20, **Way
+  of the Sword** (name provisional): its proc skills' activation chances x1.5 (keeps
+  procs' relative odds; flat +20 and x2 were the alternatives). Every proc, defensive
+  ones included (Pavise, Aegis, Miracle): a skill to build around, mostly through
+  personal skills and scrolls, so on generic enemies it rarely matters.
 - **Swashbuckler** (from Corsair and Fencer; Swordsman's slot 4 since 2026-11-19): a movement specialist among foot units,
   the agile road.
 - **Fencer** (lord tier 1): formal and defensive, DEX-focused; a lord's sword class,
@@ -369,8 +382,12 @@ Your run-of-the-mill, reliable units: mostly good combat stats.
   Riposte turned round, Hit and Crit rather than Avo to stay clear of the Commando's
   hit-and-run).
 - **Hoplite:** almost a reward for sticking with the most boring class. Good, balanced
-  stats, especially DEF and DEX. Impale punishes mounted units; Discipline is a flat,
-  reliable mastery.
+  stats, especially DEF and DEX. Discipline is a flat, reliable mastery. *Built
+  2026-11-20:* Impale (now unused by classes) is replaced by **Crit +10**
+  and **Phalanx**: +15 Hit and +15 Crit avoid with an ally next to it. The line
+  fighter, the Gladiator's Solo Fighter turned round; Veteran's pair (Champion), but
+  only in formation, hence the higher numbers. Not Avo (the Hoplite isn't a dodger) and
+  not Crit. With Discipline: +25 of each in formation.
 - **Commando** (spear, bow; name a placeholder, Ranger the leading candidate; from
   Footman in slot 2, then Archer and Sentry; later the Lancer's first promotion):
   fast infantry covering ranges 1 and 2 without magic, through its weapons rather than a
@@ -386,8 +403,19 @@ Your run-of-the-mill, reliable units: mostly good combat stats.
 - **Axeman:** raw power, less accuracy. Closer to FE5's Axe Fighters than to GBA FE's
   Fighters.
 - **Berserker** (from Brute; Axeman's slot 4 since 2026-11-19): high risk, high reward. As a player unit,
-  ideally like FE6's Berserkers: either they miss, or they one-shot. Fury turns misses
-  into the next strike's crit.
+  ideally like FE6's Berserkers: either they miss, or they one-shot. *Built
+  2026-11-20,* a new identity (it had Wrath and Fury, which stay in the engine for other
+  uses). Innates **Crit +15** and **Frenzy**: Crit x2 while it has a status ailment (not
+  a buff), so poisoning one makes it more dangerous; Climbing and Loot stay, from the
+  Brute. Mastery **Rampage** (names provisional; not "Berserk", which is the status's
+  name and would clash with it as a skill source): a Berserk command that inflicts
+  ordinary Berserk on itself (normal duration and rules) and ends its turn, no Canto,
+  so the AI doesn't take over until its next phase (the phase it's used in counts as
+  one of Berserk's turns); it triggers its own Frenzy. Meant for dropping it alone into
+  a crowd of foes and seeing who's standing after; then the player moves away or cures
+  it. Enemies don't use the command. While Berserk it takes 3 less damage from each
+  weapon strike (Ironscale's kind, a mastery exception to the hard rule: it lowers
+  damage, and max-level Berserkers are rare; halving was too strong).
 - **Huntsman** (from Axeman and Tracker): imagined as FE's Warrior, a big class with
   heavy base damage; its promotion bonus is mostly HP and STR. Big Game is due a rework.
 
@@ -399,7 +427,8 @@ Your run-of-the-mill, reliable units: mostly good combat stats.
   exists).
 - **Marksman:** the best player-phase unit. Bow Range +1 lets it avoid almost all
   counterattacks while supporting defensive formations and terrain. Very good stats.
-  Precision turns overflow Hit into Crit.
+  Precision turns overflow Hit into Crit. *Built 2026-11-20:* **Crit +5**
+  beside Bow Range +1 (low: it already has the strongest innate, and Precision).
 
 ## Scouts
 
@@ -480,11 +509,17 @@ that can take a hit on the player side.
 - **Chaplain:** adds spears; the anti-undead holy caster (Exorcism), with Prayer's
   healing at Lv 20.
 - **Wizard** (from Mage and Monk): the pure caster, staves only. Mana Thrift, then Double
-  Cast.
+  Cast. *Built 2026-11-20:* Crit +5 (see weapon specialists).
 - **Warlock:** the Occultist's own road. Staves only, status spells and a
   self-sacrificial game plan; the highest-HP caster. Martyrdom pays off Blood Magic.
-  *Open:* its own innate (it borrows Hex).
-- **Witch** (the Occultist's slot 2): flies on a broom (innate **Flying**: flying
+  Not a one-trick pony: status spells are one of several things it does. *Built
+  2026-11-20:* innates Hex, **Crit +10** (+5 the alternative) and **Bloodwell** (name
+  provisional): 1 MP per 5 missing HP at the start of its turn (spells cost 3-10);
+  **Martyrdom** became +50 Hit with everything (weapons and every spell) at half HP or
+  less. One low-HP engine: Blood Magic spends HP, the innate refunds it as MP (also
+  magic defence while wounded), Martyrdom makes it accurate. The innate also serves a
+  Warlock from the Shaman, which has no Blood Magic.
+- **Witch** (the Occultist's slot 2; a special class, not a weapon specialist): flies on a broom (innate **Flying**: flying
   movement, counts as a flier, like the Winged race skill) and keeps Hex. Can't
   mount (`rides=false`). Staves. Map sprite: special sheet, cell (4, 1). Mastery
   **Hexcraft**: foes its spells hit may get a random status, at 2 x (31 - their LCK)%:
@@ -695,7 +730,9 @@ so not for a class), Well-Heeled (a personal skill), Poise (too weak), Precognit
 (Elder), Tireless and Dig In (Farmhand), Lore and Gathered Power (Elder), Cleave as "hits
 a second foe" and as Atk from the foe's HP, Executioner x4 crits (ends fights), Galeforce
 (Swordmaster: player-phase snowball), Close Counter and Wary Fighter (too strong), Fortify
-and Charisma (ally auras), Miracle-type survival skills.
+and Charisma (ally auras), Miracle-type survival skills, Phalanx with Avo or Crit (the
+Hoplite isn't a dodger, and Crit is its flat innate's job), halving damage taken while
+Berserk (Berserker: too strong).
 
 **Horse:** Fire Breath for drakes; Far Shot and Harry, Breach and First Wave (Hussar);
 Trample, Momentum Guard and Hold Fast (Cataphract: no new movement rules), Crit Ward and
@@ -732,8 +769,8 @@ element), Howler (pop-culture echo), Squire (tier 0 named for a combat role), Sp
 
 ## Open questions
 
-- Phantom's and Warlock's own innate skills; the Beastmaster's and Mahout's masteries;
-  trainee gaps (see [Trainees](#trainees)).
+- Phantom's own innate skill; the Beastmaster's and Mahout's masteries; trainee gaps
+  (see [Trainees](#trainees)).
 - Feast (Alpha mastery) is Sol renamed, against the hard ruling that Luna and Sol are
   never class skills. Kept for now; the user is unconvinced.
 - Whether "units lose nothing on promotion" becomes firmer (Occultist → Sorcerer drops

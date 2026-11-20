@@ -1119,6 +1119,97 @@ func test_crit_skills() -> void:
 	lord.mp = 0
 
 
+## The weapon specialists (2026-11-20): flat Crit innates, Way of the Sword, Phalanx,
+## Frenzy, Rampage (and its Berserk command), Bloodwell, Martyrdom on every attack.
+func test_weapon_specialist_skills() -> void:
+	var pair := await _duel()
+	var lord: Unit = pair[0]
+	var brig: Unit = pair[1]
+	for entry in [["Swordmaster", ["Crit +20", "Way of the Sword"]], ["Hoplite", ["Crit +10", "Phalanx"]],
+			["Marksman", ["Bow Range +1", "Crit +5"]], ["Berserker", ["Climbing", "Crit +15", "Frenzy", "Loot"]],
+			["Wizard", ["Mana Thrift", "Crit +5"]], ["Warlock", ["Hex", "Crit +10", "Bloodwell"]]]:
+		check_eq(Classes.get_data(entry[0]).skills, entry[1], "%s innates" % entry[0])
+	# Flat Crit.
+	lord.dexterity = 20
+	var base: int = Combat.crit_chance(lord, brig, b.map)
+	lord.personal_skills.assign(["Crit +15"])
+	check_eq(Combat.crit_chance(lord, brig, b.map), mini(base + 15, 100), "Crit +15")
+	# Way of the Sword: every proc chance x1.5 (rounded down).
+	lord.personal_skills.assign(["Parry", "Coup de Grâce"])
+	check_eq(Skills.proc_rate(lord, "Parry"), 20, "Parry: DEX%")
+	check_eq(Skills.proc_rate(lord, "Coup de Grâce"), 25, "Coup de Grâce: 25%")
+	lord.personal_skills.append("Way of the Sword")
+	check_eq(Skills.proc_rate(lord, "Parry"), 30, "Way of the Sword: Parry x1.5, a defensive proc too")
+	check_eq(Skills.proc_rate(lord, "Coup de Grâce"), 37, "and a flat rate, rounded down")
+	# Phalanx: +15 Hit and Crit avoid with an ally next to it.
+	lord.personal_skills.assign(["Phalanx"])
+	var alone: Dictionary = Combat.forecast(lord, brig, b.map)
+	lord.personal_skills.clear()
+	check_eq(alone.atk.hit, Combat.forecast(lord, brig, b.map).atk.hit, "Phalanx: nothing alone")
+	var ally := Unit.create("Ally", Unit.Team.PLAYER, Vector2i(5, 7), {"class": "Footman", "items": ["Cheap Spear"],
+		"hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 0, "def": 3, "mov": 5})
+	b.units_root.add_child(ally)
+	var before: Dictionary = Combat.forecast(lord, brig, b.map)
+	lord.personal_skills.assign(["Phalanx"])
+	var now: Dictionary = Combat.forecast(lord, brig, b.map)
+	check_eq(now.atk.hit, mini(before.atk.hit + 15, 100), "Phalanx: +15 Hit with an ally next to it")
+	check_eq(now.def.crit, maxi(before.def.crit - 15, 0), "and +15 Crit avoid")
+	lord.personal_skills.clear()
+	# Frenzy: Crit x2 with a status ailment, not a buff.
+	lord.personal_skills.assign(["Frenzy"])
+	check_eq(Combat.crit_chance(lord, brig, b.map), base, "Frenzy: nothing without a status")
+	Statuses.inflict(lord, "Flowing")
+	check_eq(Combat.crit_chance(lord, brig, b.map), base, "nor with a buff")
+	Statuses.inflict(lord, "Poison")
+	check_eq(Combat.crit_chance(lord, brig, b.map), mini(base * 2, 100), "Crit x2 while poisoned")
+	Statuses.cure(lord)
+	Statuses.cure(lord, "Flowing")
+	lord.personal_skills.clear()
+	# Rampage: 3 less from each weapon strike, only while Berserk.
+	lord.defense = 0
+	var taken := Combat.damage(brig, lord, b.map)
+	check(taken > 3, "the Brigand hits for more than 3 (%d)" % taken)
+	lord.learned.assign(["Rampage"])
+	check_eq(Combat.damage(brig, lord, b.map), taken, "Rampage: nothing while not Berserk")
+	Statuses.inflict(lord, "Berserk")
+	check_eq(Combat.damage(brig, lord, b.map), taken - 3, "3 less while Berserk")
+	Statuses.cure(lord)
+	# The Berserk command: inflicts ordinary Berserk and ends its turn.
+	lord.has_acted = false
+	await open_menu_in_place(lord)
+	await pick("Berserk")
+	check_eq(lord.statuses.get("Berserk", 0), Statuses.get_data("Berserk").duration, "Berserk, its usual duration")
+	check(lord.has_acted, "the command ends its turn")
+	Statuses.cure(lord)
+	remove_unit(ally)
+	lord.learned.clear()
+	lord.has_acted = false
+	b.state = Battle.State.IDLE
+	await open_menu_in_place(lord)
+	check(not b.ui.menu_options.has("Berserk"), "no Berserk command without Rampage")
+	await press(KEY_X)
+	await press(KEY_X)
+	# Bloodwell: 1 MP per 5 missing HP at the start of its turn.
+	var full_hp := lord.max_hp
+	lord.hp = full_hp
+	var mp := Skills.turn_mp(lord)
+	lord.personal_skills.assign(["Bloodwell"])
+	check_eq(Skills.turn_mp(lord), mp, "Bloodwell: nothing at full HP")
+	lord.hp = full_hp - 12
+	check_eq(Skills.turn_mp(lord), mp + 2, "12 HP missing: +2 MP")
+	lord.hp = full_hp
+	# Martyrdom: +50 Hit with everything at half HP or less.
+	lord.personal_skills.assign(["Martyrdom"])
+	var ember := Spells.get_spell("Ember")
+	var hit_before := Combat.hit_margin(lord, brig, b.map)
+	var spell_before := Combat.spell_hit_margin(lord, brig, ember, b.map)
+	lord.hp = lord.max_hp / 2
+	check_eq(Combat.hit_margin(lord, brig, b.map), hit_before + 50, "Martyrdom: +50 Hit with weapons")
+	check_eq(Combat.spell_hit_margin(lord, brig, ember, b.map), spell_before + 50, "and spells without a status")
+	lord.hp = full_hp
+	lord.personal_skills.clear()
+
+
 ## The trainee classes' skills: Underdog, and resting on Wait (Hale and Hearty,
 ## Meditation, Forage).
 func test_trainee_skills() -> void:
@@ -1298,7 +1389,7 @@ func test_fury_master_at_arms_and_loot() -> void:
 		if Combat.strike(lord, brig, b.map, lord, 100).crit:
 			crits += 1
 	check_eq(crits, 20, "a strike's Crit bonus counts")
-	check_eq(Classes.get_data("Berserker").learn[20], "Fury", "Berserkers master Fury")
+	check_eq(Classes.get_data("Berserker").learn[20], "Rampage", "Berserkers master Rampage")
 	# Master at Arms: against an axe, the Vanguard takes up its sword (sword beats axe).
 	var vanguard := Unit.create("Vanguard", Unit.Team.PLAYER, Vector2i(6, 7), {"class": "Vanguard",
 		"items": ["Cheap Spear", "Cheap Sword", "Cheap Axe"], "hp": 30, "str": 8, "dex": 6, "agi": 4, "lck": 2,

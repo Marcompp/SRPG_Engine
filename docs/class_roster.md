@@ -37,17 +37,17 @@ ignore them). Default promotion bonus: HP +3, MP +3, STR +1, DEX +1, AGI +1, DEF
 
 | Class | Weapons | Move | Innate | Learned | Caps (not 20) | Promotion bonus | Promotes from (slot) |
 |---|---|---|---|---|---|---|---|
-| Swordmaster | sword | foot | Crit +20 | Lv 20 Flow | STR 24, INT 22, DEX 29, AGI 30, DEF 23 | HP +3, MP +2, STR +2, DEX +3, AGI +3, DEF +1 | Swordsman (1), Fencer (3) |
+| Swordmaster | sword | foot | Crit +20, Way of the Sword | Lv 20 Flow | STR 24, INT 22, DEX 29, AGI 30, DEF 23 | HP +3, MP +2, STR +2, DEX +3, AGI +3, DEF +1 | Swordsman (1), Fencer (3) |
 | Champion | sword, axe | foot | Veteran | Lv 20 Parry | STR 27, INT 22, DEX 27, AGI 26, DEF 26 | HP +5, MP +2, STR +2, DEX +1, AGI +1, DEF +2 | Swordsman (2), Axeman (2), Corsair (3), Bruiser (3), Fencer (4), Brute (4) |
-| Hoplite | spear | foot | Impale | Lv 20 Discipline | STR 26, INT 23, DEX 28, AGI 25, DEF 27 | HP +4, MP +2, STR +2, DEX +1, AGI +1, DEF +3 | Footman (1) |
+| Hoplite | spear | foot | Crit +10, Phalanx | Lv 20 Discipline | STR 26, INT 23, DEX 28, AGI 25, DEF 27 | HP +4, MP +2, STR +2, DEX +1, AGI +1, DEF +3 | Footman (1) |
 | Gladiator | spear, axe | foot | Climbing, Solo Fighter, Loot | Lv 20 Crowd Pleaser | STR 28, DEX 26, AGI 25, DEF 27 | HP +4, MP +2, STR +3, DEX +1, AGI +1, DEF +2 | Skirmisher (2), Brute (2) |
 | Commando | spear, bow | foot | Skirmish | Lv 20 Quick Draw | STR 25, INT 23, DEX 29, AGI 28, DEF 23 | HP +3, MP +2, STR +2, DEX +2, AGI +3, DEF +1 | Footman (2), Archer (3), Sentry (3) |
-| Marksman | bow | foot | Bow Range +1 | Lv 20 Precision | STR 27, INT 23, DEX 30, AGI 27, DEF 25 | HP +3, MP +2, STR +2, DEX +3, AGI +2, DEF +1 | Archer (1) |
+| Marksman | bow | foot | Bow Range +1, Crit +5 | Lv 20 Precision | STR 27, INT 23, DEX 30, AGI 27, DEF 25 | HP +3, MP +2, STR +2, DEX +3, AGI +2, DEF +1 | Archer (1) |
 | Assassin | sword, bow | foot | Forester, Steal, Lockpick, Killing Machine | Lv 20 Coup de Grâce | STR 21, INT 23, DEX 30, AGI 29 | HP +2, MP +2, STR +1, DEX +3, AGI +3, LCK +2 | Rogue (1), Tracker (2) |
 | Phantom | sword | foot | Steal, Lockpick | Lv 20 Pathfinder | INT 24, DEX 28, AGI 30 | HP +2, MP +2, DEX +2, AGI +4, LCK +3 | Rogue (2) |
 | Swashbuckler | sword, axe | foot | Swimming, Pass, Loot | Lv 20 Celerity | STR 26, INT 23, DEX 27, AGI 29, DEF 22 | HP +4, MP +2, STR +2, DEX +2, AGI +2, DEF +1 | Corsair (1), Fencer (2), Rogue (3), Brute (3), Swordsman (4) |
 | Mariner | sword, spear | foot | Swimming, Boarder, Loot | Lv 20 Harpoon | STR 28, INT 22, DEX 25, AGI 27, DEF 24 | HP +5, MP +2, STR +2, DEX +1, AGI +2, DEF +1 | Skirmisher (1), Corsair (2) |
-| Berserker | axe | foot | Climbing, Wrath, Loot | Lv 20 Fury | STR 30, INT 21, DEX 25, AGI 28, DEF 23 | HP +4, MP +2, STR +3, DEX +1, AGI +2, DEF +1 | Brute (1), Axeman (4) |
+| Berserker | axe | foot | Climbing, Crit +15, Frenzy, Loot | Lv 20 Rampage | STR 30, INT 21, DEX 25, AGI 28, DEF 23 | HP +4, MP +2, STR +3, DEX +1, AGI +2, DEF +1 | Brute (1), Axeman (4) |
 | Huntsman | bow, axe | foot | Forester, Brawn | Lv 20 Big Game | STR 29, INT 21, DEX 26, AGI 25, DEF 25 | HP +6, MP +2, STR +3, DEX +1, DEF +1 | Axeman (1), Tracker (1), Brute (5) |
 | Juggernaut | spear, axe, bow | heavy | Warding | Lv 20 Unstoppable | STR 29, INT 21, DEX 27, AGI 23, DEF 30 | HP +4, MP +2, STR +2, DEF +4 | Guard (1), Sentry (1), Bruiser (2) |
 | Vanguard | spear, sword, axe | heavy | Triangle Adept | Lv 20 Master at Arms | STR 29, INT 23, DEX 28, AGI 24, DEF 29 | HP +4, MP +2, STR +3, DEX +1, DEF +3 | Bruiser (1), Guard (2), Skirmisher (3) |
@@ -55,8 +55,8 @@ ignore them). Default promotion bonus: HP +3, MP +3, STR +1, DEX +1, AGI +1, DEF
 | Stalwart | staff, sword, spear | heavy | Mana Plate | Lv 20 Arcane Aegis | STR 26, INT 28, DEX 26, AGI 22, DEF 29 | HP +4, MP +4, INT +2, DEF +3 | Warder (1), Guard (3), Monk (3) |
 | Sorcerer | staff, sword | foot | Spell Range +1 | Lv 20 Spellburn | STR 23, INT 30, DEX 28, AGI 26, DEF 21 | HP +2, MP +6, INT +3, DEX +1, AGI +1 | Mage (1), Occultist (3) |
 | Chaplain | staff, spear | foot | Exorcism | Lv 20 Prayer | STR 24, INT 27, DEX 26, AGI 24, DEF 26 | HP +3, MP +6, INT +2, AGI +1, LCK +2 | Monk (1), Warder (3), Footman (4) |
-| Wizard | staff | foot | Mana Thrift | Lv 20 Double Cast | INT 29, DEX 28, AGI 27, DEF 23 | HP +2, MP +8, INT +2, AGI +1, LCK +1 | Mage (2), Monk (2), Shaman (3), Occultist (4) |
-| Warlock | staff | foot | Hex | Lv 20 Martyrdom | STR 23, INT 29, DEX 26, AGI 25, DEF 23 | HP +6, MP +5, INT +2, DEF +1 | Occultist (1), Shaman (4) |
+| Wizard | staff | foot | Mana Thrift, Crit +5 | Lv 20 Double Cast | INT 29, DEX 28, AGI 27, DEF 23 | HP +2, MP +8, INT +2, AGI +1, LCK +1 | Mage (2), Monk (2), Shaman (3), Occultist (4) |
+| Warlock | staff | foot | Hex, Crit +10, Bloodwell | Lv 20 Martyrdom | STR 23, INT 29, DEX 26, AGI 25, DEF 23 | HP +6, MP +5, INT +2, DEF +1 | Occultist (1), Shaman (4) |
 | Witch | staff | foot | Flying, Hex | Lv 20 Hexcraft | INT 28, DEX 26, AGI 28 | HP +2, MP +6, INT +2, AGI +3, LCK +1 | Occultist (2) |
 | Battlemage | staff, axe | foot | Arcane Hide | Lv 20 Runeblow | STR 27, INT 25, DEX 26, AGI 24, DEF 26 | HP +4, MP +4, STR +2, INT +2, DEF +2 | Warder (2), Shaman (2), Axeman (3), Mage (3) |
 | Spellsword | staff, sword | foot | Imbue | Lv 20 Flourish | STR 25, INT 26, DEX 27, AGI 27, DEF 23 | HP +3, MP +4, STR +2, INT +2, DEX +1, AGI +2 | Fencer (1), Swordsman (3), Mage (4) |
@@ -299,6 +299,7 @@ Mounts for promoted riders only, and the promoted foot classes that can ride the
 | Beast Tamer | Can Tame a foe's Beasts too, not just its Steeds: a Spooked one, or one worn down to half HP, joins its side as a mount. | Beastmaster (innate) |
 | Big Game | +5 Atk and +15 Hit against mounted foes (horses and fliers) and beasts. | Huntsman (Lv 20) |
 | Blood Magic | When short on MP for a spell, pays the rest in HP (never its last HP). | Occultist (Lv 10) |
+| Bloodwell | Recovers 1 MP for every 5 HP it's missing at the start of each turn. | Warlock (innate) |
 | Boarder | +20 Hit against foes that get DEF or Avo from their tile. | Mariner (innate) |
 | Bow Range +1 | +1 max range with bows. | Marksman (innate) |
 | Brace | +4 DEF against mounted foes. | Cataphract (innate) |
@@ -310,7 +311,10 @@ Mounts for promoted riders only, and the promoted foot classes that can ride the
 | Climbing | Hills cost half as much MOV (2 on foot), mountains 4/7 as much (4). | Brute (innate), Gladiator (innate), Berserker (innate) |
 | Cornered | +5 DEF at half HP or less. | Rascal (Lv 10) |
 | Coup de Grâce | A quarter of its crits defeat the foe in one blow (not bosses). | Assassin (Lv 20) |
+| Crit +10 | +10 Crit. | Hoplite (innate), Warlock (innate) |
+| Crit +15 | +15 Crit. | Berserker (innate) |
 | Crit +20 | +20 Crit. | Swordmaster (innate) |
+| Crit +5 | +5 Crit. | Marksman (innate), Wizard (innate) |
 | Crowd Pleaser | Each foe it defeats: +2 STR and AGI until the start of its next turn (stacks). | Gladiator (Lv 20) |
 | Cutthroat | +20 Crit against a foe that can't strike back at its attack. | Ravager (Lv 20) |
 | Dance | Dance: refresh an adjacent ally that has already acted. Dancing a dancer is a Duet: it refreshes every ally next to either of them (chaining through other dancers), but not the dancers. | Performer (innate) |
@@ -340,9 +344,9 @@ Mounts for promoted riders only, and the promoted foot classes that can ride the
 | Forced March | Waiting without having acted (moving is fine): +2 MOV until the end of its next turn. | Hussar (innate) |
 | Forester | Forests cost 3/4 as much MOV (1.5 on foot), thickets 0.6 as much (6). | Tracker (innate), Assassin (innate), Huntsman (innate) |
 | Forgettable | Foes only go after it when they have nobody else to attack. | Urchin (Lv 10) |
+| Frenzy | Doubles its Crit chance while it has a status ailment. | Berserker (innate) |
 | From Above | Its weapon strikes and spells ignore the target's terrain DEF and Avo. | Whitewing (innate) |
 | Full Tilt | +2 Crit per tile moved this turn. | Hussar (Lv 20) |
-| Fury | Each strike it misses in a fight gives its next one +15 Crit (stacking until one lands). | Berserker (Lv 20) |
 | Gallop | Canto with its full MOV. | Chevalier (Lv 20) |
 | Golden Arm | +1 Atk for every 1000 gold the army has (up to +20). Player units only. | Merchant (Lv 20) |
 | Hale and Hearty | Recovers 20% of max HP when it Waits without acting. | Farmhand (Lv 10) |
@@ -355,7 +359,6 @@ Mounts for promoted riders only, and the promoted foot classes that can ride the
 | Hold the Line | Its Inspire also cures statuses (but Petrify) and makes its targets immune to new ones until their next turn. | Flagbearer (Lv 20) |
 | Holy Strike | Its weapon strikes hit the lower of the foe's DEF and magic defense. | Paladin (Lv 20) |
 | Imbue | Casting an elemental spell lends its element to its weapon strikes until its next turn. | Spellsword (innate) |
-| Impale | +25 Crit against mounted foes (horses and fliers). | Hoplite (innate) |
 | Inspire | Inspire: every adjacent ally gets +STR/DEF until your next phase (+1, plus 1 every 5 levels). | Flagbearer (innate) |
 | Inventory | Convoy: use the convoy on the map. Allies next to it can too. | Merchant (innate) |
 | Ironscale | Takes 2 less damage from each weapon strike. | Scaleknight (innate) |
@@ -372,7 +375,7 @@ Mounts for promoted riders only, and the promoted foot classes that can ride the
 | Mana Plate | +1 DEF for every 10 MP it has (up to +6). | Stalwart (innate) |
 | Mana Thrift | Spells cost half their MP (rounded up). | Wizard (innate) |
 | Mantlet | DEX% chance to halve damage from foes at range. | Paviser (Lv 20) |
-| Martyrdom | At half HP or less, +50 Hit with spells that inflict a status. | Warlock (Lv 20) |
+| Martyrdom | +50 Hit at half HP or less. | Warlock (Lv 20) |
 | Master at Arms | When attacked, first takes up the weapon that does best in the weapon triangle. | Vanguard (Lv 20) |
 | Max HP +5 | +5 max HP. | Sentry (Lv 10) |
 | Max MP +5 | +5 max MP. | Warder (Lv 10) |
@@ -384,6 +387,7 @@ Mounts for promoted riders only, and the promoted foot classes that can ride the
 | Parry | DEX% chance to halve damage from adjacent foes. | Champion (Lv 20) |
 | Pass | Can move through enemies. | Swashbuckler (innate) |
 | Pathfinder | Every tile it can enter costs 1 MOV. | Phantom (Lv 20) |
+| Phalanx | +15 Hit and +15 Crit avoid with an ally next to it. | Hoplite (innate) |
 | Pragmatist | +10 Hit and Crit against foes at half HP or less. | Alpha (innate) |
 | Prayer | Adjacent allies recover 10% of max HP at the start of each turn. | Chaplain (Lv 20) |
 | Precision | Its hit chance over 100 (before the cap) adds to its Crit. | Marksman (Lv 20) |
@@ -391,6 +395,7 @@ Mounts for promoted riders only, and the promoted foot classes that can ride the
 | Quick Draw | When attacked by a foe its weapon can't reach, first takes up one that can. | Commando (Lv 20) |
 | Raking Talons | When it attacks a foe it doesn't double, each of its strikes hits twice. | Stormer (Lv 20) |
 | Ram | Shove pushes up to 2 tiles (as far as the way is clear). | Bruiser (Lv 10) |
+| Rampage | Berserk: go berserk itself (the Berserk status), ending its turn. While Berserk, takes 3 less damage from each weapon strike. | Berserker (Lv 20) |
 | Reap | +15 Crit against foes at half HP or less. | Reaper (innate) |
 | Rend | Its weapon strikes ignore a quarter of the foe's DEF. | Dragoon (Lv 20) |
 | Riposte | +5 Hit, +5 Crit and +5 Avo when attacked. | Fencer (Lv 10) |
@@ -421,8 +426,8 @@ Mounts for promoted riders only, and the promoted foot classes that can ride the
 | Unstoppable | Immune to statuses. Can't be Shoved. | Juggernaut (Lv 20) |
 | Veteran | +10 Hit and +10 Crit avoid. | Champion (innate) |
 | Warding | +5 magic defense. | Juggernaut (innate) |
+| Way of the Sword | Its skills' activation chances are 1.5 times as high. | Swordmaster (innate) |
 | Woodsplitter | +5 Atk against wooden foes. | Woodcutter (Lv 10) |
-| Wrath | +30 Crit at or below half HP. | Berserker (innate) |
 | Wyrmbane | +5 Atk against reptiles and dragons. | Dragoon (innate) |
 
 ## Data notes

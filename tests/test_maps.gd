@@ -214,7 +214,7 @@ func test_ruined_fort_phases_run_without_errors() -> void:
 func test_mastery_grounds() -> void:
 	await start_level("mastery_grounds")
 	# Lv 20 units start knowing their masteries.
-	for pair in [["Lord", "Flow"], ["Gladiator", "Crowd Pleaser"], ["Berserker", "Fury"],
+	for pair in [["Lord", "Flow"], ["Gladiator", "Crowd Pleaser"], ["Berserker", "Rampage"],
 			["Vanguard", "Master at Arms"], ["Performer", "Encore"], ["Wizard", "Double Cast"],
 			["Flagbearer", "Hold the Line"], ["Occultist", "Blood Magic"], ["Plunderer", "Loot"]]:
 		check(Skills.has(unit_named(pair[0]), pair[1]), "%s knows %s" % pair)

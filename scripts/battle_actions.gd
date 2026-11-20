@@ -792,6 +792,17 @@ func do_transform(u: Unit) -> void:
 	battle.refresh_threat()
 
 
+## Rampage's command: `u` gives itself Berserk (its usual duration), ending its turn.
+## Player units only: the AI never uses it.
+func do_berserk(u: Unit) -> void:
+	battle.map.clear_ranges()
+	Statuses.inflict(u, "Berserk")
+	u.flash()
+	u.popup(tr("Berserk"), Color(Statuses.get_data("Berserk").color))
+	await get_tree().create_timer(0.5).timeout
+	battle.refresh_threat()
+
+
 func do_inspire(u: Unit) -> void:
 	var bonus := Classes.inspire_bonus(u.level)
 	var allies := inspire_targets(u)

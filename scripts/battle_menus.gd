@@ -131,6 +131,10 @@ func open_unit_menu() -> void:
 		options.append("Dance")  # i18n
 	if not battle.actions.inspire_targets(selected).is_empty():
 		options.append("Inspire")  # i18n
+	if Skills.commands(selected).has("berserk"):
+		options.append("Berserk")  # i18n
+		if Skills.is_immune(selected, "Berserk"):
+			disabled[options.size() - 1] = tr("It can't go berserk now")
 	if not battle.actions.steal_targets(selected).is_empty():
 		options.append("Steal")  # i18n
 	if not battle.events.talk_targets(selected).is_empty():
@@ -431,6 +435,11 @@ func accept() -> void:
 					targeting.start_units("inspire", [selected])
 				"Transform":
 					_act(battle.actions.do_transform.bind(selected))
+				"Berserk":
+					# Rampage: its turn ends here, no Canto; the AI takes over from its next phase.
+					battle.state = Battle.State.BUSY
+					await battle.actions.do_berserk(selected)
+					input.finish_action(true)
 				"Board":
 					targeting.start_units("board", battle.actions.board_targets(selected))
 				"Unload":

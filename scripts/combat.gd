@@ -118,7 +118,7 @@ static func foe_hp_crit(u: Unit, foe: Unit) -> int:
 ## The final Crit chance from `crit` (after the foe's crit avoid): skills that
 ## multiply it (Killing Machine), then capped.
 static func final_crit(u: Unit, crit: int) -> int:
-	return clampi(crit * Skills.highest(u, "crit_factor", 1), 0, 100)
+	return clampi(crit * Skills.crit_factor(u), 0, 100)
 
 
 ## Crit from a hit chance over 100 (`margin`, before the cap), for Precision.
@@ -182,7 +182,7 @@ static func damage(attacker: Unit, defender: Unit, map: BattleMap, initiator: Un
 	var dmg := maxi(0, atk - def)
 	if resists(defender, attacker.weapon, attacker):
 		dmg = floori(dmg / 2.0)
-	return maxi(0, dmg - Skills.total(defender, "strike_reduction"))
+	return maxi(0, dmg - Skills.strike_reduction(defender))
 
 
 ## Damage sources a weapon or spell counts as, for weaknesses and resistances; a

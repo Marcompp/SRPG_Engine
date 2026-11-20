@@ -19,13 +19,15 @@ extends RefCounted
 ## triangle:   multiplies the weapon triangle in its fights, for both sides (see
 ##             Combat.triangle). Several such skills don't stack: the highest counts.
 ## crit_factor: multiplies its final Crit chance (Killing Machine: 2; the highest counts).
+##             Of its "if" conditions, those on the unit alone apply (Frenzy's
+##             "has_status").
 ## crit_per_missing_mp: +Crit per MP it's missing (Spellburn), on every attack.
 ## precision:  +Crit per point its hit chance goes over 100, before the cap.
 ## crit_per_foe_hp: +Crit per HP the target has left, rounded down (Cleave: 0.5; the
 ##             highest counts).
 ## effective:  tags its weapons and spells are effective against: ["undead"].
-## status_spell_hit: +Hit with spells that inflict a status (its "if" conditions apply:
-##             Martyrdom).
+## status_spell_hit: +Hit with spells that inflict a status (Hex; its "if" conditions
+##             apply).
 ## spell_cost: multiplies its spells' MP costs, rounded up (the lowest counts; see
 ##             Spells.cost).
 ## heal_factor: multiplies the HP its healing spells restore (Healer: 2; the highest
@@ -41,10 +43,12 @@ extends RefCounted
 ##             after attacking it can cast (Flourish). Player units only for now.
 ## rally_status: its Inspire also cures its targets' statuses (all but lingering ones
 ##             and buffs) and gives them this status (Hold the Line: "Unbroken").
-## command:    adds a unit menu command: "dance", "inspire", "steal", "drag_back".
+## command:    adds a unit menu command: "dance", "inspire", "steal", "drag_back",
+##             "berserk" (gives itself Berserk and ends its turn: Rampage; player units).
 ## turn_start: at the start of its side's phase: {"heal": fraction of max HP, "mp": MP,
 ##             "mp_fraction": fraction of max MP, "heal_allies": fraction of max HP for
-##             adjacent allies, "heal_stat": a stat, HP equal to it (Skysong: "int")}.
+##             adjacent allies, "heal_stat": a stat, HP equal to it (Skysong: "int"),
+##             "mp_per_missing_hp": MP per HP it's missing, rounded down (Bloodwell: 0.2)}.
 ## rest:       when it Waits without having acted (moving and trading are fine): {"heal":
 ##             fraction of max HP, "mp_fraction": fraction of max MP, "forage": {"terrain":
 ##             [keys], "items": {item: weight}}, "status": a status it gets} (Hale and
@@ -163,7 +167,10 @@ extends RefCounted
 ## pierce:     fraction of the foe's DEF its weapon strikes always ignore (Rend: 0.25);
 ##             a Luna-style proc that ignores more wins.
 ## strike_reduction: damage taken from each weapon strike goes down by this much, never
-##             below 0 (Ironscale: 2).
+##             below 0 (Ironscale: 2). Of its "if" conditions, those on the unit alone
+##             apply (Rampage: while Berserk).
+## proc_factor: multiplies its proc skills' activation chances, every kind (Way of the
+##             Sword: 1.5; the highest counts).
 ## mana_burn:  each hit it lands (weapon or spell) takes MP from the target, this
 ##             fraction of the damage dealt, and gives it that MP (Mana Burn: 0.5).
 ## weapon_element: an element its weapon strikes count as, for weaknesses and
@@ -195,7 +202,9 @@ extends RefCounted
 ##             true (it attacks, and the foe can't strike back: Cutthroat),
 ##             "foe_casting": true (the foe attacks it
 ##             with a spell, counter included: Spellbreaker), "first_defense": true (it's
-##             defending, and nobody has attacked it yet this phase: Precognition).
+##             defending, and nobody has attacked it yet this phase: Precognition),
+##             "has_status": true (it has a status that isn't a buff: Frenzy) or a
+##             status name or list of them (it has one: Rampage's "Berserk").
 ## rides:      {mount family: class}: it can ride that family whatever its class, as
 ##             that class (Pegasus Lover). The mount's other rules (gender, race)
 ##             still apply; a roster's "mounts" override wins (Unit.mount_options).
@@ -227,9 +236,10 @@ const PROC_EFFECTS: Array[String] = ["pierce", "drain", "damage_bonus", "lethal"
 const CONDITIONS: Array[String] = ["initiating", "defending", "phase", "hp_below", "hp_above", "range",
 	"weapon_type", "foe_weapon_type", "foe_tag", "terrain", "foe_terrain_bonus", "adjacent_ally", "no_adjacent_ally",
 	"adjacent_gender", "killed", "mounted", "foe_casting", "first_defense", "foe_hp_below", "carrying", "turn",
-	"foe_promoted", "foe_mounted", "foe_cant_counter", "casting", "foe_slower", "transformed"]
+	"foe_promoted", "foe_mounted", "foe_cant_counter", "casting", "foe_slower", "transformed", "has_status"]
 ## Conditions on the unit alone, with no fight: the ones "stats" heed.
-const UNIT_CONDITIONS: Array[String] = ["hp_below", "hp_above", "mounted", "carrying", "turn", "transformed"]
+const UNIT_CONDITIONS: Array[String] = ["hp_below", "hp_above", "mounted", "carrying", "turn", "transformed",
+	"has_status"]
 const EFFECT_KEYS: Array[String] = ["description", "stats", "command", "turn_start", "exp", "immune", "battle",
 	"rules", "proc", "after_combat", "map", "aura", "growths", "terrain_ratios", "range", "range_factor", "weight_relief", "triangle", "hp_per_mp", "crit_factor", "crit_per_missing_mp", "precision", "crit_per_foe_hp", "effective",
 	"status_spell_hit", "spell_cost", "heal_factor", "inspire_range", "rally_status", "miss_crit", "auto_weapon", "bonus_action",
@@ -238,7 +248,7 @@ const EFFECT_KEYS: Array[String] = ["description", "stats", "command", "turn_sta
 	"rest", "per_tile_moved", "foe_battle", "no_carry_penalty", "lower_defense", "effective_tiles", "shared_heal",
 	"weapon_mp", "ranged_bonus", "ignore_terrain", "pierce", "strike_reduction", "mana_burn", "weapon_element",
 	"twin_strikes", "buy_discount", "convoy_reach", "shove_distance", "terrain_bonus_factor", "def_per_mp", "res_per_def",
-	"imbue", "auto_reach", "canto_tiles", "hexcraft"]
+	"imbue", "auto_reach", "canto_tiles", "hexcraft", "proc_factor"]
 const AFTER_EFFECTS: Array[String] = ["heal", "refresh", "damage_foe", "damage_near_foe", "inflict", "gain_status"]
 const MAP_RULES: Array[String] = ["pass", "pathfinder", "canto", "gallop"]
 ## Actions "canto_after" can name.
@@ -451,7 +461,19 @@ static func unit_conditions_met(skill: String, u: Unit) -> bool:
 			return false
 	if cond.has("transformed") and (u.transformed_from != "") != bool(cond.transformed):
 		return false
+	if cond.has("has_status") and not has_status(u, cond.has_status):
+		return false
 	return not cond.has("mounted") or u.is_mounted() == bool(cond.mounted)
+
+
+## The "has_status" condition: `which` is true (any status but a buff), false (none),
+## or a status name or list of them (any of those).
+static func has_status(u: Unit, which: Variant) -> bool:
+	if which is bool:
+		var ailing := u.statuses.keys().any(func(s: String) -> bool: return not Statuses.is_buff(s))
+		return ailing == which
+	var names: Array = which if which is Array else [which]
+	return names.any(func(s: String) -> bool: return u.statuses.has(s))
 
 
 ## Unit menu commands its skills grant ("dance", "inspire").
@@ -605,6 +627,28 @@ static func total(u: Unit, key: String) -> int:
 	return sum
 
 
+## What `u`'s final Crit chance is multiplied by (Killing Machine, Frenzy; 1 without),
+## from skills whose conditions on the unit hold.
+static func crit_factor(u: Unit) -> int:
+	var best := 1
+	for skill in of(u):
+		var factor: int = get_data(skill).get("crit_factor", 1)
+		if factor > best and unit_conditions_met(skill, u):
+			best = factor
+	return best
+
+
+## Damage taken off each weapon strike `u` takes (Ironscale, Rampage), from skills
+## whose conditions on the unit hold.
+static func strike_reduction(u: Unit) -> int:
+	var sum := 0
+	for skill in of(u):
+		var cut: int = get_data(skill).get("strike_reduction", 0)
+		if cut != 0 and unit_conditions_met(skill, u):
+			sum += cut
+	return sum
+
+
 ## How many times the weapon triangle counts in `u`'s fights (1 without a skill).
 static func triangle_factor(u: Unit) -> int:
 	return highest(u, "triangle", 1)
@@ -721,7 +765,10 @@ static func turn_mp(u: Unit) -> int:
 	for skill in of(u):
 		total += get_data(skill).get("turn_start", {}).get("mp", 0)
 		fraction += get_data(skill).get("turn_start", {}).get("mp_fraction", 0.0)
-	return total + ceili(u.max_mp * fraction)
+	var per_missing := 0.0
+	for skill in of(u):
+		per_missing += get_data(skill).get("turn_start", {}).get("mp_per_missing_hp", 0.0)
+	return total + ceili(u.max_mp * fraction) + floori((u.max_hp - u.hp) * per_missing)
 
 
 # --- Body (applied with the class, from innate skills only) ---------------------------
@@ -800,7 +847,7 @@ static func conditions_met(skill: String, u: Unit, foe: Unit, map: BattleMap, in
 			"foe_promoted":
 				if Classes.get_data(foe.own_class()).get("promoted", false) != bool(v):
 					return false
-			"carrying", "turn":
+			"carrying", "turn", "has_status":
 				if not unit_conditions_met(skill, u):
 					return false
 			"range":
@@ -1068,7 +1115,7 @@ static func stat_value(u: Unit, stat: String) -> int:
 static func proc_rate(u: Unit, skill: String) -> int:
 	var rate: Variant = get_data(skill).proc.rate
 	if not rate is String:
-		return int(rate)
+		return int(int(rate) * proc_factor(u))
 	var m := RegEx.create_from_string("^(\\w+)(?:([*/])(\\d+))?$").search(rate)
 	assert(m != null, "bad proc rate: " + rate)
 	assert(PROC_STATS.has(m.get_string(1)), "bad proc rate stat: " + rate)
@@ -1078,7 +1125,7 @@ static func proc_rate(u: Unit, skill: String) -> int:
 			value *= m.get_string(3).to_int()
 		"/":
 			value /= m.get_string(3).to_int()
-	return int(value)
+	return int(int(value) * proc_factor(u))
 
 
 ## `u`'s after_combat effects that apply now: [{"skill", "effect", "value"}].
@@ -1108,6 +1155,14 @@ static func growth_bonus(u: Unit, key: String) -> int:
 		var g: Dictionary = get_data(skill).get("growths", {})
 		total += g.get("all", 0) + g.get(key, 0)
 	return total
+
+
+## What `u`'s proc chances are multiplied by (Way of the Sword; 1.0 without).
+static func proc_factor(u: Unit) -> float:
+	var best := 1.0
+	for skill in of(u):
+		best = maxf(best, get_data(skill).get("proc_factor", 1.0))
+	return best
 
 
 static func roll_proc(u: Unit, skill: String) -> bool:
@@ -1211,6 +1266,16 @@ static func problems_in(skill: String, d: Dictionary) -> Array[String]:
 		var cond: Dictionary = d.get("if", {})
 		if d.stats.has("hp") and (cond.has("hp_below") or cond.has("hp_above")):
 			problems.append("%s: a max HP bonus can't depend on HP" % skill)
+	if d.has("crit_factor") or d.has("strike_reduction"):
+		for key: String in d.get("if", {}):
+			if not UNIT_CONDITIONS.has(key):
+				problems.append("%s: crit_factor and strike_reduction only heed conditions on the unit (%s), not %s"
+					% [skill, ", ".join(UNIT_CONDITIONS), key])
+	if d.get("if", {}).has("has_status"):
+		var which: Variant = d["if"].has_status
+		for status: Variant in ([] if which is bool else which if which is Array else [which]):
+			if not Statuses.DATA.has(status):
+				problems.append("%s: has_status names unknown status %s" % [skill, status])
 	if d.get("if", {}).has("adjacent_gender") and not Unit.GENDERS.has(d["if"].adjacent_gender):
 		problems.append("%s: unknown gender %s" % [skill, d["if"].adjacent_gender])
 	for family: String in d.get("rides", {}):
@@ -1249,7 +1314,7 @@ static func problems_in(skill: String, d: Dictionary) -> Array[String]:
 		if not Items.CONSUMABLES.has(item) and not Weapons.DATA.has(item):
 			problems.append("%s: forages unknown item %s" % [skill, item])
 	for key: String in d.get("turn_start", {}):
-		if not key in ["heal", "mp", "mp_fraction", "heal_allies", "heal_stat"]:
+		if not key in ["heal", "mp", "mp_fraction", "heal_allies", "heal_stat", "mp_per_missing_hp"]:
 			problems.append("%s: unknown turn_start key %s" % [skill, key])
 	if d.get("turn_start", {}).has("heal_stat") and not PROC_STATS.has(d.turn_start.heal_stat):
 		problems.append("%s: unknown heal_stat %s" % [skill, d.turn_start.heal_stat])
