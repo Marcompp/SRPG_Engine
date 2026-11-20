@@ -31,6 +31,8 @@ extends RefCounted
 ##              side's next phase ("Until its next turn").
 ## stacks:      giving it again adds a stack instead of refreshing it; its "stats" and
 ##              "battle" effects count once per stack (Unit.status_stacks).
+## weight:      how likely a random status is this one (Hexcraft; see random_pick):
+##              missing or 0, it's never picked (buffs, Spooked).
 ## ai_value:    how much the enemy AI wants to inflict it, in damage points: a status
 ##              spell scores as if it dealt that much (see ai_value()). Missing or 0:
 ##              the AI never casts spells that only inflict it.
@@ -38,7 +40,7 @@ extends RefCounted
 static var DATA := GameData.entries("statuses")
 
 const KEYS: Array[String] = ["description", "color", "duration", "tick", "restrict", "cure_on_hit", "cured_text",
-	"no_avoid", "control", "lingers", "effects", "buff", "ends", "stacks", "ai_value", "spares_mount"]
+	"no_avoid", "control", "lingers", "effects", "buff", "ends", "stacks", "ai_value", "spares_mount", "weight"]
 const RESTRICTIONS: Array[String] = ["move", "act", "magic", "items"]
 const TICK_KEYS: Array[String] = ["damage"]
 
@@ -223,6 +225,22 @@ static func clear_for_next_map(u: Unit) -> void:
 
 
 ## Problems in DATA (unknown keys, bad effects); empty when it's fine.
+## A random status, weighted by "weight" (statuses without one never come up); ""
+## if none has a weight.
+static func random_pick() -> String:
+	var total := 0
+	for s: String in DATA:
+		total += int(DATA[s].get("weight", 0))
+	if total <= 0:
+		return ""
+	var roll := randi_range(0, total - 1)
+	for s: String in DATA:
+		roll -= int(DATA[s].get("weight", 0))
+		if roll < 0:
+			return s
+	return ""
+
+
 static func validate() -> Array[String]:
 	var problems: Array[String] = []
 	for s: String in DATA:

@@ -84,7 +84,9 @@ extends RefCounted
 ##             "damage_bonus" (+value damage), "lethal" (kill), "reduce" (cut damage
 ##             taken by `value`), "survive" (a lethal hit leaves 1 HP), "other_stat"
 ##             (+`value` of the stat it isn't attacking with: INT on a weapon strike,
-##             STR on a spell; Duality, which also rolls on spells), "stat_damage"
+##             STR on a spell; Duality, which also rolls on spells), "lower_defense"
+##             (the strike hits the lower of the foe's DEF and magic defense:
+##             Runeblow), "stat_damage"
 ##             (+`value` of the stat named by "stat": Tail Slam). At most one
 ##             attack and one defense proc per strike: the first that rolls, in
 ##             skill order. Weapon strikes only. Not in the forecast; the AI ignores them.
@@ -114,13 +116,28 @@ extends RefCounted
 ## convoy_reach: it can use the convoy on the map (the Convoy command), and so can
 ##             allied army units within this many tiles of it (Inventory: 1). The
 ##             highest counts; a campaign's only, and not for guests.
+## def_per_mp: {"per": n, "max": m}: +1 DEF for every n of its current MP, at most m
+##             (Mana Plate; see stat_bonus).
+## res_per_def: +1 magic defense for every this many of its DEF (Arcane Hide; see
+##             Combat.magic_defense).
+## weapon_uses_int: true: its weapon strikes use the higher of its STR and INT
+##             (Spellblade; Combat.weapon_power). Weight still weighs on STR.
+## auto_reach: true: when attacked by a foe its weapon can't counter, it first takes
+##             up one that can (Quick Draw; Master at Arms' "auto_weapon" also
+##             weighs the triangle). See Combat.triangle_weapon.
+## canto_tiles: with "canto_after", how far that move may go: at most this many tiles
+##             from where it acted (Skirmish: 1).
+## hexcraft:   {"base", "factor"}: each foe its spells hit gets a random status
+##             (Statuses.random_pick, by their "weight") with a factor * (base -
+##             foe's LCK) % chance, unless the spell inflicted its own (Hexcraft).
 ## shove_distance: how many tiles its Shove pushes (Ram: 2), stopping before the first
 ##             one the target can't take (BattleActions.shove_path).
 ## terrain_bonus_factor: its own tile's DEF and Avo bonuses times this (Attunement:
 ##             1.5, rounded down); penalties are unchanged (BattleMap.unit_terrain_avoid).
 ## per_gold:   battle modifiers that grow with the army's gold: {"per": 1000, "max": 5,
 ##             "battle": {"atk": 1}} gives +1 Atk per 1000 gold, at most 5 times (Golden
-##             Lance). Its "if" conditions apply as for "battle".
+##             Lance). Its "if" conditions apply as for "battle". Player units only:
+##             it's the player's gold (Golden Arm; a Golden Lance in enemy hands).
 ## per_tile_moved: battle modifiers for each tile it has moved this phase
 ##             (Unit.tiles_moved): {"battle": {"hit": 3}} (Charge, Full Tilt). Its "if"
 ##             conditions apply as for "battle". The AI doesn't plan around it.
@@ -202,7 +219,7 @@ const BATTLE_KEYS: Array[String] = ["atk", "def", "res", "hit", "avo", "crit", "
 const RULES: Array[String] = ["vantage", "desperation", "quick_riposte", "wary_fighter", "no_counter",
 	"counter_any"]
 const PROC_EFFECTS: Array[String] = ["pierce", "drain", "damage_bonus", "lethal", "reduce", "survive", "other_stat",
-	"stat_damage"]
+	"stat_damage", "lower_defense"]
 const CONDITIONS: Array[String] = ["initiating", "defending", "phase", "hp_below", "hp_above", "range",
 	"weapon_type", "foe_weapon_type", "foe_tag", "terrain", "foe_terrain_bonus", "adjacent_ally", "no_adjacent_ally",
 	"adjacent_gender", "killed", "mounted", "foe_casting", "first_defense", "foe_hp_below", "carrying", "turn",
@@ -216,11 +233,12 @@ const EFFECT_KEYS: Array[String] = ["description", "stats", "command", "turn_sta
 	"hidden", "excludes", "no_move", "move", "tags", "foot_mov", "handling", "canto_after", "overlooked", "per_gold", "damage_mp", "sturdy", "oblivious", "per_foe",
 	"rest", "per_tile_moved", "foe_battle", "no_carry_penalty", "lower_defense", "effective_tiles", "shared_heal",
 	"weapon_mp", "ranged_bonus", "ignore_terrain", "pierce", "strike_reduction", "mana_burn", "weapon_element",
-	"twin_strikes", "buy_discount", "convoy_reach", "shove_distance", "terrain_bonus_factor"]
+	"twin_strikes", "buy_discount", "convoy_reach", "shove_distance", "terrain_bonus_factor", "def_per_mp", "res_per_def",
+	"weapon_uses_int", "auto_reach", "canto_tiles", "hexcraft"]
 const AFTER_EFFECTS: Array[String] = ["heal", "refresh", "damage_foe", "damage_near_foe", "inflict", "gain_status"]
 const MAP_RULES: Array[String] = ["pass", "pathfinder", "canto", "gallop"]
 ## Actions "canto_after" can name.
-const CANTO_ACTIONS: Array[String] = ["dance", "steal", "open"]
+const CANTO_ACTIONS: Array[String] = ["dance", "steal", "open", "ranged_attack"]
 ## Weapon types and "spell", for "range".
 const RANGE_KINDS: Array[String] = ["sword", "spear", "axe", "bow", "staff", "spell"]
 
@@ -406,6 +424,10 @@ static func stat_bonus(u: Unit, key: String) -> int:
 		var bonus: int = data_for(u, skill).get("stats", {}).get(key, 0)
 		if bonus != 0 and unit_conditions_met(skill, u):
 			total += bonus
+		# Mana Plate: DEF from its current MP.
+		var plate: Dictionary = data_for(u, skill).get("def_per_mp", {}) if key == "def" else {}
+		if not plate.is_empty():
+			total += mini(floori(u.mp / float(plate.per)), plate.max)
 	return total
 
 
@@ -530,9 +552,22 @@ static func range_factor(u: Unit, kind: String) -> int:
 	return factor
 
 
-## Whether `u` gets Canto after `action` ("dance", "steal", "open"; see canto_after).
+## Whether `u` gets Canto after `action` ("dance", "steal", "open", "ranged_attack": an
+## attack from 2 or more tiles away; see canto_after).
 static func canto_after(u: Unit, action: String) -> bool:
 	return of(u).any(func(skill: String) -> bool: return get_data(skill).get("canto_after", []).has(action))
+
+
+## How far the move canto_after allows after `action` may go, in tiles (0: no limit,
+## the MOV it has left): the most generous of the skills that allow it (Skirmish: 1).
+static func canto_tiles(u: Unit, action: String) -> int:
+	var best := -1
+	for skill in of(u):
+		var d := get_data(skill)
+		if d.get("canto_after", []).has(action):
+			var tiles: int = d.get("canto_tiles", 0)
+			best = 0 if tiles == 0 or best == 0 else maxi(best, tiles)
+	return maxi(best, 0)
 
 
 static func weight_relief(u: Unit) -> int:
@@ -874,7 +909,7 @@ static func battle_mods(u: Unit, foe: Unit, map: BattleMap, initiating: bool, sp
 			continue
 		for key in battle:
 			mods[key] += battle[key]
-		if not per_gold.is_empty():
+		if not per_gold.is_empty() and u.team == Unit.Team.PLAYER:
 			var times := mini(floori(army_gold() / float(per_gold.per)), per_gold.max)
 			for key in per_gold.battle:
 				mods[key] += per_gold.battle[key] * times

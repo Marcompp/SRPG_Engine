@@ -57,7 +57,11 @@ static func _triangle_of(a: Dictionary, b: Dictionary, dist: int) -> int:
 ## triangle among those that can strike back from where `foe` stands), or {} to keep
 ## its weapon (no such skill, or nothing better).
 static func triangle_weapon(u: Unit, foe: Unit, map: BattleMap = null) -> Dictionary:
-	if Skills.highest(u, "auto_weapon", 0) == 0 or foe.weapon.is_empty():
+	var triangle := Skills.highest(u, "auto_weapon", 0) > 0
+	if (not triangle and not Skills.flag(u, "auto_reach")) or foe.weapon.is_empty():
+		return {}
+	# Quick Draw alone: only when the weapon it holds can't counter.
+	if not triangle and can_counter(foe, u, map):
 		return {}
 	var dist := BattleMap.distance(u.cell, foe.cell)
 	var best := {}
@@ -81,7 +85,12 @@ static func attack_speed(u: Unit) -> int:
 # what the stats screen shows; the matchup functions below build on them.
 
 static func base_attack(u: Unit) -> int:
-	return u.combat_str() + Weapons.mt(u.weapon)
+	return weapon_power(u) + Weapons.mt(u.weapon)
+
+
+## The stat its weapon strikes add: STR, or the higher of STR and INT (Spellblade).
+static func weapon_power(u: Unit) -> int:
+	return maxi(u.combat_str(), u.combat_int()) if Skills.flag(u, "weapon_uses_int") else u.combat_str()
 
 
 static func base_hit(u: Unit) -> int:
@@ -157,7 +166,7 @@ static func terrain_def(u: Unit, foe: Unit, map: BattleMap) -> int:
 ## for Physical Immunity). A "lower_defense" striker (Holy Strike) hits the lower of
 ## the two defenses.
 static func damage(attacker: Unit, defender: Unit, map: BattleMap, initiator: Unit = null, pierce := 0.0,
-		spell_fight := false) -> int:
+		spell_fight := false, lower := false) -> int:
 	if attacker.weapon.is_empty():
 		return 0
 	var magic := magic_strike(attacker, defender)
@@ -172,7 +181,7 @@ static func damage(attacker: Unit, defender: Unit, map: BattleMap, initiator: Un
 	var physical_def: int = defender.combat_def() + def_mods.def
 	var magic_def: int = magic_defense(defender) + def_mods.res
 	var def: int = (magic_def if magic else physical_def) + terrain_def(defender, attacker, map)
-	if Skills.flag(attacker, "lower_defense"):
+	if lower or Skills.flag(attacker, "lower_defense"):
 		def = mini(physical_def, magic_def) + terrain_def(defender, attacker, map)
 	def -= floori(maxi(def, 0) * maxf(pierce, Skills.highest_float(attacker, "pierce")))
 	var dmg := maxi(0, atk - def)
@@ -446,7 +455,8 @@ static func strike(attacker: Unit, defender: Unit, map: BattleMap, initiator: Un
 			result.procs.append([attacker, skill])
 			break
 	var kind: String = effect.get("effect", "")
-	var dmg := damage(attacker, defender, map, init, effect.value if kind == "pierce" else 0.0, spell_fight)
+	var dmg := damage(attacker, defender, map, init, effect.value if kind == "pierce" else 0.0, spell_fight,
+		kind == "lower_defense")
 	if kind == "damage_bonus":
 		dmg += effect.value
 	elif kind == "other_stat":
@@ -506,9 +516,11 @@ static func roll_inflict(source: Dictionary) -> String:
 # --- Magic --------------------------------------------------------------------
 # Spells target magic defense instead of DEF, ignore the weapon triangle and never double.
 
-## Current MP, so a caster that has spent MP is easier to hurt with magic.
+## Current MP, so a caster that has spent MP is easier to hurt with magic; plus a
+## share of DEF under Arcane Hide (Skills "res_per_def").
 static func magic_defense(u: Unit) -> int:
-	return u.mp
+	var per: int = Skills.highest(u, "res_per_def", 0)
+	return u.mp + (floori(u.combat_def() / float(per)) if per > 0 else 0)
 
 
 ## Physical abilities (Fire Breath) use STR against DEF instead.
@@ -554,6 +566,18 @@ static func spell_crit_chance(caster: Unit, target: Unit, spell: Dictionary, map
 	return final_crit(caster, crit - target.combat_lck() - mods(target, caster, map, caster, true).crit_avo)
 
 
+## Hexcraft (Skills "hexcraft"): a random status (Statuses.random_pick) for a foe its
+## spell hit, at factor * (base - the foe's LCK) %; "" otherwise.
+static func hexcraft_status(caster: Unit, target: Unit) -> String:
+	if target.team == caster.team:
+		return ""
+	for skill in Skills.of(caster):
+		var hex: Dictionary = Skills.get_data(skill).get("hexcraft", {})
+		if not hex.is_empty() and randi_range(0, 99) < int(hex.factor) * (int(hex.base) - target.combat_lck()):
+			return Statuses.random_pick()
+	return ""
+
+
 ## Resolves one spell hit, same shape as strike().
 static func spell_strike(caster: Unit, target: Unit, spell: Dictionary, map: BattleMap) -> Dictionary:
 	var result := {"hit": false, "crit": false, "dmg": 0, "heal": 0, "procs": [], "spell": true,
@@ -562,6 +586,8 @@ static func spell_strike(caster: Unit, target: Unit, spell: Dictionary, map: Bat
 		return result
 	result.hit = true
 	result.inflict = roll_inflict(spell)
+	if result.inflict == "":
+		result.inflict = hexcraft_status(caster, target)
 	if result.no_damage:
 		return result
 	result.crit = randi_range(0, 99) < spell_crit_chance(caster, target, spell, map)

@@ -43,6 +43,9 @@ var tiles_before_move := 0
 ## True while the selected unit is on its Canto move (picking where to go, or at
 ## the Wait menu after it): it can only wait afterwards.
 var canto_move := false
+## How far the current Canto move may go from where it acted, in tiles (0: no limit;
+## Skirmish: 1). See Skills.canto_tiles.
+var canto_tiles := 0
 ## The last action confirmed ("dance", "attack", "steal", "open"...), for Canto that
 ## only follows some (Skills "canto_after").
 var last_action := ""
@@ -688,13 +691,16 @@ func _offer_bonus_action() -> bool:
 func start_canto() -> bool:
 	var rules := Skills.map_rules(selected)
 	var allowed := rules.has("canto") or (last_action != "" and Skills.canto_after(selected, last_action))
+	# A limited canto_after move (Skirmish: 1 tile); full Canto has no limit.
+	canto_tiles = 0 if rules.has("canto") or last_action == "" else Skills.canto_tiles(selected, last_action)
 	last_action = ""
 	# Not once it has left the map (Escape) or been picked up.
 	if not allowed or selected.escaped or selected.carried_by or battle.phases.check_game_over():
 		return false
 	# Gallop: the Canto move has its full MOV.
 	var left := float(selected.mov) if rules.has("gallop") else move_budget - moved_cost
-	if battle.map.get_reachable(selected, battle.units(), left).cells.size() <= 1:
+	origin_cell = selected.cell
+	if _canto_reach(left).cells.size() <= 1:
 		return false
 	canto_move = true
 	selected.bonus_only = ""
@@ -708,9 +714,21 @@ func start_canto() -> bool:
 
 func _pick_canto_move() -> void:
 	moved_cost = 0.0
-	reach = battle.map.get_reachable(selected, battle.units(), move_budget)
+	reach = _canto_reach(move_budget)
 	battle.map.show_ranges(reach.cells.keys() + reach.through, [])
 	_start_path()
+
+
+## Where the Canto move can go with `budget`: within canto_tiles of where it acted
+## when that's limited.
+func _canto_reach(budget: float) -> Dictionary:
+	var r: Dictionary = battle.map.get_reachable(selected, battle.units(), budget)
+	if canto_tiles > 0:
+		for c: Vector2i in r.cells.keys():
+			if BattleMap.distance(c, origin_cell) > canto_tiles:
+				r.cells.erase(c)
+		r.through = r.through.filter(func(c: Vector2i) -> bool: return BattleMap.distance(c, origin_cell) <= canto_tiles)
+	return r
 
 
 # --- Map info: unit ranges, marks, stats screen, unit list, objective ---------

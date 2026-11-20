@@ -174,7 +174,9 @@ func accept() -> void:
 		return
 	battle.state = Battle.State.BUSY
 	battle.map.clear_ranges()
-	input.last_action = mode
+	# An attack from 2 or more tiles away is a "ranged_attack" (Skirmish's Canto).
+	input.last_action = "ranged_attack" if mode == "attack" \
+		and BattleMap.distance(selected.cell, targets[index].cell) >= 2 else mode
 	var actions := battle.actions
 	match mode:
 		"unload":

@@ -725,6 +725,31 @@ func test_danger_zone_drops_a_kill_before_canto() -> void:
 	check_eq(b.map.danger_cells, b.threat_of(b.threats_to(Unit.Team.PLAYER)), "and the danger zone is only the survivor's")
 
 
+## Skirmish (the Commando's): after an attack from 2 tiles away, a Canto move of 1 tile.
+func test_skirmish_moves_one_tile_after_a_ranged_attack() -> void:
+	var archer := unit_named("Archer")
+	var brig := unit_named("Brigand", Unit.Team.ENEMY)
+	clear_board([archer, brig])
+	archer.set_cell(Vector2i(4, 2))
+	brig.set_cell(Vector2i(6, 2))
+	brig.hp = brig.max_hp
+	archer.personal_skills.assign(["Skirmish"])
+	b.cursor.cell = archer.cell
+	await press(KEY_Z)
+	await press(KEY_Z)  # stay put
+	await pick("Attack")
+	await press(KEY_Z)  # the weapon
+	await press(KEY_Z)  # the target
+	for i in 600:
+		if b.input.canto_move or archer.has_acted or b.state == b.State.GAME_OVER:
+			break
+		await process_frame
+	check(b.input.canto_move, "Skirmish: a move after the ranged attack")
+	check(b.input.reach.cells.keys().all(func(c: Vector2i) -> bool: return BattleMap.distance(c, Vector2i(4, 2)) <= 1),
+		"only 1 tile from where it shot")
+	archer.personal_skills.clear()
+
+
 func test_arrow_follows_cursor_trail() -> void:
 	var lord := unit_named("Lord")
 	clear_board([lord])

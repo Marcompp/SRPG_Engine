@@ -25,6 +25,10 @@ runs out or is cured.
   side's phase; at 0 the status ends (popup "Poison wore off"). So a duration is how
   many of the unit's own phases it covers: a 1-turn Paralyse put on an enemy during
   the player phase holds through the next enemy phase.
+- **Weight** (`weight`): how likely a random status is this one (Hexcraft and any
+  later random-status effect: `Statuses.random_pick`). Missing or 0: never picked, so
+  buffs and Spooked stay out. Poison 40, Silence 25, Paralyse 15, Sleep 10, Berserk 5,
+  Petrify 2; a new status needs one to come up at random.
 - **Immunity:** the existing skill key `immune: [status]` (Poison Immunity on Orcs,
   Trolls, Lizals, Stoneborn, Skeletons, Ghosts) blocks it from being inflicted;
   the attempt pops up "Immune".

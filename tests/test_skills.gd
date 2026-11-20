@@ -914,6 +914,104 @@ func test_new_tier1_skills() -> void:
 	lord.personal_skills.clear()
 
 
+## The 2026-11-19 tier 2 and mastery skills: Veteran, Parry, Skirmish, Quick Draw,
+## Arcane Hide, Runeblow, Spellblade, Mana Plate, Hexcraft and Golden Arm.
+func test_new_tier2_skills() -> void:
+	var pair := await _duel()
+	var lord: Unit = pair[0]
+	var brig: Unit = pair[1]
+	# Veteran: +10 Hit and +10 Crit avoid.
+	var before: Dictionary = Combat.forecast(lord, brig, b.map)
+	lord.personal_skills.assign(["Veteran"])
+	var now: Dictionary = Combat.forecast(lord, brig, b.map)
+	check_eq(now.atk.hit, mini(before.atk.hit + 10, 100), "Veteran: +10 Hit")
+	check_eq(now.def.crit, maxi(before.def.crit - 10, 0), "and +10 Crit avoid (the foe's Crit drops)")
+	lord.personal_skills.clear()
+	# Parry: a DEX% defence proc against adjacent foes only.
+	var parry: Dictionary = Skills.get_data("Parry")
+	check_eq([parry.proc.on, parry.proc.rate, parry.proc.effect, parry["if"].range], ["defend", "dex", "reduce", [1, 1]],
+		"Parry: DEX% to halve damage, adjacent foes only")
+	# Spellblade: weapon strikes use the higher of STR and INT.
+	lord.intelligence = lord.strength + 7
+	var str_attack := Combat.base_attack(lord)
+	lord.personal_skills.assign(["Spellblade"])
+	check_eq(Combat.base_attack(lord), str_attack + 7, "Spellblade: INT when it's higher")
+	lord.intelligence = 0
+	check_eq(Combat.base_attack(lord), str_attack, "STR when that is")
+	lord.personal_skills.clear()
+	# Mana Plate: +1 DEF per 10 MP, up to +6.
+	var def := lord.combat_def()
+	var max_mp_before := lord.base_max_mp
+	lord.base_max_mp = 200
+	lord.personal_skills.assign(["Mana Plate"])
+	lord.mp = 34
+	check_eq(lord.combat_def(), def + 3, "Mana Plate: +3 DEF at 34 MP")
+	lord.mp = 200
+	check_eq(lord.combat_def(), def + 6, "never more than +6")
+	lord.mp = 0
+	check_eq(lord.combat_def(), def, "nothing at 0 MP")
+	lord.base_max_mp = max_mp_before
+	lord.personal_skills.clear()
+	# Arcane Hide: +1 magic defense per 4 DEF.
+	var res := Combat.magic_defense(lord)
+	lord.personal_skills.assign(["Arcane Hide"])
+	check_eq(Combat.magic_defense(lord), res + floori(lord.combat_def() / 4.0), "Arcane Hide: DEF / 4 more magic defense")
+	lord.personal_skills.clear()
+	# Runeblow: its effect hits the lower defence (the damage formula's "lower" flag).
+	brig.mp = 0
+	check(Combat.damage(lord, brig, b.map, null, 0.0, false, true) >= Combat.damage(lord, brig, b.map),
+		"Runeblow's strike hits the lower of DEF and magic defense")
+	check(Skills.PROC_EFFECTS.has("lower_defense") and Skills.get_data("Runeblow")["if"].weapon_type == "axe",
+		"Runeblow: an axe-only proc")
+	# Skirmish: a 1-tile move after a ranged attack, nothing after a melee one.
+	lord.personal_skills.assign(["Skirmish"])
+	check(Skills.canto_after(lord, "ranged_attack") and not Skills.canto_after(lord, "attack"), "Skirmish: after ranged attacks")
+	check_eq(Skills.canto_tiles(lord, "ranged_attack"), 1, "1 tile")
+	lord.personal_skills.clear()
+	# Quick Draw: switches only when the held weapon can't reach the attacker.
+	var lord_class := lord.unit_class
+	lord.set_class("Commando")
+	lord.items.assign([Items.make("Cheap Spear"), Items.make("Cheap Bow")])
+	lord.equip(0)
+	var brig_class := brig.unit_class
+	brig.set_class("Archer")
+	brig.set_cell(lord.cell + Vector2i(2, 0))
+	brig.items.assign([Items.make("Cheap Bow")])
+	brig.equip(0)
+	lord.personal_skills.assign(["Quick Draw"])
+	check_eq(Combat.triangle_weapon(lord, brig, b.map).get("type", ""), "bow", "Quick Draw: the bow against an archer at range")
+	brig.set_class(brig_class)
+	brig.set_cell(lord.cell + Vector2i(1, 0))
+	brig.items.assign([Items.make("Cheap Axe")])
+	brig.equip(0)
+	check(Combat.triangle_weapon(lord, brig, b.map).is_empty(), "keeps its spear when it can counter (no triangle switching)")
+	lord.personal_skills.clear()
+	lord.set_class(lord_class)
+	lord.items.assign([Items.make("Cheap Sword")])
+	lord.equip(0)
+	# Hexcraft: weighted random statuses, and none against LCK 31 or more.
+	var seen := {}
+	for i in 300:
+		seen[Statuses.random_pick()] = true
+	check(seen.keys().all(func(s): return Statuses.DATA[s].get("weight", 0) > 0), "random statuses only ever have a weight")
+	check(seen.has("Poison"), "the common ones come up")
+	lord.personal_skills.assign(["Hexcraft"])
+	brig.luck = 31
+	check_eq(Combat.hexcraft_status(lord, brig), "", "Hexcraft: no chance against LCK 31")
+	lord.personal_skills.clear()
+	# Golden Arm: +1 Atk per 1000 gold, up to +20, player units only.
+	var base_dmg: int = Combat.forecast(lord, brig, b.map).atk.dmg
+	lord.personal_skills.assign(["Golden Arm"])
+	b.gold = 25000
+	check_eq(Combat.forecast(lord, brig, b.map).atk.dmg, base_dmg + 20, "Golden Arm: +20 Atk at most")
+	var foe_dmg: int = Combat.forecast(brig, lord, b.map).atk.dmg
+	brig.personal_skills.assign(["Golden Arm"])
+	check_eq(Combat.forecast(brig, lord, b.map).atk.dmg, foe_dmg, "an enemy gets nothing from the player's gold")
+	brig.personal_skills.clear()
+	lord.personal_skills.clear()
+	b.gold = 0
+
+
 func test_class_skill_effects() -> void:
 	var pair := await _duel()
 	var lord: Unit = pair[0]

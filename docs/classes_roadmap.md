@@ -51,7 +51,11 @@ listing it earliest (`Classes.bases_of`).
   Bruiser) are an accepted exception.
 - **Skills:** the tier 1 classes are done (2026-11-19: Bruiser Ram, Fencer Riposte,
   Warder Max MP +5, Shaman Attunement; the Monk swapped Max MP +5 for Serenity), except
-  the Skirmisher's Lv 10. Tier 2 innates and masteries are next. Caps and promotion bonuses are set
+  the Skirmisher's Lv 10. Tier 2 and special skills (2026-11-19): Champion Veteran and
+  Parry, Commando Skirmish and Quick Draw, Battlemage Arcane Hide and Runeblow,
+  Spellsword Spellblade, Stalwart Mana Plate, Witch Hexcraft, Merchant Golden Arm.
+  Open: the Spellsword's and Stalwart's masteries, and the Druid's second innate and
+  mastery (waiting on a direction for the class). Caps and promotion bonuses are set
   (2026-11-19; every class's promotion bonus also gained MP +2), along with rebalanced caps for the Berserker, Gladiator, Mariner,
   Swashbuckler, Sorcerer and Warlock.
 - **Mount cap with class caps:** `docs/mounts.md` agrees on 12, the code

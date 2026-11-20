@@ -38,10 +38,10 @@ ignore them). Default promotion bonus: HP +3, MP +3, STR +1, DEX +1, AGI +1, DEF
 | Class | Weapons | Move | Innate | Learned | Caps (not 20) | Promotion bonus | Promotes from (slot) |
 |---|---|---|---|---|---|---|---|
 | Swordmaster | sword | foot | Crit +20 | Lv 20 Flow | STR 24, INT 22, DEX 29, AGI 30, DEF 23 | HP +3, MP +2, STR +2, DEX +3, AGI +3, DEF +1 | Swordsman (1), Fencer (3) |
-| Champion | sword, axe | foot | – | – | STR 27, INT 22, DEX 27, AGI 26, DEF 26 | HP +5, MP +2, STR +2, DEX +1, AGI +1, DEF +2 | Swordsman (2), Axeman (2), Corsair (3), Bruiser (3), Fencer (4) |
+| Champion | sword, axe | foot | Veteran | Lv 20 Parry | STR 27, INT 22, DEX 27, AGI 26, DEF 26 | HP +5, MP +2, STR +2, DEX +1, AGI +1, DEF +2 | Swordsman (2), Axeman (2), Corsair (3), Bruiser (3), Fencer (4) |
 | Hoplite | spear | foot | Impale | Lv 20 Discipline | STR 26, INT 23, DEX 28, AGI 25, DEF 27 | HP +4, MP +2, STR +2, DEX +1, AGI +1, DEF +3 | Footman (1) |
 | Gladiator | spear, axe | foot | Climbing, Solo Fighter, Loot | Lv 20 Crowd Pleaser | STR 28, DEX 26, AGI 25, DEF 27 | HP +4, MP +2, STR +3, DEX +1, AGI +1, DEF +2 | Skirmisher (2), Brute (2) |
-| Commando | spear, bow | foot | – | – | STR 25, INT 23, DEX 29, AGI 28, DEF 23 | HP +3, MP +2, STR +2, DEX +2, AGI +3, DEF +1 | Footman (2), Archer (3), Sentry (3) |
+| Commando | spear, bow | foot | Skirmish | Lv 20 Quick Draw | STR 25, INT 23, DEX 29, AGI 28, DEF 23 | HP +3, MP +2, STR +2, DEX +2, AGI +3, DEF +1 | Footman (2), Archer (3), Sentry (3) |
 | Marksman | bow | foot | Bow Range +1 | Lv 20 Precision | STR 27, INT 23, DEX 30, AGI 27, DEF 25 | HP +3, MP +2, STR +2, DEX +3, AGI +2, DEF +1 | Archer (1) |
 | Assassin | sword, bow | foot | Forester, Steal, Lockpick, Killing Machine | Lv 20 Coup de Grâce | STR 21, INT 23, DEX 30, AGI 29 | HP +2, MP +2, STR +1, DEX +3, AGI +3, LCK +2 | Rogue (1), Tracker (2) |
 | Phantom | sword | foot | Steal, Lockpick | Lv 20 Pathfinder | INT 24, DEX 28, AGI 30 | HP +2, MP +2, DEX +2, AGI +4, LCK +3 | Rogue (2) |
@@ -52,14 +52,14 @@ ignore them). Default promotion bonus: HP +3, MP +3, STR +1, DEX +1, AGI +1, DEF
 | Juggernaut | spear, axe, bow | heavy | Warding | Lv 20 Unstoppable | STR 29, INT 21, DEX 27, AGI 23, DEF 30 | HP +4, MP +2, STR +2, DEF +4 | Guard (1), Sentry (1), Bruiser (2) |
 | Vanguard | spear, sword, axe | heavy | Triangle Adept | Lv 20 Master at Arms | STR 29, INT 23, DEX 28, AGI 24, DEF 29 | HP +4, MP +2, STR +3, DEX +1, DEF +3 | Bruiser (1), Guard (2), Skirmisher (3) |
 | Paviser | bow, sword, spear | heavy | Bulwark | Lv 20 Mantlet | STR 27, INT 22, DEX 29, AGI 22, DEF 30 | HP +3, MP +2, STR +2, DEX +2, DEF +3 | Archer (2), Sentry (2), Footman (3) |
-| Stalwart | staff, sword, spear | heavy | – | – | STR 26, INT 28, DEX 26, AGI 22, DEF 29 | HP +4, MP +4, INT +2, DEF +3 | Warder (1), Guard (3), Monk (3) |
+| Stalwart | staff, sword, spear | heavy | Mana Plate | – | STR 26, INT 28, DEX 26, AGI 22, DEF 29 | HP +4, MP +4, INT +2, DEF +3 | Warder (1), Guard (3), Monk (3) |
 | Sorcerer | staff, sword | foot | Spell Range +1 | Lv 20 Spellburn | STR 23, INT 30, DEX 28, AGI 26, DEF 21 | HP +2, MP +6, INT +3, DEX +1, AGI +1 | Mage (1), Occultist (3) |
 | Chaplain | staff, spear | foot | Exorcism | Lv 20 Prayer | STR 24, INT 27, DEX 26, AGI 24, DEF 26 | HP +3, MP +6, INT +2, AGI +1, LCK +2 | Monk (1), Warder (3), Footman (4) |
 | Wizard | staff | foot | Mana Thrift | Lv 20 Double Cast | INT 29, DEX 28, AGI 27, DEF 23 | HP +2, MP +8, INT +2, AGI +1, LCK +1 | Mage (2), Monk (2), Shaman (3), Occultist (4) |
 | Warlock | staff | foot | Hex | Lv 20 Martyrdom | STR 23, INT 29, DEX 26, AGI 25, DEF 23 | HP +6, MP +5, INT +2, DEF +1 | Occultist (1), Shaman (4) |
-| Witch | staff | foot | Flying, Hex | – | INT 28, DEX 26, AGI 28 | HP +2, MP +6, INT +2, AGI +3, LCK +1 | Occultist (2) |
-| Battlemage | staff, axe | foot | – | – | STR 27, INT 25, DEX 26, AGI 24, DEF 26 | HP +4, MP +4, STR +2, INT +2, DEF +2 | Warder (2), Shaman (2), Axeman (3), Mage (3) |
-| Spellsword | staff, sword | foot | – | – | STR 25, INT 26, DEX 27, AGI 27, DEF 23 | HP +3, MP +4, STR +2, INT +2, DEX +1, AGI +2 | Fencer (1), Swordsman (3), Mage (4) |
+| Witch | staff | foot | Flying, Hex | Lv 20 Hexcraft | INT 28, DEX 26, AGI 28 | HP +2, MP +6, INT +2, AGI +3, LCK +1 | Occultist (2) |
+| Battlemage | staff, axe | foot | Arcane Hide | Lv 20 Runeblow | STR 27, INT 25, DEX 26, AGI 24, DEF 26 | HP +4, MP +4, STR +2, INT +2, DEF +2 | Warder (2), Shaman (2), Axeman (3), Mage (3) |
+| Spellsword | staff, sword | foot | Spellblade | – | STR 25, INT 26, DEX 27, AGI 27, DEF 23 | HP +3, MP +4, STR +2, INT +2, DEX +1, AGI +2 | Fencer (1), Swordsman (3), Mage (4) |
 | Druid | staff, bow | foot | – | – | STR 26, INT 26, DEX 25, AGI 26, DEF 24 | HP +4, MP +4, STR +2, INT +2, AGI +2 | Shaman (1), Tracker (3), Monk (4) |
 
 ### Special (no promotion)
@@ -68,7 +68,7 @@ ignore them). Default promotion bonus: HP +3, MP +3, STR +1, DEX +1, AGI +1, DEF
 |---|---|---|---|---|---|---|
 | Performer | sword | foot | Dance | Lv 10 Footwork, Lv 20 Encore | INT 25, DEX 28, AGI 30 | – |
 | Flagbearer | spear | foot | Inspire | Lv 10 Muster, Lv 20 Hold the Line | STR 24, INT 25, DEX 24, AGI 21, DEF 27 | – |
-| Merchant | axe | foot | Bargain, Inventory | – | STR 25, INT 25, DEX 25, AGI 23, DEF 23 | – |
+| Merchant | axe | foot | Bargain, Inventory | Lv 20 Golden Arm | STR 25, INT 25, DEX 25, AGI 23, DEF 23 | – |
 
 ### Trainees (tier 0)
 
@@ -281,6 +281,7 @@ Mounts for promoted riders only, and the promoted foot classes that can ride the
 |---|---|---|
 | Aloft | +15 Avo over water, mountains, fences, fallen trunks and the abyss. | Flier (Lv 10) |
 | Ambush | +15 Hit in forests and thickets. | Tracker (Lv 10) |
+| Arcane Hide | +1 magic defense for every 4 DEF. | Battlemage (innate) |
 | Attunement | Its tile's DEF and Avo bonuses count half again (rounded down). | Shaman (Lv 10) |
 | Barding | Effective weapons and spells aren't effective against it. | Cataphract (Lv 20) |
 | Bargain | Pays 25% less in shops on the map (not the prep Shop; selling is unchanged). | Merchant (innate) |
@@ -332,11 +333,13 @@ Mounts for promoted riders only, and the promoted foot classes that can ride the
 | Full Tilt | +2 Crit per tile moved this turn. | Hussar (Lv 20) |
 | Fury | Each strike it misses in a fight gives its next one +15 Crit (stacking until one lands). | Berserker (Lv 20) |
 | Gallop | Canto with its full MOV. | Chevalier (Lv 20) |
+| Golden Arm | +1 Atk for every 1000 gold the army has (up to +20). Player units only. | Merchant (Lv 20) |
 | Hale and Hearty | Recovers 20% of max HP when it Waits without acting. | Farmhand (Lv 10) |
 | Harpoon | +1 max range with spears. | Mariner (Lv 20) |
 | Healer | Healing spells restore twice the HP. | Lady (Lv 20) |
 | Heavenly Casting | Foes can't counter its spells. | Skysinger (Lv 20) |
 | Hex | +15 Hit with spells that inflict a status. | Occultist (innate), Warlock (innate), Witch (innate) |
+| Hexcraft | Foes its spells hit may get a random status: 2 x (31 - their LCK)% chance (rarer statuses less often). | Witch (Lv 20) |
 | Highlander | +15 Hit on hills and mountains. | Brute (Lv 10) |
 | Hold the Line | Its Inspire also cures statuses (but Petrify) and makes its targets immune to new ones until their next turn. | Flagbearer (Lv 20) |
 | Holy Strike | Its weapon strikes hit the lower of the foe's DEF and magic defense. | Paladin (Lv 20) |
@@ -354,6 +357,7 @@ Mounts for promoted riders only, and the promoted foot classes that can ride the
 | Magic +2 | +2 INT. | Mage (Lv 10) |
 | Mana Burn | Each hit it lands takes MP from the target, half the damage dealt, and gives it that MP. | Magus (Lv 20) |
 | Mana Flow | Recovers 1 extra MP at the start of each turn. | Magus (innate) |
+| Mana Plate | +1 DEF for every 10 MP it has (up to +6). | Stalwart (innate) |
 | Mana Thrift | Spells cost half their MP (rounded up). | Wizard (innate) |
 | Mantlet | DEX% chance to halve damage from foes at range. | Paviser (Lv 20) |
 | Martyrdom | At half HP or less, +50 Hit with spells that inflict a status. | Warlock (Lv 20) |
@@ -365,29 +369,34 @@ Mounts for promoted riders only, and the promoted foot classes that can ride the
 | Muster | Inspire reaches allies within 2 tiles. | Flagbearer (Lv 10) |
 | Open Ground | +10 Avo on open terrain (plains, paths, sand, snow, floors, bridges). | Footman (Lv 10) |
 | Pack Hunter | +10 Hit and Avo with an ally next to it. | Packrunner (Lv 10) |
+| Parry | DEX% chance to halve damage from adjacent foes. | Champion (Lv 20) |
 | Pass | Can move through enemies. | Swashbuckler (innate) |
 | Pathfinder | Every tile it can enter costs 1 MOV. | Phantom (Lv 20) |
 | Pragmatist | +10 Hit and Crit against foes at half HP or less. | Alpha (innate) |
 | Prayer | Adjacent allies recover 10% of max HP at the start of each turn. | Chaplain (Lv 20) |
 | Precision | Its hit chance over 100 (before the cap) adds to its Crit. | Marksman (Lv 20) |
 | Pristine | +10 Hit and +15 Avo at full HP. | Lady (Lv 10) |
+| Quick Draw | When attacked by a foe its weapon can't reach, first takes up one that can. | Commando (Lv 20) |
 | Raking Talons | When it attacks a foe it doesn't double, each of its strikes hits twice. | Stormer (Lv 20) |
 | Ram | Shove pushes up to 2 tiles (as far as the way is clear). | Bruiser (Lv 10) |
 | Reap | +15 Crit against foes at half HP or less. | Reaper (innate) |
 | Rend | Its weapon strikes ignore a quarter of the foe's DEF. | Dragoon (Lv 20) |
 | Riposte | +5 Hit, +5 Crit and +5 Avo when attacked. | Fencer (Lv 10) |
 | Rough Rider | Sand, dunes, forests, thickets, hills, mountains, water, snow and ice cost 0.9 as much MOV (never under 1). | Outrider (Lv 10) |
+| Runeblow | INT% chance: an axe strike hits the lower of the foe's DEF and magic defense. | Battlemage (Lv 20) |
 | Sacred Blade | Its weapon strikes count as Light (the undead are weak to it). | Faris (innate) |
 | Scamper | Can move again after acting, with the MOV it has left. | Urchin (Lv 20) |
 | Sea Legs | +15 Hit on water. | Corsair (Lv 10) |
 | Serenity | Recovers 10% of max MP at the start of each turn. | Monk (Lv 10) |
 | Shared Blessing | Healing an ally with a spell heals itself by as much. | Paladin (innate) |
 | Skill +4 | +4 DEX. | Archer (Lv 10) |
+| Skirmish | After attacking from 2 or more tiles away, can move 1 tile. | Commando (innate) |
 | Skydance | +30 Avo against foes with less AGI. | Whitewing (Lv 20) |
 | Skysong | Recovers HP equal to its INT at the start of its turn. | Skysinger (innate) |
 | Solo Fighter | +10 Hit and Avo with no ally next to it. | Gladiator (innate) |
 | Speed +2 | +2 AGI. | Swordsman (Lv 10) |
 | Spell Range +1 | +1 max range for spells. | Sorcerer (innate) |
+| Spellblade | Its weapon strikes use the higher of its STR and INT. | Spellsword (innate) |
 | Spellburn | +1 Crit per missing MP. | Sorcerer (Lv 20) |
 | Steal | Steal: take an item (not a weapon) from an adjacent foe with lower AGI. | Rogue (innate), Assassin (innate), Phantom (innate) |
 | Strength +2 | +2 STR. | Axeman (Lv 10) |
@@ -398,6 +407,7 @@ Mounts for promoted riders only, and the promoted foot classes that can ride the
 | Unbreakable | Above half HP, no single blow can bring it below 1 HP. | Rascal (Lv 20) |
 | Underdog | +40 Crit against foes in promoted classes. | Lass (Lv 20) |
 | Unstoppable | Immune to statuses. Can't be Shoved. | Juggernaut (Lv 20) |
+| Veteran | +10 Hit and +10 Crit avoid. | Champion (innate) |
 | Warding | +5 magic defense. | Juggernaut (innate) |
 | Woodsplitter | +5 Atk against wooden foes. | Woodcutter (Lv 10) |
 | Wrath | +30 Crit at or below half HP. | Berserker (innate) |
@@ -407,11 +417,7 @@ Mounts for promoted riders only, and the promoted foot classes that can ride the
 
 Facts the tables above make easy to miss. Not judgments: some are intended.
 
-- Champion: no Lv 20 skill.
-- Commando: no Lv 20 skill.
 - Stalwart: no Lv 20 skill.
-- Witch: no Lv 20 skill.
-- Battlemage: no Lv 20 skill.
 - Spellsword: no Lv 20 skill.
 - Druid: no Lv 20 skill.
 - Beastmaster: no Lv 20 skill.
@@ -419,5 +425,4 @@ Facts the tables above make easy to miss. Not judgments: some are intended.
 - Stormer: no class promotes into it (a promoted-only mount line names it).
 - Mahout: no class promotes into it (a promoted-only mount line names it).
 - Mahout: no Lv 20 skill.
-- Merchant: no Lv 20 skill.
 - Old ids that saves still map to new classes (renames.cfg), so reusing one as a new class changes what old saves load as: Brigand, Cavalry, Nomad, Thug, Poacher, Turret, Swordsmaster, Reaver, Bishop, Bannerman, Equestrian, Gendarme, Raider, Sagittari, Warlord, Drakeknight, Wolfrider, Gryffnight, Cleric.

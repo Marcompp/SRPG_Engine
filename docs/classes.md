@@ -354,8 +354,10 @@ Your run-of-the-mill, reliable units: mostly good combat stats.
   after). Lv 10 **Riposte**: +5 Hit, Crit and Avo when attacked (parrying and countering). *Added 2026-11-19.*
 - **Champion** (sword, axe; from Swordsman and Axeman in slot 2, then Corsair, Bruiser
   and Fencer): the strong, bulky, shield-carrying sword class, mostly
-  well-rounded, with a viking feel; FE's Hero. Its innate is meant to be a shield parry,
-  distinct from the Swashbuckler. *Added 2026-11-19 without skills (to design).*
+  well-rounded, with a viking feel; FE's Hero. Its skills matter less than its spread:
+  **Veteran** (+10 Hit, +10 Crit avoid; crit avoid is little-used design space) and
+  the mastery **Parry** (DEX% chance to halve damage from adjacent foes: the melee
+  mirror of the Paviser's Mantlet, on DEX like it). *Added 2026-11-19.*
 
 ### Spears
 
@@ -370,7 +372,10 @@ Your run-of-the-mill, reliable units: mostly good combat stats.
 - **Commando** (spear, bow; name a placeholder, Ranger the leading candidate; from
   Footman in slot 2, then Archer and Sentry; later the Lancer's first promotion):
   fast infantry covering ranges 1 and 2 without magic, through its weapons rather than a
-  skill. Has to suit a lord. *Added 2026-11-19 without skills (to design).*
+  skill. Has to suit a lord. **Skirmish** (after attacking from 2 or more tiles away,
+  it can move 1 tile: hit-and-run, kept small since it's an innate) and the mastery
+  **Quick Draw** (when attacked by a foe its weapon can't reach, it first takes up one
+  that can: the "counters at both ranges" promise made automatic). *Added 2026-11-19.*
 - **Gladiator** (from Skirmisher and Brute; the Footman's until 2026-11-19): the arena duelist, shining one-on-one away
   from the line (Solo Fighter). Crowd Pleaser stacks with each kill.
 
@@ -452,7 +457,10 @@ that can take a hit on the player side.
   defence) makes it tough both ways. Promotes to Stalwart and Battlemage (Chaplain
   third). Lv 10 **Max MP +5** (the Monk's until 2026-11-19): more MP is more magic defence. *Added 2026-11-19.*
 - **Stalwart** (staff, sword, spear; from Warder, then Guard and Monk at slot 3): the
-  premier armoured caster, a holy knight. *Added 2026-11-19 without skills (to design).*
+  premier armoured caster; less religion-coded than the Chaplain, and a natural pick
+  for an endgame boss, so its skills keep counterplay. **Mana Plate** (+1 DEF per 10 MP
+  it has, up to +6): casting thins its armour too. Mastery open (Arcane Aegis, an
+  INT% chance to halve spell damage, is under consideration). *Added 2026-11-19.*
 
 ## Casters
 
@@ -475,17 +483,28 @@ that can take a hit on the player side.
   *Open:* its own innate (it borrows Hex).
 - **Witch** (the Occultist's slot 2): flies on a broom (innate **Flying**: flying
   movement, counts as a flier, like the Winged race skill) and keeps Hex. Can't
-  mount (`rides=false`). Staves. Map sprite: special sheet, cell (4, 1). *Added
-  2026-11-19: no mastery yet.*
+  mount (`rides=false`). Staves. Map sprite: special sheet, cell (4, 1). Mastery
+  **Hexcraft**: foes its spells hit may get a random status, at 2 x (31 - their LCK)%:
+  it preys on those without luck (62% at LCK 0, 2% at 30). The status is drawn by
+  each status's `weight` (Poison 40, Silence 25, Paralyse 15, Sleep 10, Berserk 5,
+  Petrify 2). Hex still counts only spells with a status of their own. Not the "no
+  status as a mastery payoff" guideline: that's about one narrow status; this opens up
+  all of them. *Added 2026-11-19.*
 - **Shaman** (staff tier 1): informal, spiritual, tribal, more defensive; exoteric,
   support and terraforming spells. A Wizard reads as a wise man, hence Shaman → Wizard.
   Promotes to Druid and Battlemage (Wizard, Warlock after). Lv 10 **Attunement**: its tile's DEF and Avo bonuses count half again (rounded down). *Added 2026-11-19.*
 - **Battlemage** (staff, axe; from Shaman, then Mage, Axeman, Warder): the casters'
   bruiser, the most physical of them (top caster STR, DEF level with the Chaplain),
-  and among axe users one of the least lopsided. *Added 2026-11-19 without skills (to design).*
+  and among axe users one of the least lopsided. **Arcane Hide** (+1 magic defense per
+  4 DEF: armour that wards; the Stalwart's Mana Plate in reverse) and the mastery
+  **Runeblow** (INT% chance: an axe strike hits the lower of the foe's DEF and magic
+  defense: the one swing that cracks armour). *Added 2026-11-19.*
 - **Spellsword** (staff, sword; from Fencer, then Swordsman, Mage): more physical than
   the Sorcerer; its innate and caps must set it apart from the other sword-and-staff
-  classes (Sorcerer, Spellknight, Faris). *Added 2026-11-19 without skills (to design).*
+  classes (Sorcerer, Spellknight, Faris). **Spellblade** (its weapon strikes use the
+  higher of STR and INT). Mastery open: something that brings in the lower stat too,
+  as a proc or MP-fuelled (a passive quarter was too strong; Duality is the
+  Spellknight's). *Added 2026-11-19.*
 - **Druid** (staff, bow; from Shaman, then Tracker, Monk): a bestial nature warrior
   (running through the woods, howling with the wolves): the lowest DEX of any bow
   user or caster, decent STR and AGI. Has to differ from the Magus (same weapons).
@@ -509,7 +528,9 @@ enhance it.
 - **Merchant** (axe, doesn't ride): **Bargain** pays 25% less in shops on the map (not
   in prep; selling unchanged); **Inventory** gives it and the army units next to it a
   Convoy command on the map, working like the prep screen's Convoy (put and take; it
-  doesn't end the turn). *Built 2026-11-19; no mastery yet.*
+  doesn't end the turn). Mastery **Golden Arm**: +1 Atk per 1000 gold the army has (up
+  to +20), a payoff for hoarding. Player units only: gold-scaling skills (this, the
+  Golden Lance) now count only on the player's side. *Built 2026-11-19.*
 - **Beast** (*built 2026-11-09*): no weapon types, not a class a unit reclasses into. For
   non-humanoid monsters and animals (wild Bears, Wyverns, Drakes, Sea Serpents) and
   transformed states (Werewolves, Dragons). They fight with natural weapons
@@ -521,7 +542,6 @@ enhance it.
 - **Galley:** a ship.
 - **Wraith** (*retired*): spirit movement now comes from the Ghost race. Still used 5
   times in `data/levels/`; those become Ghost units in a regular class.
-- *Idea:* **Merchant**, an axe-using special class (see [todo.md](../todo.md)).
 
 ## Trainees
 
