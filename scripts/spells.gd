@@ -140,7 +140,7 @@ static func tile_targets(caster: Unit, spell_name: String, map: BattleMap) -> Ar
 	var result: Array[Vector2i] = []
 	if get_spell(spell_name).target != "enemy" or not hits_tiles(spell_name):
 		return result
-	for cell: Vector2i in map.tile_hp:
+	for cell in map.breakable_cells():
 		if reaches(spell_name, BattleMap.distance(caster.cell, cell), caster):
 			result.append(cell)
 	return result
@@ -152,7 +152,7 @@ static func area_tiles(spell_name: String, center: Vector2i, map: BattleMap) -> 
 	if not hits_tiles(spell_name):
 		return result
 	for c in area_cells(spell_name, center, map):
-		if map.tile_hp.has(c):
+		if map.breakable_hp(c) >= 0:
 			result.append(c)
 	return result
 

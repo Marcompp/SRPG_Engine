@@ -344,7 +344,7 @@ static func follow_target(u: Unit, battle: Battle) -> Unit:
 ## No healing, looting or retreating.
 static func _berserk_turn(u: Unit, battle: Battle) -> void:
 	var map: BattleMap = battle.map
-	var others: Array[Unit] = battle.units().filter(func(o: Unit) -> bool: return o != u)
+	var others: Array[Unit] = battle.targets().filter(func(o: Unit) -> bool: return o != u)
 	if others.is_empty():
 		return
 	battle.cursor.cell = u.cell
@@ -430,6 +430,7 @@ static func _noticed(foes: Array[Unit]) -> Array[Unit]:
 static func _best_attack_on(enemy: Unit, battle: Battle, cells: Dictionary, players: Array[Unit]) -> Dictionary:
 	var map: BattleMap = battle.map
 	var all_units: Array[Unit] = battle.units()
+	var targets: Array[Unit] = battle.targets()
 	var game_over := _game_over_units(all_units)
 	var best := {}
 	var best_score := -INF
@@ -484,8 +485,8 @@ static func _best_attack_on(enemy: Unit, battle: Battle, cells: Dictionary, play
 						best_score = score
 						best = {"target": p, "cell": cell, "spell": s}
 			elif spell.target == "area":
-				for c in Spells.area_centers(enemy, s, map, all_units):
-					var victims := Spells.area_targets(enemy, s, c, all_units, map)
+				for c in Spells.area_centers(enemy, s, map, targets):
+					var victims := Spells.area_targets(enemy, s, c, targets, map)
 					if victims.is_empty():
 						continue
 					# The best victim's tier counts once; every victim adds its factors.
@@ -579,13 +580,13 @@ static func _obstacle_costs(u: Unit, battle: Battle) -> Dictionary:
 	if not u.ai.get("breaks", true):
 		return costs
 	var map: BattleMap = battle.map
-	for cell in map.tile_hp:
+	for cell in map.breakable_cells():
 		var turns := INF
 		var damage: int = _best_tile_tool(u, map, cell).damage
 		if map.is_door(cell) and battle.actions.can_open_chest(u):
 			turns = 1
 		elif damage > 0:
-			turns = ceilf(float(map.tile_hp[cell]) / damage)
+			turns = ceilf(float(map.breakable_hp(cell)) / damage)
 		if turns < INF:
 			costs[cell] = turns * maxf(u.mov, 1) + 1
 	return costs
@@ -602,7 +603,7 @@ static func _try_breach(u: Unit, battle: Battle, reach: Dictionary) -> bool:
 	var field := map.cost_field(u.cell, u, obstacles)
 	var wall := Vector2i(-1, -1)
 	var nearest := INF
-	for cell in map.tile_hp:
+	for cell in map.breakable_cells():
 		if map.is_door(cell) or not field.has(cell):
 			continue
 		var way: float = field[cell] - obstacles.get(cell, 0.0)
@@ -661,7 +662,7 @@ static func _clear_obstacle(u: Unit, battle: Battle, field: Dictionary) -> bool:
 		battle.cursor.cell = best
 		await battle.actions.do_open_door(u, best)
 		return true
-	for cell in map.tile_hp:
+	for cell in map.breakable_cells():
 		if field.get(cell, INF) < field.get(u.cell, INF) and (best == Vector2i(-1, -1) or field[cell] < field[best]) \
 				and _best_tile_tool(u, map, cell, true).damage > 0:
 			best = cell
@@ -742,7 +743,7 @@ static func _try_loot(enemy: Unit, battle: Battle, reach: Dictionary) -> bool:
 	var targets: Array = map.lootable_objects().filter(func(o: Dictionary) -> bool:
 		return battle.actions.can_loot(enemy) if o.type == "village" else chests)
 	if battle.actions.can_open_chest(enemy):
-		for cell in map.tile_hp:
+		for cell in map.breakable_cells():
 			if map.is_door(cell):
 				targets.append({"type": "door", "cell": cell})
 	if targets.is_empty():
@@ -804,7 +805,7 @@ static func _try_heal(caster: Unit, battle: Battle, reach: Dictionary) -> bool:
 		if not Spells.is_support(s) or not Spells.can_afford(caster, s):
 			continue
 		var spell := Spells.get_spell(s)
-		for ally in battle.units_of(caster.team):
+		for ally in battle.targets_of(caster.team):
 			if ally == caster:
 				continue
 			var amount := Spells.heal_amount(caster, spell, ally)

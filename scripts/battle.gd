@@ -250,10 +250,42 @@ func add_gold(amount: int, at: Unit) -> void:
 	at.popup(tr("+%d gold") % amount, Color.GOLD, 10.0)
 
 
-## Units `u`'s side is hostile to (see Factions): who it may attack.
+## Units on the map that commands, spells and attacks can pick (Talk excepted, which
+## goes by its events): every command's targets come from here, foes_of() and
+## targets_of(). The same as units() for now.
+func targets() -> Array[Unit]:
+	return units()
+
+
+## targets() on `team`.
+func targets_of(team: Unit.Team) -> Array[Unit]:
+	var result: Array[Unit] = []
+	result.assign(targets().filter(func(u: Unit) -> bool: return u.team == team))
+	return result
+
+
+## Units the player can select, inspect and see listed (the cursor's unit card, the
+## info key, A, the unit list, hover ranges). The same as units() for now.
+func shown_units() -> Array[Unit]:
+	return units()
+
+
+## shown_units() on `team`.
+func shown_units_of(team: Unit.Team) -> Array[Unit]:
+	var result: Array[Unit] = []
+	result.assign(shown_units().filter(func(u: Unit) -> bool: return u.team == team))
+	return result
+
+
+## The unit at `cell` the player can see as one (shown_units()), or null.
+func shown_unit_at(cell: Vector2i) -> Unit:
+	return unit_at(cell)
+
+
+## Units `u`'s side is hostile to (see Factions) that it may attack.
 func foes_of(u: Unit) -> Array[Unit]:
 	var result: Array[Unit] = []
-	for o in units():
+	for o in targets():
 		if Factions.hostile(u.team, o.team):
 			result.append(o)
 	return result

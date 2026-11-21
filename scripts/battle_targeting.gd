@@ -56,7 +56,7 @@ func start_spell(spell_name: String) -> void:
 		mode = "spell"
 		start_area()
 		return
-	_start("spell", Spells.targets_for(selected, spell_name, battle.units()),
+	_start("spell", Spells.targets_for(selected, spell_name, battle.targets()),
 		Spells.tile_targets(selected, spell_name, battle.map))
 
 
@@ -64,7 +64,7 @@ func start_spell(spell_name: String) -> void:
 ## back to the unit menu.
 func start_ability(ability: String) -> void:
 	active_spell = ability
-	_start("ability", Spells.targets_for(selected, ability, battle.units()),
+	_start("ability", Spells.targets_for(selected, ability, battle.targets()),
 		Spells.tile_targets(selected, ability, battle.map))
 
 
@@ -126,7 +126,7 @@ func choices_for_target() -> Array:
 	return _arsenal.filter(func(w) -> bool:
 		if mode == "attack":
 			return selected.reaches(w, distance)
-		return Spells.targets_for(selected, w, battle.units()).has(target))
+		return Spells.targets_for(selected, w, battle.targets()).has(target))
 
 
 ## Q/E: attacks the same target with the next (`dir` 1) or previous weapon or spell
@@ -144,7 +144,7 @@ func cycle_weapon(dir: int) -> bool:
 		targets = battle.actions.enemies_in_range(selected, selected.weapon)
 	else:
 		active_spell = next
-		targets = Spells.targets_for(selected, active_spell, battle.units())
+		targets = Spells.targets_for(selected, active_spell, battle.targets())
 		cells = Spells.tile_targets(selected, active_spell, battle.map)
 	index = targets.find(target) if target else targets.size() + cells.find(tile)
 	show_target()
@@ -267,9 +267,9 @@ func show_target() -> void:
 		selected.face(tile)
 		battle.cursor.cell = tile
 		input.show_action_ranges(selected, input.spell_reach(selected, [active_spell]), tile)
-		var hp: int = battle.map.tile_hp.get(tile, 0)
+		var hp := battle.map.breakable_hp(tile)
 		var damage := battle.actions.spell_tile_damage(selected, active_spell, tile)
-		battle.ui.show_cell_forecast(tr("%s  HP %d -> %d") % [battle.map.terrain_at(tile).name, hp, maxi(0, hp - damage)],
+		battle.ui.show_cell_forecast(tr("%s  HP %d -> %d") % [battle.map.breakable_name(tile), hp, maxi(0, hp - damage)],
 			battle.cursor.cell)
 		return
 	elif mode != "inspire":
@@ -281,11 +281,11 @@ func show_target() -> void:
 			input.show_action_ranges(selected, input.weapon_reach(selected, selected.weapon), cell)
 		else:
 			battle.map.show_area([], [cell])
-		var tile_name: String = battle.map.terrain_at(cell).name
+		var tile_name := battle.map.breakable_name(cell)
 		if mode == "door":
 			battle.ui.show_cell_forecast(tr("Open Door"), battle.cursor.cell)
 		else:
-			var hp: int = battle.map.tile_hp.get(cell, 0)
+			var hp := battle.map.breakable_hp(cell)
 			battle.ui.show_cell_forecast(tr("%s  HP %d -> %d") % [tile_name, hp, maxi(0, hp - battle.actions.tile_damage(selected, cell))], battle.cursor.cell)
 		return
 	if mode == "jump":
@@ -377,12 +377,12 @@ func show_target() -> void:
 ## Free cursor limited to the spell's cast range; starts on the center hitting the most
 ## enemies (then the most breakable tiles).
 func start_area() -> void:
-	area_centers = Spells.area_centers(selected, active_spell, battle.map, battle.units())
+	area_centers = Spells.area_centers(selected, active_spell, battle.map, battle.targets())
 	var best := selected.cell
 	var best_count := -1
 	for c in area_centers:
 		# Foes count first; breakable tiles only break ties.
-		var count := Spells.area_targets(selected, active_spell, c, battle.units(), battle.map).size() * 100 \
+		var count := Spells.area_targets(selected, active_spell, c, battle.targets(), battle.map).size() * 100 \
 			+ Spells.area_tiles(active_spell, c, battle.map).size()
 		if count > best_count:
 			best = c
@@ -440,7 +440,7 @@ static func _along(v: Vector2i, axis: Vector2i) -> int:
 
 
 func area_accept() -> void:
-	if not Spells.can_cast_at(selected, active_spell, battle.cursor.cell, battle.units(), battle.map):
+	if not Spells.can_cast_at(selected, active_spell, battle.cursor.cell, battle.targets(), battle.map):
 		return
 	battle.ui.hide_forecast()
 	battle.state = Battle.State.BUSY
@@ -458,7 +458,7 @@ func area_cancel() -> void:
 
 
 func area_victims() -> Array[Unit]:
-	return Spells.area_targets(selected, active_spell, battle.cursor.cell, battle.units(), battle.map)
+	return Spells.area_targets(selected, active_spell, battle.cursor.cell, battle.targets(), battle.map)
 
 
 func show_area_preview() -> void:
@@ -470,7 +470,7 @@ func show_area_preview() -> void:
 		rows.append([v.display_name(), v.hp, Combat.spell_damage(selected, v, spell, battle.map),
 			Combat.spell_hit_chance(selected, v, spell, battle.map)])
 	for cell in Spells.area_tiles(active_spell, battle.cursor.cell, battle.map):
-		rows.append([battle.map.terrain_at(cell).name, battle.map.tile_hp.get(cell, 0),
+		rows.append([battle.map.breakable_name(cell), battle.map.breakable_hp(cell),
 			battle.actions.spell_tile_damage(selected, active_spell, cell), 100])
 	var note := ""
 	if spell.has("terraform"):

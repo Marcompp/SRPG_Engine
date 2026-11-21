@@ -108,7 +108,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			battle.refresh_threat()
 			return
 		if info:
-			var u := battle.unit_at(battle.cursor.cell)
+			var u := battle.shown_unit_at(battle.cursor.cell)
 			if u:
 				open_status(u)
 			return
@@ -120,7 +120,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			elif dir != Vector2i.ZERO:
 				move_cursor(dir)
 			elif accept:
-				var u := battle.unit_at(battle.cursor.cell)
+				var u := battle.shown_unit_at(battle.cursor.cell)
 				if u and u.team == Unit.Team.PLAYER and not u.has_acted and not Statuses.restricts(u, "act") \
 						and not Statuses.is_berserk(u):
 					select(u)
@@ -327,7 +327,7 @@ func _accept_valid() -> bool:
 			var u := battle.unit_at(cell)
 			return u == held or (formation.can_place(held, cell) and (u == null or formation.can_place(u, held.cell)))
 		Battle.State.AREA_TARGET:
-			return Spells.can_cast_at(selected, targeting.active_spell, cell, battle.units(), battle.map)
+			return Spells.can_cast_at(selected, targeting.active_spell, cell, battle.targets(), battle.map)
 		Battle.State.UNIT_LIST:
 			return battle.ui.unit_list.selected_unit() != null
 		Battle.State.MENU:
@@ -365,12 +365,12 @@ func move_cursor(dir: Vector2i) -> void:
 ## wrapping around (FE's L button). On another side's unit, goes to the next unit
 ## of that side instead.
 func jump_to_next_unit() -> void:
-	var here := battle.unit_at(battle.cursor.cell)
+	var here := battle.shown_unit_at(battle.cursor.cell)
 	var units: Array[Unit] = []
 	if here and here.team != Unit.Team.PLAYER:
-		units = battle.units_of(here.team)
+		units = battle.shown_units_of(here.team)
 	else:
-		for u in battle.units_of(Unit.Team.PLAYER):
+		for u in battle.shown_units_of(Unit.Team.PLAYER):
 			if waiting(u):
 				units.append(u)
 	if units.is_empty():
@@ -418,8 +418,8 @@ func choose(options: Array[String], title: String) -> int:
 
 
 func refresh_info() -> void:
-	battle.ui.update_info(battle.unit_at(battle.cursor.cell), battle.map.terrain_at(battle.cursor.cell), battle.cursor.cell,
-		battle.map.tile_hp.get(battle.cursor.cell, -1), battle.map.max_tile_hp(battle.cursor.cell))
+	battle.ui.update_info(battle.shown_unit_at(battle.cursor.cell), battle.map.terrain_at(battle.cursor.cell), battle.cursor.cell,
+		battle.map.breakable_hp(battle.cursor.cell), battle.map.max_tile_hp(battle.cursor.cell))
 	# The objective window shows while browsing the map, not while a unit is moving.
 	if Settings.value("objective_window") and battle.state in [Battle.State.IDLE, Battle.State.FORMATION]:
 		battle.ui.show_goal(battle.goal_lines(), battle.cursor.cell)
@@ -584,6 +584,8 @@ func move_to_act_on(u: Unit) -> void:
 ## with a weapon or an attack spell (a foe), or heal it (a hurt ally).
 func quick_cells(u: Unit, target: Unit) -> Array[Vector2i]:
 	var result: Array[Vector2i] = []
+	if not battle.targets().has(target):
+		return result
 	for c in reach.cells:
 		if _can_act_on_from(u, target, BattleMap.distance(c, target.cell)):
 			result.append(c)
@@ -612,13 +614,13 @@ func _open_quick_menu() -> void:
 	var target := quick_target
 	quick_target = null
 	targeting.preferred = target
-	if not battle.units().has(target):
+	if not battle.targets().has(target):
 		menus.open_unit_menu()
 	elif Factions.hostile(selected.team, target.team) and selected.weapons().any(func(w: Dictionary) -> bool:
 			return selected.reaches(w, BattleMap.distance(selected.cell, target.cell))):
 		menus.open_attack_menu()
 	elif battle.actions.castable_spells(selected).any(func(s: String) -> bool:
-			return Spells.targets_for(selected, s, battle.units()).has(target)):
+			return Spells.targets_for(selected, s, battle.targets()).has(target)):
 		menus.open_magic_menu()
 	else:
 		menus.open_unit_menu()
@@ -747,7 +749,7 @@ func browse() -> void:
 func update_hover() -> void:
 	if battle.state != Battle.State.IDLE and battle.state != Battle.State.FORMATION:
 		return
-	hovered = battle.unit_at(battle.cursor.cell)
+	hovered = battle.shown_unit_at(battle.cursor.cell)
 	if not hovered:
 		battle.map.clear_ranges()
 	elif hovered.team != Unit.Team.PLAYER:
@@ -786,7 +788,7 @@ func cycle_status(step: int) -> void:
 		status_unit = carrier
 	else:
 		var anchor := carrier if carrier else status_unit
-		var side := battle.units_of(anchor.team)
+		var side := battle.shown_units_of(anchor.team)
 		status_unit = side[wrapi(side.find(anchor) + step, 0, side.size())]
 	battle.ui.show_status(status_unit)
 
@@ -809,7 +811,7 @@ func close_status() -> void:
 func open_unit_list() -> void:
 	battle.state = Battle.State.UNIT_LIST
 	battle.ui.hide_info()
-	battle.ui.unit_list.open(battle.units())
+	battle.ui.unit_list.open(battle.shown_units())
 
 
 ## Closes the list with the cursor on the unit selected in it.
@@ -826,7 +828,7 @@ func close_unit_list() -> void:
 func _side_counts() -> String:
 	var parts: Array[String] = []
 	for side in Factions.PHASE_ORDER:
-		var count := battle.units_of(side).size()
+		var count := battle.shown_units_of(side).size()
 		if count > 0:
 			parts.append("%s %d" % [tr(Factions.NAMES[side]), count])
 	return "  ".join(parts)

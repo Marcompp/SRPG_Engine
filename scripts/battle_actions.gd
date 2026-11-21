@@ -44,7 +44,7 @@ func castable_spells(u: Unit) -> Array[String]:
 	if not u.can_use_magic():
 		return result
 	for s in u.spells:
-		if Spells.can_afford(u, s) and Spells.has_targets(u, s, battle.units(), battle.map):
+		if Spells.can_afford(u, s) and Spells.has_targets(u, s, battle.targets(), battle.map):
 			result.append(s)
 	return result
 
@@ -70,7 +70,7 @@ func trade_partners(u: Unit) -> Array[Unit]:
 	if Factions.is_teal(u):
 		return result
 	var near: Array[Unit] = [u]
-	for ally in battle.units_of(u.team):
+	for ally in battle.targets_of(u.team):
 		if ally != u and BattleMap.distance(u.cell, ally.cell) == 1:
 			near.append(ally)
 	for ally in near:
@@ -85,7 +85,7 @@ func trade_partners(u: Unit) -> Array[Unit]:
 ## its own side.
 func friendly_units(u: Unit) -> Array[Unit]:
 	var result: Array[Unit] = []
-	for o in battle.units():
+	for o in battle.targets():
 		if Factions.friendly(u.team, o.team):
 			result.append(o)
 	return result
@@ -107,7 +107,7 @@ func dance_targets(u: Unit) -> Array[Unit]:
 	var result: Array[Unit] = []
 	if not Skills.commands(u).has("dance"):
 		return result
-	for ally in battle.units_of(u.team):
+	for ally in battle.targets_of(u.team):
 		if ally != u and ally.has_acted and BattleMap.distance(u.cell, ally.cell) == 1:
 			result.append(ally)
 	return result
@@ -120,7 +120,7 @@ func inspire_targets(u: Unit) -> Array[Unit]:
 	var result: Array[Unit] = []
 	if not Skills.commands(u).has("inspire"):
 		return result
-	for ally in battle.units_of(u.team):
+	for ally in battle.targets_of(u.team):
 		if ally != u and BattleMap.distance(u.cell, ally.cell) <= Skills.highest(u, "inspire_range", 1):
 			result.append(ally)
 	return result
@@ -377,7 +377,7 @@ func steal_targets(u: Unit) -> Array[Unit]:
 	var result: Array[Unit] = []
 	if not Skills.commands(u).has("steal") or (u.items.size() >= Unit.MAX_ITEMS and not Campaign.active):
 		return result
-	for foe in battle.units():
+	for foe in battle.targets():
 		if Factions.hostile(u.team, foe.team) and BattleMap.distance(u.cell, foe.cell) == 1 \
 				and u.combat_agi() > foe.combat_agi() and (not stealable_items(foe).is_empty() or foe.gold > 0):
 			result.append(foe)
@@ -424,13 +424,13 @@ func tile_damage(u: Unit, cell: Vector2i) -> int:
 ## Damage `spell_name` cast by `caster` deals to the breakable tile at `cell`.
 func spell_tile_damage(caster: Unit, spell_name: String, cell: Vector2i) -> int:
 	return Combat.spell_tile_damage(caster, Spells.get_spell(spell_name), battle.map.tile_tags(cell),
-		battle.map.tile_hp.get(cell, 0))
+		battle.map.breakable_hp(cell))
 
 
 ## Breakable tiles `w` can reach from where `u` stands.
 func breakable_cells(u: Unit, w: Dictionary) -> Array[Vector2i]:
 	var result: Array[Vector2i] = []
-	for cell in battle.map.tile_hp:
+	for cell in battle.map.breakable_cells():
 		if u.reaches(w, BattleMap.distance(u.cell, cell)):
 			result.append(cell)
 	return result
@@ -499,14 +499,14 @@ func cast_at_tile(caster: Unit, cell: Vector2i, spell_name: String) -> void:
 
 
 func _tile_damage_popup(u: Unit, cell: Vector2i, amount: int) -> void:
-	var tile_name: String = battle.map.terrain_at(cell).name
+	var tile_name := battle.map.breakable_name(cell)
 	u.popup(tr("{tile} -{damage}").format({"tile": tile_name, "damage": amount}), Color.WHITE, 0.0, false, cell)
 
 
 ## Takes `amount` off the tile at `cell` (`u` dealt it, from where it stands), with the
 ## "broken!" popup if that breaks it.
 func _damage_tile(u: Unit, cell: Vector2i, amount: int) -> void:
-	var tile_name: String = battle.map.terrain_at(cell).name
+	var tile_name := battle.map.breakable_name(cell)
 	if battle.map.damage_tile(cell, amount, u.cell):
 		await get_tree().create_timer(0.3).timeout
 		Sound.play("break")
@@ -561,7 +561,7 @@ func can_shove(shover: Unit, target: Unit) -> bool:
 
 func shove_targets(u: Unit) -> Array[Unit]:
 	var result: Array[Unit] = []
-	for ally in battle.units_of(u.team):
+	for ally in battle.targets_of(u.team):
 		if ally != u and can_shove(u, ally):
 			result.append(ally)
 	return result
@@ -605,7 +605,7 @@ func drag_back_targets(u: Unit) -> Array[Unit]:
 	var result: Array[Unit] = []
 	if not Skills.commands(u).has("drag_back"):
 		return result
-	for ally in battle.units_of(u.team):
+	for ally in battle.targets_of(u.team):
 		if ally != u and can_drag_back(u, ally):
 			result.append(ally)
 	return result
@@ -648,7 +648,7 @@ func vault_targets(u: Unit) -> Array[Unit]:
 	var result: Array[Unit] = []
 	if not Skills.commands(u).has("vault"):
 		return result
-	for other in battle.units():
+	for other in battle.targets():
 		if can_vault(u, other):
 			result.append(other)
 	return result
@@ -750,7 +750,7 @@ func give_targets(u: Unit) -> Array[Unit]:
 	var result: Array[Unit] = []
 	if not u.carrying:
 		return result
-	for ally in battle.units_of(u.team):
+	for ally in battle.targets_of(u.team):
 		if ally != u and ally.can_carry() and not ally.carrying and BattleMap.distance(u.cell, ally.cell) == 1:
 			result.append(ally)
 	return result
@@ -760,7 +760,7 @@ func take_targets(u: Unit) -> Array[Unit]:
 	var result: Array[Unit] = []
 	if not u.can_carry() or u.carrying:
 		return result
-	for ally in battle.units_of(u.team):
+	for ally in battle.targets_of(u.team):
 		if ally != u and ally.carrying and BattleMap.distance(u.cell, ally.cell) == 1:
 			result.append(ally)
 	return result
@@ -801,7 +801,7 @@ func board_targets(u: Unit) -> Array[Unit]:
 	var result: Array[Unit] = []
 	if u.is_ship() or u.carrying:
 		return result
-	for ally in battle.units_of(u.team):
+	for ally in battle.targets_of(u.team):
 		if ally.is_ship() and ally.cargo_space() > 0 and BattleMap.distance(u.cell, ally.cell) == 1:
 			result.append(ally)
 	return result
@@ -893,7 +893,7 @@ func do_inspire(u: Unit) -> void:
 func duet(dancer: Unit, target: Unit) -> Dictionary:
 	if not Skills.commands(target).has("dance"):
 		return {}
-	var allies := battle.units_of(dancer.team)
+	var allies := battle.targets_of(dancer.team)
 	var troupe: Array[Unit] = [dancer, target]
 	var i := 0
 	while i < troupe.size():
@@ -1067,7 +1067,7 @@ func do_spell_attack(caster: Unit, target: Unit, spell_name: String) -> void:
 func cast_area(caster: Unit, center: Vector2i, spell_name: String) -> void:
 	imbue(caster, spell_name)
 	var spell := Spells.get_spell(spell_name)
-	var victims := Spells.area_targets(caster, spell_name, center, battle.units(), battle.map)
+	var victims := Spells.area_targets(caster, spell_name, center, battle.targets(), battle.map)
 	var tiles := {}  # cell -> damage, worked out before anything breaks
 	for cell in Spells.area_tiles(spell_name, center, battle.map):
 		tiles[cell] = spell_tile_damage(caster, spell_name, cell)
@@ -1256,7 +1256,7 @@ func can_approach(u: Unit, steed: Unit) -> bool:
 ## Soothe: adjacent Spooked mounts of a side friendly to `u`'s (Tame takes the rest).
 func soothe_targets(u: Unit) -> Array[Unit]:
 	var result: Array[Unit] = []
-	for o in battle.units():
+	for o in battle.targets():
 		if Statuses.is_spooked(o) and BattleMap.distance(u.cell, o.cell) == 1 and can_approach(u, o) \
 				and Factions.friendly(u.team, o.team):
 			result.append(o)
@@ -1272,7 +1272,7 @@ func tame_candidates(u: Unit) -> Array[Unit]:
 	if Classes.is_creature(u.unit_class):
 		return result
 	var tamer := Skills.has(u, "Beast Tamer")
-	for o in battle.units():
+	for o in battle.targets():
 		if Classes.is_creature(o.unit_class) and Races.is_species(o.race) and not o.is_boss \
 				and BattleMap.distance(u.cell, o.cell) == 1 and not Factions.friendly(u.team, o.team) \
 				and (o.weapon.is_empty() or tamer):
@@ -1343,7 +1343,7 @@ func ride_candidates(u: Unit) -> Array[Unit]:
 	var result: Array[Unit] = []
 	if not u.mount.is_empty():
 		return result
-	for o in battle.units():
+	for o in battle.targets():
 		if can_approach(u, o) and BattleMap.distance(u.cell, o.cell) == 1:
 			result.append(o)
 	return result
@@ -1557,7 +1557,7 @@ func _after_combat(u, foe, foe_cell: Vector2i, effect: Dictionary) -> void:
 				if is_instance_valid(foe) and foe.hp > 0:
 					victims.append(foe)
 			else:
-				for o in battle.units():
+				for o in battle.targets():
 					if Factions.hostile(u.team, o.team) and o != foe and BattleMap.distance(o.cell, foe_cell) <= 2:
 						victims.append(o)
 			if victims.is_empty():

@@ -157,6 +157,25 @@ func load_layout(layout: Array, hp := {}) -> void:
 	queue_redraw()
 
 
+## Cells with something breakable on them, for Break, spells and the AI. Every
+## breakable thing is found through here, breakable_hp(), breakable_name() and
+## tile_tags(); only saving and loading read tile_hp itself.
+func breakable_cells() -> Array[Vector2i]:
+	var result: Array[Vector2i] = []
+	result.assign(tile_hp.keys())
+	return result
+
+
+## HP left of what's breakable at `cell`, or -1 for nothing.
+func breakable_hp(cell: Vector2i) -> int:
+	return tile_hp.get(cell, -1)
+
+
+## What's breakable at `cell`, by name (popups and forecasts).
+func breakable_name(cell: Vector2i) -> String:
+	return terrain_at(cell).name
+
+
 ## A breakable tile's full HP: the map's override for its terrain, or the terrain's own.
 func max_tile_hp(cell: Vector2i) -> int:
 	if breakable_info(cell).is_empty():
