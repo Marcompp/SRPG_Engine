@@ -19,6 +19,8 @@ const DIR := "res://map_sprites/"
 const HEAD_LAYER := "Head"
 ## How opaque the shadow layer is drawn.
 const SHADOW_ALPHA := 0.7
+## How opaque the other layers are while a look's "focus" shows one (the viewer's).
+const FOCUS_FADE := 0.3
 ## A mounted class's own sprite rides its family's species (Mounts.family_species);
 ## another species of the family can have its own, "Class/Species".
 ## Sides whose idle sprites are mirrored. The art faces left; the player's units face
@@ -39,6 +41,10 @@ static var VARIANTS: Dictionary
 ## {name: {"durations": ms per step, layer: pixels down per step, "mirror", "mirror_of"}}.
 static var ANIMATION_LIST: Array[String]
 static var ANIMATIONS: Dictionary
+## Sprites' own data offsets, over their animations' (data/map_sprites.cfg
+## [sprite_offsets]): {sprite: {animation: {layer: pixels down per step}}}. The viewer
+## edits it in place to preview (set_offsets).
+static var SPRITE_OFFSETS: Dictionary
 ## Exported sprites: {name: {"sheet", "cell", "tile", "layers": {layer: file},
 ## "animations": {name: {"frames", "durations"} or {"pose"}}, "head": {"neck", "dy",
 ## "guessed"} if it has one}} (see the exporter).
@@ -86,6 +92,7 @@ static func reload() -> void:
 	ANIMATIONS = {}
 	for anim in ANIMATION_LIST:
 		ANIMATIONS[anim] = GameData.section("map_sprites", anim)
+	SPRITE_OFFSETS = GameData.section("map_sprites", "sprite_offsets").duplicate(true)
 	_key_of.clear()
 	for role: String in ROLES:
 		var keys: Array = ROLES[role]["keys"]
@@ -334,7 +341,9 @@ static func compose(name: String, look: Dictionary, anim := "idle", data := fals
 	var paint := paint_table(look)
 	var variants: Array = look.get("variants", [])
 	var worn := worn_head(name, look)
+	var focus: String = look.get("focus", "")
 	var image := Image.create_empty(info.cell * plan.frames.size(), info.cell, false, Image.FORMAT_RGBA8)
+	var focused: Image = null
 	for layer in LAYERS:
 		var file := layer_file(name, layer, variants)
 		if file == "":
@@ -352,8 +361,21 @@ static func compose(name: String, look: Dictionary, anim := "idle", data := fals
 				info.head.neck - SPRITES[worn].head.neck)
 		else:
 			src = _painted(file, info.cell, plan.frames, plan.offsets.get(layer, []), paint)
+		if layer == focus:
+			focused = src
+			continue
 		# Its pixels over the layers below, where it has any (the mask is itself).
 		image.blit_rect_mask(src, src, Rect2i(Vector2i.ZERO, src.get_size()), Vector2i.ZERO)
+	if focus != "":
+		# The viewer showing one layer: the others faint, it whole on top.
+		var used := image.get_used_rect()
+		for y in range(used.position.y, used.end.y):
+			for x in range(used.position.x, used.end.x):
+				var c := image.get_pixel(x, y)
+				if c.a8 != 0:
+					image.set_pixel(x, y, Color(c, c.a * FOCUS_FADE))
+		if focused != null:
+			image.blend_rect(focused, Rect2i(Vector2i.ZERO, focused.get_size()), Vector2i.ZERO)
 	return image
 
 
@@ -439,6 +461,58 @@ static func head_dy(name: String, anim := "idle", data := false) -> Array:
 		var f: int = plan.frames[step]
 		result.append((drawn[f] if f < drawn.size() else 0) + (moved[step] if step < moved.size() else 0))
 	return result
+
+
+## A sprite's data version of `anim`: the animation's section, with the sprite's own
+## offsets ([sprite_offsets]) over it, layer by layer.
+static func data_offsets(name: String, anim: String) -> Dictionary:
+	var section: Dictionary = ANIMATIONS.get(anim, {})
+	var own: Dictionary = SPRITE_OFFSETS.get(name, {}).get(anim, {})
+	return section if own.is_empty() else section.merged(own, true)
+
+
+## Sets a sprite's own offsets for a layer of `anim` (null: back to the animation's), as
+## the viewer previews an edit (exports take them from data/map_sprites.cfg
+## [sprite_offsets]), dropping the frames made with the old ones.
+static func set_offsets(name: String, anim: String, layer: String, offsets: Variant) -> void:
+	var anims: Dictionary = SPRITE_OFFSETS.get_or_add(name, {})
+	var own: Dictionary = anims.get_or_add(anim, {})
+	if offsets == null:
+		own.erase(layer)
+	else:
+		own[layer] = offsets
+	if own.is_empty():
+		anims.erase(anim)
+	if anims.is_empty():
+		SPRITE_OFFSETS.erase(name)
+	_frames.clear()
+
+
+## Mistakes in [sprite_offsets]: sprites not in `sprites`, animations without a data
+## version of their own, layers that aren't body layers, offsets not one per step.
+static func offset_problems(sprites: Array) -> Array[String]:
+	var problems: Array[String] = []
+	for sprite: String in SPRITE_OFFSETS:
+		var where := "data/map_sprites.cfg [sprite_offsets] " + sprite
+		if not sprites.has(sprite):
+			problems.append(where + ": no such sprite")
+		var anims: Variant = SPRITE_OFFSETS[sprite]
+		if not anims is Dictionary:
+			problems.append(where + ": not {animation: {layer: offsets}}")
+			continue
+		for anim: String in anims:
+			var section: Dictionary = ANIMATIONS.get(anim, {})
+			if section.is_empty() or section.has("mirror_of"):
+				problems.append("%s: %s has no data version of its own" % [where, anim])
+				continue
+			var steps: int = section.get("durations", []).size()
+			for layer: String in anims[anim]:
+				var offsets: Variant = anims[anim][layer]
+				if not LAYERS.has(layer):
+					problems.append("%s, %s: %s isn't a body layer" % [where, anim, layer])
+				elif not offsets is Array or offsets.size() != steps:
+					problems.append("%s, %s, %s: needs %d offsets, one per step" % [where, anim, layer, steps])
+	return problems
 
 
 ## Moves a sprite's head's neck (the viewer previewing a fix; exports take it from
@@ -548,7 +622,7 @@ static func _plan(name: String, anim: String, data: bool) -> Dictionary:
 	var entry: Dictionary = r.entry
 	if entry.has("frames") and not data:
 		return {"frames": entry.frames, "offsets": {}, "durations": entry.durations, "flip": r.flip}
-	var section: Dictionary = ANIMATIONS.get(r.data, {})
+	var section := data_offsets(name, r.data)
 	var durations: Array = section.get("durations", [0])
 	var pose: int = entry.frames[0] if entry.has("frames") else entry.pose
 	var frames := []

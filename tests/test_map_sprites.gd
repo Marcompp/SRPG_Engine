@@ -377,12 +377,9 @@ func test_map_sprite_baker() -> void:
 		timing[tag.from + i] = data.durations[i]
 	check_eq(Array(after.durations), timing, "the tag takes the data's timing, the other frames keep theirs")
 	var cell: int = sheet.cell
-	# The pose: the tag's first frame, or the idle's first where the tag is empty there.
-	var own := Rect2i(Vector2i(sheet.sprites[sprite][0], sheet.sprites[sprite][1]) * cell, Vector2i(cell, cell))
-	var source: int = tag.from
-	if before.layers.all(func(l: Dictionary) -> bool:
-			return l.group or l.name.begins_with("_") or MapSpriteExporter.cut(l, own, before.frame_count).get_region(Rect2i(tag.from * cell, 0, cell, cell)).is_invisible()):
-		source = MapSpriteExporter.animation_tags(before).filter(func(t): return t.name == "idle")[0].from
+	# The pose: each layer's in the tag's first frame, or the idle's first where that
+	# layer is empty there.
+	var idle_from: int = MapSpriteExporter.animation_tags(before).filter(func(t): return t.name == "idle")[0].from
 	for name: String in sheet.sprites:
 		var at: Array = sheet.sprites[name]
 		var area := Rect2i(Vector2i(at[0], at[1]) * cell, Vector2i(cell, cell))
@@ -398,6 +395,9 @@ func test_map_sprite_baker() -> void:
 				if f < tag.from or f > tag.to:
 					outside = outside and now.get_region(Rect2i(f * cell, 0, cell, cell)).get_data() == was.get_region(Rect2i(f * cell, 0, cell, cell)).get_data()
 			check(outside, "%s: %s outside the tag untouched" % [sprite, layer.name])
+			var source: int = tag.from
+			if was.get_region(Rect2i(tag.from * cell, 0, cell, cell)).is_invisible():
+				source = idle_from
 			var pose := was.get_region(Rect2i(source * cell, 0, cell, cell))
 			var offsets: Array = data.get(MapSprites.base_layer(layer.name), [])
 			for step in tag.to - tag.from + 1:
@@ -408,6 +408,115 @@ func test_map_sprite_baker() -> void:
 					"%s: %s, step %d is the data version" % [sprite, layer.name, step])
 	check(MapSpriteBaker.bake(path, "Nobody", anim, dir + "backups").has("error"), "a sprite not on the sheet is refused")
 	check(MapSpriteBaker.bake(path, sprite, "walk_right", dir + "backups").has("error"), "an animation without a tag is refused")
+
+
+func test_map_sprite_offsets_per_sprite() -> void:
+	# A sprite's own offsets play over its animation's, layer by layer.
+	check_eq(MapSprites.offset_problems(MapSprites.SPRITES.keys()), [] as Array[String], "[sprite_offsets] names sprites, layers and steps")
+	var sprite := "Footman"
+	var idle: Dictionary = MapSprites.ANIMATIONS.idle
+	var layer := "Torso"
+	var steps: int = idle.durations.size()
+	var own := []
+	own.resize(steps)
+	own.fill(0)
+	own[1] = 2
+	var was: Variant = MapSprites.SPRITE_OFFSETS.get(sprite, {}).get("idle", {}).get(layer)
+	var look := {"faction": "blue"}
+	var before := MapSprites.compose(sprite, look, "idle", true)
+	MapSprites.set_offsets(sprite, "idle", layer, own)
+	check_eq(MapSprites.data_offsets(sprite, "idle")[layer], own, "the sprite's own offsets")
+	check_eq(MapSprites.data_offsets(sprite, "idle").get("Head"), idle.get("Head"), "other layers keep the animation's")
+	check_eq(MapSprites.data_offsets("Mage", "idle").get(layer), idle.get(layer), "other sprites keep the animation's")
+	check(MapSprites.compose(sprite, look, "idle", true).get_data() != before.get_data(), "and play")
+	MapSprites.set_offsets(sprite, "idle", layer, was)
+	check(MapSprites.compose(sprite, look, "idle", true).get_data() == before.get_data(), "back on the animation's")
+	MapSprites.SPRITE_OFFSETS["Nobody"] = {"idle": {"Torso": own}}
+	MapSprites.SPRITE_OFFSETS["Footman/x"] = {"walk_right": {}, "idle": {"Tail": own, "Head": [0]}}
+	var problems := MapSprites.offset_problems(MapSprites.SPRITES.keys())
+	MapSprites.SPRITE_OFFSETS.erase("Nobody")
+	MapSprites.SPRITE_OFFSETS.erase("Footman/x")
+	check_eq(problems.size(), 5, "unknown sprites, stand-in animations, unknown layers, wrong step counts: %s" % [problems])
+	# A layer in focus: on top, the others faint.
+	var focused := MapSprites.compose(sprite, look.merged({"focus": "Head"}), "idle")
+	var plain := MapSprites.compose(sprite, look, "idle")
+	check_eq(focused.get_used_rect(), plain.get_used_rect(), "focus keeps every layer")
+	check(focused.get_data() != plain.get_data(), "...faint")
+
+
+func test_map_sprite_baker_layers() -> void:
+	# On a copy: a bake of one layer, with the sprite's own offsets; clearing; undoing.
+	var dir := "user://test_map_sprite_bake_layers/"
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir))
+	var file := _sheet_with_sprites()
+	var path := dir + file
+	DirAccess.copy_absolute(ProjectSettings.globalize_path(MapSpriteExporter.ART_DIR + file), ProjectSettings.globalize_path(path))
+	var sheet: Dictionary = MapSprites.SHEETS[file.get_basename()]
+	var sprite: String = sheet.sprites.keys()[0]
+	var cell: int = sheet.cell
+	var at: Array = sheet.sprites[sprite]
+	var area := Rect2i(Vector2i(at[0], at[1]) * cell, Vector2i(cell, cell))
+	var anim := "selected"
+	var steps: int = MapSprites.ANIMATIONS[anim].durations.size()
+	check(not MapSpriteBaker.bake(path, sprite, anim, dir + "backups").has("error"), "bakes the whole sprite")
+	var whole := AseFile.open(path)
+	var tag: Dictionary = MapSpriteExporter.animation_tags(whole).filter(func(t): return t.name == anim)[0]
+	# The layer to bake alone: one the sprite draws, moved 3 down at the last step.
+	var layer := ""
+	for l: Dictionary in whole.layers:
+		if layer == "" and MapSprites.LAYERS.has(l.name) and not MapSpriteExporter.cut(l, area, whole.frame_count).get_region(
+				Rect2i(tag.from * cell, 0, cell, cell)).is_invisible():
+			layer = l.name
+	var own := []
+	own.resize(steps)
+	own.fill(0)
+	own[steps - 1] = 3
+	var was: Variant = MapSprites.SPRITE_OFFSETS.get(sprite, {}).get(anim, {}).get(layer)
+	MapSprites.set_offsets(sprite, anim, layer, own)
+	var result := MapSpriteBaker.bake(path, sprite, anim, dir + "backups", [layer])
+	MapSprites.set_offsets(sprite, anim, layer, was)
+	check(not result.has("error"), "bakes one layer: %s" % result.get("error", ""))
+	var after := AseFile.open(path)
+	check_eq(Array(after.durations), Array(whole.durations), "a layer's bake keeps the tag's timing")
+	for i in after.layers.size():
+		var now := MapSpriteExporter.cut(after.layers[i], area, after.frame_count)
+		var then := MapSpriteExporter.cut(whole.layers[i], area, whole.frame_count)
+		if after.layers[i].group or MapSprites.base_layer(after.layers[i].name) != layer:
+			check(now.get_data() == then.get_data(), "%s: %s untouched" % [sprite, after.layers[i].name])
+			continue
+		var pose := then.get_region(Rect2i(tag.from * cell, 0, cell, cell))
+		var expected := Image.create_empty(cell, cell, false, Image.FORMAT_RGBA8)
+		expected.blit_rect(pose, Rect2i(0, 0, cell, cell - 3), Vector2i(0, 3))
+		check(now.get_region(Rect2i(tag.to * cell, 0, cell, cell)).get_data() == expected.get_data(),
+			"%s: %s, the last step is the sprite's own offset" % [sprite, after.layers[i].name])
+	# Clearing: the sprite's cell under the tag is empty, other sprites' untouched.
+	var md5_before := FileAccess.get_md5(path)
+	var cleared := MapSpriteBaker.clear(path, sprite, anim, dir + "backups")
+	check(not cleared.has("error"), "clears: %s" % cleared.get("error", ""))
+	var empty := AseFile.open(path)
+	for i in empty.layers.size():
+		if empty.layers[i].group or empty.layers[i].name.begins_with("_"):
+			continue
+		var strip := MapSpriteExporter.cut(empty.layers[i], area, empty.frame_count)
+		var kept := MapSpriteExporter.cut(after.layers[i], area, after.frame_count)
+		for f in range(tag.from, tag.to + 1):
+			check(strip.get_region(Rect2i(f * cell, 0, cell, cell)).is_invisible(), "%s: %s cleared at %d" % [sprite, empty.layers[i].name, f])
+		check(strip.get_region(Rect2i(0, 0, cell * tag.from, cell)).get_data() == kept.get_region(Rect2i(0, 0, cell * tag.from, cell)).get_data(),
+			"%s: %s before the tag kept" % [sprite, empty.layers[i].name])
+	for name: String in sheet.sprites:
+		if name == sprite:
+			continue
+		var other := Rect2i(Vector2i(sheet.sprites[name][0], sheet.sprites[name][1]) * cell, Vector2i(cell, cell))
+		for i in empty.layers.size():
+			check(MapSpriteExporter.cut(empty.layers[i], other, empty.frame_count).get_data() == MapSpriteExporter.cut(after.layers[i],
+				other, after.frame_count).get_data(), "%s: %s untouched by the clear" % [name, empty.layers[i].name])
+	check(MapSpriteBaker.bake(path, sprite, anim, dir + "backups", [layer]).has("error"),
+		"a layer's bake under an empty tag is refused (the others would go missing)")
+	# Undoing: only while the sheet is as the write left it.
+	var written := FileAccess.get_md5(path)
+	check(MapSpriteBaker.restore(path, cleared.backup, "not it").has("error"), "a sheet changed since isn't undone")
+	check_eq(MapSpriteBaker.restore(path, cleared.backup, written), {}, "undoes")
+	check_eq(FileAccess.get_md5(path), md5_before, "...back as it was")
 
 
 func test_map_sprite_variants() -> void:

@@ -72,14 +72,31 @@ it both ways side by side, and D tries the data version on every sprite. Editing
 data updates the viewer live. The cape stays put: moving it looked wrong on almost
 every sprite.
 
+A sprite can have its own offsets for some layers of an animation, over the
+animation's (`[sprite_offsets]`, 2026-11-21): the Footman's weapon held still while
+everyone else's bobs. They play wherever that sprite plays the data version (it costs
+nothing more: the data version is made once per look either way), and the baker writes
+them. The viewer's close-up has them as a table, a row per layer the sprite draws and a
+column per step: click a step to move that layer a pixel down there, right-click up, x
+puts the row back on the animation's, and W writes the edits (with any moved necks).
+Clicking a layer's name focuses it: the others go faint in the close-up, and a bake
+writes only it.
+
 To draw a sprite's own animation, start from the data one: B (twice) in the viewer
 writes the selected sprite's data version of the animation shown into its sheet as
-frames (`tools/map_sprite_baker.gd`), from the tag's first frame (the idle's first where
-the tag is empty in that cell), after copying the sheet to
+frames (`tools/map_sprite_baker.gd`), each layer from the tag's first frame (the idle's
+first where that layer is empty there; Shift+B: the idle's for every layer, to follow a
+redrawn idle), after copying the sheet to
 `art/map_sprites/backups/` (not in git). Only that sprite's cell in that tag's frames
 changes, but frame durations are the whole sheet's, so the tag's become the data's for
-every drawn sprite on it. Reload the sheet in the art program before editing, or saving
-the old copy over it undoes the bake.
+every drawn sprite on it. With a layer focused, only that layer (and its `@variant`
+versions) is rewritten, and the tag keeps its timing: re-shift the weapon without
+losing a hand-drawn torso. That needs something drawn under the tag already (bake every
+layer first), or the other layers would go missing. C (twice) clears the sprite's cell
+under the tag instead, so it plays the data version again. U (twice) undoes the last
+bake, clear or seam fill from the backup, as long as the sheet is still as that write
+left it (nothing saved over it since). Reload the sheet in the art program before
+editing, or saving the old copy over it undoes the bake.
 
 Layers in different offset groups shift against each other by a pixel, so the one
 behind needs a hidden pixel of buffer past the edge of the one in front: the torso under

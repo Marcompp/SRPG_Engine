@@ -68,7 +68,7 @@ static func fill(path: String, sprites := [], backup_dir := MapSpriteBaker.BACKU
 		var area := Rect2i(Vector2i(at[0], at[1]) * cell, Vector2i(cell, cell))
 		if not Rect2i(Vector2i.ZERO, sheet.size).encloses(area):
 			return {"error": "%s's cell is outside the sheet" % sprite}
-		var result := _fill_sprite(sheet, area, tags)
+		var result := _fill_sprite(sheet, area, tags, sprite)
 		for hole: Dictionary in result.filled:
 			hole.sprite = sprite
 			filled.append(hole)
@@ -88,12 +88,12 @@ static func fill(path: String, sprites := [], backup_dir := MapSpriteBaker.BACKU
 
 
 ## One sprite's fills, written into `sheet`: {"filled", "pixels", "left"} (see fill()).
-static func _fill_sprite(sheet: AseSheet, area: Rect2i, tags: Array) -> Dictionary:
+static func _fill_sprite(sheet: AseSheet, area: Rect2i, tags: Array, sprite := "") -> Dictionary:
 	var own := _layers_in(sheet, area)
 	if own.is_empty():
 		return {"filled": [], "pixels": 0, "left": 0}
 	var box := _used_box(sheet, area, own)
-	var plans := _plans(sheet, area, own, tags)
+	var plans := _plans(sheet, area, own, tags, sprite)
 	var stacks := _stacks(sheet, own)
 	var filled := {}  # "anim|step|pos" -> hole
 	var pixels := 0
@@ -168,14 +168,15 @@ static func _used_box(sheet: AseSheet, area: Rect2i, layers: Dictionary) -> Rect
 ## How the sprite plays each animation, as the exporter and MapSprites.resolve() have it:
 ## [{"anim", "frames" (the sheet frame of each step), "offsets" (the data section, or {}
 ## for drawn frames), "data"}]. Stand-ins mirrored from another animation are left out.
-static func _plans(sheet: AseSheet, area: Rect2i, layers: Dictionary, tags: Array) -> Array:
+## `sprite`'s own offsets ([sprite_offsets]) count.
+static func _plans(sheet: AseSheet, area: Rect2i, layers: Dictionary, tags: Array, sprite := "") -> Array:
 	var by_name := {}
 	for tag: Dictionary in tags:
 		by_name[tag.name] = tag
 	var idle_pose: int = by_name.idle.from if by_name.has("idle") else 0
 	var plans := []
 	for anim: String in MapSprites.ANIMATION_LIST:
-		var section: Dictionary = MapSprites.ANIMATIONS[anim]
+		var section := MapSprites.data_offsets(sprite, anim)
 		var tag: Dictionary = by_name.get(anim, {})
 		var pose := idle_pose
 		if not tag.is_empty():

@@ -120,6 +120,7 @@ static func run() -> Array[String]:
 	for sprite: String in necks_given:
 		if sprites.get(sprite, {}).get("head", {}).is_empty():
 			errors.append("data/map_sprites.cfg [heads] neck: %s has no %s layer" % [sprite, HEAD_LAYER])
+	errors.append_array(MapSprites.offset_problems(sprites.keys()))
 	if errors.is_empty():
 		_write(sprites)
 	return errors
