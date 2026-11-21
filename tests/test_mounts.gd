@@ -546,6 +546,42 @@ func test_promoted_units_pick_branches() -> void:
 	odd.free()
 
 
+func test_unhorsed_riders_take_the_closest_foot_class() -> void:
+	# Promoted while mounted, so no foot branch: unhorsed, it becomes its mounted
+	# class's dismounts_to, outside its own tree, and keeps its base class.
+	var lord := unit_named("Lord")  # a Swordsman
+	lord.mount_up(Mounts.generate("Rouncey"))
+	lord.promote("Chevalier")
+	lord.dismount("", true)
+	check_eq([lord.unit_class, lord.base_class, lord.branches.foot], ["Mariner", "Swordsman", "Mariner"],
+		"an unhorsed Chevalier from a Swordsman is a Mariner")
+	lord.mount_up(Mounts.generate("Rouncey"))
+	check_eq([lord.unit_class, lord.foot_class()], ["Chevalier", "Mariner"], "for good, and still rides")
+	lord.dismount("", true)
+	check_eq(lord.unit_class, "Mariner", "a foot branch it has stays")
+	# Dismounting in prep picks as before; a foot branch picked on foot is kept.
+	var knight := unit_named("Fighter")
+	knight.set_class("Footman")
+	knight.mount_up(Mounts.generate("Rouncey"))
+	knight.promote("Chevalier")
+	var second: String = knight.foot_options()[1]
+	knight.dismount(second)
+	check_eq(knight.unit_class, second, "dismounting by choice picks among its own")
+	var archer := unit_named("Archer")
+	archer.set_class("Archer")
+	archer.promote("Marksman")
+	archer.mount_up(Mounts.generate("Rouncey"))
+	archer.dismount("", true)
+	check_eq(archer.unit_class, "Marksman", "promoted on foot: back to its own")
+	# Tier 1: its foot class is its base class.
+	var rookie := Unit.create("Rookie", Unit.Team.PLAYER, Vector2i.ZERO, {"class": "Swordsman", "items": [],
+		"hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5, "mov": 5})
+	rookie.mount_up(Mounts.generate("Rouncey"))
+	rookie.dismount("", true)
+	check_eq(rookie.unit_class, "Swordsman", "a tier 1 rider goes back to its base class")
+	rookie.free()
+
+
 func test_old_saves_get_mounts() -> void:
 	var lord := unit_named("Lord")
 	var data := SaveGame.unit_to_dict(lord)

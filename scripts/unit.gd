@@ -660,13 +660,23 @@ func mount_up(record: Dictionary, pick := "") -> Dictionary:
 
 
 ## Gets off its mount, back into its foot class (`pick` as in mount_up), and returns
-## the mount record.
-func dismount(pick := "") -> Dictionary:
+## the mount record. `forced` (unhorsed in battle): a promoted unit with no foot
+## branch yet doesn't pick one; it becomes its mounted class's "dismounts_to", the
+## closest foot class by weapons, even one outside its tree, and keeps its base class
+## (a Swordsman's Chevalier becomes a Mariner). A race barred from it picks as usual.
+func dismount(pick := "", forced := false) -> Dictionary:
 	var record := mount
 	if record.is_empty():
 		return record
 	var options := foot_options()
+	var unhorsed: String = Classes.get_data(unit_class).get("dismounts_to", "") \
+		if forced and is_promoted() and not branches.has("foot") else ""
 	mount = {}
+	if unhorsed != "" and Races.allows(race, unhorsed):
+		var base := base_class
+		set_class(unhorsed)
+		base_class = base
+		return record
 	var back: String = pick if options.has(pick) else (options[0] if not options.is_empty() else base_class)
 	if back != "":
 		if is_promoted():

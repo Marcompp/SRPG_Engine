@@ -75,6 +75,38 @@ func _check_campaign_levels(campaign: String) -> void:
 			"campaign %s: class %s learns one skill per level" % [campaign, id])
 
 
+## Mounted classes whose dismounts_to lacks some of their weapons, for want of a foot
+## class with them all. Each must stay needed: see test_unhorsed_classes_keep_weapons.
+const DISMOUNT_STOPGAPS: Array[String] = ["Sagittary", "Alpha"]  # sword + bow: Marksman until a foot class exists
+
+
+func test_unhorsed_classes_keep_weapons() -> void:
+	# Unhorsed with no foot branch (Unit.dismount), a rider becomes the closest foot
+	# class by weapons: one with all of its mounted class's, so its inventory stays usable.
+	var candidates: Array = Classes.DATA.keys().filter(func(id: String) -> bool:
+		var c: Dictionary = Classes.DATA[id]
+		return c.get("promoted", false) and not Classes.is_mounted(id) and c.get("rides", true) \
+			and c.move != "heavy" and not c.get("tags", []).has("heavy"))
+	var covers := func(foot: String, weapons: Array) -> bool:
+		return weapons.all(func(w: String) -> bool: return Classes.DATA[foot].weapons.has(w))
+	for id: String in Classes.DATA:
+		var c: Dictionary = Classes.DATA[id]
+		if not Classes.is_mounted(id) or not c.get("promoted", false):
+			continue
+		var to: String = c.get("dismounts_to", "")
+		check(candidates.has(to), "%s: dismounts to a promoted, light foot class that rides (%s)" % [id, to])
+		if not candidates.has(to):
+			continue
+		if DISMOUNT_STOPGAPS.has(id):
+			var better: Array = candidates.filter(func(f: String) -> bool: return covers.call(f, c.weapons))
+			check(better.is_empty(), "%s: %s now has all its weapons; replace the stopgap %s and drop it from DISMOUNT_STOPGAPS"
+				% [id, ", ".join(better), to])
+		else:
+			check(covers.call(to, c.weapons), "%s: %s has all its weapons %s" % [id, to, c.weapons])
+	for id in DISMOUNT_STOPGAPS:
+		check(Classes.DATA.has(id), "DISMOUNT_STOPGAPS: %s is a class" % id)
+
+
 func test_bows_hit_fliers_hard() -> void:
 	# Regression: Ragefest's new bows (Fine, Lethal, Short, Gaiden) weren't effective
 	# against fliers, so Tabitha took plain damage from archers.
@@ -159,7 +191,8 @@ func test_data_references_exist() -> void:
 		var c: Dictionary = Classes.DATA[id]
 		for key: String in c:
 			check(key in ["icon", "weapons", "move", "tags", "abilities", "skills", "learn", "learn_spells",
-				"capacity", "promoted", "trainee", "creature", "rides", "promotes_to", "skips_to", "caps"], "class %s: unknown key %s" % [id, key])
+				"capacity", "promoted", "trainee", "creature", "rides", "promotes_to", "skips_to", "dismounts_to", "caps"],
+				"class %s: unknown key %s" % [id, key])
 		for p: String in Classes.promotions(id):
 			check(Classes.DATA.has(p), "class %s: promotes to unknown class %s" % [id, p])
 		# Class caps (docs/classes.md): STR, INT, DEX, AGI and DEF, from 20 to 30; HP, MP

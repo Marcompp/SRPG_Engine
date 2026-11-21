@@ -45,6 +45,10 @@ extends RefCounted
 ##              offers the first few that it doesn't leave out (offered_promotions).
 ##              Promotion happens in the battle prep screen and keeps the unit's level.
 ## skips_to:    trainee classes only: see trainee. Ordered and offered the same way.
+## dismounts_to: promoted mounted classes only: the promoted foot class a unit
+##              unhorsed in battle (Loyal, or killed and spared its mount) becomes
+##              when it has no foot branch yet, the closest by weapons, even outside
+##              its own tree (see Unit.dismount). Deliberately undocumented in game.
 ## caps:        its own stat caps, used when the campaign's stat caps go by class
 ##              (Campaign.RULES "stat_caps").
 

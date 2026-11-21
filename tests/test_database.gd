@@ -45,6 +45,7 @@ func test_class_table_checks_out() -> void:
 	check(db.is_mounted("Gallant") and db.is_mounted("Chevalier") and not db.is_mounted("Swordsman"),
 		"mounted classes come from the mount lines")
 	check("\n".join(db.references("Gallant")).contains("sword riders of Horse"), "Gallant is used by the Horse line")
+	check("\n".join(db.references("Mariner")).contains("Chevalier dismounts to it"), "and the Mariner by unhorsed Chevaliers")
 	check_eq(db.delete("Gallant"), db.references("Gallant"), "and can't be deleted while it is")
 
 

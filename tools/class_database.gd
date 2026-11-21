@@ -30,7 +30,7 @@ const ABILITIES: Array[String] = ["ship"]
 const STORED_FALSE: Array[String] = ["rides"]
 ## Every field a class can have (see Classes), in the order a changed class writes them.
 const FIELDS: Array[String] = ["icon", "weapons", "move", "tags", "abilities", "capacity",
-	"skills", "learn", "promoted", "trainee", "creature", "rides", "promotes_to", "skips_to", "caps"]
+	"skills", "learn", "promoted", "trainee", "creature", "rides", "promotes_to", "skips_to", "dismounts_to", "caps"]
 
 var doc := CfgDocument.open(CLASSES_FILE)
 ## Changes not saved yet (renames and deletes save at once).
@@ -221,6 +221,17 @@ func problems() -> Array[String]:
 			say.call("a trainee class is unpromoted and on foot")
 		if c.get("promoted", false) and c.has("promotes_to"):
 			say.call("a promoted class doesn't promote again")
+		if c.has("dismounts_to"):
+			var to: String = c.dismounts_to
+			var target := get_entry(to)
+			if not mounted or not c.get("promoted", false):
+				say.call("only promoted mounted classes dismount to a class")
+			elif not doc.has_section(to):
+				say.call("dismounts to unknown class %s" % to)
+			elif not target.get("promoted", false) or is_mounted(to, all_lines) or target.get("rides", true) == false:
+				say.call("dismounts to %s, which isn't a promoted foot class that rides" % to)
+		elif mounted and c.get("promoted", false):
+			say.call("a promoted mounted class needs dismounts_to (its class when unhorsed)")
 	return result
 
 
@@ -235,6 +246,8 @@ func references(id: String) -> Array[String]:
 			result.append("classes.cfg: %s promotes to it" % other)
 		if c.get("skips_to", []).has(id):
 			result.append("classes.cfg: %s skips to it" % other)
+		if c.get("dismounts_to", "") == id:
+			result.append("classes.cfg: %s dismounts to it" % other)
 	var all_lines := lines()
 	for owner: String in all_lines:
 		for w: String in all_lines[owner]:
@@ -355,6 +368,8 @@ func rename(old: String, new: String, dry_run := false) -> Dictionary:
 				var list: Array = c[field]
 				list[list.find(old)] = new
 				set_field(id, field, list)
+		if c.get("dismounts_to", "") == old:
+			set_field(id, "dismounts_to", new)
 	texts[CLASSES_FILE] = doc.text()
 	if dry_run:
 		doc = real
