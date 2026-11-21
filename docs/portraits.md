@@ -116,12 +116,14 @@ Back to front (`data/portraits.cfg [stack]`; a slot can have pieces at several
 depths):
 
 `cape:back, clothes:back, hat:back, earring:back, neck, head, hair:back, clothes,
-cape, jaw, clothes:front, mouth, facial_hair, nose, eyes, generic_eyes, brows, headband,
-ears, earring:front, hair:front, hat`
+cape, jaw, mouth, facial_hair, nose, eyes, generic_eyes, brows, hair, headband,
+ears, earring:front, hair:front, hat, clothes:front`
 
 `clothes:back` is behind the head (a hood), `clothes` the outfit, `clothes:front`
-what goes over the chin (a high collar). The `.ase` reference layers follow this
-order, so the art program previews what the game makes.
+what goes over the chin (a high collar, a gorget): in front of everything, even a
+helm's lower edge. Hoods and the Bishop's hat restack their front after it, so they
+drape over the collar (2026-11-21). The `.ase` reference layers follow this order,
+so the art program previews what the game makes.
 
 ## Rules
 

@@ -202,9 +202,15 @@ func test_portrait_rules() -> void:
 	var layers := Portraits.compose_layers(r)
 	check(not Array(layers.owner).any(func(o): return o.begins_with("ears/") or o.begins_with("earring/")), "a helm hides ears and earrings")
 	check_eq(layers.hidden.get("ears"), "hat/helm", "...and says who hid them")
-	# A file's rule: every hood (hat/hoods.ase) hangs its back behind the cape's.
+	# A file's rule: every hood (hat/hoods.ase) hangs its back behind the cape's and
+	# drapes its front over a high collar.
 	for hood: String in Portraits.FILES.hat.keys().filter(func(v): return Portraits.FILES.hat[v] == "hoods.ase"):
-		check_eq(Portraits.rule("hat", hood).get("restack"), {"hat:back": "before cape:back"}, hood + " takes hoods.ase's rule")
+		check_eq(Portraits.rule("hat", hood).get("restack"), {"hat:back": "before cape:back", "hat": "after clothes:front"},
+			hood + " takes hoods.ase's rule")
+		var stack := Portraits.stack_for({"hat": hood, "clothes": "heavy"})
+		check(stack.find(Portraits._entry("hat")) > stack.find(Portraits._entry("clothes:front")), hood + " is over the collar")
+	var helmed := Portraits.stack_for({"hat": "helm", "clothes": "heavy"})
+	check(helmed.find(Portraits._entry("hat")) < helmed.find(Portraits._entry("clothes:front")), "...a helm is under it")
 	check(not Portraits.rule("hat", "helm").has("restack"), "...helms don't")
 	# Restacking, excludes, requires, tags and roll, on made-up rules.
 	Portraits.RULES = {

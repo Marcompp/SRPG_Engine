@@ -24,6 +24,7 @@ keeps the rest.
   waking up; check it again in the next playtest
 
 **Engine**
+- [ ] The start of phase banner should appear after events and reinforcements play out, not before
 - [ ] Notices, next: jingles (the map music dips while one plays; needs the sound files), forage finds,
   skills learned, weapon ranks, recruits
 - [ ] Skipping single lines of dialogue (low priority). S skips a scene and holding X types faster
@@ -38,6 +39,7 @@ Autocursor is jarring after reinforcements (make it visually the same as the cam
 - [ ] House events/dialogue seem to take a while to load
 - [X] After taming, the Beastmaster kept using the selected animation (Tame now clears its facing: check in game)
 - [ ] The swordfighter's generic portrait seems not to work properly
+- [ ] An unit being generic should be the rule, not the exception
 
 ## Events
 
@@ -74,11 +76,6 @@ Nothing open right now; new gaps go here as campaigns find them.
 
 - [ ] Review Steal mechanics (stealing weapons should absolutelly be possible, but gated by the thief's stats)
 - [ ] Shoving enemies - it probably should be allowed. Enemies should only do it if a) they decide to target an units they can shove but cannot damage or b) they'll be shoving the target into hazardous terrain (not implemented yet). All Heavy armor classes should have an innate skill that prevents them from being shoved by enemies (but not allies).
-
-- [ ] Skill that makes unit untargettable (for scenary/non-combatents)
-- [ ] Skill that makes the unit un-selectable and un-inspectable (and excluded from the list screen)
-- [ ] Skill that makes the unit be treated as (breakable) terrain
-Example usecase for the two above features: Having Sir Plinth appear in the castle as a statue. This would be accomplished by having him appear in the map as petrified unit that cannot be selected or inspected. Hovering over him would show Sir Plinth, and his HP as if he was destructable terrain.
 
 
 ## Classes and data

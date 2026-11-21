@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://rfnsdl01784d"
-path="res://.godot/imported/ponitail_front.png-a230e7f0a4b7179b3dac57c6d79eb857.ctex"
+uid="uid://c83fcn4lx2nml"
+path="res://.godot/imported/chaperon.png-1fb7100a0f77a1b2bddecbe5eebb2744.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://portraits/parts/hair/ponitail_front.png"
-dest_files=["res://.godot/imported/ponitail_front.png-a230e7f0a4b7179b3dac57c6d79eb857.ctex"]
+source_file="res://portraits/parts/hat/chaperon.png"
+dest_files=["res://.godot/imported/chaperon.png-1fb7100a0f77a1b2bddecbe5eebb2744.ctex"]
 
 [params]
 

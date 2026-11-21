@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bg5xe4o5lbeky"
-path="res://.godot/imported/layer_1.png-80ef1b74639d6c9f9f9ab86f56fddd00.ctex"
+uid="uid://d2onil1gycmew"
+path="res://.godot/imported/sideswept_shadow.png-cf50415ccf7228df6538f316734e8603.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://portraits/parts/hair/layer_1.png"
-dest_files=["res://.godot/imported/layer_1.png-80ef1b74639d6c9f9f9ab86f56fddd00.ctex"]
+source_file="res://portraits/parts/hair/sideswept_shadow.png"
+dest_files=["res://.godot/imported/sideswept_shadow.png-cf50415ccf7228df6538f316734e8603.ctex"]
 
 [params]
 

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://rtjusffhl7gy"
-path="res://.godot/imported/ponytail.png-ad4fb9e0c604fea9461525169ef4c7ac.ctex"
+uid="uid://c28ccdhcdytx1"
+path="res://.godot/imported/heavy_front.png-553e303e703cde52a85a7728eab6a29d.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://portraits/parts/hair/ponytail.png"
-dest_files=["res://.godot/imported/ponytail.png-ad4fb9e0c604fea9461525169ef4c7ac.ctex"]
+source_file="res://portraits/parts/clothes/heavy_front.png"
+dest_files=["res://.godot/imported/heavy_front.png-553e303e703cde52a85a7728eab6a29d.ctex"]
 
 [params]
 
