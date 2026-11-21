@@ -64,9 +64,9 @@ listing it earliest (`Classes.bases_of`).
   to `tier1_mounted.ase`; tier 1 and tier 2 have a column per weapon and a heavy bottom
   row). Drawn: every tier 1 class of the batch (Skirmisher (1, 1), Fencer (3, 3), Shaman
   (4, 3), Bruiser (2, 4), Warder (4, 4); the Sentry redrawn at (0, 4), its old design
-  now the Bruiser's), Champion and Druid. To draw: tier 2 Commando (1, 2), Spellsword
-  (3, 2), Battlemage (2, 3), Stalwart (4, 4). Special sheet: Merchant (2, 0), Witch (4, 1),
-  both drawn.
+  now the Bruiser's), and every tier 2 class: Champion (2, 2), Druid (0, 3), Commando
+  (1, 2), Spellsword (3, 2), Battlemage (2, 3), Stalwart (4, 4). Special sheet: Merchant
+  (2, 0), Witch (4, 1). Every map sprite of the batch is drawn.
 - **Old save names:** Battlemage and Shaman were old ids (the Wayfarer's and
   Occultist's before 2026-10-25); they're off `renames.cfg` now, as the database editor
   does when a name is reused.
