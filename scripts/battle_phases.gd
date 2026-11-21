@@ -47,6 +47,9 @@ func start_player_phase() -> void:
 	if check_game_over():
 		return
 	battle.cursor.cell = _start_cell()
+	# Control comes back once the view gets there, as after reinforcements' pans (the
+	# info window and input waking mid-pan made the jump to the Lord jarring).
+	await battle.camera.settle()
 	battle.refresh_threat()
 	# Turn rewind can come back here.
 	battle.turn_history.append(SaveGame.capture(battle, false))
