@@ -233,6 +233,19 @@ func test_mastery_grounds() -> void:
 	check_eq(b.map.object_at(Vector2i(15, 9)).state, "looted", "the Corsair loots the village by its side")
 
 
+func test_proving_field() -> void:
+	await start_level("proving_field")
+	# Lv 10 tier 1s know their Lv 10 skill, Lv 20 tier 2s their mastery.
+	for pair in [["Lord", "Parry"], ["Commando", "Quick Draw"], ["Spellsword", "Flourish"],
+			["Battlemage", "Runeblow"], ["Stalwart", "Arcane Aegis"], ["Witch", "Hexcraft"],
+			["Merchant", "Golden Arm"], ["Skirmisher", "Sally"], ["Fencer", "Riposte"], ["Bruiser", "Ram"],
+			["Warder", "Max MP +5"], ["Shaman", "Attunement"], ["Phantom", "Getaway"], ["Phantom", "Vault"],
+			["Berserker", "Rampage"], ["Hoplite", "Phalanx"], ["Warlock", "Bloodwell"]]:
+		check(Skills.has(unit_named(pair[0]), pair[1]), "%s knows %s" % pair)
+	check_eq(b.gold, 8000, "the army's gold, for Golden Arm")
+	await run_enemy_phases()
+
+
 func test_enemies_break_and_open_obstacles() -> void:
 	await start_level("ruined_fort")
 	var lord := unit_named("Lord")

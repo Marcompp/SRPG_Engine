@@ -412,7 +412,7 @@ All run from Godot (`godot --path . res://tools/<tool>.tscn`, or `--headless --s
 - **Campaigns**:
   - *The Princess Is Out* (demo, 10 chapters, wounded rule): Over the Wall, Honest Work, Market Day, The Ferry, The Haunted Manor, The Tourney, Wings, The Wandering Lights, The Kidnapping, The Sea. Outline: [demo_outline.md](demo_outline.md).
   - *The Border March* (5 chapters, the tests' campaign): Border Village, Hill Fort, The Bandit King, The Siege, Flight from the Keep.
-- **Test maps**: River Crossing, Coastal Raid, Desert Outpost, Frozen Pass, Castle Keep, Ruined Fort, Great Valley, Loyal Steeds, Tilting Yard, Status Trials, Three Armies, Royal Pursuit, Mastery Grounds, Unarmed Parade, Wild Trials.
+- **Test maps**: River Crossing, Coastal Raid, Desert Outpost, Frozen Pass, Castle Keep, Ruined Fort, Great Valley, Loyal Steeds, Tilting Yard, Status Trials, Three Armies, Royal Pursuit, Mastery Grounds, Proving Field, Unarmed Parade, Wild Trials.
 
 ## 36. Designed, not built yet
 
