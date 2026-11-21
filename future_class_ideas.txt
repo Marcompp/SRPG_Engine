@@ -5,16 +5,18 @@ The Squire - uses spears
 
 
 Tier 1:
-The Levy / Skirmisher (spear) - second spear wielding class, meant to be less formal/professional than the footman (while the Footman has mostly balanced stats, with good Def for a regular foot class and good-ish Dex, the Levy would have a bigger focus on Str over Def, and less Dex, with maybe a tiny bit more Agi) - MAP SPRITE = tier 1 (1, 1)
-Maybe an axe-using heavy unit? (needs a name) (heavy + axe) - would promote to Vanguard or Juggernaut
-An staff-using heavy unit (would need promotions) (heavy + staff) - promote to Stalwart and one other
 Tier 1 sword class (heavy + sword) - low priority, just to complete the set. would probably promote to Vanguard and Paviser?
 
-Tier 1 Lords - another set of tier 1 classes, meant for nobility and/or important units (so that lords don't tipically use the same classes as others)
-Fencer (sword) - more defensive and formal than the Corsair and Swordsman - probably promotes to Spellsword, Swashbuckler and something else 
-Lancer (spear) - more speedy than the Footman - probably promotes to Hoplite and something else (maybe Mariner?)
+X The Levy / Skirmisher (spear) - second spear wielding class, meant to be less formal/professional than the footman (while the Footman has mostly balanced stats, with good Def for a regular foot class and good-ish Dex, the Levy would have a bigger focus on Str over Def, and less Dex, with maybe a tiny bit more Agi) - MAP SPRITE = tier 1 (1, 1)
+X Bruiser (heavy + axe) - would promote to Vanguard or Juggernaut
+X Warder (would need promotions) (heavy + staff) - promote to Stalwart and one other
+X Shaman (staff) - very low priority, since it's only difference from other mage classes is vibes. Would promote to Druid and... probably Battlemage?
 
-Tier 1 mounted:
+Tier 1 Lords - another set of tier 1 classes, meant for nobility and/or important units (so that lords don't tipically use the same classes as others)
+Lancer (spear) - more speedy than the Footman - probably promotes to Hoplite and something else (maybe Mariner?)
+X Fencer (sword) - more defensive and formal than the Corsair and Swordsman - probably promotes to Spellsword, Swashbuckler and something else 
+
+Tier 1 mounted: (the idea here is to more clearly divide tier 2 mounted classes promotions, plus add some variety)
 Cowboy (horse + bows?) - straw hat, gets a taming skill, might make sense as a trainee mounted unit if I ever decide to add one, or as the mounted Tracker?
 Jockey (horse + spear?) - less military than the jouster? old timey gentleman / hunter vibes - the mounted levy/
 Shepherd (horse + staff?) - 
@@ -22,23 +24,28 @@ Vagabond (horse + sword?) - the mounted swordsman, I suppose. More a mounted mer
 Skirmisher? (horse + axes) - just here for completion's sake
 
 Tier2:
-Battlemage (staff + axe) - 
-Commando? (spear + bow) - 
-Champion? (sword + axe) - a more strong and bulky, shield-wearing sword-using tier 2 class, closer to the hero - some viking vibes (name suggestions) - MAP SPRITE = tier 2 (2, 2)
-Spellsword (staff + sword) - more physically inclined than the Sorcerer
-No current ideas for (staff + bow)
+Spellthief / Magethief (sword + staff + thief) - the third promotion of the rogue 
+Ranger (name subject to change) (sword + bow) - needs to exist to accomodate for forcibly dismounting during battle, so Sagittaris don't become Assassins - will need to think of their placement in promotion trees
 
-Stalwart (heavy + staff + sword + spear) - the premier armor magic class; could work as an alternate promotion to the Guard, Footman, or a future tier 1 heavy sword class, etc in the case of third promotions being a thing
-Templar (name tbd) (heavy + staff + axe + bow?) - the other promotion of the armor magic class, given bows so it could work as the Sentry's third promotion, also the axe armor's third promotion
+X Battlemage (staff + axe) -
+X Commando? (spear + bow) - 
+X Champion? (sword + axe) - a more strong and bulky (though mostly well-rounded), shield-wearing sword-using tier 2 class, closer to the hero, some viking vibes (name suggestions) - probably a promotion of Swordsman and maybe Axeman - MAP SPRITE = tier 2 (2, 2)
+X Spellsword (staff + sword) - more physically inclined than the Sorcerer
+X Druid (staff + bow) - might be a special class, might not
+
+X Stalwart (heavy + staff + sword + spear) - the premier armor magic class; could work as an alternate promotion to the Guard, Footman, or a future tier 1 heavy sword class, etc in the case of third promotions being a thing
+Templar (name tbd) (probably won't happen) (heavy + staff + axe + bow?) - the other promotion of the armor magic class, given bows so it could work as the Sentry's third promotion (though it's possible I change this), also the axe armor's third promotion 
+We'd probably need a third staff-wielding heavy class. (probably won't happen)
+
 
 Tier2 mounted:
 Ronin (horse + swords only) - half-baked idea
 Shepherd (horse + staff + bows) - just here for completion's sake
 Might make sense to have a mono-weapon mounted unit for every weapon in the far future (low priority)
 
-Tier3 - Those would, I think, be less numerous than the tier 2 classes, and very rare. As in, no generic would ever get them, being used only be the strongest bosses and maybe endgame player characters. Lore-wise, they are reserved to the apex of humanity, and god-tier characters. Lorewise, think, a grandmaster who dedicated their life to reaching the apex of a craft. Or the pinacle of a certain school of combat. The weapon choices are to accomodate every possible path to get there.
+Tier3: (Those would, I think, be less numerous than the tier 2 classes, and very rare. As in, no generic would ever get them, being used only be the strongest bosses and maybe endgame player characters. Lore-wise, they are reserved to the apex of humanity, and god-tier characters. Lorewise, think, a grandmaster who dedicated their life to reaching the apex of a craft. Or the pinacle of a certain school of combat. The weapon choices are to accomodate every possible path to get there.)
 Swordsaint (sword) - promotion of swordmaster?
-Arsenal (bow) - promotion of Marksman?
+Arsenal/Sniper/Deadeye/Sharpshooter (bow) - promotion of Marksman?
 Exemplar? (sword + lance + staves) - unified promotion of more knightly classes
 
 Armsmaster (all weapons) - unified promotion of several foot classes
@@ -46,19 +53,21 @@ Shura (all weapons) - unified promotion of Berserker, Swashbuckler, Mariner, Hun
 
 Void? (sword + bow + axe?) - unified promotion of rogue classes? maybe also Swashbuckler
 
-Archmage (staff + sword?) - unified promotion of most magic classes?
-Saint (staff + sword + spear) - unified promotion of holy classes?
+Archmage (staff + sword?) - unified promotion of most magic classes? (gets swords because Sorcerers have swords)
+Saint/Ascended/Hierophant? (staff + sword + spear) - unified promotion of holy classes? (gets spears because Chaplains have spears)
 
-Bulwark/Dreadnought? (heavy + all weapons) - unified promotion of the heavy classes
+Bulwark/Dreadnought/Bastion? (heavy + all weapons) - unified promotion of the heavy classes
 
 Tier3 mounted:
-Horsemaster (horse + uses all weapon types) - unified promotion of horse classes
+Horsemaster/Horselord (horse + uses all weapon types) - unified promotion of horse classes
 Ace (pegasus + spear + sword + staff) - unified promotion of pegasus classes?
 Immortal (camel + staff + sword + bow + lance) -  unified promotion of camel classes
 Wildheart (beast + sword + spear + axe? + bow) - unified promotion of beast classes
 Dragonslayer (drake + sword + axe + spear + bow) - unified promotion of drake classes
 
-
+Zephyr? Raptor? (gryphon + sword + axe) - tier 3 gryphon class
+Omen/Deathknight (thestral + axe + ?) - tier 3 thestral class
+Oliphaunt (name tbd) (elephant + bow) - tier 3 elephant class
 
 Special:
 Beast (important) - a class that uses no weapons, and fights using racial attacks - Done
@@ -67,7 +76,7 @@ Necromancer (staff) - important to exist at some point, summons/raises undead
 Demonologist (staff) - might not be a class, idk, summons demons
 Witch (staff) - flies around on a broom. Cannot mount
 Blacksmith (axe) - probably not needed
-Saboteur
+Saboteur 
 
 More types of ship
 Airship - flying ship
@@ -84,3 +93,186 @@ That way, in a campaign with two promotion options, they would be offered Warloc
 This would be most relevant when one or more of the promotion options is a special class that might not have a place in certain campaigns
 
 By default: Every class should have at least 2 promotion options, preferebly offering two distinct flavors/niches. In this case, each Tier2 class should be reachable by at most 2 tier1 classes (unless there's no other choice). This might change so that every class gets 3 promotions, at which point the second rule changes (probably to 3)
+
+
+Class trees:
+Tier1:
+Sword:
+- Swordfighter (speedy and frail, high agi and dex, low-ish str)
+1) -> Swordmaster -> Swordsaint
+2) -> Champion -> Armsmaster
+3) -> Spellsword? -> Exemplar?
+4) -> Swashbuckler -> Shura   
+- Corsair (informal, well-rounded-ish, looter, str focus)
+1) Swashbuckler -> Shura
+2) Mariner -> Shura
+3) Champion? -> Armsmaster
+- Fencer (lordly, formal, more defensive, dex focus)
+1) Spellsword -> Exemplar?
+2) Swashbuckler -> Shura
+3) Swordmaster -> Swordsaint
+4) Champion -> Armsmaster
+- Rogue (special class, looter)
+1) Assassin -> Void
+2) Phantom -> Void
+3) Swashbuckler?
+
+Spear:
+- Footman (formal, well-rounded, more defensive-ish)
+1) -> Hoplite -> Exemplar?
+2) -> Commando? -> Armsmaster
+3) -> Paviser? -> Dreadnought
+4) -> Chaplain? -> Ascended
+- Skirmisher (informal, more offensive, less defensive)
+1) -> Mariner -> Shura
+2) -> Gladiator -> Armsmaster
+3) -> Vanguard? -> Dreadnought
+- Lancer (lordly, more speedy)
+1) -> Commando? -> Exemplar?
+2) -> Vanguard -> Dreadnought
+3) -> Hoplite -> Exemplar
+4) -> Gladiator? Mariner?
+
+Axe:
+- Axeman (well-rounded-ish, str and hp focus)
+1) -> Huntsman? -> Shura
+2) -> Champion -> Armsmaster
+3) -> Battlemage -> Exemplar? Archmage? tbd
+4) -> Berserker -> Shura
+- Brute (informal, looter, str and agi focus, low dex and def)
+1) -> Berserker -> Shura
+2) -> Gladiator -> Armsmaster
+3) -> Swashbuckler?
+4) -> Champion?
+5) -> Huntsman?
+
+Bow:
+- Archer (formal, well-rounded-ish, more defensive, dex focus)
+1) -> Marksman -> Arsenal
+2) -> Paviser -> Dreadnought
+3) -> Commando?
+- Tracker (informal, more offensive, str and agi focus, low def)
+1) -> Huntsman -> Shura
+2) -> Assassin -> Void
+3) -> Druid -> ?
+
+Staff:
+- Mage (scholarly, int and dex focus, low def and str, uses offensive and terraforming spells primarily)
+1) -> Sorcerer -> Archmage
+2) -> Wizard -> Archmage
+3) -> Battlemage -> Exemplar? Archmage? tbd
+4) -> Spellsword -> Exemplar
+- Monk (religious, more defensive, uses defensive, uses support and healing spells primarily)
+1) -> Chaplain -> Ascended
+2) -> Wizard -> Archmage
+3) -> Stalwart/Templar (depends on the final theming) -> Dreadnought
+4) -> Druid -> ?
+- Occultist (culty, int and hp focus, low def and dex, uses offensive, status and exoteric spells primarily)
+1) -> Warlock -> Hierophant?
+2) -> Witch -> Archwitch
+3) -> Sorcerer -> Archmage
+- Shaman (informal, spiritual, tribal, more defensive, uses exoteric, support and terraforming spells primarily)
+1) -> Druid -> ?
+2) -> Battlemage -> Exemplar? Archmage? tbd
+3) -> Wizard -> Archmage
+3) -> Warlock? -> Hierophant
+
+Heavy:
+- Guard (spear)
+1) -> Juggernaut -> Dreadnought
+2) -> Vanguard -> Dreadnought
+3) -> Stalwart? -> Dreadnought
+4) -> Hoplite? -> Exemplar
+- Sentry (bow)
+1) -> Paviser -> Dreadnought
+2) -> Juggernaut -> Dreadnought
+3) -> Templar -> Dreadnought
+4) -> Commando? -> Exemplar
+5) -> Marksman? -> Deadeye
+- (staff)
+1) -> Stalwart -> Dreadnought
+2) -> Templar -> Dreadnought
+3) -> Bastion
+4) -> Battlemage -> 
+5) -> Chaplain -> Hierophant
+- (axe)
+1) -> Vanguard -> Dreadnought 
+2) -> Juggernaut -> Dreadnought
+3) -> Templar? -> Dreadnought
+4) -> Berserker?
+5) -> Gladiator?
+6) -> Champion?
+- (sword)
+1) -> Stalwart
+2) -> Vanguard
+3) -> Paviser
+4) -> Champion?
+
+Tier2:
+(staff)
+- Wizard -> Archmage 
+1) <- Mage 
+2) <- Monk 
+3) <- Shaman
+- Warlock -> Hierophant 
+1) <- Occultist 
+2) <- Shaman?
+- Witch -> Archwitch?
+1) <- Occultist 
+ (+swd)
+- Sorcerer -> Archmage
+1) <- Mage 
+1) <- Occultist 
+- Spellsword -> Exemplar
+1) <- Fencer
+2) <- Swordsman
+3) <- Mage 
+ (+spr)
+- Chaplain -> Hierophant
+1) <- Monk
+2) <- Footman?
+ (+axe)
+= Battlemage -> Archmage? Exemplar? tbd
+1) <- Mage 
+2) <- Shaman
+3) <- Axeman
+ (+bow)
+- Druid -> ?
+1) <- Shaman
+2) <- Tracker
+3) <- Monk?
+
+(sword)
+- Swordmaster -> Swordsaint
+- Phantom -> Void
+ (+axe)
+- Champion -> Armsmaster
+- Swashbuckler -> Shura
+ (+spr)
+- Mariner -> Shura
+ (+bow)
+- Assassin -> Void
+
+(axe)
+- Berserker -> Shura
+ (+spr)
+- Gladiator -> Armsmaster
+ (+bow)
+- Huntsman -> Shura?
+
+(spear)
+- Hoplite -> Exemplar
+ (+bow)
+- Commando? -> Armsmaster?
+
+(bow)
+- Marksman -> Arsenal
+
+(heavy)
+- Juggernaut (   Spr, Axe, Bow) 
+- Paviser  (Swd, Spr,    , Bow)
+- Vanguard (Swd, Spr, Axe)
+- Stalwart (Swd, Spr,           Stf)
+- Templar? (Swd?,     Axe,      Stf)
+- Bastion?    (      Axe?, Bow, Stf)
+ -> Dreadnought
