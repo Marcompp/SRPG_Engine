@@ -102,6 +102,17 @@ func test_doors_open_or_break() -> void:
 	await press(KEY_Z)
 	check_eq(b.map.terrain_key(door), "_", "opened with a key")
 	check(not knight.items.any(func(it): return it.name == "Small Key"), "the key is used up")
+	# Getaway: Canto after opening a door.
+	b.map.set_terrain(door, "+")
+	knight.set_cell(Vector2i(4, 7))
+	scout.set_cell(Vector2i(3, 5))
+	scout.has_acted = false
+	scout.personal_skills.assign(["Getaway"])
+	await open_menu_in_place(scout)
+	await pick("Open Door")
+	await press(KEY_Z)
+	check(b.input.canto_move, "Getaway: it can move after opening a door")
+	await press(KEY_X)
 
 
 func test_spells_break_tiles() -> void:

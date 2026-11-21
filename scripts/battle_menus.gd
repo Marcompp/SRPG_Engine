@@ -148,6 +148,10 @@ func open_unit_menu() -> void:
 		options.append("Shove")  # i18n
 	if not battle.actions.drag_back_targets(selected).is_empty():
 		options.append("Drag Back")  # i18n
+	if not battle.actions.vault_targets(selected).is_empty():
+		options.append("Vault")  # i18n
+	if not battle.actions.jump_cells(selected).is_empty():
+		options.append("Jump")  # i18n
 	if not battle.actions.soothe_targets(selected).is_empty():
 		options.append("Soothe")  # i18n
 		unable.call()
@@ -413,6 +417,7 @@ func accept() -> void:
 				"Visit":
 					_act(battle.actions.do_visit.bind(selected))
 				"Loot":
+					input.last_action = "loot"
 					_act(battle.actions.do_loot.bind(selected))
 				"Open":
 					input.last_action = "open"
@@ -456,6 +461,10 @@ func accept() -> void:
 					targeting.start_units("shove", battle.actions.shove_targets(selected))
 				"Drag Back":
 					targeting.start_units("drag_back", battle.actions.drag_back_targets(selected))
+				"Vault":
+					targeting.start_units("vault", battle.actions.vault_targets(selected))
+				"Jump":
+					targeting.start_cells("jump", battle.actions.jump_cells(selected))
 				"Soothe":
 					targeting.start_units("soothe", battle.actions.soothe_targets(selected))
 				"Tame":

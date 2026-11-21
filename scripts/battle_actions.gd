@@ -624,6 +624,69 @@ func do_drag_back(dragger: Unit, target: Unit) -> void:
 	dragger.face_clear()
 
 
+# --- Vault --------------------------------------------------------------------
+
+## Vault (a skill command: the Phantom): the unit jumps over an adjacent unit of any
+## side to the cell straight beyond it, ending its turn (Canto still follows, for a unit
+## that has it). The vaulted unit's
+## own cell doesn't matter (a flier over a river is a springboard), only the landing
+## cell: one the unit can stand on, and empty. A unit held in place can't vault.
+func vault_destination(vaulter: Unit, target: Unit) -> Vector2i:
+	return target.cell + (target.cell - vaulter.cell)
+
+
+func can_vault(vaulter: Unit, target: Unit) -> bool:
+	if target == vaulter or BattleMap.distance(vaulter.cell, target.cell) != 1:
+		return false
+	if Skills.flag(vaulter, "no_move") or Statuses.restricts(vaulter, "move"):
+		return false
+	var dest := vault_destination(vaulter, target)
+	return battle.map.in_bounds(dest) and battle.can_stand_on(vaulter, dest) and battle.unit_at(dest) == null
+
+
+func vault_targets(u: Unit) -> Array[Unit]:
+	var result: Array[Unit] = []
+	if not Skills.commands(u).has("vault"):
+		return result
+	for other in battle.units():
+		if can_vault(u, other):
+			result.append(other)
+	return result
+
+
+func do_vault(vaulter: Unit, target: Unit) -> void:
+	battle.map.clear_ranges()
+	vaulter.popup(tr("Vault"), Color.WHITE)
+	await vaulter.move_along([vaulter.cell, target.cell, vault_destination(vaulter, target)])
+	await get_tree().create_timer(0.2).timeout
+	battle.refresh_threat()
+
+
+# --- Jump ---------------------------------------------------------------------
+
+## Jump (a skill command): the unit leaps two tiles in a straight line (not
+## diagonally), ending its turn. Vault without the springboard: what lies in between
+## doesn't matter (a unit, a wall, a river), only the landing tile, which must be one it
+## can stand on, and empty. A unit held in place can't jump.
+func jump_cells(u: Unit) -> Array[Vector2i]:
+	var result: Array[Vector2i] = []
+	if not Skills.commands(u).has("jump") or Skills.flag(u, "no_move") or Statuses.restricts(u, "move"):
+		return result
+	for d in BattleMap.DIRS:
+		var dest: Vector2i = u.cell + d * 2
+		if battle.map.in_bounds(dest) and battle.can_stand_on(u, dest) and battle.unit_at(dest) == null:
+			result.append(dest)
+	return result
+
+
+func do_jump(u: Unit, dest: Vector2i) -> void:
+	battle.map.clear_ranges()
+	u.popup(tr("Jump"), Color.WHITE)
+	await u.move_along([u.cell, (u.cell + dest) / 2, dest])
+	await get_tree().create_timer(0.2).timeout
+	battle.refresh_threat()
+
+
 # --- Rescue and drop ----------------------------------------------------------
 
 ## Rescue (Thracia 776 style): a mounted unit (or a Centaur) picks up an adjacent

@@ -832,7 +832,8 @@ func test_ai_canto_and_range_personal_skills() -> void:
 	usual.personal_skills.clear()
 	other.set_cell(Vector2i(13, 9))
 	lord.set_cell(Vector2i(5, 6))
-	# Getaway: Canto after Steal (and opening a chest), not after other actions.
+	# Getaway: Canto after Steal, Looting and opening a chest (doors: test_maps), not
+	# after other actions.
 	b.units_root.add_child(Unit.create("Idle", Unit.Team.PLAYER, Vector2i(0, 0), {"class": "Axeman", "items": [],
 		"hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5, "mov": 5}))
 	lord.set_class("Rogue")
@@ -852,6 +853,15 @@ func test_ai_canto_and_range_personal_skills() -> void:
 	await pick("Open")
 	check(b.input.canto_move, "and after opening a chest")
 	await press(KEY_X)
+	b.map.objects.append({"type": "village", "cell": Vector2i(5, 6), "state": "intact"})
+	lord.set_cell(Vector2i(5, 6))
+	lord.personal_skills.assign(["Getaway", "Loot"])
+	lord.has_acted = false
+	await open_menu_in_place(lord)
+	await pick("Loot")
+	check(b.input.canto_move, "and after Looting")
+	await press(KEY_X)
+	lord.personal_skills.assign(["Getaway"])
 	lord.has_acted = false
 	await open_menu_in_place(lord)
 	await pick("Wait")
@@ -1208,6 +1218,74 @@ func test_weapon_specialist_skills() -> void:
 	check_eq(Combat.spell_hit_margin(lord, brig, ember, b.map), spell_before + 50, "and spells without a status")
 	lord.hp = full_hp
 	lord.personal_skills.clear()
+
+
+## Vault (the Phantom): jump over an adjacent unit of any side, ending the turn.
+func test_vault() -> void:
+	var pair := await _duel()
+	var lord: Unit = pair[0]
+	var brig: Unit = pair[1]
+	check(Classes.get_data("Phantom").skills.has("Vault"), "Phantoms vault")
+	# Another player unit, so the phase doesn't end on its own when the Lord is done.
+	var idle := Unit.create("Idle", Unit.Team.PLAYER, Vector2i(0, 0), {"class": "Axeman", "items": [],
+		"hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5, "mov": 5})
+	b.units_root.add_child(idle)
+	check(b.actions.vault_targets(lord).is_empty(), "no Vault without the skill")
+	lord.personal_skills.assign(["Vault"])
+	var dest: Vector2i = b.actions.vault_destination(lord, brig)
+	check_eq(dest, Vector2i(7, 6), "it lands straight beyond the foe")
+	check(b.actions.can_vault(lord, brig), "over a foe")
+	idle.set_cell(dest)
+	check(not b.actions.can_vault(lord, brig), "not onto a taken tile")
+	idle.set_cell(Vector2i(5, 7))
+	check(b.actions.vault_targets(lord).has(idle), "over an ally too")
+	await open_menu_in_place(lord)
+	await pick("Vault")
+	while b.input.targeting.targets[b.input.targeting.index] != brig:
+		await press(KEY_DOWN)
+	await press(KEY_Z)
+	check_eq(lord.cell, dest, "Vault: over the Brigand")
+	check(lord.has_acted, "and its turn is over")
+	# With Canto, it can still move after vaulting, like after any other action.
+	lord.has_acted = false
+	lord.personal_skills.assign(["Vault", "Canto"])
+	await open_menu_in_place(lord)
+	await pick("Vault")
+	await press(KEY_Z)
+	check(b.input.canto_move, "Canto still follows a Vault")
+	await press(KEY_X)
+	lord.personal_skills.clear()
+	remove_unit(idle)
+
+
+## Jump: two tiles in a straight line, over anything, ending the turn.
+func test_jump() -> void:
+	var pair := await _duel()
+	var lord: Unit = pair[0]
+	var brig: Unit = pair[1]
+	var idle := Unit.create("Idle", Unit.Team.PLAYER, Vector2i(0, 0), {"class": "Axeman", "items": [],
+		"hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5, "mov": 5})
+	b.units_root.add_child(idle)
+	check(b.actions.jump_cells(lord).is_empty(), "no Jump without the skill")
+	lord.personal_skills.assign(["Jump"])
+	var cells: Array[Vector2i] = b.actions.jump_cells(lord)
+	for c in cells:
+		check_eq(BattleMap.distance(lord.cell, c), 2, "two tiles away")
+		check(c.x == lord.cell.x or c.y == lord.cell.y, "in a straight line")
+	check(cells.has(Vector2i(7, 6)), "over the Brigand next to it")
+	idle.set_cell(Vector2i(7, 6))
+	check(not b.actions.jump_cells(lord).has(Vector2i(7, 6)), "not onto a taken tile")
+	idle.set_cell(Vector2i(0, 0))
+	await open_menu_in_place(lord)
+	await pick("Jump")
+	while b.input.targeting.cells[b.input.targeting.index] != Vector2i(7, 6):
+		await press(KEY_DOWN)
+	await press(KEY_Z)
+	check_eq(lord.cell, Vector2i(7, 6), "Jump: over the Brigand")
+	check(lord.has_acted, "and its turn is over")
+	check_eq(brig.cell, Vector2i(6, 6), "the Brigand stays put")
+	lord.personal_skills.clear()
+	remove_unit(idle)
 
 
 ## The trainee classes' skills: Underdog, and resting on Wait (Hale and Hearty,

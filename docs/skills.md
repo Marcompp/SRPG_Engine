@@ -57,9 +57,9 @@ effect has a **kind**, saying when it applies, and optional **conditions**.
 | `rally_status` | When it Inspires: cures its targets (but lingering statuses and buffs) and gives them a status | Hold the Line (Unbroken) |
 | `turn_start` | Start of the unit's phase | Renewal (heal %), MP regen, MP per missing HP (Bloodwell), Imbue |
 | `rest` | When it Waits without having acted (moving and trading are fine; an enemy that only moves counts too): heal %, MP %, a forage (an item found on an unspent tile of a terrain, which is then spent for the map), a status | Hale and Hearty, Meditation, Forage, Forced March |
-| `command` | Adds an entry to the unit menu | Dance, Inspire, Steal, Rally, Berserk (Rampage: gives itself Berserk, ending its turn; player units) |
+| `command` | Adds an entry to the unit menu | Dance, Inspire, Steal, Rally, Berserk (Rampage: gives itself Berserk, ending its turn; player units), Vault (Phantom: jump over an adjacent unit of any side, ending its turn; player units), Jump (two tiles straight, over anything, ending its turn; no class yet) |
 | `map` | Movement and positioning | Pass (move through enemies), Pathfinder (all terrain costs 1), Canto (move again after acting), Gallop (Canto with full MOV) |
-| `canto_after` | Canto, but only after some actions (dance, steal, open) | Footwork (after Dancing), Getaway (after Stealing or opening a chest) |
+| `canto_after` | Canto, but only after some actions (dance, steal, open, loot, door) | Footwork (after Dancing), Getaway (after Stealing, Looting, or opening a chest or door) |
 | `range_factor` | Multiplies spells' max range, after every bonus | Remote Casting (x2) |
 | `overlooked` | Enemy AI: it attacks and heads for the unit only with nobody else to go for | Forgettable |
 | `per_gold` | Battle modifiers that grow with the army's gold (per step, up to a max) | Golden Lance (+1 Atk per 1000 gold, up to +5) |

@@ -93,7 +93,7 @@ with his strength.
 | Wade | Lady's Man: +10 Hit and Avo next to a female ally | The flirt |
 | Tabitha | Forgettable: foes only go after her with nobody else to attack | The running gag: nobody remembers her |
 | Agitha | Precognition: +20 Avo against the first attack each phase | The fortune teller sees it coming |
-| Nastasha | Getaway: Canto after Stealing or opening a chest | A heist needs an exit |
+| Nastasha | Getaway: Canto after Stealing, Looting, or opening a chest or door | A heist needs an exit |
 | Hale | Remote Casting: doubles spells' max range (the user's idea) | Defends the castle without leaving his room |
 | Elaine | Spellbreaker: +50 Hit and Avo against a foe casting at her | The Templar who hunts the witch |
 | Iris | Pragmatist: +10 Hit and Crit against foes at half HP or less | Does whatever it takes |

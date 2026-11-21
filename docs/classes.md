@@ -459,8 +459,13 @@ promotions are thieves, so special classes.
   crit-and-dodge; Coup de Grâce (a quarter of its crits kill outright, not bosses) is
   something of a gimmick and an accepted class identity.
 - **Phantom:** all-in utility, the Rogue's other road, themed on a phantom thief.
-  Pathfinder (every tile costs 1 MOV) at Lv 20. *Open:* its own innate, once Steal is
-  rebalanced.
+  Pathfinder (every tile costs 1 MOV) at Lv 20. *Built 2026-11-20:* innate **Vault**, a
+  command: it jumps over an adjacent unit of any side to the empty tile straight beyond,
+  ending its turn (Canto, for a unit that has it, still follows). Allies are springboards past where MOV alone reaches; the
+  vaulted unit's own tile doesn't matter (a flier over a river works), only the landing
+  tile. Worse than the Swashbuckler's Pass over foes, since it ends the turn, and that
+  keeps it safe on enemies: it never widens their reach. The AI ignores it for now.
+  *Open:* whether Vault is the best fit; Steal is still to be rebalanced.
 
 ## Armour
 
@@ -732,7 +737,8 @@ a second foe" and as Atk from the foe's HP, Executioner x4 crits (ends fights), 
 (Swordmaster: player-phase snowball), Close Counter and Wary Fighter (too strong), Fortify
 and Charisma (ally auras), Miracle-type survival skills, Phalanx with Avo or Crit (the
 Hoplite isn't a dodger, and Crit is its flat innate's job), halving damage taken while
-Berserk (Berserker: too strong).
+Berserk (Berserker: too strong), Heist (Canto after Steal, Loot and opening, as the
+Phantom's innate: too slippery on enemy thieves; Getaway, a personal skill, does it).
 
 **Horse:** Fire Breath for drakes; Far Shot and Harry, Breach and First Wave (Hussar);
 Trample, Momentum Guard and Hold Fast (Cataphract: no new movement rules), Crit Ward and
@@ -769,7 +775,7 @@ element), Howler (pop-culture echo), Squire (tier 0 named for a combat role), Sp
 
 ## Open questions
 
-- Phantom's own innate skill; the Beastmaster's and Mahout's masteries; trainee gaps
+- Whether Vault is the Phantom's innate for good; the Beastmaster's and Mahout's masteries; trainee gaps
   (see [Trainees](#trainees)).
 - Feast (Alpha mastery) is Sol renamed, against the hard ruling that Luna and Sol are
   never class skills. Kept for now; the user is unconvinced.

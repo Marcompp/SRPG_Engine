@@ -44,7 +44,7 @@ ignore them). Default promotion bonus: HP +3, MP +3, STR +1, DEX +1, AGI +1, DEF
 | Commando | spear, bow | foot | Skirmish | Lv 20 Quick Draw | STR 25, INT 23, DEX 29, AGI 28, DEF 23 | HP +3, MP +2, STR +2, DEX +2, AGI +3, DEF +1 | Footman (2), Archer (3), Sentry (3) |
 | Marksman | bow | foot | Bow Range +1, Crit +5 | Lv 20 Precision | STR 27, INT 23, DEX 30, AGI 27, DEF 25 | HP +3, MP +2, STR +2, DEX +3, AGI +2, DEF +1 | Archer (1) |
 | Assassin | sword, bow | foot | Forester, Steal, Lockpick, Killing Machine | Lv 20 Coup de Grâce | STR 21, INT 23, DEX 30, AGI 29 | HP +2, MP +2, STR +1, DEX +3, AGI +3, LCK +2 | Rogue (1), Tracker (2) |
-| Phantom | sword | foot | Steal, Lockpick | Lv 20 Pathfinder | INT 24, DEX 28, AGI 30 | HP +2, MP +2, DEX +2, AGI +4, LCK +3 | Rogue (2) |
+| Phantom | sword | foot | Steal, Lockpick, Vault | Lv 20 Pathfinder | INT 24, DEX 28, AGI 30 | HP +2, MP +2, DEX +2, AGI +4, LCK +3 | Rogue (2) |
 | Swashbuckler | sword, axe | foot | Swimming, Pass, Loot | Lv 20 Celerity | STR 26, INT 23, DEX 27, AGI 29, DEF 22 | HP +4, MP +2, STR +2, DEX +2, AGI +2, DEF +1 | Corsair (1), Fencer (2), Rogue (3), Brute (3), Swordsman (4) |
 | Mariner | sword, spear | foot | Swimming, Boarder, Loot | Lv 20 Harpoon | STR 28, INT 22, DEX 25, AGI 27, DEF 24 | HP +5, MP +2, STR +2, DEX +1, AGI +2, DEF +1 | Skirmisher (1), Corsair (2) |
 | Berserker | axe | foot | Climbing, Crit +15, Frenzy, Loot | Lv 20 Rampage | STR 30, INT 21, DEX 25, AGI 28, DEF 23 | HP +4, MP +2, STR +3, DEX +1, AGI +2, DEF +1 | Brute (1), Axeman (4) |
@@ -424,6 +424,7 @@ Mounts for promoted riders only, and the promoted foot classes that can ride the
 | Unbreakable | Above half HP, no single blow can bring it below 1 HP. | Rascal (Lv 20) |
 | Underdog | +40 Crit against foes in promoted classes. | Lass (Lv 20) |
 | Unstoppable | Immune to statuses. Can't be Shoved. | Juggernaut (Lv 20) |
+| Vault | Vault: jump over an adjacent unit (of any side) to the empty tile straight beyond it, ending its turn. | Phantom (innate) |
 | Veteran | +10 Hit and +10 Crit avoid. | Champion (innate) |
 | Warding | +5 magic defense. | Juggernaut (innate) |
 | Way of the Sword | Its skills' activation chances are 1.5 times as high. | Swordmaster (innate) |

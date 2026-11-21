@@ -6,7 +6,7 @@ extends RefCounted
 ## action in BattleActions.
 
 ## Targeting modes that pick a cell (`cells`) rather than a unit (`targets`).
-const CELL_MODES: Array[String] = ["drop", "unload", "break", "door"]
+const CELL_MODES: Array[String] = ["drop", "unload", "break", "door", "jump"]
 
 var input: BattleInput
 var battle: Battle:
@@ -15,7 +15,7 @@ var selected: Unit:
 	get: return input.selected
 
 ## What TARGETING is picking for: "attack", "spell", "ability", "dance", "trade",
-## "steal", "talk", "shove", "drag_back", "soothe", "tame", "ride", "rescue", "give", "take", "board",
+## "steal", "talk", "shove", "drag_back", "vault", "soothe", "tame", "ride", "rescue", "give", "take", "board",
 ## "inspire", or one of CELL_MODES.
 var mode := "attack"
 var targets: Array[Unit] = []
@@ -43,7 +43,8 @@ func _init(owner: BattleInput) -> void:
 
 
 ## Picks one of `units` for `target_mode` ("attack", "dance", "trade", "steal",
-## "shove", "drag_back", "soothe", "tame", "ride", "rescue", "give", "take", "board" or "inspire").
+## "shove", "drag_back", "vault", "soothe", "tame", "ride", "rescue", "give", "take", "board" or
+## "inspire").
 func start_units(target_mode: String, units: Array[Unit]) -> void:
 	active_spell = ""
 	_start(target_mode, units)
@@ -87,7 +88,7 @@ func _start(target_mode: String, units: Array[Unit], tiles: Array[Vector2i] = []
 	show_target()
 
 
-## Picks one of `choices` for `target_mode` ("drop", "unload", "break" or "door").
+## Picks one of `choices` for `target_mode` ("drop", "unload", "break", "door" or "jump").
 func start_cells(target_mode: String, choices: Array[Vector2i]) -> void:
 	active_spell = ""
 	mode = target_mode
@@ -211,6 +212,8 @@ func accept() -> void:
 			await actions.do_break(selected, cells[index])
 		"door":
 			await actions.do_open_door(selected, cells[index])
+		"jump":
+			await actions.do_jump(selected, cells[index])
 		"rescue":
 			await actions.do_rescue(selected, targets[index])
 		"soothe":
@@ -227,6 +230,8 @@ func accept() -> void:
 			await actions.do_shove(selected, targets[index])
 		"drag_back":
 			await actions.do_drag_back(selected, targets[index])
+		"vault":
+			await actions.do_vault(selected, targets[index])
 		_:
 			if target_tile() != Vector2i(-1, -1):
 				await actions.cast_at_tile(selected, target_tile(), active_spell)
@@ -283,6 +288,12 @@ func show_target() -> void:
 			var hp: int = battle.map.tile_hp.get(cell, 0)
 			battle.ui.show_cell_forecast(tr("%s  HP %d -> %d") % [tile_name, hp, maxi(0, hp - battle.actions.tile_damage(selected, cell))], battle.cursor.cell)
 		return
+	if mode == "jump":
+		battle.cursor.cell = cells[index]
+		battle.map.show_area([], [cells[index]])
+		battle.ui.show_cell_forecast(tr("Jump to {terrain}").format({"terrain": battle.map.terrain_at(cells[index]).name}),
+			battle.cursor.cell)
+		return
 	if mode in ["drop", "unload"]:
 		var cell := cells[index]
 		battle.cursor.cell = cell
@@ -318,6 +329,9 @@ func show_target() -> void:
 		var dest := battle.actions.shove_destination(selected, target)
 		battle.map.show_area([], [dest])
 		battle.ui.show_shove_forecast(target, battle.map.terrain_at(dest).name, battle.cursor.cell)
+	elif mode == "vault":
+		battle.map.show_area([], [battle.actions.vault_destination(selected, target)])
+		battle.ui.show_cell_forecast(tr("Vault over {unit}").format({"unit": target.display_name()}), battle.cursor.cell)
 	elif mode == "drag_back":
 		battle.map.show_area([], [battle.actions.drag_back_destination(selected, target), selected.cell])
 		battle.ui.show_cell_forecast(tr("Drag Back {unit}").format({"unit": target.display_name()}), battle.cursor.cell)

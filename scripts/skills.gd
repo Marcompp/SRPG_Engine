@@ -44,7 +44,10 @@ extends RefCounted
 ## rally_status: its Inspire also cures its targets' statuses (all but lingering ones
 ##             and buffs) and gives them this status (Hold the Line: "Unbroken").
 ## command:    adds a unit menu command: "dance", "inspire", "steal", "drag_back",
-##             "berserk" (gives itself Berserk and ends its turn: Rampage; player units).
+##             "berserk" (gives itself Berserk and ends its turn: Rampage; player units),
+##             "vault" (jumps over an adjacent unit of any side, ending its turn:
+##             the Phantom; player units), "jump" (leaps two tiles in a straight line,
+##             over anything, ending its turn; player units).
 ## turn_start: at the start of its side's phase: {"heal": fraction of max HP, "mp": MP,
 ##             "mp_fraction": fraction of max MP, "heal_allies": fraction of max HP for
 ##             adjacent allies, "heal_stat": a stat, HP equal to it (Skysong: "int"),
@@ -107,7 +110,8 @@ extends RefCounted
 ##             passable tile costs 1 MOV), "canto" (move again with the MOV left after
 ##             acting; player units), "gallop" (its Canto has its full MOV: Gallop).
 ## canto_after: Canto, but only after these actions: "dance" (Footwork), "steal",
-##             "open" (a chest; Getaway).
+##             "open" (a chest), "loot" (a village), "door" (opening one; Getaway has
+##             the last four).
 ## overlooked: true: the AI attacks it, and heads for it, only when it has nobody else
 ##             to go for (Forgettable).
 ## aura:       {"radius", "affects": "allies"/"enemies"/"all", "battle": {...},
@@ -252,7 +256,7 @@ const EFFECT_KEYS: Array[String] = ["description", "stats", "command", "turn_sta
 const AFTER_EFFECTS: Array[String] = ["heal", "refresh", "damage_foe", "damage_near_foe", "inflict", "gain_status"]
 const MAP_RULES: Array[String] = ["pass", "pathfinder", "canto", "gallop"]
 ## Actions "canto_after" can name.
-const CANTO_ACTIONS: Array[String] = ["dance", "steal", "open", "ranged_attack"]
+const CANTO_ACTIONS: Array[String] = ["dance", "steal", "open", "loot", "door", "ranged_attack"]
 ## Weapon types and "spell", for "range".
 const RANGE_KINDS: Array[String] = ["sword", "spear", "axe", "bow", "staff", "spell"]
 
