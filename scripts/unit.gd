@@ -421,6 +421,10 @@ static func create(p_name: String, p_team: Team, p_cell: Vector2i, stats: Dictio
 	for skill: String in u.ai.temporary + stats.get("temporary", []):
 		if not u.temporary_skills.has(skill):
 			u.temporary_skills.append(skill)
+	# Roster "statuses": statuses it starts the map with (a statue's Petrify), there before
+	# anything is drawn or any scene runs.
+	for status: String in stats.get("statuses", []):
+		Statuses.inflict(u, status)
 	# A sleeper holding still reads as Dormant until it wakes (EnemyAI.update_wake).
 	if not u.ai.wake.is_empty() and u.ai.move == "hold" and not u.temporary_skills.has("Dormant"):
 		u.temporary_skills.append("Dormant")
@@ -1417,7 +1421,7 @@ func _draw() -> void:
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE * px)
 	else:
 		draw_set_transform(Vector2(0, -_bob) * px, 0.0, Vector2.ONE * px)
-		var body: Color = ACTED_COLOR if has_acted else Factions.color_of(self)
+		var body: Color = ACTED_COLOR if looks_spent() else Factions.color_of(self)
 		draw_rect(Rect2(2, 1, 12, 11), body)
 		draw_rect(Rect2(2, 1, 12, 11), Color.BLACK, false, 1.0)
 		# Its class's icon (the marks below stay on top), or its initial if it has none.
@@ -1463,8 +1467,8 @@ func _draw() -> void:
 		_draw_bar(29, 2, 0.0, float(mp) / max_mp, MP_COLOR if can_cast_any() else MP_EMPTY_COLOR)
 
 
-## The map sprite: shadow, body (greyed once it has acted), and the hit flash over it,
-## mirrored as its animation says (MapSprites.mirror()).
+## The map sprite: shadow, body (greyed once it has acted, or by a status: Petrify), and
+## the hit flash over it, mirrored as its animation says (MapSprites.mirror()).
 func _draw_sprite() -> void:
 	var cell: int = _sprite.cell
 	var src := Rect2(_frame * cell, 0, cell, cell)
@@ -1472,9 +1476,14 @@ func _draw_sprite() -> void:
 	MapSprites.mirror_on_tile(self, MapSprites.mirror(_sprite, _anim, team, faces))
 	if _sprite.shadow:
 		draw_texture_rect_region(_sprite.shadow, at, src, Color(1, 1, 1, MapSprites.SHADOW_ALPHA))
-	draw_texture_rect_region(_sprite.acted if has_acted else _sprite.body, at, src)
+	draw_texture_rect_region(_sprite.acted if looks_spent() else _sprite.body, at, src)
 	if _flash > 0.0:
 		draw_texture_rect_region(_sprite.flash, at, src, Color(1, 1, 1, HIT_FLASH_COLOR.a * _flash))
+
+
+## Whether it's drawn greyed: it has acted, or a status greys it (Statuses.greys).
+func looks_spent() -> bool:
+	return has_acted or Statuses.greys(self)
 
 
 ## Whether the map draws this unit's HP bar (the HP bars option). "When hurt" hides it

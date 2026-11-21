@@ -25,6 +25,8 @@ extends RefCounted
 ##              for the map's edge (EnemyAI); a player one acts at the end of the player
 ##              phase, so it can be Soothed first.
 ## lingers:     kept when the chapter ends (others are cleared).
+## greyed:      its sprite is drawn greyed, as if it had acted, from the moment it's
+##              given (Petrify: stone). Its animation stops anyway, as it can't act.
 ## effects:     skill keys (see Skills) that apply while it lasts.
 ## buff:        a helpful status: immunity doesn't block it and cures don't remove it.
 ## ends:        "phase_start": instead of counting down, it ends at the start of its
@@ -39,7 +41,7 @@ extends RefCounted
 
 static var DATA := GameData.entries("statuses")
 
-const KEYS: Array[String] = ["description", "color", "duration", "tick", "restrict", "cure_on_hit", "cured_text",
+const KEYS: Array[String] = ["description", "color", "greyed", "duration", "tick", "restrict", "cure_on_hit", "cured_text",
 	"no_avoid", "control", "lingers", "effects", "buff", "ends", "stacks", "ai_value", "spares_mount", "weight"]
 const RESTRICTIONS: Array[String] = ["move", "act", "magic", "items"]
 const TICK_KEYS: Array[String] = ["damage"]
@@ -157,6 +159,14 @@ static func inflict(u: Unit, status: String, turns := 0) -> bool:
 		u.statuses[status] = maxi(current, turns)
 	u.queue_redraw()
 	return true
+
+
+## Whether one of `u`'s statuses greys its sprite ("greyed").
+static func greys(u: Unit) -> bool:
+	for s: String in u.statuses:
+		if get_data(s).get("greyed", false):
+			return true
+	return false
 
 
 ## Removes `status` from `u`; with no status, every status but buffs (and lingering

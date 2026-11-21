@@ -70,6 +70,9 @@ var rows := 0
 var tile_hp := {}
 ## The map's "tile_hp": {terrain key: HP} over the terrain's own (see max_tile_hp).
 var tile_hp_overrides := {}
+## The units on the map (Battle.units), for those that count as breakable terrain
+## (Skills "as_terrain"; see terrain_unit_at). Unset: none.
+var field := Callable()
 ## Live terrain: starts as the level's layout and can be changed by spells (see set_terrain).
 var grid: Array[String] = []
 var move_cells: Array = []
@@ -157,35 +160,67 @@ func load_layout(layout: Array, hp := {}) -> void:
 	queue_redraw()
 
 
-## Cells with something breakable on them, for Break, spells and the AI. Every
-## breakable thing is found through here, breakable_hp(), breakable_name() and
-## tile_tags(); only saving and loading read tile_hp itself.
+## Cells with something breakable on them, for Break, spells and the AI: breakable
+## tiles, and units that count as terrain (terrain_units). Every breakable thing is
+## found through here, breakable_hp(), breakable_name() and tile_tags(); only saving
+## and loading read tile_hp itself.
 func breakable_cells() -> Array[Vector2i]:
 	var result: Array[Vector2i] = []
 	result.assign(tile_hp.keys())
+	for u in terrain_units():
+		if not result.has(u.cell):
+			result.append(u.cell)
 	return result
 
 
-## HP left of what's breakable at `cell`, or -1 for nothing.
+## HP left of what's breakable at `cell`, or -1 for nothing. A unit that counts as
+## terrain stands for its tile.
 func breakable_hp(cell: Vector2i) -> int:
-	return tile_hp.get(cell, -1)
+	var u := terrain_unit_at(cell)
+	return u.hp if u else tile_hp.get(cell, -1)
 
 
 ## What's breakable at `cell`, by name (popups and forecasts).
 func breakable_name(cell: Vector2i) -> String:
-	return terrain_at(cell).name
+	var u := terrain_unit_at(cell)
+	return u.display_name() if u else terrain_at(cell).name
+
+
+## Units on the map that count as breakable terrain (Skills "as_terrain").
+func terrain_units() -> Array[Unit]:
+	var result: Array[Unit] = []
+	if field.is_valid():
+		for u: Unit in field.call():
+			if Skills.flag(u, "as_terrain"):
+				result.append(u)
+	return result
+
+
+## The unit counting as breakable terrain on `cell`, or null.
+func terrain_unit_at(cell: Vector2i) -> Unit:
+	for u in terrain_units():
+		if u.cell == cell:
+			return u
+	return null
 
 
 ## A breakable tile's full HP: the map's override for its terrain, or the terrain's own.
 func max_tile_hp(cell: Vector2i) -> int:
+	var u := terrain_unit_at(cell)
+	if u:
+		return u.max_hp
 	if breakable_info(cell).is_empty():
 		return 0
 	return tile_hp_overrides.get(terrain_key(cell), breakable_info(cell).hp)
 
 
 ## A breakable tile's effectiveness tags (terrain "tags"): a wooden door is weak to
-## axes and fire, as a unit with that tag would be (Combat.tile_multiplier).
+## axes and fire, as a unit with that tag would be (Combat.tile_multiplier). A unit
+## that counts as terrain has its own tags.
 func tile_tags(cell: Vector2i) -> Array:
+	var u := terrain_unit_at(cell)
+	if u:
+		return u.tags
 	return terrain_at(cell).get("tags", []) if in_bounds(cell) else []
 
 
@@ -371,8 +406,12 @@ func get_reachable(unit: Unit, units: Array[Unit], budget := -1.0) -> Dictionary
 		budget = 0.0 if Statuses.restricts(unit, "move") else unit.mov
 	var passes := Skills.map_rules(unit).has("pass")
 	var occupied := {}
+	# Units that count as terrain are walls to everyone, Pass or not.
+	var walls := {}
 	for u in units:
 		occupied[u.cell] = u
+		if Skills.flag(u, "as_terrain"):
+			walls[u.cell] = true
 	var costs := {unit.cell: 0.0}
 	var parents := {}
 	var frontier: Array[Vector2i] = [unit.cell]
@@ -393,7 +432,7 @@ func get_reachable(unit: Unit, units: Array[Unit], budget := -1.0) -> Dictionary
 			var step: float = by_terrain[key]
 			if step < 0:
 				continue
-			if occupied.has(nxt) and not Factions.friendly(unit.team, occupied[nxt].team) and not passes:
+			if occupied.has(nxt) and not Factions.friendly(unit.team, occupied[nxt].team) and not passes 					or walls.has(nxt):
 				continue
 			var total: float = costs[cur] + step
 			# Costs can be fractional (Path 0.7), so allow for float rounding.

@@ -205,6 +205,7 @@ Costs: `data/terrain.cfg` (table in the README).
 - **Chests** (Lockpick, Loot or a Small Key).
 - **Doors** (20 HP): open like a chest, or break.
 - **Breakable tiles**: Cracked Wall, Cracked Fence, Trunk (falls into water as a bridge of up to 3 tiles). Break always hits for Attack, no counter, crit or EXP, uses durability; tile HP shows on hover.
+- **Scenery units**: a unit with the Statue skill counts as a breakable tile (its name and HP show on hover; it blocks everyone; Break, spells and AI breakers hit it by tile rules, and it dies when broken). Untargetable and Unselectable on their own keep a unit from being targeted (but by Talk), or from being selected, inspected and listed.
 - **Spells break tiles too**: damaging spells and racial attacks target breakable tiles from the Magic menu (after the units in reach), and area blasts damage every tile in them, foes or not; INT + power (STR for physical attacks), always hits, no counter, crit or EXP. Equinox halves a tile, rounded up. Status-only, healing and terraforming spells leave tiles alone.
 - **Tile tags**: breakable terrain has effectiveness tags like a unit's (`tags` in `data/terrain.cfg`): fences, trunks and doors are wooden, so axes and fire do double and water and earth half, for weapons and spells alike.
 - **Shops** on the map: a shop screen with the shopper's items always in view, weapons compared (C) with what it holds, limited stock and a keeper.

@@ -115,6 +115,110 @@ func test_doors_open_or_break() -> void:
 	await press(KEY_X)
 
 
+# --- Scenery: Untargetable, Unselectable, Statue (Battle.targets / shown_units) ----
+
+func test_statue_counts_as_breakable_terrain() -> void:
+	await start_level("ruined_fort")
+	var fighter := unit_named("Fighter")
+	var lord := unit_named("Lord")
+	isolate([fighter, lord])
+	await process_frame
+	lord.set_cell(Vector2i(1, 7))
+	fighter.set_cell(Vector2i(3, 7))
+	var statue := _spawn_enemy(Vector2i(2, 7), 20)
+	statue.unit_name = "Sir Plinth"
+	statue.temporary_skills.append("Statue")
+	Statuses.inflict(statue, "Petrify")
+	# Not a unit to anyone: no targets, no inspecting, no rout to win against it.
+	check(not b.targets().has(statue), "nothing can target it")
+	check(b.actions.enemies_in_range(fighter, fighter.weapon).is_empty(), "no Attack on it")
+	check(b.shown_unit_at(statue.cell) == null, "the cursor doesn't see a unit there")
+	check(not b.shown_units().has(statue), "nor the unit list")
+	check(b.foes_left(Unit.Team.PLAYER).is_empty(), "the rout has nobody left to defeat")
+	check(not b.threats_to(Unit.Team.PLAYER).has(statue), "nor the danger zone")
+	statue.team = Unit.Team.PLAYER
+	check(not b.map.get_reachable(fighter, b.units()).through.has(statue.cell),
+		"nobody walks through it, not even its own side")
+	statue.team = Unit.Team.ENEMY
+	# Hovered, it shows as a tile: its name and HP.
+	b.cursor.cell = statue.cell
+	b.input.refresh_info()
+	check_eq([b.ui._terrain_name.text, b.ui._terrain_bonus.text], ["Sir Plinth", "HP 20/20"],
+		"hovering shows its name and HP, as a breakable tile's")
+	# Broken as a tile: Break, by tile rules.
+	check(b.actions.breakable_in_reach(fighter).has(statue.cell), "Break reaches it")
+	var exp_before := fighter.exp_points
+	await b.actions.do_break(fighter, statue.cell)
+	check_eq(statue.hp, 5, "STR 7 + Mt 8: 15 damage, its DEF ignored")
+	await b.actions.do_break(fighter, statue.cell)
+	check(not is_instance_valid(statue) or not b.units().has(statue), "broken, it dies")
+	check_eq(fighter.exp_points, exp_before, "no EXP for breaking it")
+
+
+func test_untargetable_and_unselectable_apart() -> void:
+	await start_level("ruined_fort")
+	var fighter := unit_named("Fighter")
+	isolate([fighter])
+	await process_frame
+	fighter.set_cell(Vector2i(3, 7))
+	var ghost := _spawn_enemy(Vector2i(2, 7))
+	ghost.temporary_skills.append("Untargetable")
+	check(not b.foes_of(fighter).has(ghost), "Untargetable: no attacking it")
+	check(b.shown_unit_at(ghost.cell) == ghost, "but it can be inspected")
+	check(not b.map.breakable_cells().has(ghost.cell), "and it isn't terrain")
+	ghost.temporary_skills.assign(["Unselectable"])
+	check(b.foes_of(fighter).has(ghost), "Unselectable: it can be attacked")
+	check(b.shown_unit_at(ghost.cell) == null, "but not selected or inspected")
+
+
+func test_enemies_break_statues_as_terrain() -> void:
+	await start_level("ruined_fort")
+	var lord := unit_named("Lord")
+	var brig := unit_named("Brigand", Unit.Team.ENEMY)
+	isolate([lord, brig])
+	await process_frame
+	brig.items.assign([Items.make("Cheap Axe")])
+	brig.equip(0)
+	brig.strength = 3
+	lord.set_cell(Vector2i(14, 9))
+	brig.set_cell(Vector2i(8, 1))
+	# A statue nearer than the cracked wall at (6, 2): a wall breaker goes for it.
+	var statue := _spawn_enemy(Vector2i(9, 1), 20)
+	statue.team = Unit.Team.NEUTRAL
+	statue.temporary_skills.append("Statue")
+	Statuses.inflict(statue, "Petrify")
+	brig.ai = AIProfiles.resolve({"breach": true})
+	await EnemyAI.take_turn(brig, b)
+	check_eq(statue.hp, 9, "breach: it breaks the statue as it would a wall (3 + 8)")
+	check_eq(b.map.tile_hp.get(Vector2i(6, 2)), 20, "and leaves the wall")
+
+
+func test_statue_garden_map() -> void:
+	await start_level("statue_garden")
+	var king := unit_named("Old King", Unit.Team.NEUTRAL)
+	var maiden := unit_named("Weeping Maiden", Unit.Team.NEUTRAL)
+	var gardener := unit_named("Gardener", Unit.Team.NEUTRAL)
+	var shadow := unit_named("Shadow", Unit.Team.ENEMY)
+	var fighter := unit_named("Fighter")
+	var lord := unit_named("Lord")
+	check(king.statuses.has("Petrify") and maiden.statuses.has("Petrify"), "the statues start petrified (roster statuses)")
+	check(king.looks_spent() and not king.has_acted, "Petrify draws them grey before their side ever acts")
+	check(not gardener.looks_spent(), "the Gardener isn't greyed")
+	check(b.map.breakable_cells().has(king.cell) and b.map.breakable_cells().has(maiden.cell),
+		"both statues are breakable terrain")
+	check(not b.targets().has(gardener), "the Gardener can't be targeted")
+	check(b.shown_unit_at(gardener.cell) == gardener, "but can be inspected")
+	check(b.shown_unit_at(shadow.cell) == null and b.foes_of(lord).has(shadow), "the Shadow can be fought, not inspected")
+	lord.set_cell(Vector2i(3, 2))
+	check(b.events.talk_targets(lord).has(gardener), "the Lord can Talk to the Gardener")
+	# A Hammer cracks Stoneborn statues faster (their heavy armor tag).
+	fighter.set_cell(Vector2i(5, 3))
+	var axe := Combat.weapon_tile_damage(fighter, fighter.items[0], b.map.tile_tags(king.cell))
+	var hammer := Combat.weapon_tile_damage(fighter, fighter.items[1], b.map.tile_tags(king.cell))
+	check(hammer > axe, "the Hammer does more to a statue than the axe (%d vs %d)" % [hammer, axe])
+	await run_enemy_phases()
+
+
 func test_spells_break_tiles() -> void:
 	await start_level("ruined_fort")
 	var lord := unit_named("Lord")

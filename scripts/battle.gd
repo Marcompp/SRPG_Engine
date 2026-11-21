@@ -60,6 +60,7 @@ var events: BattleEvents
 func _ready() -> void:
 	Text.manual(self)  # the code translates what it shows
 	Skills.field = units  # auras and adjacency conditions look at the units on the map
+	map.field = units  # units that count as breakable terrain (Skills "as_terrain")
 	Skills.funds = func() -> int: return gold  # Golden Lance
 	ui.battle_gold = func() -> int: return gold
 	Skills.battle_turn = func() -> int: return turn  # Eager
@@ -252,9 +253,17 @@ func add_gold(amount: int, at: Unit) -> void:
 
 ## Units on the map that commands, spells and attacks can pick (Talk excepted, which
 ## goes by its events): every command's targets come from here, foes_of() and
-## targets_of(). The same as units() for now.
+## targets_of(). Not untargetable ones, nor ones that count as terrain (those are
+## broken as tiles: BattleMap.breakable_cells).
 func targets() -> Array[Unit]:
-	return units()
+	var result: Array[Unit] = []
+	result.assign(units().filter(func(u: Unit) -> bool: return is_targetable(u)))
+	return result
+
+
+## Whether `u` can be picked as a unit (targets()).
+static func is_targetable(u: Unit) -> bool:
+	return not Skills.flag(u, "untargetable") and not Skills.flag(u, "as_terrain")
 
 
 ## targets() on `team`.
@@ -265,9 +274,12 @@ func targets_of(team: Unit.Team) -> Array[Unit]:
 
 
 ## Units the player can select, inspect and see listed (the cursor's unit card, the
-## info key, A, the unit list, hover ranges). The same as units() for now.
+## info key, A, the unit list, hover ranges, side counts, the danger zone): not
+## unselectable ones (Skills "unselectable").
 func shown_units() -> Array[Unit]:
-	return units()
+	var result: Array[Unit] = []
+	result.assign(units().filter(func(u: Unit) -> bool: return not Skills.flag(u, "unselectable")))
+	return result
 
 
 ## shown_units() on `team`.
@@ -279,7 +291,8 @@ func shown_units_of(team: Unit.Team) -> Array[Unit]:
 
 ## The unit at `cell` the player can see as one (shown_units()), or null.
 func shown_unit_at(cell: Vector2i) -> Unit:
-	return unit_at(cell)
+	var u := unit_at(cell)
+	return u if u and not Skills.flag(u, "unselectable") else null
 
 
 ## Units `u`'s side is hostile to (see Factions) that it may attack.
@@ -291,12 +304,21 @@ func foes_of(u: Unit) -> Array[Unit]:
 	return result
 
 
-## Units whose side is hostile to `team`: the danger zone, and what a rout must defeat.
+## Units whose side is hostile to `team` (the danger zone, warnings): those the player
+## can see (shown_units()).
 func threats_to(team: Unit.Team) -> Array[Unit]:
 	var result: Array[Unit] = []
-	for o in units():
+	for o in shown_units():
 		if Factions.hostile(o.team, team):
 			result.append(o)
+	return result
+
+
+## threats_to() that can be defeated as units (targets()): what a rout must defeat, and
+## the Objective screen's "left" count.
+func foes_left(team: Unit.Team) -> Array[Unit]:
+	var result: Array[Unit] = []
+	result.assign(threats_to(team).filter(func(u: Unit) -> bool: return is_targetable(u)))
 	return result
 
 
@@ -398,7 +420,7 @@ func goal_lines() -> Array[String]:
 	var objective := Objectives.of(Levels.get_level(Levels.selected))
 	var status := turn_text()
 	if objective.type == "rout":
-		status += "  ·  " + tr("%d left") % threats_to(Unit.Team.PLAYER).size()
+		status += "  ·  " + tr("%d left") % foes_left(Unit.Team.PLAYER).size()
 	return [Objectives.short_text(objective), status]
 
 
@@ -493,7 +515,7 @@ func _update_focus() -> void:
 		if is_instance_valid(input.selected):
 			focus = input.selected
 		elif state in [State.IDLE, State.FORMATION]:
-			focus = unit_at(cursor.cell)
+			focus = shown_unit_at(cursor.cell)
 	if focus and focus.team != Unit.Team.PLAYER:
 		focus = null
 	if focus == _focus:

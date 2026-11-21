@@ -504,9 +504,20 @@ func _tile_damage_popup(u: Unit, cell: Vector2i, amount: int) -> void:
 
 
 ## Takes `amount` off the tile at `cell` (`u` dealt it, from where it stands), with the
-## "broken!" popup if that breaks it.
+## "broken!" popup if that breaks it. A unit that counts as terrain there takes it
+## instead, and dies if it's broken (its death event plays; nobody gets EXP).
 func _damage_tile(u: Unit, cell: Vector2i, amount: int) -> void:
 	var tile_name := battle.map.breakable_name(cell)
+	var scenery := battle.map.terrain_unit_at(cell)
+	if scenery:
+		scenery.take_damage(amount)
+		if scenery.hp > 0:
+			return
+		await get_tree().create_timer(0.3).timeout
+		Sound.play("break")
+		u.popup(tr("{tile} broken!").format({"tile": tile_name}), Color.GOLD, 0.0, false, cell)
+		await remove_dead([scenery], "Broken")
+		return
 	if battle.map.damage_tile(cell, amount, u.cell):
 		await get_tree().create_timer(0.3).timeout
 		Sound.play("break")

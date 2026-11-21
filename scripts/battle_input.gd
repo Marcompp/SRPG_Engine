@@ -418,8 +418,14 @@ func choose(options: Array[String], title: String) -> int:
 
 
 func refresh_info() -> void:
-	battle.ui.update_info(battle.shown_unit_at(battle.cursor.cell), battle.map.terrain_at(battle.cursor.cell), battle.cursor.cell,
-		battle.map.breakable_hp(battle.cursor.cell), battle.map.max_tile_hp(battle.cursor.cell))
+	var cell := battle.cursor.cell
+	var terrain := battle.map.terrain_at(cell)
+	# A unit that counts as terrain shows as a breakable tile: its name and HP.
+	if battle.map.terrain_unit_at(cell) and not battle.shown_unit_at(cell):
+		terrain = terrain.duplicate()
+		terrain.name = battle.map.breakable_name(cell)
+	battle.ui.update_info(battle.shown_unit_at(cell), terrain, cell, battle.map.breakable_hp(cell),
+		battle.map.max_tile_hp(cell))
 	# The objective window shows while browsing the map, not while a unit is moving.
 	if Settings.value("objective_window") and battle.state in [Battle.State.IDLE, Battle.State.FORMATION]:
 		battle.ui.show_goal(battle.goal_lines(), battle.cursor.cell)

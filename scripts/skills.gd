@@ -112,6 +112,15 @@ extends RefCounted
 ## canto_after: Canto, but only after these actions: "dance" (Footwork), "steal",
 ##             "open" (a chest), "loot" (a village), "door" (opening one; Getaway has
 ##             the last four).
+## untargetable: true: nothing can pick it: attacks, spells (area blasts pass it by), the
+##             AI, and every command but Talk (Battle.targets).
+## unselectable: true: the player can't select or inspect it, and it's left out of the
+##             unit list, the side counts, the danger zone and rout goals
+##             (Battle.shown_units).
+## as_terrain: true: it counts as breakable terrain: its cell is breakable (Break,
+##             spells, area blasts and the AI's breaking, by tile rules: always hits, no
+##             counter, crit or EXP), with its HP, name and tags; nothing can target it
+##             as a unit, and nobody moves through it. Broken, it dies.
 ## overlooked: true: the AI attacks it, and heads for it, only when it has nobody else
 ##             to go for (Forgettable).
 ## aura:       {"radius", "affects": "allies"/"enemies"/"all", "battle": {...},
@@ -248,7 +257,7 @@ const EFFECT_KEYS: Array[String] = ["description", "stats", "command", "turn_sta
 	"rules", "proc", "after_combat", "map", "aura", "growths", "terrain_ratios", "range", "range_factor", "weight_relief", "triangle", "hp_per_mp", "crit_factor", "crit_per_missing_mp", "precision", "crit_per_foe_hp", "effective",
 	"status_spell_hit", "spell_cost", "heal_factor", "inspire_range", "rally_status", "miss_crit", "auto_weapon", "bonus_action",
 	"abilities", "natural_weapons", "if", "rides", "aura_immune", "weapon_immunity", "crit_immune", "no_effective",
-	"hidden", "excludes", "no_move", "move", "tags", "foot_mov", "handling", "canto_after", "overlooked", "per_gold", "damage_mp", "sturdy", "oblivious", "per_foe",
+	"hidden", "excludes", "no_move", "move", "tags", "foot_mov", "handling", "canto_after", "overlooked", "untargetable", "unselectable", "as_terrain", "per_gold", "damage_mp", "sturdy", "oblivious", "per_foe",
 	"rest", "per_tile_moved", "foe_battle", "no_carry_penalty", "lower_defense", "effective_tiles", "shared_heal",
 	"weapon_mp", "ranged_bonus", "ignore_terrain", "pierce", "strike_reduction", "mana_burn", "weapon_element",
 	"twin_strikes", "buy_discount", "convoy_reach", "shove_distance", "terrain_bonus_factor", "def_per_mp", "res_per_def",

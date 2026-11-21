@@ -128,9 +128,9 @@ static func result(battle: Battle, turn_over := false) -> String:
 	if battle.objective_done:
 		return "victory"
 	# Every unit hostile to the player: red, purple, provoked yellow (see Factions); not
-	# Spooked mounts, which have nobody to fight for.
+	# Spooked mounts, which have nobody to fight for, nor scenery (Battle.foes_left).
 	var routed: bool = obj.get("rout", true) \
-		and battle.threats_to(Unit.Team.PLAYER).all(func(u: Unit) -> bool: return Statuses.is_spooked(u))
+		and battle.foes_left(Unit.Team.PLAYER).all(func(u: Unit) -> bool: return Statuses.is_spooked(u))
 	match obj.type:
 		"seize", "escape":
 			pass

@@ -59,7 +59,7 @@ runs out or is cured.
 | Sleep | Can't move, act or counter; ends when it takes damage | 2 turns |
 | Paralyse | Can't move (can still act where it stands) | 1 turn |
 | Berserk | The AI controls it on its side's phase (the player's at the end of the phase): attacks the nearest unit of any side | 3 turns |
-| Petrify | Can't move, act or counter; +10 DEF (magic defense unchanged), Avoid 0. Lingers | Until cured |
+| Petrify | Can't move, act or counter; +10 DEF (magic defense unchanged), Avoid 0. Lingers. Drawn grey and still from the moment it's given (`greyed`) | Until cured |
 
 Buffs (2026-10-26), from skills: **Flowing** (+20 Avo; Flow), **Crowd's Favor** (+2 STR
 and AGI per stack; Crowd Pleaser) and **Unbroken** (immune to new statuses; Hold the

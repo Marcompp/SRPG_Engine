@@ -1,0 +1,23 @@
+# Statue Garden: a test map for scenery units (the Statue, Untargetable and
+# Unselectable skills). Format: scripts/event_script.gd (and docs/events.md).
+
+== start ==
+@narrate An overgrown garden. The hedge-fence has two gaps, and a statue stands in each.
+Fighter: Those statues are in the way. A good swing would clear them.
+Mage: Fire works on stone too, if you're patient.
+Lord: Mind the Gardener. Nobody lays a finger on him.
+Archer: And something's moving over there, past the Bowman. I can't make it out.
+
+== talk Lord, Gardener ==
+Gardener: You'll be wanting through, then. Smash the old ones if you must.
+Gardener: A hammer cracks them quicker. And take this, you'll need it more than I do.
+@give Lord, Potion
+
+== death Old King ==
+@narrate The Old King crumbles into rubble.
+
+== death Weeping Maiden ==
+@narrate The Weeping Maiden falls, and the gap stands open.
+
+== battle Gravekeeper ==
+Gravekeeper: Who's been smashing my statues?
