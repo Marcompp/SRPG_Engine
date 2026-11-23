@@ -20,25 +20,30 @@ keeps the rest.
 ## Playtest feedback (the demo)
 
 **Demo content**
-- [~] The Prologue Royal Guard is unpredictable. A woken watchman now spends that phase
+- [X] The Prologue Royal Guard is unpredictable. A woken watchman now spends that phase
   waking up; check it again in the next playtest
+- [ ] Drakes probably shouldn't have canto
 
 **Engine**
-- [ ] The start of phase banner should appear after events and reinforcements play out, not before
 - [ ] Notices, next: jingles (the map music dips while one plays; needs the sound files), forage finds,
   skills learned, weapon ranks, recruits
 - [ ] Skipping single lines of dialogue (low priority). S skips a scene and holding X types faster
-- [~] Sometimes the placeholder sprites appear before the real map sprites load
-- [ ] The camera can be jarring. Long jumps now pan and ease in
-Autocursor is jarring after reinforcements (make it visually the same as the camera pan after reinforcements?)
-- [ ] The choice UI is bad
+- [X] Sometimes the placeholder sprites appear before the real map sprites load
+- [~] The camera can be jarring. Long jumps now pan and ease in, and the phase start
+  (events → banner → healing and status ticks → Lord) is one chain of the same pan;
+  check the Autocursor after reinforcements in the next playtest
 - [ ] Shopkeepers for the demo's shops (chapter 3's stall, chapter 10's harbour, the prep
   shop): names and lines, once the shops are playtested
 - [ ] (low priority) AI planning: attack scoring is most of what's left; skipping units without
   auras in Skills.battle_mods would cut it further
-- [ ] House events/dialogue seem to take a while to load
+- [~] House events/dialogue seem to take a while to load
 - [X] After taming, the Beastmaster kept using the selected animation (Tame now clears its facing: check in game)
-- [ ] The swordfighter's generic portrait seems not to work properly
+- [ ] The swordfighter's generic portrait seems not to work properly (Doesn't show with the headband)
+
+**UI**
+- [ ] The choice UI is bad
+- [ ] Change portrait center logic in info screen: (the bottom of the frame = bottom of the portrait)
+- [ ] Capped max HP, max MP and level should glow, same as other stats
 
 ## Events
 
@@ -49,6 +54,7 @@ Nothing open right now; new gaps go here as campaigns find them.
 
 ## Mechanics
 
+- [ ] Flying units should bob up and down, alongside the map sprite movement
 - [ ] Ranch prices should take a steed's current stats into account somewhat (design open)
 - [ ] The info button should work for any sort of menu or selection, giving help text on every option, etc
 - [ ] The list menu should be organised by faction
@@ -144,6 +150,7 @@ Spellsword, Druid, Stalwart, Witch) is planned in [docs/classes_roadmap.md](docs
 - [ ] Divide hair into three layers (front for fringes, regular for the back of the head, back for long hair, etc)
 - [ ] Add shadow to portraits in info screen?
 - [ ] Outline solution
+- [ ] Highligh ramp should not be random
 
 **Battle graphics**
 - [ ] Everything
