@@ -462,6 +462,19 @@ func test_map_commands() -> void:
 	check_eq(SaveGame.capture(b).event_themes, {"player": "enemy_phase"}, "saved in the suspend")
 	await ev.run([["theme", "player", ""]])
 	check_eq(b.phases.phase_track(Unit.Team.PLAYER), "player_phase", "@theme default")
+	# A turn's scenes play before its banner, and the phase's music starts with the
+	# banner: a scene's @music ends there, and its @theme waits for it.
+	b.phases.phase_side = Unit.Team.PLAYER
+	b.phases.phase_music_started = false
+	Sound.music("enemy_phase")
+	await ev.run([["theme", "player", "ally_phase"]])
+	check_eq(Sound.track, "enemy_phase", "an @theme before the banner doesn't play yet")
+	await ev.run([["music", "player_phase"]])
+	check(await b.phases._phase_start_effects(Unit.Team.PLAYER, "Player Phase", Color.BLUE), "phase start")
+	check_eq(Sound.track, "ally_phase", "the banner starts the phase's track, over the scene's @music")
+	check(b.phases.phase_music_started, "and later @themes play at once")
+	await ev.run([["theme", "player", ""]])
+	check_eq(Sound.track, "player_phase", "@theme default, at once")
 	# A turn limit: losing when turn N ends.
 	Levels.patches[Levels.selected] = {"objective": {"type": "rout", "turn_limit": 5}}
 	b.turn = 5

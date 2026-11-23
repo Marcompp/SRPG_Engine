@@ -11,6 +11,9 @@ const PREP_SCENE := "res://scenes/prep.tscn"
 var _end_turn_cell := Vector2i(-1, -1)
 ## Whose phase it is.
 var phase_side := Unit.Team.PLAYER
+## Whether phase_side's music has started (at its banner): before that, during the
+## turn's scenes, an @theme for it waits for the banner instead of playing at once.
+var phase_music_started := true
 
 
 # --- Phases -------------------------------------------------------------------
@@ -33,18 +36,8 @@ func start_player_phase() -> void:
 	for u in battle.units_of(Unit.Team.PLAYER):
 		u.regen_mp(u.mp_regen())
 	battle.turn += 1
-	start_phase_music(Unit.Team.PLAYER)
-	await battle.ui.show_banner(tr(Factions.PHASE_BANNERS[Unit.Team.PLAYER]) + "\n" + battle.turn_text(), Color("2850b0"))
-	await heal_on_tiles(Unit.Team.PLAYER)
-	await tick_statuses(Unit.Team.PLAYER)
-	if check_game_over():
-		return
-	# The phase's events end with the cursor on its starting cell, not back where the
-	# last enemy acted (which made the view whip there and on to the Lord).
-	battle.events.return_cell = _start_cell()
-	await battle.events.on_turn(battle.turn, "player")
-	battle.events.return_cell = Vector2i(-1, -1)
-	if check_game_over():
+	if not await _phase_start_effects(Unit.Team.PLAYER, tr(Factions.PHASE_BANNERS[Unit.Team.PLAYER]) \
+			+ "\n" + battle.turn_text(), Color("2850b0")):
 		return
 	battle.cursor.cell = _start_cell()
 	# Control comes back once the view gets there, as after reinforcements' pans (the
@@ -81,6 +74,28 @@ func clear_inspire(team: Unit.Team) -> void:
 			u.inspire_bonus = 0
 			u.bonus_used = false
 			Statuses.end_at_phase_start(u)
+
+
+## The start of `team`'s phase: the turn's events (reinforcements among them), then
+## the phase banner with the phase's music, then healing and status ticks. The scenes
+## play under the last phase's music (or their own @music, which the phase's track
+## replaces at the banner). The view goes from where the scenes leave it to each unit
+## healed or hurt, with the same pan the Autocursor then takes to the Lord, so nothing
+## jumps back and forth. Returns false if the battle ended.
+func _phase_start_effects(team: Unit.Team, banner: String, color: Color) -> bool:
+	phase_music_started = false
+	battle.events.stay_after_scene = true
+	await battle.events.on_turn(battle.turn, Factions.key(team))
+	battle.events.stay_after_scene = false
+	if check_game_over():
+		return false
+	Sound.music(phase_track(team))
+	Sound.play("phase")
+	phase_music_started = true
+	await battle.ui.show_banner(banner, color)
+	await heal_on_tiles(team)
+	await tick_statuses(team)
+	return not check_game_over()
 
 
 ## Seconds the view stays on each unit healed or hurt at the start of its phase.
@@ -214,13 +229,9 @@ func end_player_phase() -> void:
 	start_player_phase()
 
 
-## The phase's track and sound (see Sound): an event's @theme for the side, else the
-## map's "music" entry for it ({"enemy": "boss_theme"}), else "<side>_phase".
-func start_phase_music(side: Unit.Team) -> void:
-	Sound.music(phase_track(side))
-	Sound.play("phase")
-
-
+## The phase's track (see Sound): an event's @theme for the side, else the map's
+## "music" entry for it ({"enemy": "boss_theme"}), else "<side>_phase". It starts with
+## the phase banner, after the turn's scenes.
 func phase_track(side: Unit.Team) -> String:
 	var key := Factions.key(side)
 	if battle.events.themes.has(key):
@@ -240,17 +251,10 @@ func ai_phase(side: Unit.Team) -> bool:
 			u.held_by_status = false
 		if u is Unit and u.team != side:
 			u.has_acted = false
-	start_phase_music(side)
-	await battle.ui.show_banner(tr(Factions.PHASE_BANNERS[side]), Factions.BANNER_COLORS[side])
 	clear_inspire(side)
 	for e in battle.units_of(side):
 		e.regen_mp(e.mp_regen())
-	await heal_on_tiles(side)
-	await tick_statuses(side)
-	if check_game_over():
-		return false
-	await battle.events.on_turn(battle.turn, Factions.key(side))
-	if check_game_over():
+	if not await _phase_start_effects(side, tr(Factions.PHASE_BANNERS[side]), Factions.BANNER_COLORS[side]):
 		return false
 	for u in battle.units_of(side):
 		u.ai_waking = maxi(0, u.ai_waking - 1)

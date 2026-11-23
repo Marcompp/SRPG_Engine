@@ -747,22 +747,22 @@ func test_option_autocursor() -> void:
 		await process_frame
 	check_eq(b.cursor.cell, Vector2i(5, 5), "off: back where the cursor was at End Turn")
 	reset_settings()
-	# A scene at the start of the phase ends on the Lord, not back where the last
-	# enemy acted: the cursor goes from the scene's cell straight to the Lord.
+	# A scene at the start of the phase leaves the view where it ended, not back where
+	# the last enemy acted: from there it goes on to the healed units and the Lord.
 	b.cursor.cell = Vector2i(5, 5)
 	await b.events.run([["camera", Vector2i(0, 0)]])
 	check_eq(b.cursor.cell, Vector2i(5, 5), "a scene ends with the cursor back where it was")
-	b.events.return_cell = lord.cell
+	b.events.stay_after_scene = true
 	await b.events.run([["camera", Vector2i(0, 0)]])
-	check_eq(b.cursor.cell, lord.cell, "or on return_cell")
-	b.events.return_cell = Vector2i(-1, -1)
+	check_eq(b.cursor.cell, Vector2i(0, 0), "or where the scene left it, at a phase start")
+	b.events.stay_after_scene = false
 	check_eq(b.events.load_text("== turn %d ==\n@flag phase_scene" % (b.turn + 1)), [], "test event parses")
 	b.phases.end_player_phase()
 	while b.state != b.State.IDLE and b.state != b.State.GAME_OVER:
 		await process_frame
 	check(b.events.flags.get("phase_scene", false), "a scene at the start of the phase played")
 	check_eq(b.cursor.cell, lord.cell, "and the phase still starts on the Lord")
-	check_eq(b.events.return_cell, Vector2i(-1, -1), "later scenes go back where they were")
+	check(not b.events.stay_after_scene, "later scenes go back where they were")
 
 
 func test_option_text_speed() -> void:

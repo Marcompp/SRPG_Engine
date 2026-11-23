@@ -38,10 +38,10 @@ var flags := {}
 var campaign_flags := {}
 ## The last @choice answer in the running scene (the "choice" condition).
 var choice := ""
-## Where the cursor goes when a scene ends, instead of back where it was: the start of
-## the player phase sets it to the Autocursor's cell, so the view goes from the scene
-## straight there. (-1, -1): back where it was.
-var return_cell := Vector2i(-1, -1)
+## Whether the cursor stays where a scene leaves it, instead of going back where it
+## was: the start of a phase sets it, so the view goes on from the scene to the units
+## healed or hurt and then to the Autocursor's cell, without panning back in between.
+var stay_after_scene := false
 ## Set by @stop: the rest of the scene (and the scenes it @runs) doesn't run.
 var _stopping := false
 ## How deep @run has nested scenes (a guard against a scene running itself forever).
@@ -363,9 +363,10 @@ func run(script: Array) -> void:
 			await _scene(next.script)
 			next = _next_flag_event()
 		_in_flag_events = false
-	# Back to where the player was looking (the camera pans back with it), or on to
-	# return_cell.
-	battle.cursor.cell = return_cell if return_cell.x >= 0 else cursor_was
+	# Back to where the player was looking (the camera pans back with it), unless the
+	# phase start keeps the view where the scene left it (stay_after_scene).
+	if not stay_after_scene:
+		battle.cursor.cell = cursor_was
 	await _unfade_after_skip()
 	skipping = false
 	_in_scene = false
@@ -699,7 +700,7 @@ func _run_command(c: Array) -> void:
 				themes.erase(c[1])
 			else:
 				themes[c[1]] = c[2]
-			if Factions.key(battle.phases.phase_side) == c[1]:
+			if battle.phases.phase_music_started and Factions.key(battle.phases.phase_side) == c[1]:
 				Sound.music(battle.phases.phase_track(battle.phases.phase_side))
 		"rest":
 			rest_changes[c[1]] = c[2]

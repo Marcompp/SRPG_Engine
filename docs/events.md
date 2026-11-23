@@ -18,7 +18,7 @@ otherwise.
 | Trigger | When | Typical use |
 |---|---|---|
 | `start` | Before the first player phase | Opening scene |
-| `turn` (N, phase) | Start of turn N's player or enemy phase | Reinforcement taunts, story beats |
+| `turn` (N, phase) | Start of turn N's player or enemy phase, before its banner and its healing and status ticks | Reinforcement taunts, story beats |
 | `talk` (A, B) | A has a **Talk** command next to B; an AI unit with `talk` starts it from either side. The two face each other | Conversations, recruiting an enemy |
 | `battle` (unit, optionally with whom) | Before a fight involving the unit | Boss quotes, special matchups |
 | `death` (unit) | The unit falls, before it fades out. The `flag` events it sets off wait until the unit is gone, as GBA FE's death events follow the fade: an aftermath goes in one (`@flag landbert_fell`, then `== flag landbert_fell ==`) | Death quotes |
@@ -50,7 +50,7 @@ is alive, a minimum turn.
 | flag / set / unset | Sets a flag, gives it a value, or clears it (map or campaign flags, see v2) |
 | banner | Shows a banner like "Reinforcements!" |
 | notice | Shows the notice box ("The gate is open."): until Z, or briefly under the Notices option's Auto. Shown even with Notices off, since it's the script's own news |
-| music | Switches to a track (or silence) until the next phase starts |
+| music | Switches to a track (or silence) until the next phase banner |
 | sound | Plays a sound effect |
 
 ## Presentation
@@ -70,9 +70,11 @@ that unit. The view scrolls only if the unit is off screen or behind the dialogu
 box and portraits, and then it puts the unit in the room above them. The view never
 scrolls past the map's edges: for a unit on the last rows, the box goes to the top of
 the screen instead, with the portraits hanging below it (as in GBA). The box hides
-while the view moves. After the scene, the cursor goes back where it was, except at the
-start of the player phase: there it goes on to where the phase starts (the Lord, with
-Autocursor), so the view doesn't go back to the last enemy first. `@camera` still pans
+while the view moves. After the scene, the cursor goes back where it was, except for
+`turn` scenes: they play before the phase banner, and the view stays where the scene
+left it, going on from there to the units healed or hurt at the start of the phase and
+then (on the player phase) to where it starts, the Lord with Autocursor. So it never
+goes back to the last enemy first. `@camera` still pans
 anywhere: to a cell, or to where a unit stands (`@camera Elma`).
 
 There's no portrait art yet, so a placeholder is drawn the way the stats screen
@@ -281,7 +283,10 @@ Sasori: For the low, low price of 3000G I will fight for you.
   `turn_limit: 5`.
 - **Phase themes:** `@theme player, siege_theme` replaces that phase's track for
   the rest of the map (saved in the suspend save; `default` puts the usual one
-  back). `@music` stays a temporary override until the next phase starts.
+  back). `@music` stays a temporary override until the next phase banner. A phase's
+  `turn` scenes play before its banner, under the last phase's music (or their own
+  `@music`); the phase's track starts with the banner, and an `@theme` for that phase
+  set in them waits for it.
 
 ### Scripted fights
 
