@@ -4,7 +4,7 @@ extends RefCounted
 ## `selected` and the battle scene loads it. The default is the first level,
 ## which the test suite relies on.
 ##
-## Terrain keys are defined in BattleMap.TERRAIN; unit entries are read by Unit.create().
+## Terrain keys are defined in BattleMap.TERRAIN; unit entries are read by Unit.from_roster().
 ## Every unit needs a "class" (see Classes), which sets its movement and weapons.
 
 static var selected := "river_crossing"

@@ -198,6 +198,65 @@ static func from_data(data_events: Array) -> Array:
 	return result
 
 
+## Every name `events` look a unit up by: trigger units, speakers (unless not
+## `speakers`), command units and conditions' ("alive Klaus"). Some are free labels (a
+## speaker with no unit, "@camera" on one that never comes): a check compares them
+## against a roster, not the reverse.
+static func unit_names(events: Array, speakers := true) -> Array[String]:
+	var names: Array[String] = []
+	var add := func(n: Variant) -> void:
+		if n is String and n != "" and not names.has(n):
+			names.append(n)
+	var conditions := func(texts: Array) -> void:
+		for text: String in texts:
+			if text != "":
+				for n in _condition_units(EventCondition.parse(text).get("ast", [])):
+					add.call(n)
+	for e: Dictionary in events:
+		match e.trigger:
+			"talk", "battle", "death", "wake", "caught":
+				for n in e.args:
+					add.call(n)
+			"area":
+				if Factions.from_key(e.args[1]) < 0:
+					add.call(e.args[1])
+		conditions.call(e.get("if", []) + e.get("unless", []))
+		var scripts: Array = [e.script]
+		while not scripts.is_empty():
+			for c: Array in scripts.pop_back():
+				match c[0]:
+					"say", "enter", "shift", "exit":
+						if speakers:
+							add.call(c[1])
+					"move", "place", "warp", "remove", "guest", "rest", "unrest", "recruit", "give", "status", "cure", "side", "cast", "camera":
+						add.call(c[1])
+					"face", "fight":
+						add.call(c[1])
+						add.call(c[2])
+					"clear":
+						for n in c[3]:
+							add.call(n)
+					"if":
+						for branch: Array in c[1]:
+							conditions.call([branch[0]])
+							scripts.append(branch[1])
+	return names
+
+
+## The unit names a parsed condition tests ("alive Klaus", "side Varga == ally").
+static func _condition_units(ast: Array) -> Array:
+	if ast.is_empty():
+		return []
+	match ast[0]:
+		"or", "and":
+			return _condition_units(ast[1]) + _condition_units(ast[2])
+		"not":
+			return _condition_units(ast[1])
+		"side":
+			return [ast[1]]
+	return [ast[1]] if EventCondition.UNIT_TESTS.has(ast[0]) else []
+
+
 ## {"events": [...], "errors": ["line N: ..."]}. `taken`: ids already in use (events
 ## added to a map's), which default ids count past and explicit ones can't reuse.
 static func parse(text: String, taken: Array = []) -> Dictionary:

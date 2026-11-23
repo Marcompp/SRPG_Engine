@@ -480,7 +480,7 @@ static func add_recruits() -> void:
 		return
 	recruited.append(id)
 	for data in chapter_data().get("recruits", []):
-		var u := Unit.create(data.name, Unit.Team.PLAYER, Vector2i.ZERO, data)
+		var u := Unit.from_roster(data.name, Unit.Team.PLAYER, Vector2i.ZERO, data)
 		u.biography.append(Text.entry("Joined the army in {map}.", {"map": chapter_data().name}))
 		army.append(SaveGame.unit_to_dict(u))
 		u.free()

@@ -39,7 +39,6 @@ Autocursor is jarring after reinforcements (make it visually the same as the cam
 - [ ] House events/dialogue seem to take a while to load
 - [X] After taming, the Beastmaster kept using the selected animation (Tame now clears its facing: check in game)
 - [ ] The swordfighter's generic portrait seems not to work properly
-- [ ] An unit being generic should be the rule, not the exception
 
 ## Events
 

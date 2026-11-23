@@ -73,10 +73,11 @@ var gender := "male"
 var colors := {}
 ## Starts a generic's unit_name (see unit_name).
 const GENERIC_KEY := "~"
-## Generic units (roster "generic": true) get a random name (see Names) that stays
-## hidden: they show their title instead (display_name), the real name only in the
-## info cursor on their name (name_blurb), and their class's initial on the map.
-## Recruiting one makes it a named unit.
+## Generic units get a random name (see Names) that stays hidden: they show their
+## title instead (display_name), the real name only in the info cursor on their name
+## (name_blurb), and their class's initial on the map. Recruiting one makes it a named
+## unit. From a roster, generic is the rule (see roster_generic): roster "generic":
+## false makes a character, "generic": true a nameless boss or recruit.
 var generic := false
 ## A generic's title: what its roster calls it ("Bandit", "Lookout"), shown instead
 ## of its name. "" falls back to its affiliation's title, then its class.
@@ -392,6 +393,29 @@ var faces := 0
 var focused := false
 
 
+## A unit from a level's or event's roster entry: create(), with generic as the rule
+## (see roster_generic). `guest`: from the level's "guests".
+static func from_roster(p_name: String, p_team: Team, p_cell: Vector2i, stats: Dictionary, guest := false) -> Unit:
+	if not stats.has("generic"):
+		stats = stats.merged({"generic": roster_generic(stats, p_team, guest)})
+	return create(p_name, p_team, p_cell, stats)
+
+
+## Whether a roster entry on side `team` makes a generic: its "generic" if it gives
+## one, else anyone but the player's own units and bosses. Guests (`guest`, or the
+## entry's "guest") are lent, not the player's own: generic too. The player's units
+## and recruits are characters; so are bosses, who get named and talked about.
+static func roster_generic(stats: Dictionary, team: Team, guest := false) -> bool:
+	if stats.has("generic"):
+		return stats.generic
+	return (team != Team.PLAYER or guest or stats.get("guest", false)) and not roster_boss(stats)
+
+
+## Whether a roster entry is a boss: "boss": true, or the boss AI preset.
+static func roster_boss(stats: Dictionary) -> bool:
+	return stats.get("boss", false) or stats.get("ai", {}).get("preset", "") == "boss"
+
+
 static func create(p_name: String, p_team: Team, p_cell: Vector2i, stats: Dictionary) -> Unit:
 	var u := Unit.new()
 	u.unit_name = p_name
@@ -413,7 +437,7 @@ static func create(p_name: String, p_team: Team, p_cell: Vector2i, stats: Dictio
 		u.unit_name = GENERIC_KEY + (u.given_name if u.given_name != "" else u.race)
 	u.affiliation = stats.get("affiliation", _level_affiliation(p_team))
 	u.about = stats.get("about", "")
-	u.is_boss = stats.get("boss", false) or stats.get("ai", {}).get("preset", "") == "boss"
+	u.is_boss = roster_boss(stats)
 	u.biography.assign(stats.get("bio", []))
 	u.personal_skills.assign(stats.get("skills", []))
 	# Its AI's temporary skills (a preset's: the boss's Anchored), then the roster's.

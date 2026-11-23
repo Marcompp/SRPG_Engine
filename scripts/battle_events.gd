@@ -875,7 +875,7 @@ func _spawn(entries: Array, options: Dictionary) -> int:
 			continue
 		if not back:
 			var team: Unit.Team = maxi(Factions.from_key(data.get("team", "enemy")), 0) as Unit.Team
-			u = Unit.create(data.get("name", ""), team, data.cell, data)
+			u = Unit.from_roster(data.get("name", ""), team, data.cell, data)
 			u.guest = data.get("guest", false)
 			u.group = data.get("group", "")
 			u.has_acted = team != Unit.Team.PLAYER and team == battle.phases.phase_side

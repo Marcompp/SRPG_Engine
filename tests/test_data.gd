@@ -75,6 +75,52 @@ func _check_campaign_levels(campaign: String) -> void:
 			"campaign %s: class %s learns one skill per level" % [campaign, id])
 
 
+## Generic is the rule for roster units off the player's side (Unit.roster_generic), and
+## a generic answers to no name, so a unit a map's events look up by name ("talk",
+## "@move", "alive") or its objective names ("protect") must be a character: "generic":
+## false. A speaker may be a generic
+## on purpose ("generic": true: the line shows the bare label), but not by default.
+func test_units_events_name_are_characters() -> void:
+	var ids: Array = Levels.DATA.keys() + Chapters.DATA.keys()
+	for id: String in ids:
+		var level := Levels.get_level(id)
+		# name -> whether every entry by that name is generic (one character answers),
+		# and whether any of them is generic only by default.
+		var generic := {}
+		var by_default := {}
+		var note := func(entry: Dictionary, team: Unit.Team, guest := false) -> void:
+			var n: String = entry.get("name", "")
+			generic[n] = generic.get(n, true) and Unit.roster_generic(entry, team, guest)
+			by_default[n] = by_default.get(n, false) or not entry.has("generic")
+		for roster: String in Factions.ROSTERS:
+			for entry: Dictionary in level.get(roster, []):
+				note.call(entry, Factions.ROSTERS[roster])
+		for entry: Dictionary in level.get("guests", []):
+			note.call(entry, Unit.Team.PLAYER, true)
+		for entry: Dictionary in level.get("recruits", []):
+			note.call(entry, Unit.Team.PLAYER)
+		var spawned: Array = []
+		for wave: Dictionary in level.get("reinforcements", []):
+			spawned.append_array(wave.units)
+		for group: Array in level.get("groups", {}).values():
+			spawned.append_array(group)
+		for n: String in level.get("event_units", {}):
+			spawned.append(level.event_units[n].merged({"name": n}))
+		for entry: Dictionary in spawned:
+			note.call(entry, maxi(Factions.from_key(entry.get("team", "enemy")), 0) as Unit.Team)
+		var events := EventScript.load_file(BattleEvents.EVENTS_DIR + id + ".txt")
+		events.append_array(EventScript.from_data(level.get("events", [])))
+		var looked_up := EventScript.unit_names(events, false)
+		var objective: Dictionary = level.get("objective", {})
+		looked_up.append_array(objective.get("protect", []))
+		for n: String in [objective.get("boss", ""), objective.get("getaway", {}).get("unit", "")]:
+			if n != "":
+				looked_up.append(n)
+		for n in EventScript.unit_names(events) + looked_up:
+			check(not generic.get(n, false) or not (looked_up.has(n) or by_default[n]),
+				"%s: its events name %s, a generic (give it \"generic\": false)" % [id, n])
+
+
 ## Mounted classes whose dismounts_to lacks some of their weapons, for want of a foot
 ## class with them all. Each must stay needed: see test_unhorsed_classes_keep_weapons.
 const DISMOUNT_STOPGAPS: Array[String] = ["Sagittary", "Alpha"]  # sword + bow: Marksman until a foot class exists
