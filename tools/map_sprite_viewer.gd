@@ -7,7 +7,7 @@ extends Control
 ## Tab (Shift+Tab back) picks the animation shown: idle, selected, walk_down... A sprite
 ## that has drawn it is shown up close twice: as drawn, and the data version on its first
 ## frame, to compare. Click a sprite to select it; the mouse wheel (or Page Up/Down,
-## Home) scrolls the grid. Keys: 1-5 side colors, A acted (greyed), D data version on
+## Home) scrolls the grid, or the close-up when the mouse is over it. Keys: 1-5 side colors, A acted (greyed), D data version on
 ## every sprite, Space pause, Left/Right step a frame (pauses), +/- zoom, E export now,
 ## B (twice) bake the selected sprite's data version of the animation into its sheet as
 ## frames to draw over (see MapSpriteBaker; the sheet is backed up first): only the
@@ -82,6 +82,9 @@ var _poll := 0.0
 ## How far the grid is scrolled down, and how tall it is (clamps the scroll).
 var _scroll := 0.0
 var _grid_height := 0.0
+## The same for the close-up panel, for windows too short for its offset table.
+var _panel_scroll := 0.0
+var _panel_height := 0.0
 ## The write asked for (its key, as "B" or "Shift+F") and when: a second press within
 ## CONFIRM_TIME does it.
 var _asked := ""
@@ -236,13 +239,26 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		KEY_V:
 			var sets := MapSprites.variant_sets()
 			variants = sets[(sets.find(variants) + (-1 if event.shift_pressed else 1) + sets.size()) % sets.size()]
-		KEY_PAGEUP: _scroll_by(-(size.y - _top()) * 0.8)
-		KEY_PAGEDOWN: _scroll_by((size.y - _top()) * 0.8)
-		KEY_HOME: _scroll = 0.0
+		KEY_PAGEUP: _scroll_by(-(size.y - _top()) * 0.8, _over_panel(get_local_mouse_position()))
+		KEY_PAGEDOWN: _scroll_by((size.y - _top()) * 0.8, _over_panel(get_local_mouse_position()))
+		KEY_HOME:
+			if _over_panel(get_local_mouse_position()):
+				_panel_scroll = 0.0
+			else:
+				_scroll = 0.0
 
 
-func _scroll_by(amount: float) -> void:
-	_scroll = clampf(_scroll + amount, 0.0, maxf(0.0, _grid_height - (size.y - _top() - PAD)))
+## Scrolls the grid, or the close-up panel (`panel`), clamped to its height.
+func _scroll_by(amount: float, panel := false) -> void:
+	var view := size.y - _top() - PAD
+	if panel:
+		_panel_scroll = clampf(_panel_scroll + amount, 0.0, maxf(0.0, _panel_height - view))
+	else:
+		_scroll = clampf(_scroll + amount, 0.0, maxf(0.0, _grid_height - view))
+
+
+func _over_panel(at: Vector2) -> bool:
+	return at.x > _grid_width() + PAD
 
 
 ## Whether `key` was pressed a second time within CONFIRM_TIME; if not, asks (`prompt`
@@ -357,8 +373,8 @@ func _gui_input(event: InputEvent) -> void:
 	if not (event is InputEventMouseButton and event.pressed):
 		return
 	match event.button_index:
-		MOUSE_BUTTON_WHEEL_UP: _scroll_by(-SCROLL_STEP)
-		MOUSE_BUTTON_WHEEL_DOWN: _scroll_by(SCROLL_STEP)
+		MOUSE_BUTTON_WHEEL_UP: _scroll_by(-SCROLL_STEP, _over_panel(event.position))
+		MOUSE_BUTTON_WHEEL_DOWN: _scroll_by(SCROLL_STEP, _over_panel(event.position))
 		MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT:
 			if event.position.y < _top():
 				return
@@ -498,6 +514,8 @@ func _draw_selected() -> void:
 	var left := _grid_width() + PAD * 2
 	var width := (size.x - left - PAD * versions.size()) / versions.size()
 	var font := ThemeDB.fallback_font
+	_scroll_by(0.0, true)
+	var top := _top() - _panel_scroll
 	var bottom := 0.0
 	for v in versions.size():
 		var s: Dictionary = versions[v]
@@ -510,8 +528,8 @@ func _draw_selected() -> void:
 		var head_info: Dictionary = MapSprites.SPRITES[selected].get("head", {})
 		if v == 0 and not head_info.is_empty():
 			neck = head_info.neck + Vector2i(0, MapSprites.head_dy(selected, anim, data)[frame])
-		_draw_sprite(s, frame, Vector2(x, _top() + PAD), big, selected if v == 0 else "", neck)
-		var y: float = _top() + PAD * 2 + cell * big
+		_draw_sprite(s, frame, Vector2(x, top + PAD), big, selected if v == 0 else "", neck)
+		var y: float = top + PAD * 2 + cell * big
 		draw_string(font, Vector2(x, y + 4), "%s, %s" % [selected, titles[v]], HORIZONTAL_ALIGNMENT_LEFT, width, 15)
 		var neck_text := ""
 		if v == 0 and not head_info.is_empty():
@@ -532,18 +550,20 @@ func _draw_selected() -> void:
 			if i == frame:
 				draw_rect(Rect2(at - Vector2.ONE * 2, Vector2(cell, cell) * small + Vector2.ONE * 4), Color.GOLD, false, 2.0)
 		bottom = maxf(bottom, y + 34 + ceili(float(n) / columns) * (cell * small + 6))
-	_draw_offsets(Vector2(left, bottom + PAD), versions[-1])
+	bottom = _draw_offsets(Vector2(left, bottom + PAD), versions[-1])
+	_panel_height = bottom + _panel_scroll - _top()
 
 
 ## The selected sprite's data version as a table (see the top): a row per layer it
 ## draws, a column per step, the current one lit; `s` is the data version's frames.
-func _draw_offsets(at: Vector2, s: Dictionary) -> void:
+## Returns where it ends (`at.y` if there's no table).
+func _draw_offsets(at: Vector2, s: Dictionary) -> float:
 	_offset_hits.clear()
 	var font := ThemeDB.fallback_font
 	var data_anim: String = MapSprites.resolve(selected, anim).data
 	var steps: int = MapSprites.data_offsets(selected, data_anim).get("durations", []).size()
 	if steps == 0:
-		return
+		return at.y
 	var edits: Dictionary = _offset_edits.get(selected, {}).get(data_anim, {})
 	var own: Dictionary = MapSprites.SPRITE_OFFSETS.get(selected, {}).get(data_anim, {})
 	draw_string(font, at + Vector2(0, 13), "%s offsets (px down per step)%s" % [data_anim,
@@ -581,6 +601,7 @@ func _draw_offsets(at: Vector2, s: Dictionary) -> void:
 			var reset := Rect2(at.x + TABLE_NAME + steps * TABLE_CELL + 2, y, TABLE_ROW, TABLE_ROW - 2)
 			draw_string(font, reset.position + Vector2(0, 13), "x", HORIZONTAL_ALIGNMENT_CENTER, reset.size.x, 13, Color.TOMATO)
 			_offset_hits.append({"rect": reset, "kind": "reset", "layer": layer})
+	return y + TABLE_ROW
 
 
 ## A sprite's frames as the viewer shows them; `focused`: with the focused layer lit
