@@ -1039,7 +1039,7 @@ func test_kills_and_biography_moments() -> void:
 	check_eq(lord.weapon.get("kills", 0), 1, "and so does the weapon's")
 	check(Glossary.item(lord.weapon).contains("Kills: 1"), "shown in the weapon's description")
 	check_eq(lord.biography.size(), bio + 1, "a biography entry")
-	check(Text.render(lord.biography[-1]).begins_with("Felled their first foe, Brigand"), "for the first kill")
+	check(Text.render(lord.biography[-1]).begins_with("Felled their first foe, %s the Brigand" % brig.real_name()), "for the first kill (a generic: its name and title)")
 	# A boss, with a critical hit.
 	var boss := _spawn_enemy(Vector2i(6, 6))
 	boss.is_boss = true

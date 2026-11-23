@@ -319,7 +319,8 @@ func test_unit_commands_parsing() -> void:
 func test_unit_commands_run() -> void:
 	var ev: BattleEvents = b.events
 	var lord := unit_named("Lord")
-	var brute := {"class": "Brute", "items": ["Cheap Axe"], "hp": 20, "str": 5, "dex": 4, "agi": 3, "lck": 0, "def": 2, "mov": 5}
+	# Characters: the commands below find them by name.
+	var brute := {"class": "Brute", "generic": false, "items": ["Cheap Axe"], "hp": 20, "str": 5, "dex": 4, "agi": 3, "lck": 0, "def": 2, "mov": 5}
 	ev.event_units = {"Raider": brute.merged({"cell": Vector2i(4, 2)}), "Ted": brute.merged({"team": "player"})}
 	ev.groups = {"stairs": [brute.merged({"name": "Up", "cell": Vector2i(5, 6), "from": Vector2i(3, 6)}),
 		brute.merged({"name": "Down", "cell": Vector2i(5, 6), "from": Vector2i(3, 6)}),
@@ -376,6 +377,7 @@ func test_unit_commands_run() -> void:
 	check(EventCondition.holds("resting Klaus", ev) and not EventCondition.holds("resting Archer", ev), "@rest and @unrest")
 	check_eq(SaveGame.capture(b).event_rest_changes, {"Klaus": 2, "Archer": 0}, "saved in the suspend")
 	# Talk A & B: either one starts it.
+	make_characters("Thief")
 	var thief := unit_named("Thief", Unit.Team.ENEMY)
 	check_eq(ev.load_text("== talk Lord & Thief ==\n@flag either_talk"), [], "talk loads")
 	check(ev.talk_partners(thief).has(lord) and ev.talk_partners(lord).has(thief), "both can talk")
@@ -503,6 +505,7 @@ func test_scripted_fight() -> void:
 		"@fight Lord, Brigand | Lord miss 5")
 	check_eq(r.errors.size(), 4, "bad fights are errors: %s" % [r.errors])
 	var duel := await _duel()
+	make_characters("Brigand")
 	var lord: Unit = duel[0]
 	var brig: Unit = duel[1]
 	var hp := [lord.hp, brig.hp]
@@ -612,6 +615,8 @@ func test_presentation_runs() -> void:
 
 func test_events_run_on_triggers() -> void:
 	var lord := unit_named("Lord")
+	make_characters("Brigand")
+	make_characters("Thief")
 	var brig := unit_named("Brigand", Unit.Team.ENEMY)
 	var errors: Array = b.events.load_text("""
 == talk Lord, Brigand ==
@@ -678,6 +683,7 @@ Thief: Ugh...
 == flag thief_fell ==
 @flag aftermath
 """), [], "events load")
+	make_characters("Thief")
 	var thief := unit_named("Thief", Unit.Team.ENEMY)
 	var seen := {}
 	thief.tree_exited.connect(func(): seen.quoted = b.events.flags.has("thief_fell"); seen.after = b.events.flags.has("aftermath"))
@@ -691,6 +697,7 @@ Thief: Ugh...
 
 func test_face_and_ai_talk() -> void:
 	var lord := unit_named("Lord")
+	make_characters("Brigand")
 	var brig := unit_named("Brigand", Unit.Team.ENEMY)
 	lord.set_cell(Vector2i(8, 2))
 	var errors: Array = b.events.load_text("""

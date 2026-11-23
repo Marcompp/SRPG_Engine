@@ -101,7 +101,7 @@ func test_ai_guard_stays_in_area() -> void:
 
 func test_ai_wake_conditions() -> void:
 	var brig := unit_named("Brigand", Unit.Team.ENEMY)
-	var sleeper: Unit = b.units().filter(func(u): return u.unit_name == "Brigand" and u.ai.move == "hold")[0]
+	var sleeper: Unit = b.units().filter(func(u): return u.generic and u.title == "Brigand" and u.ai.move == "hold")[0]
 	var e_cleric := unit_named("Cleric", Unit.Team.ENEMY)
 	var fighter := unit_named("Fighter")
 	isolate([brig, sleeper, e_cleric, fighter])

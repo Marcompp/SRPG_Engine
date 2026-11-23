@@ -312,6 +312,7 @@ func test_suspend_round_trip() -> void:
 	b.turn = 3
 	b.danger_on = true
 	b.marked.assign([brig])
+	var brig_key := brig.unit_name  # a generic's hidden key
 	var before := SaveGame.capture(b)
 	SaveGame.write_suspend(b)
 	# Resume into a fresh battle scene.
@@ -332,7 +333,7 @@ func test_suspend_round_trip() -> void:
 	check_eq(b.map.terrain_key(Vector2i(3, 4)), "M", "terrain changes restored")
 	check_eq(b.turn, 3, "turn")
 	check_eq(b.state, b.State.IDLE, "resumes on the player phase, ready for input")
-	check(b.marked.size() == 1 and b.marked[0].unit_name == "Brigand", "marked enemies restored")
+	check(b.marked.size() == 1 and b.marked[0].unit_name == brig_key, "marked enemies restored")
 	SaveGame.delete_suspend()
 
 
@@ -1044,6 +1045,7 @@ func test_markers_effective_and_crit_warnings() -> void:
 
 
 func test_status_screen_second_column() -> void:
+	make_characters("Brigand")
 	var errors: Array = b.events.load_text("""
 == talk Lord, Brigand ==
 Lord: Hello.
@@ -1121,6 +1123,7 @@ Lord: Hello.
 
 
 func test_markers_talk_boss_and_loot() -> void:
+	make_characters("Brigand")
 	var errors: Array = b.events.load_text("""
 == talk Lord, Brigand ==
 Lord: Hello.

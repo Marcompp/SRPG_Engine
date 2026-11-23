@@ -52,9 +52,20 @@ func check_eq(actual: Variant, expected: Variant, what: String) -> void:
 
 func unit_named(unit_name: String, team: int = Unit.Team.PLAYER) -> Unit:
 	for u in b.units():
-		if u.unit_name == unit_name and u.team == team:
+		# A generic (the rule off the player's side) by its roster name: its title.
+		if (u.unit_name == unit_name or u.generic and u.title == unit_name) and u.team == team:
 			return u
 	return null
+
+
+## Makes every generic on the map titled `title` a character by that name, as roster
+## "generic": false would, so events can name it ("talk Lord, Brigand").
+func make_characters(title: String) -> void:
+	for u in b.units():
+		if u.generic and u.title == title:
+			u.generic = false
+			u.unit_name = title
+			u.given_name = ""
 
 
 ## Moves every unit except `keep` far out of the way (bottom-right open cells).
