@@ -487,7 +487,7 @@ that can take a hit on the player side.
   (padded, helmeted, charging). STR and DEF, less DEX than the Guard: the Guard holds a
   line, the Bruiser drives into one. Promotes to Vanguard and Juggernaut (Champion
   third, leaving the armour). Lv 10 **Ram**: its Shove pushes up to 2 tiles (as far as
-  the way is clear); it covers enemy shoving too once that exists. *Added 2026-11-19; tier 2 skills to design.*
+  the way is clear), foes included. *Added 2026-11-19; tier 2 skills to design.*
 - **Warder** (staff tier 1): the caster that can stand on the front line, the Monk's
   defensive mirror: warding spells, short-range healing. High DEF plus MP (magic
   defence) makes it tough both ways. Promotes to Stalwart and Battlemage (Chaplain

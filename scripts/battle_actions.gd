@@ -534,9 +534,9 @@ func do_open_door(u: Unit, cell: Vector2i) -> void:
 
 # --- Shove --------------------------------------------------------------------
 
-## Shove (FE9): push an adjacent ally one cell straight away from the shover.
+## Shove (FE9): push an adjacent ally or foe one cell straight away from the shover.
 ## Every unit can Shove; it ends the shover's turn and leaves the target's
-## action state alone.
+## action state alone. Shoving a foe gives no EXP; shoving a neutral provokes it.
 ## Where a Shove lands `target`: the last cell of shove_path, or (when it can't move at
 ## all) the first cell it would have gone to.
 func shove_destination(shover: Unit, target: Unit) -> Vector2i:
@@ -561,9 +561,16 @@ func shove_path(shover: Unit, target: Unit) -> Array[Vector2i]:
 
 ## The landing cell must be on the map, enterable by the target in one move, and empty.
 ## Mounted units can neither shove nor be shoved (they Rescue instead); neither can
-## ships. Some races change this (see Unit.can_shove and can_be_shoved).
+## ships. Some races change this (see Unit.can_shove and can_be_shoved). The target is
+## on the shover's own team or a hostile one (not a friendly other side: green allies
+## act on their own phase); a Braced foe can't be shoved.
 func can_shove(shover: Unit, target: Unit) -> bool:
-	if target.team != shover.team or BattleMap.distance(shover.cell, target.cell) != 1:
+	if target == shover or BattleMap.distance(shover.cell, target.cell) != 1:
+		return false
+	var hostile := Factions.hostile(shover.team, target.team)
+	if target.team != shover.team and not hostile:
+		return false
+	if hostile and Skills.flag(target, "braced"):
 		return false
 	if not shover.can_shove() or not target.can_be_shoved():
 		return false
@@ -572,15 +579,16 @@ func can_shove(shover: Unit, target: Unit) -> bool:
 
 func shove_targets(u: Unit) -> Array[Unit]:
 	var result: Array[Unit] = []
-	for ally in battle.targets_of(u.team):
-		if ally != u and can_shove(u, ally):
-			result.append(ally)
+	for other in battle.targets():
+		if can_shove(u, other):
+			result.append(other)
 	return result
 
 
 func do_shove(shover: Unit, target: Unit) -> void:
 	var path: Array[Vector2i] = [target.cell]
 	path.append_array(shove_path(shover, target))
+	provoke(shover, target)
 	battle.map.clear_ranges()
 	shover.popup(tr("Shove"), Color.WHITE)
 	shover.face(target.cell)

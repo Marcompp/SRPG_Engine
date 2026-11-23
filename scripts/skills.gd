@@ -153,6 +153,8 @@ extends RefCounted
 ##             foe's LCK) % chance, unless the spell inflicted its own (Hexcraft).
 ## shove_distance: how many tiles its Shove pushes (Ram: 2), stopping before the first
 ##             one the target can't take (BattleActions.shove_path).
+## braced:     true: foes can't Shove it; its own side still can (Braced, on heavy
+##             armour). See BattleActions.can_shove.
 ## terrain_bonus_factor: its own tile's DEF and Avo bonuses times this (Attunement:
 ##             1.5, rounded down); penalties are unchanged (BattleMap.unit_terrain_avoid).
 ## per_gold:   battle modifiers that grow with the army's gold: {"per": 1000, "max": 5,
@@ -260,7 +262,7 @@ const EFFECT_KEYS: Array[String] = ["description", "stats", "command", "turn_sta
 	"hidden", "excludes", "no_move", "move", "tags", "foot_mov", "handling", "canto_after", "overlooked", "untargetable", "unselectable", "as_terrain", "per_gold", "damage_mp", "sturdy", "oblivious", "per_foe",
 	"rest", "per_tile_moved", "foe_battle", "no_carry_penalty", "lower_defense", "effective_tiles", "shared_heal",
 	"weapon_mp", "ranged_bonus", "ignore_terrain", "pierce", "strike_reduction", "mana_burn", "weapon_element",
-	"twin_strikes", "buy_discount", "convoy_reach", "shove_distance", "terrain_bonus_factor", "def_per_mp", "res_per_def",
+	"twin_strikes", "buy_discount", "convoy_reach", "shove_distance", "braced", "terrain_bonus_factor", "def_per_mp", "res_per_def",
 	"imbue", "auto_reach", "canto_tiles", "hexcraft", "proc_factor"]
 const AFTER_EFFECTS: Array[String] = ["heal", "refresh", "damage_foe", "damage_near_foe", "inflict", "gain_status"]
 const MAP_RULES: Array[String] = ["pass", "pathfinder", "canto", "gallop"]

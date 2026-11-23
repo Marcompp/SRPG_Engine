@@ -24,10 +24,10 @@ ignore them). Default promotion bonus: HP +3, MP +3, STR +1, DEX +1, AGI +1, DEF
 | Corsair | sword | foot | Swimming, Loot | Lv 10 Sea Legs | – | 1. Swashbuckler, 2. Mariner, *3. Champion* |
 | Brute | axe | foot | Climbing, Loot | Lv 10 Highlander | – | 1. Berserker, 2. Gladiator, *3. Swashbuckler*, *4. Champion*, *5. Huntsman* |
 | Tracker | bow | foot | Forester | Lv 10 Ambush | – | 1. Huntsman, 2. Assassin, *3. Druid* |
-| Guard | spear | heavy | – | Lv 10 Defense +2 | – | 1. Juggernaut, 2. Vanguard, *3. Stalwart* |
-| Sentry | bow | heavy | – | Lv 10 Max HP +5 | – | 1. Juggernaut, 2. Paviser, *3. Commando* |
-| Bruiser | axe | heavy | – | Lv 10 Ram | – | 1. Vanguard, 2. Juggernaut, *3. Champion* |
-| Warder | staff | heavy | – | Lv 10 Max MP +5 | – | 1. Stalwart, 2. Battlemage, *3. Chaplain* |
+| Guard | spear | heavy | Braced | Lv 10 Defense +2 | – | 1. Juggernaut, 2. Vanguard, *3. Stalwart* |
+| Sentry | bow | heavy | Braced | Lv 10 Max HP +5 | – | 1. Juggernaut, 2. Paviser, *3. Commando* |
+| Bruiser | axe | heavy | Braced | Lv 10 Ram | – | 1. Vanguard, 2. Juggernaut, *3. Champion* |
+| Warder | staff | heavy | Braced | Lv 10 Max MP +5 | – | 1. Stalwart, 2. Battlemage, *3. Chaplain* |
 | Mage | staff | foot | – | Lv 10 Magic +2 | – | 1. Sorcerer, 2. Wizard, *3. Battlemage*, *4. Spellsword* |
 | Monk | staff | foot | – | Lv 10 Serenity | – | 1. Chaplain, 2. Wizard, *3. Stalwart*, *4. Druid* |
 | Occultist | staff | foot | Hex | Lv 10 Blood Magic | – | 1. Warlock, 2. Witch, *3. Sorcerer*, *4. Wizard* |
@@ -49,10 +49,10 @@ ignore them). Default promotion bonus: HP +3, MP +3, STR +1, DEX +1, AGI +1, DEF
 | Mariner | sword, spear | foot | Swimming, Boarder, Loot | Lv 20 Harpoon | STR 28, INT 22, DEX 25, AGI 27, DEF 24 | HP +5, MP +2, STR +2, DEX +1, AGI +2, DEF +1 | Skirmisher (1), Corsair (2) |
 | Berserker | axe | foot | Climbing, Crit +15, Frenzy, Loot | Lv 20 Rampage | STR 30, INT 21, DEX 25, AGI 28, DEF 23 | HP +4, MP +2, STR +3, DEX +1, AGI +2, DEF +1 | Brute (1), Axeman (4) |
 | Huntsman | bow, axe | foot | Forester, Brawn | Lv 20 Big Game | STR 29, INT 21, DEX 26, AGI 25, DEF 25 | HP +6, MP +2, STR +3, DEX +1, DEF +1 | Axeman (1), Tracker (1), Brute (5) |
-| Juggernaut | spear, axe, bow | heavy | Warding | Lv 20 Unstoppable | STR 29, INT 21, DEX 27, AGI 23, DEF 30 | HP +4, MP +2, STR +2, DEF +4 | Guard (1), Sentry (1), Bruiser (2) |
-| Vanguard | spear, sword, axe | heavy | Triangle Adept | Lv 20 Master at Arms | STR 29, INT 23, DEX 28, AGI 24, DEF 29 | HP +4, MP +2, STR +3, DEX +1, DEF +3 | Bruiser (1), Guard (2), Skirmisher (3) |
-| Paviser | bow, sword, spear | heavy | Bulwark | Lv 20 Mantlet | STR 27, INT 22, DEX 29, AGI 22, DEF 30 | HP +3, MP +2, STR +2, DEX +2, DEF +3 | Archer (2), Sentry (2), Footman (3) |
-| Stalwart | staff, sword, spear | heavy | Mana Plate | Lv 20 Arcane Aegis | STR 26, INT 28, DEX 26, AGI 22, DEF 29 | HP +4, MP +4, INT +2, DEF +3 | Warder (1), Guard (3), Monk (3) |
+| Juggernaut | spear, axe, bow | heavy | Braced, Warding | Lv 20 Unstoppable | STR 29, INT 21, DEX 27, AGI 23, DEF 30 | HP +4, MP +2, STR +2, DEF +4 | Guard (1), Sentry (1), Bruiser (2) |
+| Vanguard | spear, sword, axe | heavy | Braced, Triangle Adept | Lv 20 Master at Arms | STR 29, INT 23, DEX 28, AGI 24, DEF 29 | HP +4, MP +2, STR +3, DEX +1, DEF +3 | Bruiser (1), Guard (2), Skirmisher (3) |
+| Paviser | bow, sword, spear | heavy | Braced, Bulwark | Lv 20 Mantlet | STR 27, INT 22, DEX 29, AGI 22, DEF 30 | HP +3, MP +2, STR +2, DEX +2, DEF +3 | Archer (2), Sentry (2), Footman (3) |
+| Stalwart | staff, sword, spear | heavy | Braced, Mana Plate | Lv 20 Arcane Aegis | STR 26, INT 28, DEX 26, AGI 22, DEF 29 | HP +4, MP +4, INT +2, DEF +3 | Warder (1), Guard (3), Monk (3) |
 | Sorcerer | staff, sword | foot | Spell Range +1 | Lv 20 Spellburn | STR 23, INT 30, DEX 28, AGI 26, DEF 21 | HP +2, MP +6, INT +3, DEX +1, AGI +1 | Mage (1), Occultist (3) |
 | Chaplain | staff, spear | foot | Exorcism | Lv 20 Prayer | STR 24, INT 27, DEX 26, AGI 24, DEF 26 | HP +3, MP +6, INT +2, AGI +1, LCK +2 | Monk (1), Warder (3), Footman (4) |
 | Wizard | staff | foot | Mana Thrift, Crit +5 | Lv 20 Double Cast | INT 29, DEX 28, AGI 27, DEF 23 | HP +2, MP +8, INT +2, AGI +1, LCK +1 | Mage (2), Monk (2), Shaman (3), Occultist (4) |
@@ -303,6 +303,7 @@ Mounts for promoted riders only, and the promoted foot classes that can ride the
 | Boarder | +20 Hit against foes that get DEF or Avo from their tile. | Mariner (innate) |
 | Bow Range +1 | +1 max range with bows. | Marksman (innate) |
 | Brace | +4 DEF against mounted foes. | Cataphract (innate) |
+| Braced | Foes can't Shove it (allies still can). | Guard (innate), Sentry (innate), Bruiser (innate), Warder (innate), Juggernaut (innate), Vanguard (innate), Paviser (innate), Stalwart (innate) |
 | Brawn | Weapons weigh 5 less for it. | Huntsman (innate) |
 | Bulwark | +5 DEF against adjacent foes. | Paviser (innate) |
 | Celerity | +1 MOV. | Swashbuckler (Lv 20) |

@@ -1172,6 +1172,49 @@ func test_ram_shoves_further() -> void:
 	knight.personal_skills.clear()
 
 
+## Shove works on foes too: it ends the shover's turn and gives no EXP. Braced (heavy
+## armour) stops foes' Shove, not allies'; shoving a neutral provokes it.
+func test_shove_foes() -> void:
+	var lord := unit_named("Lord")
+	var knight := unit_named("Knight")
+	var brig := unit_named("Brigand", Unit.Team.ENEMY)
+	clear_board([lord, knight, brig])
+	lord.set_cell(Vector2i(4, 6))
+	brig.set_cell(Vector2i(5, 6))
+	knight.set_cell(Vector2i(10, 9))
+	check(b.actions.shove_targets(lord).has(brig), "a foe is a Shove target")
+	var exp_before := lord.exp_points
+	b.cursor.cell = lord.cell
+	await press(KEY_Z)
+	await press(KEY_Z)
+	await pick("Shove")
+	await press(KEY_Z)
+	check_eq(brig.cell, Vector2i(6, 6), "foe pushed one cell away")
+	check(lord.has_acted, "shoving a foe ends the turn")
+	check_eq(lord.exp_points, exp_before, "and gives no EXP")
+	lord.has_acted = false
+	# Braced: foes can't shove it, its own side can.
+	brig.set_cell(Vector2i(5, 6))
+	brig.personal_skills.assign(["Braced"])
+	check(not b.actions.can_shove(lord, brig), "a Braced foe can't be shoved")
+	knight.set_cell(Vector2i(4, 5))
+	knight.personal_skills.assign(["Braced"])
+	check(b.actions.can_shove(lord, knight), "a Braced ally can")
+	brig.personal_skills.clear()
+	knight.personal_skills.clear()
+	for c in ["Guard", "Sentry", "Bruiser", "Warder", "Juggernaut", "Vanguard", "Paviser", "Stalwart"]:
+		check(Classes.get_data(c).get("skills", []).has("Braced"), "%s is Braced" % c)
+	# A neutral can be shoved, and that provokes it.
+	brig.set_cell(Vector2i(10, 8))
+	knight.set_cell(Vector2i(10, 7))
+	brig.team = Unit.Team.NEUTRAL
+	brig.set_cell(Vector2i(5, 6))
+	check(b.actions.can_shove(lord, brig), "a neutral can be shoved")
+	await b.actions.do_shove(lord, brig)
+	check(Factions.hostile(Unit.Team.NEUTRAL, Unit.Team.PLAYER), "and is provoked")
+	Factions.reset()
+	brig.team = Unit.Team.ENEMY
+
 func test_drag_back() -> void:
 	var lord := unit_named("Lord")
 	var fighter := unit_named("Fighter")
@@ -1275,9 +1318,9 @@ func test_shove_blocked_cases() -> void:
 	knight.set_cell(Vector2i(5, 2))
 	archer.set_cell(Vector2i(6, 2))
 	check(not b.actions.can_shove(lord, knight), "can't shove into an occupied cell")
-	# Enemies can't be shoved; neither can non-adjacent allies.
+	# Foes can be shoved too (test_shove_foes); non-adjacent allies can't.
 	brig.set_cell(Vector2i(4, 3))
-	check(not b.actions.can_shove(lord, brig), "enemies can't be shoved")
+	check(b.actions.can_shove(lord, brig), "an adjacent foe can be shoved")
 	archer.set_cell(Vector2i(4, 0))
 	check(not b.actions.can_shove(lord, archer), "ally must be adjacent")
 	# Off a raised mountain is fine.
