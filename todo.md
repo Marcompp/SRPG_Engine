@@ -50,7 +50,6 @@ Nothing open right now; new gaps go here as campaigns find them.
 
 ## Mechanics
 
-- [ ] Flying units should bob up and down, alongside the map sprite movement
 - [ ] Ranch prices should take a steed's current stats into account somewhat (design open)
 - [ ] The info button should work for any sort of menu or selection, giving help text on every option, etc
 - [ ] The list menu should be organised by faction

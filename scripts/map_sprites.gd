@@ -136,9 +136,11 @@ static func sprite_of(unit: Unit) -> String:
 ## mane, steed_eye) and its equipped weapon's (shaft, edge). Keys it has no color for are
 ## left out, so their roles keep the art's own colors. "variants": the ones it's in, in
 ## [variants] order (unarmed: no equipped weapon, or a natural one; its weapon's type, its gender and its
-## race, lowercase, if those are ones).
+## race, lowercase, if those are ones). "flying": it flies (it hovers: see _flown()).
 static func look_for(unit: Unit) -> Dictionary:
 	var look := {}
+	if unit.move_type == "flying":
+		look["flying"] = true
 	var on := [unit.weapon.get("type"), unit.gender, unit.race.to_lower()]
 	var variants := VARIANTS.keys().filter(func(v: String) -> bool:
 		return v == "unarmed" and (unit.weapon.is_empty() or Weapons.is_natural(unit.weapon)) or on.has(v))
@@ -301,7 +303,7 @@ static func frames(name: String, look: Dictionary, anim := "idle", data := false
 	if _frames.has(k):
 		return _frames[k]
 	var info: Dictionary = SPRITES[name]
-	var plan := _plan(name, anim, data)
+	var plan := _flown(_plan(name, anim, data), look, anim)
 	var body := compose(name, look, anim, data)
 	var acted := body.duplicate() as Image
 	var used := body.get_used_rect()
@@ -337,13 +339,14 @@ static func frames(name: String, look: Dictionary, anim := "idle", data := false
 ## its variants say (layer_file()).
 static func compose(name: String, look: Dictionary, anim := "idle", data := false) -> Image:
 	var info: Dictionary = SPRITES[name]
-	var plan := _plan(name, anim, data)
+	var plan := _flown(_plan(name, anim, data), look, anim)
 	var paint := paint_table(look)
 	var variants: Array = look.get("variants", [])
 	var worn := worn_head(name, look)
 	var focus: String = look.get("focus", "")
 	var image := Image.create_empty(info.cell * plan.frames.size(), info.cell, false, Image.FORMAT_RGBA8)
 	var focused: Image = null
+	var lifted: Array = plan.lift
 	for layer in LAYERS:
 		var file := layer_file(name, layer, variants)
 		if file == "":
@@ -357,10 +360,10 @@ static func compose(name: String, look: Dictionary, anim := "idle", data := fals
 			var still := []
 			still.resize(plan.frames.size())
 			still.fill(0)
-			src = _painted(worn_file, info.cell, still, head_dy(name, anim, data), paint,
+			src = _painted(worn_file, info.cell, still, _plus(_steps(head_dy(name, anim, data), plan.of), lifted), paint,
 				info.head.neck - SPRITES[worn].head.neck)
 		else:
-			src = _painted(file, info.cell, plan.frames, plan.offsets.get(layer, []), paint)
+			src = _painted(file, info.cell, plan.frames, _plus(_steps(plan.offsets.get(layer, []), plan.of), lifted), paint)
 		if layer == focus:
 			focused = src
 			continue
@@ -377,6 +380,74 @@ static func compose(name: String, look: Dictionary, anim := "idle", data := fals
 		if focused != null:
 			image.blend_rect(focused, Rect2i(Vector2i.ZERO, focused.get_size()), Vector2i.ZERO)
 	return image
+
+
+## `plan` (_plan) as `look` plays it, with "of" (each step's step in `plan`) and "lift"
+## (pixels down per step for every body layer, over their own offsets; [] for none).
+## A flying look hovers (the shadow stays put): by the animation's "flying" offsets, one
+## per step, or on their own clock if it gives "flying_durations" (summing to the loop):
+## then the steps split wherever either changes.
+static func _flown(plan: Dictionary, look: Dictionary, anim: String) -> Dictionary:
+	var result := plan.duplicate()
+	result.of = range(plan.frames.size())
+	result.lift = []
+	var section: Dictionary = ANIMATIONS.get(anim, {})
+	var lift: Array = section.get("flying", [])
+	if not look.get("flying", false) or lift.is_empty():
+		return result
+	var timing: Array = section.get("flying_durations", [])
+	if timing.is_empty():
+		if lift.size() == plan.frames.size():
+			result.lift = lift
+		return result
+	var total: int = plan.durations.reduce(func(a: int, d: int) -> int: return a + d, 0)
+	if timing.size() != lift.size() or timing.reduce(func(a: int, d: int) -> int: return a + d, 0) != total:
+		return result
+	# Where either timeline moves on, in order.
+	var cuts := {}
+	for durations: Array in [plan.durations, timing]:
+		var t := 0
+		for d: int in durations:
+			t += d
+			cuts[t] = true
+	var ends := cuts.keys()
+	ends.sort()
+	var frames := []
+	var durations := []
+	var of := []
+	var lifted := []
+	var start := 0
+	for end: int in ends:
+		var step := frame_at(plan.durations, start)
+		frames.append(plan.frames[step])
+		of.append(step)
+		durations.append(end - start)
+		lifted.append(lift[frame_at(timing, start)])
+		start = end
+	result.frames = frames
+	result.durations = durations
+	result.of = of
+	result.lift = lifted
+	return result
+
+
+## `offsets` (one per step of a plan) for the steps `of` names (_flown's "of").
+static func _steps(offsets: Array, of: Array) -> Array:
+	if offsets.is_empty() or of.size() == offsets.size() and of == range(of.size()):
+		return offsets
+	return of.map(func(i: int) -> int: return offsets[i] if i < offsets.size() else 0)
+
+
+## Two lists of offsets added step by step (a missing step is 0).
+static func _plus(a: Array, b: Array) -> Array:
+	if b.is_empty():
+		return a
+	if a.is_empty():
+		return b
+	var sum := []
+	for i in maxi(a.size(), b.size()):
+		sum.append((a[i] if i < a.size() else 0) + (b[i] if i < b.size() else 0))
+	return sum
 
 
 ## The sprite whose head `name` wears in `look` (its "head": a sprite's name), or "" for

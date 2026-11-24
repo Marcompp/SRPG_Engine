@@ -281,6 +281,15 @@ func test_map_sprite_animation_data() -> void:
 		for key: String in data:
 			if key in ["durations", "mirror"]:
 				continue
+			if key == "flying_durations":
+				var sum := func(ms: Array) -> int: return ms.reduce(func(a: int, d: int) -> int: return a + d, 0)
+				check_eq(data[key].size(), data.get("flying", []).size(), "[%s] flying: an offset per flying step" % anim)
+				check_eq(sum.call(data[key]), sum.call(data.durations), "[%s] flying_durations: the loop's length" % anim)
+				continue
+			if key == "flying":
+				if not data.has("flying_durations"):
+					check_eq(data[key].size(), steps, "[%s] flying: an offset per step" % anim)
+				continue
 			check(MapSprites.LAYERS.has(key), "[%s] %s is a layer" % [anim, key])
 			check_eq(data[key].size(), steps, "[%s] %s: an offset per step" % [anim, key])
 	# A sprite that hasn't drawn an animation plays its data version on the pose.
@@ -1066,3 +1075,21 @@ func test_winged_races_wear_their_wings() -> void:
 	u.race = "Human"
 	check(not MapSprites.look_for(u).variants.has("harpy"), "other races aren't in it")
 	u.free()
+
+
+func test_fliers_hover() -> void:
+	# A flying look lifts its body over its shadow, on the hover's own clock if it has one.
+	var idle: Dictionary = MapSprites.ANIMATIONS.idle
+	check(idle.has("flying"), "the idle has a hover")
+	var name := "Footman"
+	var ground := MapSprites.frames(name, {"faction": "blue"}, "idle")
+	var flying := MapSprites.frames(name, {"faction": "blue", "flying": true}, "idle")
+	var sum := func(ms: Array) -> int: return ms.reduce(func(a: int, d: int) -> int: return a + d, 0)
+	check_eq(sum.call(Array(flying.durations)), sum.call(Array(ground.durations)), "the same loop")
+	check_eq(flying.body.get_width(), flying.cell * flying.durations.size(), "a frame per step")
+	check_eq(flying.shadow.get_width(), flying.body.get_width(), "the shadow keeps step")
+	var first: Rect2i = flying.body.get_image().get_region(Rect2i(0, 0, flying.cell, flying.cell)).get_used_rect()
+	var still: Rect2i = ground.body.get_image().get_region(Rect2i(0, 0, ground.cell, ground.cell)).get_used_rect()
+	check_eq(first.position.y - still.position.y, int(idle.flying[0]), "lifted by its first offset")
+	check_eq(flying.shadow.get_image().get_region(Rect2i(0, 0, flying.cell, flying.cell)).get_used_rect(),
+		ground.shadow.get_image().get_region(Rect2i(0, 0, ground.cell, ground.cell)).get_used_rect(), "the shadow stays put")
