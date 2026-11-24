@@ -190,7 +190,8 @@ crest. Other factors (faction, region, subrace) could narrow the pools later.
 | Equine | Moves as horse, +1 MOV in foot classes; carries and shoves; can't be carried or shoved | Centaur | Built |
 | Spirit | Moves as spirit; counts as spirit | Ghost | Built |
 | Wooden Body | Moves as heavy; weak to axes, Fire and Ice; resists Water and Earth; can't be carried or shoved | Ent | Built |
-| Stone Body | Moves as heavy; counts as heavy; can't be carried or shoved | Stoneborn | Built |
+| Stone Body | Moves as heavy; counts as heavy; -1 MOV in foot classes (as slow as armour); can't be carried or shoved | Stoneborn | Built |
+| Fleet | +1 MOV in foot classes | Harpy, Fairy | Built (2026-11-24: the speed their rosters used to hand-set) |
 
 Tag-only traits (no skill): **Greenskin**, **Fae** (for future counter-weapons) and
 **Half-Equine** (counts as horse for effectiveness, moves per class). Not being
@@ -209,12 +210,12 @@ Summary of the rules. Each race's lore and details follow.
 | Orc | Greenskin (tag), Poison Immunity | – |
 | Troll | Regeneration, Poison Immunity, Tusk | – |
 | Elf | Fae (tag) | – |
-| Fairy (Sidhe) | Winged, Fae (tag), Wellspring | – |
+| Fairy (Sidhe) | Winged, Fleet, Fae (tag), Wellspring | – |
 | Naga | Aquatic, Reptilian | Mounted classes |
 | Lizal | Reptilian, Trail Crosser, Poison Immunity, Fang | – |
 | Centaur | Equine | Flying classes, mounts |
 | Minotaur | Half-Equine (tag), Horn | Mounted classes |
-| Harpy | Winged | Heavy classes |
+| Harpy | Winged, Fleet | Heavy classes |
 | Dragon | Winged, Reptilian, Fire Breath, Dragon Form | – |
 | Werewolf | Adaptable, Wolf Form | – |
 | Ent | Wooden Body | Anything but foot or heavy; the Rogue line |

@@ -239,7 +239,7 @@ extends RefCounted
 ## move:       a movement type it proposes. The class (or mount), and these, each
 ##             propose one; the highest in Races.MOVE_PRIORITY wins.
 ## tags:       effectiveness tags it adds (see Unit.tags): ["flying"].
-## foot_mov:   extra MOV in a foot class (scouts included).
+## foot_mov:   extra MOV in a foot class (scouts included); negative for less (Stone Body).
 ## handling:   "carrier" (can Rescue and Shove in any class; can't be Rescued or
 ##             Shoved) or "immovable" (can't be repositioned: Shoved, Rescued, warped;
 ##             see Unit.can_be_repositioned).
