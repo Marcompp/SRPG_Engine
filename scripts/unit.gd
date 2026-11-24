@@ -283,7 +283,7 @@ var intelligence := 0
 ## they're rebuilt from the fields they read. Add any new computed property here.
 ## Also skipped: transient animation state (see Game feel below).
 const SAVE_SKIP: Array[String] = ["mov", "max_hp", "max_mp", "weapon", "min_range", "max_range", "moving", "alive",
-	"lifted", "_shown_hp", "_flash", "_bob", "_sprite", "_sprite_for", "_frame", "focused", "_walk", "_anim", "facing", "faces",
+	"lifted", "_shown_hp", "_flash", "_bob", "_sprite", "_sprite_for", "_sprite_inputs", "_frame", "focused", "_walk", "_anim", "facing", "faces",
 	"_skills_memo"]
 ## MOV from the roster and level-ups; `mov` adds the race's bonus (see Races), and is 0
 ## while a skill holds it in place (Stationed, Anchored; see free_mov).
@@ -379,6 +379,9 @@ var _bob := 0
 ## token then), and what that was made for, and the frame showing.
 var _sprite := {}
 var _sprite_for := ""
+## What MapSprites.sprite_of() and look_for() read, plus the animation, when the sprite
+## was last picked up (see _update_sprite).
+var _sprite_inputs := []
 ## What Skills.of() remembers about it (see Skills._memo).
 var _skills_memo := {}
 var _frame := 0
@@ -1413,9 +1416,15 @@ func _process(delta: float) -> void:
 ## Picks up its map sprite when its class, mount, side, colors, weapon or animation
 ## changes. True if it did.
 func _update_sprite() -> bool:
+	_anim = animation()
+	# Called every frame, so it first checks what the sprite is made from, compared by
+	# value, and only works out the look (dictionaries, var_to_str) when that changed.
+	var inputs := [unit_class, race, mount, move_type, weapon, gender, guest, team, head, colors, _anim]
+	if inputs == _sprite_inputs:
+		return false
+	_sprite_inputs = inputs.duplicate(true)
 	var name := MapSprites.sprite_of(self)
 	var look := MapSprites.look_for(self)
-	_anim = animation()
 	var made_for := "%s|%s|%s" % [name, var_to_str(look), _anim]
 	if made_for == _sprite_for:
 		return false
