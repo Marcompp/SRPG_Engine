@@ -281,14 +281,15 @@ func test_map_sprite_animation_data() -> void:
 		for key: String in data:
 			if key in ["durations", "mirror"]:
 				continue
-			if key == "flying_durations":
+			if key.ends_with("_durations") and BattleMap.MOVE_TYPES.has(key.trim_suffix("_durations")):
+				var move := key.trim_suffix("_durations")
 				var sum := func(ms: Array) -> int: return ms.reduce(func(a: int, d: int) -> int: return a + d, 0)
-				check_eq(data[key].size(), data.get("flying", []).size(), "[%s] flying: an offset per flying step" % anim)
-				check_eq(sum.call(data[key]), sum.call(data.durations), "[%s] flying_durations: the loop's length" % anim)
+				check_eq(data[key].size(), data.get(move, []).size(), "[%s] %s: an offset per hover step" % [anim, move])
+				check_eq(sum.call(data[key]), sum.call(data.durations), "[%s] %s: the loop's length" % [anim, key])
 				continue
-			if key == "flying":
-				if not data.has("flying_durations"):
-					check_eq(data[key].size(), steps, "[%s] flying: an offset per step" % anim)
+			if BattleMap.MOVE_TYPES.has(key):
+				if not data.has(key + "_durations"):
+					check_eq(data[key].size(), steps, "[%s] %s: an offset per step" % [anim, key])
 				continue
 			check(MapSprites.LAYERS.has(key), "[%s] %s is a layer" % [anim, key])
 			check_eq(data[key].size(), steps, "[%s] %s: an offset per step" % [anim, key])
@@ -1024,7 +1025,7 @@ func test_steeds_on_their_own() -> void:
 		"steed_eye": "black", "hoof": "tan"}, "its side's tack and its own colors")
 	var colors := _colors(MapSprites.compose("Horse", MapSprites.steed_look(m, Unit.Team.PLAYER)))
 	check(colors.has(Color(MapSprites.RAMPS.fur.grey[2])), "painted with them")
-	check(MapSprites.steed_look(Mounts.generate("Pegasus", 1), Unit.Team.PLAYER).get("flying", false),
+	check_eq(MapSprites.steed_look(Mounts.generate("Pegasus", 1), Unit.Team.PLAYER).get("move", ""), "flying",
 		"a flying mount hovers in the Stable too")
 
 
@@ -1085,7 +1086,7 @@ func test_fliers_hover() -> void:
 	check(idle.has("flying"), "the idle has a hover")
 	var name := "Footman"
 	var ground := MapSprites.frames(name, {"faction": "blue"}, "idle")
-	var flying := MapSprites.frames(name, {"faction": "blue", "flying": true}, "idle")
+	var flying := MapSprites.frames(name, {"faction": "blue", "move": "flying"}, "idle")
 	var sum := func(ms: Array) -> int: return ms.reduce(func(a: int, d: int) -> int: return a + d, 0)
 	check_eq(sum.call(Array(flying.durations)), sum.call(Array(ground.durations)), "the same loop")
 	check_eq(flying.body.get_width(), flying.cell * flying.durations.size(), "a frame per step")
@@ -1095,3 +1096,27 @@ func test_fliers_hover() -> void:
 	check_eq(first.position.y - still.position.y, int(idle.flying[0]), "lifted by its first offset")
 	check_eq(flying.shadow.get_image().get_region(Rect2i(0, 0, flying.cell, flying.cell)).get_used_rect(),
 		ground.shadow.get_image().get_region(Rect2i(0, 0, ground.cell, ground.cell)).get_used_rect(), "the shadow stays put")
+
+
+func test_spirits_hover_see_through() -> void:
+	# A spirit hovers on its own clock and is see-through; its shadow stays as it is.
+	check(MapSprites.ANIMATIONS.idle.has("spirit"), "the idle has a spirit hover")
+	var alpha: float = MapSprites.MOVES.spirit.alpha
+	check(alpha < 1.0, "spirits are see-through")
+	var ground := MapSprites.frames("Footman", {"faction": "blue"}, "idle")
+	var spirit := MapSprites.frames("Footman", {"faction": "blue", "move": "spirit"}, "idle")
+	var cell: int = spirit.cell
+	var body: Image = spirit.body.get_image().get_region(Rect2i(0, 0, cell, cell))
+	var solid: Image = ground.body.get_image().get_region(Rect2i(0, 0, cell, cell))
+	check_eq(body.get_used_rect().position.y - solid.get_used_rect().position.y, int(MapSprites.ANIMATIONS.idle.spirit[0]),
+		"lifted by its first offset")
+	var at := solid.get_used_rect().get_center()
+	at = Vector2i(at.x, at.y + int(MapSprites.ANIMATIONS.idle.spirit[0]))
+	check(absf(body.get_pixelv(at).a - alpha) < 0.01, "its body at [moves] alpha")
+	check_eq(spirit.acted.get_image().get_pixelv(at).a, body.get_pixelv(at).a, "greyed too")
+	check_eq(spirit.shadow.get_image().get_region(Rect2i(0, 0, cell, cell)).get_data(),
+		ground.shadow.get_image().get_region(Rect2i(0, 0, cell, cell)).get_data(), "the shadow as it is")
+	var u := Unit.create("Wisp", Unit.Team.ENEMY, Vector2i.ZERO, {"class": "Wraith", "hp": 20, "str": 5, "dex": 5,
+		"agi": 5, "lck": 5, "def": 5, "mov": 5})
+	check_eq(MapSprites.look_for(u).get("move", ""), "spirit", "a spirit's look says so")
+	u.free()

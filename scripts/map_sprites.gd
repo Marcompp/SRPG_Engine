@@ -30,6 +30,11 @@ const MIRRORED: Array[Unit.Team] = [Unit.Team.PLAYER]
 ## Body layers, back to front, and the shadow's layer (data/map_sprites.cfg [layers]).
 static var LAYERS: Array[String]
 static var SHADOW_LAYER := ""
+## How some move types look: {move type: {"alpha"}} (data/map_sprites.cfg [moves]).
+static var MOVES: Dictionary
+## The move types with a look of their own (a hover in some animation, or [moves]):
+## a unit's look names its move only then (look_for's "move").
+static var LOOK_MOVES: Array[String]
 static var ROLES: Dictionary
 static var RAMPS: Dictionary
 static var SHEETS: Dictionary
@@ -92,6 +97,11 @@ static func reload() -> void:
 	ANIMATIONS = {}
 	for anim in ANIMATION_LIST:
 		ANIMATIONS[anim] = GameData.section("map_sprites", anim)
+	MOVES = GameData.section("map_sprites", "moves")
+	LOOK_MOVES.clear()
+	for move in BattleMap.MOVE_TYPES:
+		if MOVES.has(move) or ANIMATIONS.values().any(func(a: Dictionary) -> bool: return a.has(move)):
+			LOOK_MOVES.append(move)
 	SPRITE_OFFSETS = GameData.section("map_sprites", "sprite_offsets").duplicate(true)
 	_key_of.clear()
 	for role: String in ROLES:
@@ -136,11 +146,12 @@ static func sprite_of(unit: Unit) -> String:
 ## mane, steed_eye) and its equipped weapon's (shaft, edge). Keys it has no color for are
 ## left out, so their roles keep the art's own colors. "variants": the ones it's in, in
 ## [variants] order (unarmed: no equipped weapon, or a natural one; its weapon's type, its gender and its
-## race, lowercase, if those are ones). "flying": it flies (it hovers: see _flown()).
+## race, lowercase, if those are ones). "move": its move type, if it's one with a look
+## of its own (LOOK_MOVES: it hovers, see _flown(); [moves]).
 static func look_for(unit: Unit) -> Dictionary:
 	var look := {}
-	if unit.move_type == "flying":
-		look["flying"] = true
+	if LOOK_MOVES.has(unit.move_type):
+		look["move"] = unit.move_type
 	var on := [unit.weapon.get("type"), unit.gender, unit.race.to_lower()]
 	var variants := VARIANTS.keys().filter(func(v: String) -> bool:
 		return v == "unarmed" and (unit.weapon.is_empty() or Weapons.is_natural(unit.weapon)) or on.has(v))
@@ -167,11 +178,12 @@ static func steed_name(species: String) -> String:
 
 
 ## A mount record's look on its own (see look_for): `team`'s faction for the tack, the
-## mount's colors, and "flying" if its species flies.
+## mount's colors, and its species' move as look_for has it (a flying one hovers).
 static func steed_look(mount: Dictionary, team: Unit.Team) -> Dictionary:
 	var look := {}
-	if Mounts.species_data(mount.species).get("move", "") == "flying":
-		look["flying"] = true
+	var move: String = Mounts.species_data(mount.species).get("move", "")
+	if LOOK_MOVES.has(move):
+		look["move"] = move
 	look["faction"] = Factions.ramp_key_of(team)
 	var colors := _steed_colors(mount)
 	for key: String in colors:
@@ -307,6 +319,9 @@ static func frames(name: String, look: Dictionary, anim := "idle", data := false
 	var info: Dictionary = SPRITES[name]
 	var plan := _flown(_plan(name, anim, data), look, anim)
 	var body := compose(name, look, anim, data)
+	# A see-through move type ([moves] alpha: spirits) fades the body as a whole, so its
+	# layers don't show through each other.
+	var alpha: float = MOVES.get(look.get("move", ""), {}).get("alpha", 1.0)
 	var acted := body.duplicate() as Image
 	var used := body.get_used_rect()
 	for y in range(used.position.y, used.end.y):
@@ -314,8 +329,11 @@ static func frames(name: String, look: Dictionary, anim := "idle", data := false
 			var c := body.get_pixel(x, y)
 			if c.a8 == 0:
 				continue
+			if alpha < 1.0:
+				c.a *= alpha
+				body.set_pixel(x, y, c)
 			var v := c.get_luminance()
-			acted.set_pixel(x, y, Color(v * 0.85, v * 0.85, v * 0.95))
+			acted.set_pixel(x, y, Color(v * 0.85, v * 0.85, v * 0.95, c.a))
 	# White wherever the body is (the body is the mask).
 	var flash := Image.create_empty(body.get_width(), body.get_height(), false, Image.FORMAT_RGBA8)
 	var white := Image.create_empty(body.get_width(), body.get_height(), false, Image.FORMAT_RGBA8)
@@ -386,18 +404,19 @@ static func compose(name: String, look: Dictionary, anim := "idle", data := fals
 
 ## `plan` (_plan) as `look` plays it, with "of" (each step's step in `plan`) and "lift"
 ## (pixels down per step for every body layer, over their own offsets; [] for none).
-## A flying look hovers (the shadow stays put): by the animation's "flying" offsets, one
-## per step, or on their own clock if it gives "flying_durations" (summing to the loop):
-## then the steps split wherever either changes.
+## A look whose "move" the animation has offsets for hovers (the shadow stays put): by
+## those, one per step, or on their own clock if it gives "<move>_durations" (summing to
+## the loop): then the steps split wherever either changes.
 static func _flown(plan: Dictionary, look: Dictionary, anim: String) -> Dictionary:
 	var result := plan.duplicate()
 	result.of = range(plan.frames.size())
 	result.lift = []
 	var section: Dictionary = ANIMATIONS.get(anim, {})
-	var lift: Array = section.get("flying", [])
-	if not look.get("flying", false) or lift.is_empty():
+	var move: String = look.get("move", "")
+	var lift: Array = section.get(move, []) if move != "" else []
+	if lift.is_empty():
 		return result
-	var timing: Array = section.get("flying_durations", [])
+	var timing: Array = section.get(move + "_durations", [])
 	if timing.is_empty():
 		if lift.size() == plan.frames.size():
 			result.lift = lift
