@@ -44,7 +44,8 @@ fine to override with a reason), *soft* (a lean). Wording like "tends to", "usua
 - **Looter class:** has Loot or Lockpick. A borderline case: looters can mount and
   promote.
 - **Heavy (= armoured):** wears heavy armour: on average slightly less MOV than other
-  classes, and the heavy tag for weapon effectiveness and movement. Tends to have
+  classes (4 at tier 1, 5 at tier 2, a point under foot classes; MOV is a class stat, see
+  [class_roster.md](class_roster.md)), and the heavy tag for weapon effectiveness and movement. Tends to have
   better stats to make up for it, and heavy foot tier 2 classes reach more weapon types.
   Some classes are heavy and mounted: both tags, slightly better stats.
 - **Foot class:** any class that isn't mounted.

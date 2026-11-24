@@ -233,10 +233,14 @@ func test_data_references_exist() -> void:
 		check(BattleMap.MOVE_TYPES.has(sp.move), "mount species %s: unknown move type %s" % [species, sp.move])
 		for rule: String in sp.riders:
 			check(rule in ["refuse_tags", "require_tags", "tier", "gender"], "mount species %s: unknown rider rule %s" % [species, rule])
+	# MOV is the class's (Classes "mov"): a unit that moves more or less does it by a skill.
+	for dir in ["res://data/levels/", "res://data/campaigns/"]:
+		for path in _cfg_files(dir):
+			check(not FileAccess.get_file_as_string(path).contains("\"mov\":"), "%s: a unit sets its own MOV" % path)
 	for id: String in Classes.DATA:
 		var c: Dictionary = Classes.DATA[id]
 		for key: String in c:
-			check(key in ["icon", "weapons", "move", "tags", "abilities", "skills", "learn", "learn_spells",
+			check(key in ["icon", "weapons", "move", "mov", "tags", "abilities", "skills", "learn", "learn_spells",
 				"capacity", "promoted", "trainee", "creature", "rides", "promotes_to", "skips_to", "dismounts_to", "caps"],
 				"class %s: unknown key %s" % [id, key])
 		for p: String in Classes.promotions(id):
@@ -317,3 +321,14 @@ func _check_map(id: String, skill: Callable, item: Callable) -> void:
 		var stock: Array = o.get("stock", []) if o.get("type", "") == "shop" else []
 		for it: String in ([o.item] if o.has("item") else []) + stock.map(Shop.item_of):
 			item.call(it, "%s: %s" % [id, o.type])
+
+
+## Every .cfg under `dir`, recursively.
+func _cfg_files(dir: String) -> Array[String]:
+	var result: Array[String] = []
+	for f in DirAccess.get_files_at(dir):
+		if f.ends_with(".cfg"):
+			result.append(dir + f)
+	for d in DirAccess.get_directories_at(dir):
+		result.append_array(_cfg_files(dir + d + "/"))
+	return result

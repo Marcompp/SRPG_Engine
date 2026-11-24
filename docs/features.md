@@ -77,7 +77,7 @@ For numbers and tables (terrain costs, class lists, race tags, AI settings) see
 
 ## 3. Units: stats, growth and identity
 
-- **Stats**: HP, MP, STR, INT, DEX, AGI, LCK, DEF, MOV; caps and growths come from class and race.
+- **Stats**: HP, MP, STR, INT, DEX, AGI, LCK, DEF, MOV; caps and growths come from class and race. MOV is the class's alone (mounted: the mount's; creatures: their species'), GBA-style: 5 on foot and 4 in heavy armour at tier 1, a point more at tier 2, 6 for thieves. A unit that moves more or less does it by a skill or race (Celerity, Equine, Wolf Form).
 - **MP regen**: INT / 5 rounded up at the start of the unit's phase (INT 0 regains none), counting mounts and skill bonuses but not the weapon's Mys; skills and races add to it.
 - **Growths over 100%**: one point per full 100%, plus a chance at one more from the rest.
 - **Spell EXP** weighs the spell's base MP cost, x(MP + 4) / 8 and never below x1: damage spells and status spells (a status that takes counts as damage) on the combat formula, heals and cures 11.

@@ -23,7 +23,6 @@ keeps the rest.
 - [X] The Prologue Royal Guard is unpredictable. A woken watchman now spends that phase
   waking up; check it again in the next playtest
 - [ ] Drakes probably shouldn't have canto
-- [ ] Look into the mov of each class
 
 **Engine**
 - [ ] Notices, next: jingles (the map music dips while one plays; needs the sound files), forage finds,

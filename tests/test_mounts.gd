@@ -38,7 +38,7 @@ func test_mounted_classes_and_stats() -> void:
 	corsair.dismount()
 	check(Skills.has(corsair, "Loot"), "back on foot, it loots again")
 	var tracker := Unit.create("Tracker", Unit.Team.PLAYER, Vector2i.ZERO, {"class": "Tracker", "items": [],
-		"hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5, "mov": 5})
+		"hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5})
 	tracker.mount_up(Mounts.generate("Rouncey", 1))
 	check(not Skills.has(tracker, "Forester"), "and a mounted Tracker isn't a Forester")
 	tracker.free()
@@ -306,7 +306,7 @@ func test_mount_exp_and_loyal() -> void:
 	check(lord.hp <= 0, "only once: no mount left to save it")
 	# Enemy mounts from rosters scale with the rider's level.
 	var nomad := Unit.create("Outrider", Unit.Team.ENEMY, Vector2i.ZERO, {"class": "Archer", "items": ["Cheap Bow"],
-		"lv": 8, "hp": 20, "str": 6, "dex": 6, "agi": 6, "lck": 2, "def": 4, "mov": 5, "mount": {"species": "Rouncey"}})
+		"lv": 8, "hp": 20, "str": 6, "dex": 6, "agi": 6, "lck": 2, "def": 4, "mount": {"species": "Rouncey"}})
 	check_eq(nomad.mount.level, 4, "level 8 rider, level 4 horse")
 	check_eq(nomad.unit_class, "Outrider", "an Archer on a horse is a Outrider")
 	nomad.free()
@@ -540,7 +540,7 @@ func test_promoted_units_pick_branches() -> void:
 	check(dancer.promotion_options().is_empty() and dancer.mount_options("Rouncey").is_empty(),
 		"a Performer neither promotes nor rides")
 	var odd := Unit.create("Odd", Unit.Team.PLAYER, Vector2i.ZERO, {"class": "Hoplite", "mounts": {"Horse": "Outrider"},
-		"items": [], "lv": 5, "hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5, "mov": 5,
+		"items": [], "lv": 5, "hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5,
 		"mount": {"species": "Rouncey"}})
 	check_eq([odd.base_class, odd.unit_class], ["Footman", "Hussar"], "a pre-promote rides its own pairing's promotion")
 	odd.free()
@@ -575,7 +575,7 @@ func test_unhorsed_riders_take_the_closest_foot_class() -> void:
 	check_eq(archer.unit_class, "Marksman", "promoted on foot: back to its own")
 	# Tier 1: its foot class is its base class.
 	var rookie := Unit.create("Rookie", Unit.Team.PLAYER, Vector2i.ZERO, {"class": "Swordsman", "items": [],
-		"hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5, "mov": 5})
+		"hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5})
 	rookie.mount_up(Mounts.generate("Rouncey"))
 	rookie.dismount("", true)
 	check_eq(rookie.unit_class, "Swordsman", "a tier 1 rider goes back to its base class")
@@ -718,7 +718,7 @@ func test_unhorse() -> void:
 	await b.actions.do_rescue(rider, ally)
 	remove_unit(brig)
 	var jouster := Unit.create("Jouster", Unit.Team.ENEMY, Vector2i(6, 6), {"class": "Footman", "items": ["Jousting Lance"],
-		"hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 0, "def": 3, "mov": 5})
+		"hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 0, "def": 3})
 	b.units_root.add_child(jouster)
 	brig = jouster
 	check(Skills.has(brig, "Unhorse"), "the lance grants Unhorse")
@@ -919,7 +919,7 @@ func test_creatures_cant_soothe() -> void:
 	remove_unit(pair[1])
 	b.actions.free_mount(Mounts.generate("Rouncey"), Unit.Team.PLAYER, lord.cell + Vector2i(1, 0))
 	var wolf := Unit.create("Wolf", Unit.Team.PLAYER, lord.cell + Vector2i(1, 1), {"class": "Beast", "race": "Warg",
-		"hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 0, "def": 3, "mov": 5})
+		"hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 0, "def": 3})
 	b.units_root.add_child(wolf)
 	await open_menu_in_place(wolf)
 	var at: int = b.ui.menu_options.find("Soothe")
@@ -972,7 +972,7 @@ func test_ride_picks_a_class() -> void:
 	remove_unit(pair[1])
 	# Ride shows greyed out when no mount next to it will take the unit.
 	var naga := Unit.create("Naga", Unit.Team.PLAYER, lord.cell + Vector2i(-2, 0), {"class": "Swordsman", "race": "Naga",
-		"items": ["Cheap Sword"], "hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 0, "def": 3, "mov": 5})
+		"items": ["Cheap Sword"], "hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 0, "def": 3})
 	b.units_root.add_child(naga)
 	b.actions.free_mount(Mounts.generate("Rouncey"), Unit.Team.PLAYER, naga.cell + Vector2i(0, 1))
 	await open_menu_in_place(naga)
@@ -1032,6 +1032,6 @@ func test_tame() -> void:
 ## A player unit on `cell` that can ride (a Swordsman), not a Lord.
 func _spawn_ally(cell: Vector2i, unit_name := "Ally") -> Unit:
 	var u := Unit.create(unit_name, Unit.Team.PLAYER, cell, {"class": "Swordsman", "items": ["Cheap Sword"],
-		"hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 0, "def": 3, "mov": 5})
+		"hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 0, "def": 3})
 	b.units_root.add_child(u)
 	return u

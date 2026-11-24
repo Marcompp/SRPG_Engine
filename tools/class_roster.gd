@@ -91,9 +91,12 @@ func _learned(c: String) -> String:
 	return _list(levels.map(func(lv: int) -> String: return "Lv %d %s" % [lv, learn[lv]]))
 
 
+## Move type and tags, and MOV when the class sets it (mounted classes don't: the
+## mount decides).
 func _move(c: String) -> String:
 	var d: Dictionary = Classes.DATA[c]
-	return d.get("move", "foot") + "".join(d.get("tags", []).map(func(t: String) -> String: return ", " + t))
+	var mov: String = " %d" % d.mov if d.has("mov") else ""
+	return d.get("move", "foot") + mov + "".join(d.get("tags", []).map(func(t: String) -> String: return ", " + t))
 
 
 func _note_skills(c: String) -> void:
@@ -105,7 +108,7 @@ func _note_skills(c: String) -> void:
 
 
 func _table(ids: Array, last_header: String, last: Callable, bonus := false) -> void:
-	var head := "| Class | Weapons | Move | Innate | Learned | Caps (not 20) |"
+	var head := "| Class | Weapons | Move, MOV | Innate | Learned | Caps (not 20) |"
 	var rule := "|---|---|---|---|---|---|"
 	if bonus:
 		head += " Promotion bonus |"
@@ -136,6 +139,9 @@ func _header() -> void:
 		"",
 		"Caps list only what differs from 20 (GBA-style campaigns; uniform-cap campaigns",
 		"ignore them). Default promotion bonus: %s." % _bonus("").trim_suffix(" *(default)*"),
+		"",
+		"MOV is the class's (%d where none is listed); mounted classes take the mount's," % Classes.DEFAULT_MOV,
+		"creatures their species'. A unit that moves more or less does it by a skill.",
 		""])
 
 

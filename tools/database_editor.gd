@@ -30,6 +30,7 @@ var _form: VBoxContainer
 var _name: LineEdit
 var _icon: OptionButton
 var _move: OptionButton
+var _mov: SpinBox
 var _weapons: HFlowContainer
 var _promoted: CheckBox
 var _trainee: CheckBox
@@ -144,6 +145,12 @@ func _build() -> void:
 	_button(name_row, "Rename everywhere...", _rename_class)
 	_icon = _options(_row("Icon"), ClassIcon.ICONS.keys(), func(v): _set_field("icon", v))
 	_move = _options(_row("Move"), Array(BattleMap.MOVE_TYPES), func(v): _set_field("move", v))
+	# 0 = not set: the default MOV on foot; mounted classes leave it out (the mount decides).
+	_mov = SpinBox.new()
+	_mov.max_value = 20
+	_mov.tooltip_text = "0 = not set: %d, or the mount's MOV for a mounted class" % Classes.DEFAULT_MOV
+	_mov.value_changed.connect(func(v: float): _set_field("mov", int(v)))
+	_row("MOV").add_child(_mov)
 	_weapons = _checks(_row("Weapons"))
 	_promoted = CheckBox.new()
 	_promoted.text = "Promoted (second tier)"
@@ -336,6 +343,7 @@ func _fill_form() -> void:
 	_name.text = current
 	_pick(_icon, c.get("icon", ""))
 	_pick(_move, c.get("move", ""))
+	_mov.value = c.get("mov", 0)
 	_clear(_weapons)
 	for w in ClassDatabase.weapon_types():
 		_check(_weapons, w, func(_on): _set_field("weapons", _checked(_weapons)), c.get("weapons", []).has(w))

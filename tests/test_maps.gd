@@ -405,7 +405,7 @@ func test_enemies_break_and_open_obstacles() -> void:
 
 func test_hidden_gender() -> void:
 	var data := {"class": "Brute", "items": ["Cheap Axe"], "hp": 20, "str": 5, "dex": 1, "agi": 4,
-		"lck": 0, "def": 3, "mov": 5}
+		"lck": 0, "def": 3}
 	# Generics get a random gender.
 	var seen := {}
 	for i in 40:

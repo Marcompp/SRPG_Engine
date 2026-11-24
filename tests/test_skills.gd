@@ -62,7 +62,7 @@ func test_spells_from_levels_and_books() -> void:
 	check(lord.level == 2 and lord.spells.has("Firestorm"), "learns its level-2 spell")
 	# Units created above that level already know it.
 	var data := {"class": "Mage", "items": [], "spells": ["Ember"], "lv": 6, "hp": 20, "str": 1, "dex": 5,
-		"agi": 5, "lck": 5, "def": 2, "mov": 5, "learn_spells": {5: "Sleep", 7: "Stone"}}
+		"agi": 5, "lck": 5, "def": 2, "learn_spells": {5: "Sleep", 7: "Stone"}}
 	var u := Unit.create("Sage", Unit.Team.PLAYER, Vector2i.ZERO, data)
 	check_eq(u.spells, ["Ember", "Sleep"] as Array[String], "spells up to its level, not beyond")
 	u.free()
@@ -141,7 +141,7 @@ func test_level_up_learns_skills() -> void:
 	check(lord.learned.has("Celerity"), "learns its level-2 skill")
 	# Units created above level 1 already know what their tables taught.
 	var data := {"class": "Swordsman", "items": ["Cheap Sword"], "lv": 6, "hp": 20, "str": 5, "dex": 5,
-		"agi": 5, "lck": 5, "def": 5, "mov": 5, "learn": {3: "Celerity", 5: "Luck +4", 7: "Speed +2"}}
+		"agi": 5, "lck": 5, "def": 5, "learn": {3: "Celerity", 5: "Luck +4", 7: "Speed +2"}}
 	var u := Unit.create("Vet", Unit.Team.PLAYER, Vector2i.ZERO, data)
 	check_eq(u.learned, ["Celerity", "Luck +4"] as Array[String], "skills up to its level, not beyond")
 	u.free()
@@ -277,7 +277,7 @@ func test_weapon_and_item_mechanics() -> void:
 	lord.items.append(Items.make("Gorget"))
 	check_eq(Combat.crit_chance(brig, lord, b.map), 0, "not someone holding an Gorget")
 	var knight := Unit.create("Knight", Unit.Team.PLAYER, Vector2i(3, 2), {"class": "Guard", "items": ["Cheap Spear"],
-		"hp": 20, "str": 5, "dex": 4, "agi": 2, "lck": 0, "def": 8, "mov": 4})
+		"hp": 20, "str": 5, "dex": 4, "agi": 2, "lck": 0, "def": 8})
 	b.units_root.add_child(knight)
 	var armorpiercer := Items.make("Estoc")
 	check(Combat.is_effective(armorpiercer, knight), "an armorpiercer is effective on the heavy")
@@ -555,7 +555,7 @@ func test_aura_adjacency_and_growth_skills() -> void:
 	lord.personal_skills.clear()
 	# Charisma: an ally within 3 gives +10 Hit and Avo.
 	var fighter := Unit.create("Ally", Unit.Team.PLAYER, Vector2i(3, 6), {"class": "Axeman", "items": ["Cheap Axe"],
-		"hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5, "mov": 5, "skills": ["Charisma"]})
+		"hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5, "skills": ["Charisma"]})
 	b.units_root.add_child(fighter)
 	var f := Combat.forecast(lord, brig, b.map)
 	check_eq(f.atk.hit, mini(base.atk.hit + 10, 100), "Charisma: +10 Hit to allies in range")
@@ -581,7 +581,7 @@ func test_steal_and_lockpick() -> void:
 	_spawn_enemy(Vector2i(14, 9))
 	# An idle ally keeps the player phase open after the Lord acts.
 	b.units_root.add_child(Unit.create("Idle", Unit.Team.PLAYER, Vector2i(0, 0), {"class": "Axeman", "items": [],
-		"hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5, "mov": 5}))
+		"hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5}))
 	lord.set_class("Rogue")
 	check(Skills.has(lord, "Lockpick") and b.actions.can_open_chest(lord), "Rogues pick locks")
 	brig.items.append(Items.make("Potion"))
@@ -642,7 +642,7 @@ func test_conditional_and_spell_skills() -> void:
 	lord.hp = lord.max_hp
 	# Lady's Man: +10 Hit and Avo with a female ally next to it.
 	var ally := Unit.create("Squire", Unit.Team.PLAYER, Vector2i(5, 5), {"class": "Axeman", "items": [],
-		"gender": "male", "hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5, "mov": 5})
+		"gender": "male", "hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5})
 	b.units_root.add_child(ally)
 	lord.personal_skills.assign(["Lady's Man"])
 	check_eq(Combat.forecast(lord, brig, b.map).atk.hit, base.atk.hit, "Lady's Man: nothing next to a man")
@@ -674,7 +674,7 @@ func test_conditional_and_spell_skills() -> void:
 	lord.defended_this_phase = false  # as at the start of the next phase
 	# Spellbreaker: +50 Hit and Avo against a foe attacking it with a spell, not weapons.
 	var mage := Unit.create("Witch", Unit.Team.ENEMY, Vector2i(5, 7), {"class": "Mage", "items": [], "spells": ["Ember"],
-		"hp": 16, "str": 1, "int": 8, "dex": 9, "agi": 5, "lck": 5, "def": 1, "mov": 5, "mp": 10})
+		"hp": 16, "str": 1, "int": 8, "dex": 9, "agi": 5, "lck": 5, "def": 1, "mp": 10})
 	b.units_root.add_child(mage)
 	var fire := Spells.get_spell("Ember")
 	lord.personal_skills.clear()
@@ -758,7 +758,7 @@ func test_turn_carry_and_sturdy_skills() -> void:
 	lord.personal_skills.assign(["Reckless Devotion"])
 	var str_alone := lord.combat_str()
 	var friend := Unit.create("Friend", Unit.Team.PLAYER, Vector2i(4, 6), {"class": "Axeman", "items": [],
-		"hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5, "mov": 5})
+		"hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5})
 	b.units_root.add_child(friend)
 	lord.carrying = friend
 	check_eq(lord.combat_str(), str_alone + 8, "Reckless Devotion: +8 STR while carrying")
@@ -773,7 +773,7 @@ func test_turn_carry_and_sturdy_skills() -> void:
 	check(Combat.strike(brig, lord, b.map, null, 0, "hit").dmg >= lord.hp, "not at half HP")
 	lord.hp = lord.max_hp
 	var mage := Unit.create("Witch", Unit.Team.ENEMY, Vector2i(5, 7), {"class": "Mage", "items": [], "spells": ["Ember"],
-		"hp": 16, "str": 1, "int": 99, "dex": 99, "agi": 5, "lck": 5, "def": 1, "mov": 5, "mp": 10})
+		"hp": 16, "str": 1, "int": 99, "dex": 99, "agi": 5, "lck": 5, "def": 1, "mp": 10})
 	b.units_root.add_child(mage)
 	lord.agility = 0
 	lord.luck = 0
@@ -797,14 +797,14 @@ func test_oblivious() -> void:
 	brig.personal_skills.clear()
 	# A hostile aura doesn't reach it; an ally's still does.
 	var hexer := Unit.create("Hexer", Unit.Team.ENEMY, Vector2i(6, 7), {"class": "Mage", "items": [],
-		"hp": 16, "str": 1, "int": 5, "dex": 5, "agi": 5, "lck": 5, "def": 1, "mov": 5})
+		"hp": 16, "str": 1, "int": 5, "dex": 5, "agi": 5, "lck": 5, "def": 1})
 	hexer.personal_skills.assign(["Anathema"])
 	b.units_root.add_child(hexer)
 	check_eq(Skills.battle_mods(lord, brig, b.map, true).avo, 0, "Anathema skips it")
 	lord.personal_skills.clear()
 	check_eq(Skills.battle_mods(lord, brig, b.map, true).avo, -10, "but hits anyone else")
 	var friend := Unit.create("Friend", Unit.Team.PLAYER, Vector2i(4, 6), {"class": "Axeman", "items": [],
-		"hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5, "mov": 5})
+		"hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5})
 	friend.personal_skills.assign(["Charisma"])
 	b.units_root.add_child(friend)
 	lord.personal_skills.assign(["Oblivious"])
@@ -844,7 +844,7 @@ func test_ai_canto_and_range_personal_skills() -> void:
 	var brig: Unit = pair[1]
 	# Forgettable: the AI goes for anyone else first.
 	var other := Unit.create("Squire", Unit.Team.PLAYER, Vector2i(7, 6), {"class": "Axeman", "items": ["Cheap Axe"],
-		"hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5, "mov": 5})
+		"hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5})
 	b.units_root.add_child(other)
 	var here := {brig.cell: 0}
 	var usual: Unit = EnemyAI._best_attack(brig, b, here).get("target")
@@ -860,7 +860,7 @@ func test_ai_canto_and_range_personal_skills() -> void:
 	# Getaway: Canto after Steal, Looting and opening a chest (doors: test_maps), not
 	# after other actions.
 	b.units_root.add_child(Unit.create("Idle", Unit.Team.PLAYER, Vector2i(0, 0), {"class": "Axeman", "items": [],
-		"hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5, "mov": 5}))
+		"hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5}))
 	lord.set_class("Rogue")
 	lord.personal_skills.assign(["Getaway"])
 	brig.items.append(Items.make("Potion"))
@@ -894,7 +894,7 @@ func test_ai_canto_and_range_personal_skills() -> void:
 	check(not Skills.canto_after(lord, "dance"), "nor after Dancing")
 	# Remote Casting: doubles spells' max range, bonuses included.
 	var mage := Unit.create("Witch", Unit.Team.PLAYER, Vector2i(0, 9), {"class": "Mage", "items": [], "spells": ["Ember"],
-		"hp": 16, "str": 1, "int": 8, "dex": 5, "agi": 5, "lck": 5, "def": 1, "mov": 5, "mp": 10})
+		"hp": 16, "str": 1, "int": 8, "dex": 5, "agi": 5, "lck": 5, "def": 1, "mp": 10})
 	b.units_root.add_child(mage)
 	var fire := Spells.get_spell("Ember")
 	mage.personal_skills.assign(["Remote Casting"])
@@ -903,7 +903,7 @@ func test_ai_canto_and_range_personal_skills() -> void:
 	check_eq(Spells.max_range(fire, mage), (fire.max_rng + 1) * 2, "after the other bonuses")
 	check_eq(Spells.reach_ranges("Ember", mage).y, (fire.max_rng + 1) * 2, "its threat range follows")
 	var archer := Unit.create("Bowman", Unit.Team.PLAYER, Vector2i(1, 9), {"class": "Archer", "items": ["Cheap Bow"],
-		"hp": 16, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 1, "mov": 5})
+		"hp": 16, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 1})
 	b.units_root.add_child(archer)
 	archer.personal_skills.assign(["Remote Casting"])
 	check_eq(archer.max_range, 2, "weapons are left alone")
@@ -1038,7 +1038,7 @@ func test_new_tier2_skills() -> void:
 	lord.equip(0)
 	# Arcane Aegis: an INT% chance to halve spell damage (a proc that rolls on spells).
 	var mage := Unit.create("Hexer", Unit.Team.ENEMY, lord.cell + Vector2i(0, 2), {"class": "Mage", "items": [],
-		"spells": ["Ember"], "hp": 30, "str": 1, "int": 20, "dex": 30, "agi": 5, "lck": 5, "def": 1, "mov": 5, "mp": 20})
+		"spells": ["Ember"], "hp": 30, "str": 1, "int": 20, "dex": 30, "agi": 5, "lck": 5, "def": 1, "mp": 20})
 	b.units_root.add_child(mage)
 	lord.mp = 0
 	lord.personal_skills.assign(["Arcane Aegis"])
@@ -1082,7 +1082,7 @@ func test_class_skill_effects() -> void:
 	_spawn_enemy(Vector2i(14, 9))
 	# Prayer: adjacent allies heal at the start of the phase.
 	var cleric := Unit.create("Priest", Unit.Team.PLAYER, Vector2i(4, 6), {"class": "Monk", "items": [],
-		"hp": 16, "str": 1, "dex": 5, "agi": 5, "lck": 5, "def": 1, "mov": 5, "learn": {1: "Prayer"}})
+		"hp": 16, "str": 1, "dex": 5, "agi": 5, "lck": 5, "def": 1, "learn": {1: "Prayer"}})
 	b.units_root.add_child(cleric)
 	check(cleric.learned.has("Prayer"), "Prayer learned")
 	lord.hp = 1
@@ -1099,7 +1099,7 @@ func test_class_skill_effects() -> void:
 	check_eq(on_mountain, mini(Combat.forecast(brig, lord, b.map).atk.hit + 15, 100), "+15 Hit on a mountain")
 	# Warding: +5 magic defense.
 	var mage := Unit.create("Witch", Unit.Team.ENEMY, Vector2i(5, 4), {"class": "Mage", "items": [], "spells": ["Ember"],
-		"hp": 16, "str": 1, "int": 8, "dex": 5, "agi": 5, "lck": 5, "def": 1, "mov": 5, "mp": 10})
+		"hp": 16, "str": 1, "int": 8, "dex": 5, "agi": 5, "lck": 5, "def": 1, "mp": 10})
 	b.units_root.add_child(mage)
 	var fire := Spells.get_spell("Ember")
 	var plain := Combat.spell_damage(mage, lord, fire, b.map)
@@ -1182,7 +1182,7 @@ func test_weapon_specialist_skills() -> void:
 	lord.personal_skills.clear()
 	check_eq(alone.atk.hit, Combat.forecast(lord, brig, b.map).atk.hit, "Phalanx: nothing alone")
 	var ally := Unit.create("Ally", Unit.Team.PLAYER, Vector2i(5, 7), {"class": "Footman", "items": ["Cheap Spear"],
-		"hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 0, "def": 3, "mov": 5})
+		"hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 0, "def": 3})
 	b.units_root.add_child(ally)
 	var before: Dictionary = Combat.forecast(lord, brig, b.map)
 	lord.personal_skills.assign(["Phalanx"])
@@ -1253,7 +1253,7 @@ func test_vault() -> void:
 	check(Classes.get_data("Phantom").skills.has("Vault"), "Phantoms vault")
 	# Another player unit, so the phase doesn't end on its own when the Lord is done.
 	var idle := Unit.create("Idle", Unit.Team.PLAYER, Vector2i(0, 0), {"class": "Axeman", "items": [],
-		"hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5, "mov": 5})
+		"hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5})
 	b.units_root.add_child(idle)
 	check(b.actions.vault_targets(lord).is_empty(), "no Vault without the skill")
 	lord.personal_skills.assign(["Vault"])
@@ -1289,7 +1289,7 @@ func test_jump() -> void:
 	var lord: Unit = pair[0]
 	var brig: Unit = pair[1]
 	var idle := Unit.create("Idle", Unit.Team.PLAYER, Vector2i(0, 0), {"class": "Axeman", "items": [],
-		"hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5, "mov": 5})
+		"hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5})
 	b.units_root.add_child(idle)
 	check(b.actions.jump_cells(lord).is_empty(), "no Jump without the skill")
 	lord.personal_skills.assign(["Jump"])
@@ -1371,7 +1371,7 @@ func test_spell_and_command_skills() -> void:
 	var brig: Unit = pair[1]
 	# Mana Thrift: spells cost half their MP, rounded up.
 	var cleric := Unit.create("Cleric", Unit.Team.PLAYER, Vector2i.ZERO, {"class": "Monk", "items": [],
-		"hp": 20, "str": 1, "dex": 5, "agi": 5, "lck": 5, "def": 1, "mov": 5})
+		"hp": 20, "str": 1, "dex": 5, "agi": 5, "lck": 5, "def": 1})
 	check_eq(Spells.cost(cleric, "Heal"), 4, "Heal costs 4 MP")
 	cleric.personal_skills.assign(["Mana Thrift"])
 	check_eq(Spells.cost(cleric, "Heal"), 2, "Mana Thrift: 2")
@@ -1427,7 +1427,7 @@ func test_spell_and_command_skills() -> void:
 	check(Classes.get_data("Juggernaut").skills == ["Braced", "Deflection"], "the Juggernaut is Braced and Deflects")
 	# Muster: Inspire reaches 2 tiles.
 	var banner := Unit.create("Banner", Unit.Team.PLAYER, Vector2i(3, 6), {"class": "Flagbearer", "items": [],
-		"hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5, "mov": 5})
+		"hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5})
 	b.units_root.add_child(banner)
 	brig.set_cell(Vector2i(9, 9))
 	lord.set_cell(Vector2i(5, 6))
@@ -1506,7 +1506,7 @@ func test_fury_master_at_arms_and_loot() -> void:
 	# Master at Arms: against an axe, the Vanguard takes up its sword (sword beats axe).
 	var vanguard := Unit.create("Vanguard", Unit.Team.PLAYER, Vector2i(6, 7), {"class": "Vanguard",
 		"items": ["Cheap Spear", "Cheap Sword", "Cheap Axe"], "hp": 30, "str": 8, "dex": 6, "agi": 4, "lck": 2,
-		"def": 8, "mov": 4})
+		"def": 8})
 	b.units_root.add_child(vanguard)
 	brig.set_cell(Vector2i(6, 8))
 	check_eq(Combat.triangle_weapon(vanguard, brig, b.map), {}, "no switch without the skill")
@@ -1827,7 +1827,7 @@ func test_mounted_class_skills() -> void:
 func test_shared_blessing_and_gallop() -> void:
 	var lord := unit_named("Lord")
 	var cleric := Unit.create("Cleric", Unit.Team.PLAYER, Vector2i(4, 3), {"class": "Monk", "items": [],
-		"spells": ["Heal"], "hp": 20, "str": 1, "int": 5, "dex": 5, "agi": 5, "lck": 5, "def": 1, "mov": 5, "mp": 20})
+		"spells": ["Heal"], "hp": 20, "str": 1, "int": 5, "dex": 5, "agi": 5, "lck": 5, "def": 1, "mp": 20})
 	b.units_root.add_child(cleric)
 	clear_board([lord, cleric])
 	lord.set_cell(Vector2i(4, 2))
@@ -1870,7 +1870,7 @@ func test_other_mounted_family_skills() -> void:
 	lord.learned.assign(["Pack Hunter"])
 	check_eq(Skills.battle_mods(lord, brig, b.map, true).hit, 0, "Pack Hunter: nothing alone")
 	var ally := Unit.create("Ally", Unit.Team.PLAYER, lord.cell + Vector2i(0, 1), {"class": "Footman",
-		"items": ["Cheap Spear"], "hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 0, "def": 3, "mov": 5})
+		"items": ["Cheap Spear"], "hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 0, "def": 3})
 	b.units_root.add_child(ally)
 	var mods := Skills.battle_mods(lord, brig, b.map, true)
 	check(mods.hit == 10 and mods.avo == 10, "+10 Hit and Avo with an ally next to it")

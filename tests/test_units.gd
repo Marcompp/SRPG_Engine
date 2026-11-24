@@ -397,12 +397,16 @@ func test_hedge() -> void:
 	m.set_terrain(hedge, "E")
 	brig.set_cell(hedge + Vector2i.UP)
 	brig.set_class("Axeman")
-	brig.mov = 5
 	check_eq(m.unit_cost(brig, hedge), 8.0, "a hedge costs a foot unit 8")
 	check(not m.get_reachable(brig, b.units()).cells.has(hedge), "more than a MOV 5 foot unit has")
-	brig.mov = 8
+	brig.set_class("Berserker")  # MOV 6
+	brig.personal_skills.assign(["Celerity"])
+	brig.statuses["Marching"] = 1
+	check_eq(brig.mov, 9, "MOV boosts: Celerity +1, Marching +2")
 	check(m.get_reachable(brig, b.units()).cells.has(hedge), "but enough MOV boosts get it in")
-	brig.mov = 5
+	brig.personal_skills.clear()
+	brig.statuses.erase("Marching")
+	brig.set_class("Axeman")
 	brig.set_class("Tracker")
 	check_eq(m.unit_cost(brig, hedge), 8.0, "Forester doesn't count hedges as forests")
 	check_eq(BattleMap.cost_for("E", "heavy"), 8.0, "armor pays what foot pays")
@@ -431,7 +435,7 @@ func test_swim_and_climb_costs() -> void:
 	check_eq(m.unit_cost(brig, Vector2i(4, 5)), 2.0, "but forests cost what they cost any foot unit")
 	# Berserkers keep the Brute's Climbing, but don't swim.
 	brig.set_class("Berserker")
-	check(not m.get_reachable(brig, b.units()).cells.has(Vector2i(7, 0)), "a Berserker doesn't wade into the river")
+	check_eq(m.unit_cost(brig, Vector2i(7, 0)), 6.0, "a Berserker doesn't swim: the river costs it 6")
 	brig.set_cell(Vector2i(1, 3))
 	check(m.get_reachable(brig, b.units()).cells.has(Vector2i(2, 3)), "and scales the mountain")
 	# Scouts: Forester.
@@ -696,8 +700,8 @@ func test_race_movement_and_tags() -> void:
 	check_eq(knight.move_type, "horse", "Centaur Guard moves as a horse")
 	check(knight.tags.has("heavy") and knight.tags.has("horse"), "but is still a heavy target")
 	check_eq(knight.mov_bonus, 0, "no MOV bonus outside foot and scout classes")
-	var base := knight.mov
 	knight.set_class("Footman")
+	var base := Classes.mov("Footman")
 	check_eq(knight.mov, base + 1, "+1 MOV in a foot class")
 	knight.set_race("Lizal")
 	check(Skills.has(knight, "Trail Crosser") and is_equal_approx(b.map.unit_cost(knight, Vector2i(7, 0)), 2.0)
@@ -893,7 +897,7 @@ func test_race_regen_and_exp() -> void:
 
 func test_generic_names() -> void:
 	var data := {"class": "Brute", "items": ["Cheap Axe"], "hp": 20, "str": 5, "dex": 1, "agi": 4,
-		"lck": 0, "def": 3, "mov": 5, "generic": true, "gender": "female"}
+		"lck": 0, "def": 3, "generic": true, "gender": "female"}
 	var u := Unit.create("Brigand", Unit.Team.ENEMY, Vector2i.ZERO, data)
 	check(u.generic, "marked generic")
 	check(Names.DEFAULT.female.has(u.given_name), "a random name for its gender (%s)" % u.given_name)
@@ -914,7 +918,7 @@ func test_generic_names() -> void:
 
 func _generic(roster_name: String, extra := {}) -> Unit:
 	var data := {"class": "Brute", "items": ["Cheap Axe"], "hp": 20, "str": 5, "dex": 1, "agi": 0,
-		"lck": 0, "def": 3, "mov": 5, "generic": true, "gender": "male"}
+		"lck": 0, "def": 3, "generic": true, "gender": "male"}
 	return Unit.create(roster_name, Unit.Team.ENEMY, Vector2i.ZERO, data.merged(extra, true))
 
 
@@ -945,7 +949,7 @@ func test_generic_titles_and_blurbs() -> void:
 	Levels.patches.erase(Levels.selected)
 	# Named units show their name; "about" is their curated line.
 	var named := Unit.create("Gorr", Unit.Team.ENEMY, Vector2i.ZERO, {"class": "Brute", "items": [],
-		"hp": 20, "str": 5, "dex": 1, "agi": 0, "lck": 0, "def": 3, "mov": 5,
+		"hp": 20, "str": 5, "dex": 1, "agi": 0, "lck": 0, "def": 3,
 		"about": "A young knight. Wise and talented.", "affiliation": "bandits"})
 	check_eq(named.display_name(), "Gorr", "a named unit shows its name")
 	check_eq(named.name_blurb(), "A young knight. Wise and talented.", "its about, over its affiliation's")
@@ -1077,7 +1081,7 @@ func test_dragon_and_fire_breath() -> void:
 	var brig: Unit = pair[1]
 	_spawn_enemy(Vector2i(14, 9))
 	b.units_root.add_child(Unit.create("Idle", Unit.Team.PLAYER, Vector2i(0, 0), {"class": "Axeman", "items": [],
-		"hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5, "mov": 5}))
+		"hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5}))
 	# The race: flies, counts as a flier and a reptile, breathes fire.
 	lord.spells.clear()  # this Lord knows Earth Spike
 	lord.set_race("Dragon")
@@ -1130,7 +1134,7 @@ func test_dragon_and_fire_breath() -> void:
 
 func _shifter(race: String, extra := {}) -> Unit:
 	return Unit.create(race, Unit.Team.PLAYER, Vector2i(5, 7), {"class": "Swordsman", "race": race,
-		"items": ["Cheap Sword"], "hp": 20, "str": 5, "int": 4, "dex": 5, "agi": 5, "lck": 5, "def": 5, "mov": 5}.merged(extra, true))
+		"items": ["Cheap Sword"], "hp": 20, "str": 5, "int": 4, "dex": 5, "agi": 5, "lck": 5, "def": 5}.merged(extra, true))
 
 
 func test_transform_command() -> void:

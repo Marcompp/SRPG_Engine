@@ -185,7 +185,7 @@ func test_lent_resting_and_joining() -> void:
 		else:
 			cleric.exp_points = 77
 		b.events.event_units = {"Ted": {"team": "player", "class": "Brute", "items": ["Cheap Axe"], "hp": 20, "str": 5,
-			"dex": 4, "agi": 3, "lck": 0, "def": 2, "mov": 5, "cell": Vector2i(2, 4)}}
+			"dex": 4, "agi": 3, "lck": 0, "def": 2, "cell": Vector2i(2, 4)}}
 		await b.events.run([["spawn", "Ted", null, {}], ["rest", "Fighter", 2], ["rest", "Archer", -1]])
 		Campaign.finish_chapter(b)
 		var back := Campaign.army_unit("Cleric")

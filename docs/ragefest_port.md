@@ -34,9 +34,9 @@ those lines to Dahlia.
   for casters, whose STR is then 1), Skl to DEX, Spd to AGI, Lck, Def. MP (the
   engine's magic defense and spell fuel) is Res, plus 8 for casters (anyone with
   spells), whose MP growth is their Res growth + 10: engine classes have no base
-  stats, and that's the gap between the demo's casters and FE7's. Mov is the FE7
-  class's. FE7 character bases add to the class's; generics' autolevels use the
-  class growths. Mounted, the rider keeps the FE7 values and its mount, at the unit's
+  stats, and that's the gap between the demo's casters and FE7's. Mov is the
+  engine class's (the table's Mov column is FE7's, mostly the same). FE7 character
+  bases add to the class's; generics' autolevels use the class growths. Mounted, the rider keeps the FE7 values and its mount, at the unit's
   level up to a steed's cap of 10 (Sheeva's and Tate's are 10), gets the rest (V - V/2),
   since mounted stats are the rider's half plus the mount's (docs/mounts.md). The
   named riders' steeds have fixed names, genders and colors (`STEEDS` in port.py:

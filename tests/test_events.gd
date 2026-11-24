@@ -320,7 +320,7 @@ func test_unit_commands_run() -> void:
 	var ev: BattleEvents = b.events
 	var lord := unit_named("Lord")
 	# Characters: the commands below find them by name.
-	var brute := {"class": "Brute", "generic": false, "items": ["Cheap Axe"], "hp": 20, "str": 5, "dex": 4, "agi": 3, "lck": 0, "def": 2, "mov": 5}
+	var brute := {"class": "Brute", "generic": false, "items": ["Cheap Axe"], "hp": 20, "str": 5, "dex": 4, "agi": 3, "lck": 0, "def": 2}
 	ev.event_units = {"Raider": brute.merged({"cell": Vector2i(4, 2)}), "Ted": brute.merged({"team": "player"})}
 	ev.groups = {"stairs": [brute.merged({"name": "Up", "cell": Vector2i(5, 6), "from": Vector2i(3, 6)}),
 		brute.merged({"name": "Down", "cell": Vector2i(5, 6), "from": Vector2i(3, 6)}),
@@ -398,7 +398,7 @@ func test_clear_parsing() -> void:
 func test_clear_runs() -> void:
 	var ev: BattleEvents = b.events
 	var script := func(text: String) -> Array: return EventScript.parse("== start ==\n" + text).events[0].script
-	var brute := {"class": "Brute", "items": ["Cheap Axe"], "hp": 20, "str": 5, "dex": 4, "agi": 3, "lck": 0, "def": 2, "mov": 5}
+	var brute := {"class": "Brute", "items": ["Cheap Axe"], "hp": 20, "str": 5, "dex": 4, "agi": 3, "lck": 0, "def": 2}
 	ev.groups = {"ambush": [brute.merged({"name": "Raider", "cell": Vector2i(4, 2)}),
 		brute.merged({"name": "Raider", "cell": Vector2i(5, 2)})]}
 	ev.event_units = {"Ted": brute.merged({"team": "player", "cell": Vector2i(3, 2)})}

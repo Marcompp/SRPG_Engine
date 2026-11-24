@@ -41,6 +41,7 @@ func test_ai_shoves_what_it_cant_hurt() -> void:
 	merc.set_cell(Vector2i(8, 6))
 	fighter.set_cell(Vector2i(9, 6))
 	fighter.defense = 99
+	merc.defense = 99  # survives the counters over its turns here
 	await EnemyAI.take_turn(merc, b)
 	check_eq(fighter.cell, Vector2i(10, 6), "shoved off the Fort it can't hurt it on")
 	check(not fighter.was_attacked and merc.has_acted, "a Shove, not a 0-damage attack")

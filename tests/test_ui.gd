@@ -1019,7 +1019,7 @@ func test_motes_stay_over_the_map() -> void:
 # --- Map markers (see MapMarkers) ------------------------------------------------
 
 func test_markers_effective_and_crit_warnings() -> void:
-	var stats := {"hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 0, "def": 3, "mov": 5}
+	var stats := {"hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 0, "def": 3}
 	var flier := Unit.create("Flier", Unit.Team.PLAYER, Vector2i(2, 2), stats.merged({"class": "Swordsman",
 		"race": "Harpy", "items": ["Cheap Sword"]}))
 	var archer := Unit.create("Archer", Unit.Team.ENEMY, Vector2i(6, 2), stats.merged({"class": "Archer",

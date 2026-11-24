@@ -282,18 +282,23 @@ var intelligence := 0
 ## Computed properties (getters over other fields) that suspend saves must skip:
 ## they're rebuilt from the fields they read. Add any new computed property here.
 ## Also skipped: transient animation state (see Game feel below).
-const SAVE_SKIP: Array[String] = ["mov", "max_hp", "max_mp", "weapon", "min_range", "max_range", "moving", "alive",
+const SAVE_SKIP: Array[String] = ["mov", "base_mov", "max_hp", "max_mp", "weapon", "min_range", "max_range", "moving", "alive",
 	"lifted", "_shown_hp", "_flash", "_bob", "_sprite", "_sprite_for", "_sprite_inputs", "_frame", "focused", "_walk", "_anim", "facing", "faces",
 	"_skills_memo"]
-## MOV from the roster and level-ups; `mov` adds the race's bonus (see Races), and is 0
-## while a skill holds it in place (Stationed, Anchored; see free_mov).
-var base_mov := 5
+## MOV its class gives (Classes "mov"; in a beast form, its own class's: the form's
+## skill adds to that); a creature's is its species'. Nothing else sets it: a unit that
+## moves more or less than its class does it through a skill.
+## `mov` adds the race's bonus (see Races) and skills, and is 0 while a skill holds
+## it in place (Stationed, Anchored; see free_mov).
+var base_mov: int:
+	get:
+		if Races.is_species(race):
+			return Mounts.species_data(race).mov
+		return Classes.mov(own_class())
 var mov_bonus := 0
 var mov: int:
 	get:
 		return 0 if Skills.flag(self, "no_move") else free_mov()
-	set(value):
-		base_mov = value
 
 
 ## MOV as if nothing held it in place: what terrain it could stand on at all (see
@@ -476,7 +481,6 @@ static func create(p_name: String, p_team: Team, p_cell: Vector2i, stats: Dictio
 	u.agility = stats.agi
 	u.luck = stats.lck
 	u.defense = stats.def
-	u.mov = stats.mov
 	u.intelligence = stats.get("int", 0)
 	u.max_mp = stats.get("mp", 0)
 	u.mp = u.max_mp
@@ -530,8 +534,7 @@ static func from_mount(record: Dictionary, p_team: Team, p_cell: Vector2i) -> Un
 	var s: Dictionary = record.stats
 	var u := create(record.name, p_team, p_cell, {"class": Mounts.riderless_class(record.species), "race": record.species,
 		"gender": record.gender, "colors": record.colors, "lv": record.level, "skills": record.get("skills", []),
-		"hp": s.hp, "mp": s.mp, "str": s.str, "int": s.int, "dex": s.dex, "agi": s.agi, "lck": s.lck, "def": s.def,
-		"mov": Mounts.species_data(record.species).mov})
+		"hp": s.hp, "mp": s.mp, "str": s.str, "int": s.int, "dex": s.dex, "agi": s.agi, "lck": s.lck, "def": s.def})
 	u.steed_record = record
 	return u
 

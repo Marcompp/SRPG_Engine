@@ -20,6 +20,9 @@ extends RefCounted
 ##              Climbing, Swimming). A mounted class's only applies to a unit placed
 ##              in it without a mount: riding, the species decides. Mounted units
 ##              can Rescue allies; can't Shove, be Shoved or be Rescued.
+## mov:         MOV (default DEFAULT_MOV). Mounted classes leave it out: riding, the
+##              mount's species decides (Mounts "mov"), and a creature's is its
+##              species'. A unit moving more or less than its class does it by a skill.
 ## tags:        more tags: effectiveness (the Cataphract counts as heavy on a horse),
 ##              and the ones mounts' rider rules check (a heavy class rides nothing).
 ## abilities:   "ship" = allies can Board it; it Unloads them without ending its
@@ -167,6 +170,15 @@ static func learn_table(class_id: String) -> Dictionary:
 static func get_data(class_id: String) -> Dictionary:
 	assert(DATA.has(class_id), "unknown class: " + class_id)
 	return DATA[class_id]
+
+
+## MOV for a class without its own "mov" (and for a unit with no class yet).
+const DEFAULT_MOV := 5
+
+
+## The class's MOV ("mov", else DEFAULT_MOV).
+static func mov(class_id: String) -> int:
+	return DATA.get(class_id, {}).get("mov", DEFAULT_MOV)
 
 
 ## Every class it can promote into, in its order of preference (the full list: what

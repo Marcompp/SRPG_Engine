@@ -960,7 +960,7 @@ func test_status_screen_skills_page() -> void:
 
 func test_temporary_skills() -> void:
 	var stats := {"class": "Swordsman", "items": [], "hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5,
-		"mov": 5, "temporary": ["Stone Body"]}
+		"temporary": ["Stone Body"]}
 	var boss := Unit.create("Boss", Unit.Team.ENEMY, Vector2i.ZERO, stats)
 	check(Skills.has_handling(boss, "immovable") and boss.tags.has("heavy"), "roster temporary skills count as its own, body ones too")
 	check(Skills.sources(boss).has(["Stone Body", "Temporary"]), "sourced as Temporary")
@@ -1277,20 +1277,20 @@ func test_stationed_and_anchored() -> void:
 	check(knight.mov > 0 and b.actions.can_shove(lord, knight), "without them, back to normal")
 	# The presets grant them; an anchored enemy only threatens from its own tile and holds.
 	var boss := Unit.create("Boss", Unit.Team.ENEMY, Vector2i(10, 9), {"class": "Swordsman", "items": ["Cheap Sword"],
-		"hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5, "mov": 5, "ai": {"preset": "boss"}})
+		"hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5, "ai": {"preset": "boss"}})
 	b.units_root.add_child(boss)
 	check_eq(boss.temporary_skills, ["Anchored"], "the boss preset anchors it")
 	check_eq(EnemyAI.current_move(boss), "hold", "the AI holds")
 	check_eq(EnemyAI.movement_cells(boss, b).keys(), [boss.cell], "the danger zone counts only its tile")
 	var turret := Unit.create("Turret", Unit.Team.ENEMY, Vector2i.ZERO, {"class": "Swordsman", "items": [],
-		"hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5, "mov": 5, "ai": {"preset": "turret"},
+		"hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5, "ai": {"preset": "turret"},
 		"temporary": ["Warding"]})
 	check_eq(turret.temporary_skills, ["Stationed", "Warding"], "turrets are Stationed; a roster's own add on")
 	b.events.recruit(turret)
 	check_eq(turret.temporary_skills, ["Warding"], "recruited, it leaves its post, keeping the map's own")
 	turret.free()
 	var mover := Unit.create("Mover", Unit.Team.ENEMY, Vector2i.ZERO, {"class": "Swordsman", "items": [],
-		"hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5, "mov": 5, "ai": {"preset": "boss", "temporary": []}})
+		"hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5, "ai": {"preset": "boss", "temporary": []}})
 	check(mover.temporary_skills.is_empty() and mover.mov == 5 and mover.is_boss, "a boss can opt out")
 	mover.free()
 
@@ -1300,7 +1300,7 @@ func test_dormant() -> void:
 	clear_board([lord])
 	lord.set_cell(Vector2i(4, 2))
 	var stats := {"class": "Swordsman", "items": ["Cheap Sword"], "hp": 20, "str": 5, "dex": 5, "agi": 5,
-		"lck": 5, "def": 5, "mov": 5, "ai": {"preset": "sleeper", "wake": {"radius": 2}}}
+		"lck": 5, "def": 5, "ai": {"preset": "sleeper", "wake": {"radius": 2}}}
 	var sleeper := Unit.create("Sleeper", Unit.Team.ENEMY, Vector2i(10, 2), stats)
 	b.units_root.add_child(sleeper)
 	check_eq(sleeper.temporary_skills, ["Dormant"], "a sleeper holding still is Dormant")
@@ -1358,7 +1358,7 @@ func test_broken_weapons_and_repair() -> void:
 	var brig: Unit = pair[1]
 	_spawn_enemy(Vector2i(14, 9))
 	b.units_root.add_child(Unit.create("Idle", Unit.Team.PLAYER, Vector2i(0, 0), {"class": "Axeman", "items": [],
-		"hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5, "mov": 5}))
+		"hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5}))
 	var sword := lord.items[0]
 	var atk := Combat.base_attack(lord)
 	var hit := Combat.base_hit(lord)

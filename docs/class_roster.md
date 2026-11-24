@@ -8,81 +8,84 @@ classes, promotion bonuses, mount lines or skills. Design intent lives in
 Caps list only what differs from 20 (GBA-style campaigns; uniform-cap campaigns
 ignore them). Default promotion bonus: HP +3, MP +3, STR +1, DEX +1, AGI +1, DEF +1.
 
+MOV is the class's (5 where none is listed); mounted classes take the mount's,
+creatures their species'. A unit that moves more or less does it by a skill.
+
 ## Foot classes
 
 ### Tier 1
 
-| Class | Weapons | Move | Innate | Learned | Caps (not 20) | Promotes to |
+| Class | Weapons | Move, MOV | Innate | Learned | Caps (not 20) | Promotes to |
 |---|---|---|---|---|---|---|
-| Swordsman | sword | foot | – | Lv 10 Speed +2 | – | 1. Swordmaster, 2. Champion, *3. Spellsword*, *4. Swashbuckler* |
-| Fencer | sword | foot | – | Lv 10 Riposte | – | 1. Spellsword, 2. Swashbuckler, *3. Swordmaster*, *4. Champion* |
-| Footman | spear | foot | – | Lv 10 Open Ground | – | 1. Hoplite, 2. Commando, *3. Paviser*, *4. Chaplain* |
-| Skirmisher | spear | foot | – | Lv 10 Sally | – | 1. Mariner, 2. Gladiator, *3. Vanguard* |
-| Axeman | axe | foot | – | Lv 10 Strength +2 | – | 1. Huntsman, 2. Champion, *3. Battlemage*, *4. Berserker* |
-| Archer | bow | foot | – | Lv 10 Skill +4 | – | 1. Marksman, 2. Paviser, *3. Commando* |
-| Rogue | sword | foot | Steal, Lockpick | Lv 10 Evasion | – | 1. Assassin, 2. Phantom, *3. Swashbuckler* |
-| Corsair | sword | foot | Swimming, Loot | Lv 10 Sea Legs | – | 1. Swashbuckler, 2. Mariner, *3. Champion* |
-| Brute | axe | foot | Climbing, Loot | Lv 10 Highlander | – | 1. Berserker, 2. Gladiator, *3. Swashbuckler*, *4. Champion*, *5. Huntsman* |
-| Tracker | bow | foot | Forester | Lv 10 Ambush | – | 1. Huntsman, 2. Assassin, *3. Druid* |
-| Guard | spear | heavy | Braced | Lv 10 Defense +2 | – | 1. Juggernaut, 2. Vanguard, *3. Stalwart* |
-| Sentry | bow | heavy | Braced | Lv 10 Max HP +5 | – | 1. Juggernaut, 2. Paviser, *3. Commando* |
-| Bruiser | axe | heavy | Braced | Lv 10 Ram | – | 1. Vanguard, 2. Juggernaut, *3. Champion* |
-| Warder | staff | heavy | Braced | Lv 10 Max MP +5 | – | 1. Stalwart, 2. Battlemage, *3. Chaplain* |
-| Mage | staff | foot | – | Lv 10 Magic +2 | – | 1. Sorcerer, 2. Wizard, *3. Battlemage*, *4. Spellsword* |
-| Monk | staff | foot | – | Lv 10 Serenity | – | 1. Chaplain, 2. Wizard, *3. Stalwart*, *4. Druid* |
-| Occultist | staff | foot | Hex | Lv 10 Blood Magic | – | 1. Warlock, 2. Witch, *3. Sorcerer*, *4. Wizard* |
-| Shaman | staff | foot | – | Lv 10 Attunement | – | 1. Druid, 2. Battlemage, *3. Wizard*, *4. Warlock* |
+| Swordsman | sword | foot 5 | – | Lv 10 Speed +2 | – | 1. Swordmaster, 2. Champion, *3. Spellsword*, *4. Swashbuckler* |
+| Fencer | sword | foot 5 | – | Lv 10 Riposte | – | 1. Spellsword, 2. Swashbuckler, *3. Swordmaster*, *4. Champion* |
+| Footman | spear | foot 5 | – | Lv 10 Open Ground | – | 1. Hoplite, 2. Commando, *3. Paviser*, *4. Chaplain* |
+| Skirmisher | spear | foot 5 | – | Lv 10 Sally | – | 1. Mariner, 2. Gladiator, *3. Vanguard* |
+| Axeman | axe | foot 5 | – | Lv 10 Strength +2 | – | 1. Huntsman, 2. Champion, *3. Battlemage*, *4. Berserker* |
+| Archer | bow | foot 5 | – | Lv 10 Skill +4 | – | 1. Marksman, 2. Paviser, *3. Commando* |
+| Rogue | sword | foot 6 | Steal, Lockpick | Lv 10 Evasion | – | 1. Assassin, 2. Phantom, *3. Swashbuckler* |
+| Corsair | sword | foot 5 | Swimming, Loot | Lv 10 Sea Legs | – | 1. Swashbuckler, 2. Mariner, *3. Champion* |
+| Brute | axe | foot 5 | Climbing, Loot | Lv 10 Highlander | – | 1. Berserker, 2. Gladiator, *3. Swashbuckler*, *4. Champion*, *5. Huntsman* |
+| Tracker | bow | foot 5 | Forester | Lv 10 Ambush | – | 1. Huntsman, 2. Assassin, *3. Druid* |
+| Guard | spear | heavy 4 | Braced | Lv 10 Defense +2 | – | 1. Juggernaut, 2. Vanguard, *3. Stalwart* |
+| Sentry | bow | heavy 4 | Braced | Lv 10 Max HP +5 | – | 1. Juggernaut, 2. Paviser, *3. Commando* |
+| Bruiser | axe | heavy 4 | Braced | Lv 10 Ram | – | 1. Vanguard, 2. Juggernaut, *3. Champion* |
+| Warder | staff | heavy 4 | Braced | Lv 10 Max MP +5 | – | 1. Stalwart, 2. Battlemage, *3. Chaplain* |
+| Mage | staff | foot 5 | – | Lv 10 Magic +2 | – | 1. Sorcerer, 2. Wizard, *3. Battlemage*, *4. Spellsword* |
+| Monk | staff | foot 5 | – | Lv 10 Serenity | – | 1. Chaplain, 2. Wizard, *3. Stalwart*, *4. Druid* |
+| Occultist | staff | foot 5 | Hex | Lv 10 Blood Magic | – | 1. Warlock, 2. Witch, *3. Sorcerer*, *4. Wizard* |
+| Shaman | staff | foot 5 | – | Lv 10 Attunement | – | 1. Druid, 2. Battlemage, *3. Wizard*, *4. Warlock* |
 
 ### Tier 2
 
-| Class | Weapons | Move | Innate | Learned | Caps (not 20) | Promotion bonus | Promotes from (slot) |
+| Class | Weapons | Move, MOV | Innate | Learned | Caps (not 20) | Promotion bonus | Promotes from (slot) |
 |---|---|---|---|---|---|---|---|
-| Swordmaster | sword | foot | Crit +20, Way of the Sword | Lv 20 Flow | STR 24, INT 22, DEX 29, AGI 30, DEF 23 | HP +3, MP +2, STR +2, DEX +3, AGI +3, DEF +1 | Swordsman (1), Fencer (3) |
-| Champion | sword, axe | foot | Veteran | Lv 20 Parry | STR 27, INT 22, DEX 27, AGI 26, DEF 26 | HP +5, MP +2, STR +2, DEX +1, AGI +1, DEF +2 | Swordsman (2), Axeman (2), Corsair (3), Bruiser (3), Fencer (4), Brute (4) |
-| Hoplite | spear | foot | Crit +10, Phalanx | Lv 20 Discipline | STR 26, INT 23, DEX 28, AGI 25, DEF 27 | HP +4, MP +2, STR +2, DEX +1, AGI +1, DEF +3 | Footman (1) |
-| Gladiator | spear, axe | foot | Climbing, Solo Fighter, Loot | Lv 20 Crowd Pleaser | STR 28, DEX 26, AGI 25, DEF 27 | HP +4, MP +2, STR +3, DEX +1, AGI +1, DEF +2 | Skirmisher (2), Brute (2) |
-| Commando | spear, bow | foot | Skirmish | Lv 20 Quick Draw | STR 25, INT 23, DEX 29, AGI 28, DEF 23 | HP +3, MP +2, STR +2, DEX +2, AGI +3, DEF +1 | Footman (2), Archer (3), Sentry (3) |
-| Marksman | bow | foot | Bow Range +1, Crit +5 | Lv 20 Precision | STR 27, INT 23, DEX 30, AGI 27, DEF 25 | HP +3, MP +2, STR +2, DEX +3, AGI +2, DEF +1 | Archer (1) |
-| Assassin | sword, bow | foot | Forester, Steal, Lockpick, Killing Machine | Lv 20 Coup de Grâce | STR 21, INT 23, DEX 30, AGI 29 | HP +2, MP +2, STR +1, DEX +3, AGI +3, LCK +2 | Rogue (1), Tracker (2) |
-| Phantom | sword | foot | Steal, Lockpick, Vault | Lv 20 Pathfinder | INT 24, DEX 28, AGI 30 | HP +2, MP +2, DEX +2, AGI +4, LCK +3 | Rogue (2) |
-| Swashbuckler | sword, axe | foot | Swimming, Pass, Loot | Lv 20 Celerity | STR 26, INT 23, DEX 27, AGI 29, DEF 22 | HP +4, MP +2, STR +2, DEX +2, AGI +2, DEF +1 | Corsair (1), Fencer (2), Rogue (3), Brute (3), Swordsman (4) |
-| Mariner | sword, spear | foot | Swimming, Boarder, Loot | Lv 20 Harpoon | STR 28, INT 22, DEX 25, AGI 27, DEF 24 | HP +5, MP +2, STR +2, DEX +1, AGI +2, DEF +1 | Skirmisher (1), Corsair (2) |
-| Berserker | axe | foot | Climbing, Crit +15, Frenzy, Loot | Lv 20 Rampage | STR 30, INT 21, DEX 25, AGI 28, DEF 23 | HP +4, MP +2, STR +3, DEX +1, AGI +2, DEF +1 | Brute (1), Axeman (4) |
-| Huntsman | bow, axe | foot | Forester, Brawn | Lv 20 Big Game | STR 29, INT 21, DEX 26, AGI 25, DEF 25 | HP +6, MP +2, STR +3, DEX +1, DEF +1 | Axeman (1), Tracker (1), Brute (5) |
-| Juggernaut | spear, axe, bow | heavy | Braced, Deflection | Lv 20 Unstoppable | STR 29, INT 21, DEX 27, AGI 23, DEF 30 | HP +4, MP +2, STR +2, DEF +4 | Guard (1), Sentry (1), Bruiser (2) |
-| Vanguard | spear, sword, axe | heavy | Braced, Triangle Adept | Lv 20 Master at Arms | STR 29, INT 23, DEX 28, AGI 24, DEF 29 | HP +4, MP +2, STR +3, DEX +1, DEF +3 | Bruiser (1), Guard (2), Skirmisher (3) |
-| Paviser | bow, sword, spear | heavy | Braced, Bulwark | Lv 20 Mantlet | STR 27, INT 22, DEX 29, AGI 22, DEF 30 | HP +3, MP +2, STR +2, DEX +2, DEF +3 | Archer (2), Sentry (2), Footman (3) |
-| Stalwart | staff, sword, spear | heavy | Braced, Mana Plate | Lv 20 Arcane Aegis | STR 26, INT 28, DEX 26, AGI 22, DEF 29 | HP +4, MP +4, INT +2, DEF +3 | Warder (1), Guard (3), Monk (3) |
-| Sorcerer | staff, sword | foot | Spell Range +1 | Lv 20 Spellburn | STR 23, INT 30, DEX 28, AGI 26, DEF 21 | HP +2, MP +6, INT +3, DEX +1, AGI +1 | Mage (1), Occultist (3) |
-| Chaplain | staff, spear | foot | Exorcism | Lv 20 Prayer | STR 24, INT 27, DEX 26, AGI 24, DEF 26 | HP +3, MP +6, INT +2, AGI +1, LCK +2 | Monk (1), Warder (3), Footman (4) |
-| Wizard | staff | foot | Mana Thrift, Crit +5 | Lv 20 Double Cast | INT 29, DEX 28, AGI 27, DEF 23 | HP +2, MP +8, INT +2, AGI +1, LCK +1 | Mage (2), Monk (2), Shaman (3), Occultist (4) |
-| Warlock | staff | foot | Hex, Crit +10, Bloodwell | Lv 20 Martyrdom | STR 23, INT 29, DEX 26, AGI 25, DEF 23 | HP +6, MP +5, INT +2, DEF +1 | Occultist (1), Shaman (4) |
-| Witch | staff | foot | Flying, Hex | Lv 20 Hexcraft | INT 28, DEX 26, AGI 28 | HP +2, MP +6, INT +2, AGI +3, LCK +1 | Occultist (2) |
-| Battlemage | staff, axe | foot | Arcane Hide | Lv 20 Runeblow | STR 27, INT 25, DEX 26, AGI 24, DEF 26 | HP +4, MP +4, STR +2, INT +2, DEF +2 | Warder (2), Shaman (2), Axeman (3), Mage (3) |
-| Spellsword | staff, sword | foot | Imbue | Lv 20 Flourish | STR 25, INT 26, DEX 27, AGI 27, DEF 23 | HP +3, MP +4, STR +2, INT +2, DEX +1, AGI +2 | Fencer (1), Swordsman (3), Mage (4) |
-| Druid | staff, bow | foot | – | – | STR 26, INT 26, DEX 25, AGI 26, DEF 24 | HP +4, MP +4, STR +2, INT +2, AGI +2 | Shaman (1), Tracker (3), Monk (4) |
+| Swordmaster | sword | foot 6 | Crit +20, Way of the Sword | Lv 20 Flow | STR 24, INT 22, DEX 29, AGI 30, DEF 23 | HP +3, MP +2, STR +2, DEX +3, AGI +3, DEF +1 | Swordsman (1), Fencer (3) |
+| Champion | sword, axe | foot 6 | Veteran | Lv 20 Parry | STR 27, INT 22, DEX 27, AGI 26, DEF 26 | HP +5, MP +2, STR +2, DEX +1, AGI +1, DEF +2 | Swordsman (2), Axeman (2), Corsair (3), Bruiser (3), Fencer (4), Brute (4) |
+| Hoplite | spear | foot 6 | Crit +10, Phalanx | Lv 20 Discipline | STR 26, INT 23, DEX 28, AGI 25, DEF 27 | HP +4, MP +2, STR +2, DEX +1, AGI +1, DEF +3 | Footman (1) |
+| Gladiator | spear, axe | foot 6 | Climbing, Solo Fighter, Loot | Lv 20 Crowd Pleaser | STR 28, DEX 26, AGI 25, DEF 27 | HP +4, MP +2, STR +3, DEX +1, AGI +1, DEF +2 | Skirmisher (2), Brute (2) |
+| Commando | spear, bow | foot 6 | Skirmish | Lv 20 Quick Draw | STR 25, INT 23, DEX 29, AGI 28, DEF 23 | HP +3, MP +2, STR +2, DEX +2, AGI +3, DEF +1 | Footman (2), Archer (3), Sentry (3) |
+| Marksman | bow | foot 6 | Bow Range +1, Crit +5 | Lv 20 Precision | STR 27, INT 23, DEX 30, AGI 27, DEF 25 | HP +3, MP +2, STR +2, DEX +3, AGI +2, DEF +1 | Archer (1) |
+| Assassin | sword, bow | foot 6 | Forester, Steal, Lockpick, Killing Machine | Lv 20 Coup de Grâce | STR 21, INT 23, DEX 30, AGI 29 | HP +2, MP +2, STR +1, DEX +3, AGI +3, LCK +2 | Rogue (1), Tracker (2) |
+| Phantom | sword | foot 6 | Steal, Lockpick, Vault | Lv 20 Pathfinder | INT 24, DEX 28, AGI 30 | HP +2, MP +2, DEX +2, AGI +4, LCK +3 | Rogue (2) |
+| Swashbuckler | sword, axe | foot 6 | Swimming, Pass, Loot | Lv 20 Celerity | STR 26, INT 23, DEX 27, AGI 29, DEF 22 | HP +4, MP +2, STR +2, DEX +2, AGI +2, DEF +1 | Corsair (1), Fencer (2), Rogue (3), Brute (3), Swordsman (4) |
+| Mariner | sword, spear | foot 6 | Swimming, Boarder, Loot | Lv 20 Harpoon | STR 28, INT 22, DEX 25, AGI 27, DEF 24 | HP +5, MP +2, STR +2, DEX +1, AGI +2, DEF +1 | Skirmisher (1), Corsair (2) |
+| Berserker | axe | foot 6 | Climbing, Crit +15, Frenzy, Loot | Lv 20 Rampage | STR 30, INT 21, DEX 25, AGI 28, DEF 23 | HP +4, MP +2, STR +3, DEX +1, AGI +2, DEF +1 | Brute (1), Axeman (4) |
+| Huntsman | bow, axe | foot 6 | Forester, Brawn | Lv 20 Big Game | STR 29, INT 21, DEX 26, AGI 25, DEF 25 | HP +6, MP +2, STR +3, DEX +1, DEF +1 | Axeman (1), Tracker (1), Brute (5) |
+| Juggernaut | spear, axe, bow | heavy 5 | Braced, Deflection | Lv 20 Unstoppable | STR 29, INT 21, DEX 27, AGI 23, DEF 30 | HP +4, MP +2, STR +2, DEF +4 | Guard (1), Sentry (1), Bruiser (2) |
+| Vanguard | spear, sword, axe | heavy 5 | Braced, Triangle Adept | Lv 20 Master at Arms | STR 29, INT 23, DEX 28, AGI 24, DEF 29 | HP +4, MP +2, STR +3, DEX +1, DEF +3 | Bruiser (1), Guard (2), Skirmisher (3) |
+| Paviser | bow, sword, spear | heavy 5 | Braced, Bulwark | Lv 20 Mantlet | STR 27, INT 22, DEX 29, AGI 22, DEF 30 | HP +3, MP +2, STR +2, DEX +2, DEF +3 | Archer (2), Sentry (2), Footman (3) |
+| Stalwart | staff, sword, spear | heavy 5 | Braced, Mana Plate | Lv 20 Arcane Aegis | STR 26, INT 28, DEX 26, AGI 22, DEF 29 | HP +4, MP +4, INT +2, DEF +3 | Warder (1), Guard (3), Monk (3) |
+| Sorcerer | staff, sword | foot 6 | Spell Range +1 | Lv 20 Spellburn | STR 23, INT 30, DEX 28, AGI 26, DEF 21 | HP +2, MP +6, INT +3, DEX +1, AGI +1 | Mage (1), Occultist (3) |
+| Chaplain | staff, spear | foot 6 | Exorcism | Lv 20 Prayer | STR 24, INT 27, DEX 26, AGI 24, DEF 26 | HP +3, MP +6, INT +2, AGI +1, LCK +2 | Monk (1), Warder (3), Footman (4) |
+| Wizard | staff | foot 6 | Mana Thrift, Crit +5 | Lv 20 Double Cast | INT 29, DEX 28, AGI 27, DEF 23 | HP +2, MP +8, INT +2, AGI +1, LCK +1 | Mage (2), Monk (2), Shaman (3), Occultist (4) |
+| Warlock | staff | foot 6 | Hex, Crit +10, Bloodwell | Lv 20 Martyrdom | STR 23, INT 29, DEX 26, AGI 25, DEF 23 | HP +6, MP +5, INT +2, DEF +1 | Occultist (1), Shaman (4) |
+| Witch | staff | foot 6 | Flying, Hex | Lv 20 Hexcraft | INT 28, DEX 26, AGI 28 | HP +2, MP +6, INT +2, AGI +3, LCK +1 | Occultist (2) |
+| Battlemage | staff, axe | foot 6 | Arcane Hide | Lv 20 Runeblow | STR 27, INT 25, DEX 26, AGI 24, DEF 26 | HP +4, MP +4, STR +2, INT +2, DEF +2 | Warder (2), Shaman (2), Axeman (3), Mage (3) |
+| Spellsword | staff, sword | foot 6 | Imbue | Lv 20 Flourish | STR 25, INT 26, DEX 27, AGI 27, DEF 23 | HP +3, MP +4, STR +2, INT +2, DEX +1, AGI +2 | Fencer (1), Swordsman (3), Mage (4) |
+| Druid | staff, bow | foot 6 | – | – | STR 26, INT 26, DEX 25, AGI 26, DEF 24 | HP +4, MP +4, STR +2, INT +2, AGI +2 | Shaman (1), Tracker (3), Monk (4) |
 
 ### Special (no promotion)
 
-| Class | Weapons | Move | Innate | Learned | Caps (not 20) | Rides as |
+| Class | Weapons | Move, MOV | Innate | Learned | Caps (not 20) | Rides as |
 |---|---|---|---|---|---|---|
-| Performer | sword | foot | Dance | Lv 10 Footwork, Lv 20 Encore | INT 25, DEX 28, AGI 30 | – |
-| Flagbearer | spear | foot | Inspire | Lv 10 Muster, Lv 20 Hold the Line | STR 24, INT 25, DEX 24, AGI 21, DEF 27 | – |
-| Merchant | axe | foot | Bargain, Inventory | Lv 20 Golden Arm | STR 25, INT 25, DEX 25, AGI 23, DEF 23 | – |
+| Performer | sword | foot 5 | Dance | Lv 10 Footwork, Lv 20 Encore | INT 25, DEX 28, AGI 30 | – |
+| Flagbearer | spear | foot 5 | Inspire | Lv 10 Muster, Lv 20 Hold the Line | STR 24, INT 25, DEX 24, AGI 21, DEF 27 | – |
+| Merchant | axe | foot 5 | Bargain, Inventory | Lv 20 Golden Arm | STR 25, INT 25, DEX 25, AGI 23, DEF 23 | – |
 
 ### Trainees (tier 0)
 
-| Class | Weapons | Move | Innate | Learned | Caps (not 20) | Promotes to / skips to |
+| Class | Weapons | Move, MOV | Innate | Learned | Caps (not 20) | Promotes to / skips to |
 |---|---|---|---|---|---|---|
-| Forager | bow | foot | – | Lv 10 Forage | – | 1. Archer, 2. Tracker, *3. Sentry* / 1. Marksman, 2. Huntsman, *3. Druid* |
-| Lass | spear | foot | – | Lv 10 Flee, Lv 20 Underdog | – | 1. Footman, 2. Guard, *3. Skirmisher* / 1. Mariner, 2. Hoplite, *3. Gladiator* |
-| Rascal | axe | foot | – | Lv 10 Cornered, Lv 20 Unbreakable | – | 1. Axeman, 2. Brute, *3. Bruiser* / 1. Gladiator, 2. Vanguard, *3. Champion* |
-| Urchin | sword | foot | – | Lv 10 Forgettable, Lv 20 Scamper | – | 1. Rogue, 2. Corsair, *3. Swordsman* / 1. Assassin, 2. Swordmaster, *3. Swashbuckler* |
-| Lady | staff | foot | – | Lv 10 Pristine, Lv 20 Healer | – | 1. Mage, 2. Monk, *3. Warder* / 1. Chaplain, 2. Wizard, *3. Battlemage* |
-| Farmhand | spear | foot | – | Lv 10 Hale and Hearty | – | 1. Skirmisher, 2. Footman, *3. Guard* / 1. Mariner, 2. Paviser, *3. Chaplain* |
-| Woodcutter | axe | foot | – | Lv 10 Woodsplitter, Lv 20 Cleave | – | 1. Axeman, 2. Bruiser, *3. Brute* / 1. Huntsman, 2. Vanguard, *3. Champion* |
-| Gent | sword | foot | – | Lv 20 Dazzle | – | 1. Fencer, 2. Swordsman, *3. Corsair* / 1. Swashbuckler, 2. Phantom, *3. Spellsword* |
-| Elder | staff | foot | – | Lv 10 Meditation | – | 1. Shaman, 2. Monk, *3. Occultist* / 1. Druid, 2. Wizard, *3. Warlock* |
+| Forager | bow | foot 5 | – | Lv 10 Forage | – | 1. Archer, 2. Tracker, *3. Sentry* / 1. Marksman, 2. Huntsman, *3. Druid* |
+| Lass | spear | foot 5 | – | Lv 10 Flee, Lv 20 Underdog | – | 1. Footman, 2. Guard, *3. Skirmisher* / 1. Mariner, 2. Hoplite, *3. Gladiator* |
+| Rascal | axe | foot 5 | – | Lv 10 Cornered, Lv 20 Unbreakable | – | 1. Axeman, 2. Brute, *3. Bruiser* / 1. Gladiator, 2. Vanguard, *3. Champion* |
+| Urchin | sword | foot 5 | – | Lv 10 Forgettable, Lv 20 Scamper | – | 1. Rogue, 2. Corsair, *3. Swordsman* / 1. Assassin, 2. Swordmaster, *3. Swashbuckler* |
+| Lady | staff | foot 5 | – | Lv 10 Pristine, Lv 20 Healer | – | 1. Mage, 2. Monk, *3. Warder* / 1. Chaplain, 2. Wizard, *3. Battlemage* |
+| Farmhand | spear | foot 5 | – | Lv 10 Hale and Hearty | – | 1. Skirmisher, 2. Footman, *3. Guard* / 1. Mariner, 2. Paviser, *3. Chaplain* |
+| Woodcutter | axe | foot 5 | – | Lv 10 Woodsplitter, Lv 20 Cleave | – | 1. Axeman, 2. Bruiser, *3. Brute* / 1. Huntsman, 2. Vanguard, *3. Champion* |
+| Gent | sword | foot 5 | – | Lv 20 Dazzle | – | 1. Fencer, 2. Swordsman, *3. Corsair* / 1. Swashbuckler, 2. Phantom, *3. Spellsword* |
+| Elder | staff | foot 4 | – | Lv 10 Meditation | – | 1. Shaman, 2. Monk, *3. Occultist* / 1. Druid, 2. Wizard, *3. Warlock* |
 
 ## Mounted classes
 
@@ -91,7 +94,7 @@ ignore them). Default promotion bonus: HP +3, MP +3, STR +1, DEX +1, AGI +1, DEF
 Line: sword → Gallant, spear → Jouster, axe → Charger, bow → Outrider, staff → Wayfarer.
 Riders: refuses heavy, ship, spirit, horse. Mount skills: Canto.
 
-| Class | Weapons | Move | Innate | Learned | Caps (not 20) | Promotes to |
+| Class | Weapons | Move, MOV | Innate | Learned | Caps (not 20) | Promotes to |
 |---|---|---|---|---|---|---|
 | Gallant | sword | horse | – | Lv 10 Dressage | – | Chevalier, Spellknight, Sagittary |
 | Jouster | spear | horse | – | Lv 10 Charge | – | Chevalier, Paladin, Hussar |
@@ -99,7 +102,7 @@ Riders: refuses heavy, ship, spirit, horse. Mount skills: Canto.
 | Charger | axe | horse | – | Lv 10 Battering | – | Cataphract, Ravager, Harbinger |
 | Wayfarer | staff | horse | – | Lv 10 Luck +4 | – | Spellknight, Paladin, Harbinger |
 
-| Class | Weapons | Move | Innate | Learned | Caps (not 20) | Promotion bonus | Promotes from |
+| Class | Weapons | Move, MOV | Innate | Learned | Caps (not 20) | Promotion bonus | Promotes from |
 |---|---|---|---|---|---|---|---|
 | Chevalier | sword, spear | horse | Escort | Lv 20 Gallop | STR 24, INT 22, DEX 24, AGI 22, DEF 22 | HP +3, MP +2, STR +2, DEX +1, AGI +1, DEF +2 | Gallant, Jouster |
 | Hussar | bow, spear | horse | Forced March | Lv 20 Full Tilt | STR 24, DEX 24, AGI 24, DEF 22 | HP +3, MP +2, STR +1, DEX +2, AGI +2, DEF +1 | Outrider, Jouster |
@@ -115,11 +118,11 @@ Riders: refuses heavy, ship, spirit, horse. Mount skills: Canto.
 Line: spear → Flier.
 Riders: female only; refuses heavy, ship, spirit, horse. Mount skills: Canto.
 
-| Class | Weapons | Move | Innate | Learned | Caps (not 20) | Promotes to |
+| Class | Weapons | Move, MOV | Innate | Learned | Caps (not 20) | Promotes to |
 |---|---|---|---|---|---|---|
 | Flier | spear | flying | – | Lv 10 Aloft | – | Whitewing, Skysinger |
 
-| Class | Weapons | Move | Innate | Learned | Caps (not 20) | Promotion bonus | Promotes from |
+| Class | Weapons | Move, MOV | Innate | Learned | Caps (not 20) | Promotion bonus | Promotes from |
 |---|---|---|---|---|---|---|---|
 | Whitewing | spear, sword | flying | From Above | Lv 20 Skydance | STR 22, INT 22, DEX 24, AGI 28, DEF 22 | HP +3, MP +3, STR +1, DEX +1, AGI +1, DEF +1 *(default)* | Flier |
 | Skysinger | spear, staff | flying | Skysong | Lv 20 Heavenly Casting | INT 24, DEX 24, AGI 26 | HP +3, MP +3, STR +1, DEX +1, AGI +1, DEF +1 *(default)* | Flier |
@@ -129,11 +132,11 @@ Riders: female only; refuses heavy, ship, spirit, horse. Mount skills: Canto.
 Line: axe → Drakerider.
 Riders: refuses heavy, ship, spirit, horse. Mount skills: Canto, Fang.
 
-| Class | Weapons | Move | Innate | Learned | Caps (not 20) | Promotes to |
+| Class | Weapons | Move, MOV | Innate | Learned | Caps (not 20) | Promotes to |
 |---|---|---|---|---|---|---|
 | Drakerider | axe | drake | – | Lv 10 Low Profile | – | Dragoon, Scaleknight |
 
-| Class | Weapons | Move | Innate | Learned | Caps (not 20) | Promotion bonus | Promotes from |
+| Class | Weapons | Move, MOV | Innate | Learned | Caps (not 20) | Promotion bonus | Promotes from |
 |---|---|---|---|---|---|---|---|
 | Dragoon | axe, spear | drake | Wyrmbane | Lv 20 Rend | STR 26, DEX 26, AGI 24, DEF 24 | HP +3, MP +3, STR +1, DEX +1, AGI +1, DEF +1 *(default)* | Drakerider |
 | Scaleknight | sword, axe | drake, heavy | Ironscale | Lv 20 Tail Slam | STR 26, INT 22, DEX 24, AGI 22, DEF 28 | HP +3, MP +3, STR +1, DEX +1, AGI +1, DEF +1 *(default)* | Drakerider |
@@ -143,11 +146,11 @@ Riders: refuses heavy, ship, spirit, horse. Mount skills: Canto, Fang.
 Line: staff → Pilgrim.
 Riders: refuses heavy, ship, spirit, horse. Mount skills: Canto.
 
-| Class | Weapons | Move | Innate | Learned | Caps (not 20) | Promotes to |
+| Class | Weapons | Move, MOV | Innate | Learned | Caps (not 20) | Promotes to |
 |---|---|---|---|---|---|---|
 | Pilgrim | staff | camel | – | Lv 10 Mirage | – | Magus, Faris |
 
-| Class | Weapons | Move | Innate | Learned | Caps (not 20) | Promotion bonus | Promotes from |
+| Class | Weapons | Move, MOV | Innate | Learned | Caps (not 20) | Promotion bonus | Promotes from |
 |---|---|---|---|---|---|---|---|
 | Magus | staff, bow | camel | Mana Flow | Lv 20 Mana Burn | INT 26, DEX 26, AGI 22, DEF 22 | HP +3, MP +3, STR +1, DEX +1, AGI +1, DEF +1 *(default)* | Pilgrim |
 | Faris | staff, sword | camel | Sacred Blade | Lv 20 Divine Protection | STR 24, INT 24, DEX 26, AGI 22, DEF 24 | HP +3, MP +3, STR +1, DEX +1, AGI +1, DEF +1 *(default)* | Pilgrim |
@@ -158,11 +161,11 @@ Line: bow → Packrunner.
 Bear (variant): bow → Beastmaster.
 Riders: promoted only; refuses heavy, ship, spirit, horse. Mount skills: Forester, Drag Back, Fang.
 
-| Class | Weapons | Move | Innate | Learned | Caps (not 20) | Promotes to |
+| Class | Weapons | Move, MOV | Innate | Learned | Caps (not 20) | Promotes to |
 |---|---|---|---|---|---|---|
 | Packrunner | bow | foot | – | Lv 10 Pack Hunter | – | Alpha, Beastmaster |
 
-| Class | Weapons | Move | Innate | Learned | Caps (not 20) | Promotion bonus | Promotes from |
+| Class | Weapons | Move, MOV | Innate | Learned | Caps (not 20) | Promotion bonus | Promotes from |
 |---|---|---|---|---|---|---|---|
 | Alpha | bow, sword | foot | Pragmatist | Lv 20 Feast | STR 26, DEX 24, AGI 24, DEF 22 | HP +3, MP +3, STR +1, DEX +1, AGI +1, DEF +1 *(default)* | Packrunner |
 | Beastmaster | spear, bow | foot | Beast Tamer | – | STR 24, INT 22, DEX 26, AGI 24, DEF 24 | HP +3, MP +3, STR +1, DEX +1, AGI +1, DEF +1 *(default)* | Packrunner |
@@ -172,7 +175,7 @@ Riders: promoted only; refuses heavy, ship, spirit, horse. Mount skills: Foreste
 Line: axe → Reaper.
 Riders: promoted only; refuses heavy, ship, spirit, horse. Mount skills: Canto.
 
-| Class | Weapons | Move | Innate | Learned | Caps (not 20) | Promotion bonus | Promotes from |
+| Class | Weapons | Move, MOV | Innate | Learned | Caps (not 20) | Promotion bonus | Promotes from |
 |---|---|---|---|---|---|---|---|
 | Reaper | axe | flying | Reap | Lv 20 Death's Toll | STR 24, INT 24, DEX 26, AGI 24 | HP +3, MP +3, STR +1, DEX +1, AGI +1, DEF +1 *(default)* | *(promoted riders only)* |
 
@@ -181,7 +184,7 @@ Riders: promoted only; refuses heavy, ship, spirit, horse. Mount skills: Canto.
 Line: sword → Stormer.
 Riders: promoted only; refuses heavy, ship, spirit, horse. Mount skills: Canto, Talon.
 
-| Class | Weapons | Move | Innate | Learned | Caps (not 20) | Promotion bonus | Promotes from |
+| Class | Weapons | Move, MOV | Innate | Learned | Caps (not 20) | Promotion bonus | Promotes from |
 |---|---|---|---|---|---|---|---|
 | Stormer | sword, axe | flying | Dogfighter | Lv 20 Raking Talons | STR 26, DEX 22, AGI 22, DEF 24 | HP +3, MP +3, STR +1, DEX +1, AGI +1, DEF +1 *(default)* | *(promoted riders only)* |
 
@@ -190,16 +193,16 @@ Riders: promoted only; refuses heavy, ship, spirit, horse. Mount skills: Canto, 
 Line: bow → Mahout.
 Riders: promoted only; refuses heavy, ship, spirit, horse. Mount skills: Tusk.
 
-| Class | Weapons | Move | Innate | Learned | Caps (not 20) | Promotion bonus | Promotes from |
+| Class | Weapons | Move, MOV | Innate | Learned | Caps (not 20) | Promotion bonus | Promotes from |
 |---|---|---|---|---|---|---|---|
 | Mahout | bow | horse | – | – | STR 30, INT 22, DEX 24, DEF 30 | HP +3, MP +3, STR +1, DEX +1, AGI +1, DEF +1 *(default)* | *(promoted riders only)* |
 
 ## Other classes
 
-| Class | Weapons | Move | Innate | Learned | Caps (not 20) | Notes |
+| Class | Weapons | Move, MOV | Innate | Learned | Caps (not 20) | Notes |
 |---|---|---|---|---|---|---|
-| Galley | bow | ship | – | – | – | ship |
-| Wraith | sword | spirit | – | – | – | – |
+| Galley | bow | ship 6 | – | – | – | ship |
+| Wraith | sword | spirit 5 | – | – | – | – |
 | Beast | – | foot | Feral | – | – | creature |
 | Steed | – | foot | – | – | – | creature |
 

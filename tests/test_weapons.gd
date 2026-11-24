@@ -58,7 +58,7 @@ func test_trait_at_fifty_kills() -> void:
 
 
 func test_mys_adds_to_int() -> void:
-	var stats := {"hp": 30, "str": 2, "int": 6, "dex": 5, "agi": 5, "lck": 0, "def": 2, "mov": 5}
+	var stats := {"hp": 30, "str": 2, "int": 6, "dex": 5, "agi": 5, "lck": 0, "def": 2}
 	var mage := Unit.create("Mage", Unit.Team.PLAYER, Vector2i(2, 2), stats.merged({"class": "Mage",
 		"items": ["Quarterstaff"], "spells": ["Ember", "Heal"]}))
 	var foe := Unit.create("Foe", Unit.Team.ENEMY, Vector2i(3, 2), stats.merged({"class": "Footman",
@@ -128,7 +128,7 @@ func test_natural_weapon_fights() -> void:
 	lord.natural_held = ""
 	check_eq(lord.weapon.name, "Fang", "with nothing else it's what the unit fights with")
 	var bow := Unit.create("Archer", Unit.Team.PLAYER, Vector2i(5, 7), {"class": "Archer", "items": ["Cheap Bow"],
-		"hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5, "mov": 5})
+		"hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5})
 	b.units_root.add_child(bow)
 	brig.set_cell(Vector2i(5, 8))
 	var fang := _fang(bow)
@@ -144,7 +144,7 @@ func test_master_at_arms_takes_up_natural_weapon() -> void:
 	var pair := await _duel()
 	var brig: Unit = pair[1]
 	var spearman := Unit.create("Spearman", Unit.Team.PLAYER, Vector2i(6, 7), {"class": "Vanguard",
-		"items": ["Cheap Spear"], "hp": 30, "str": 8, "dex": 6, "agi": 4, "lck": 2, "def": 8, "mov": 4})
+		"items": ["Cheap Spear"], "hp": 30, "str": 8, "dex": 6, "agi": 4, "lck": 2, "def": 8})
 	b.units_root.add_child(spearman)
 	brig.set_cell(Vector2i(6, 8))
 	spearman.learned.assign(["Master at Arms"])
@@ -233,7 +233,7 @@ func test_ai_weighs_natural_weapons() -> void:
 
 func _creature(species: String, extra := {}) -> Unit:
 	return Unit.create(species, Unit.Team.ENEMY, Vector2i(5, 7), {"class": "Beast", "race": species, "hp": 20, "str": 5,
-		"dex": 5, "agi": 5, "lck": 5, "def": 5, "mov": 6}.merged(extra, true))
+		"dex": 5, "agi": 5, "lck": 5, "def": 5}.merged(extra, true))
 
 
 func test_a_species_as_a_race() -> void:

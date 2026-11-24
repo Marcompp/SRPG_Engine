@@ -29,7 +29,7 @@ const ABILITIES: Array[String] = ["ship"]
 ## Fields that default to true: stored only as false (true removes them).
 const STORED_FALSE: Array[String] = ["rides"]
 ## Every field a class can have (see Classes), in the order a changed class writes them.
-const FIELDS: Array[String] = ["icon", "weapons", "move", "tags", "abilities", "capacity",
+const FIELDS: Array[String] = ["icon", "weapons", "move", "mov", "tags", "abilities", "capacity",
 	"skills", "learn", "promoted", "trainee", "creature", "rides", "promotes_to", "skips_to", "dismounts_to", "caps"]
 
 var doc := CfgDocument.open(CLASSES_FILE)
@@ -174,6 +174,8 @@ func problems() -> Array[String]:
 				say.call("unknown field \"%s\"" % key)
 		if not BattleMap.MOVE_TYPES.has(c.get("move", "")):
 			say.call("move must be one of %s" % ", ".join(BattleMap.MOVE_TYPES))
+		if c.has("mov") and not (c.mov is int and c.mov > 0):
+			say.call("mov must be a whole number above 0")
 		if c.has("icon") and not ClassIcon.ICONS.has(c.icon):
 			say.call("unknown icon %s" % c.icon)
 		for w in c.get("weapons", []):

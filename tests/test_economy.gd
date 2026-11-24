@@ -43,7 +43,7 @@ func test_funds_and_income() -> void:
 	check_eq(thief.gold, 0, "(it's gone)")
 	# Green allies don't fill your purse.
 	var ally := Unit.create("Ally", Unit.Team.ALLY, Vector2i(9, 9), {"class": "Brute", "items": ["Cheap Axe"],
-		"hp": 30, "str": 9, "dex": 60, "agi": 3, "lck": 0, "def": 3, "mov": 5})
+		"hp": 30, "str": 9, "dex": 60, "agi": 3, "lck": 0, "def": 3})
 	b.units_root.add_child(ally)
 	thief.set_cell(Vector2i(9, 8))
 	thief.hp = 1
@@ -437,7 +437,7 @@ func test_map_ranch_ride() -> void:
 	Campaign.select("princess")
 	await start_chapter(1)
 	var rider := Unit.create("Buyer", Unit.Team.PLAYER, Vector2i(1, 1), {"class": "Swordsman", "gender": "male",
-		"items": ["Cheap Sword"], "hp": 20, "str": 6, "dex": 6, "agi": 6, "lck": 0, "def": 3, "mov": 5})
+		"items": ["Cheap Sword"], "hp": 20, "str": 6, "dex": 6, "agi": 6, "lck": 0, "def": 3})
 	b.units_root.add_child(rider)
 	_ranch_at(rider.cell, {"mounts": [{"species": "Rouncey", "name": "Dobbin", "gender": "male", "level": 1},
 		{"species": "Rouncey", "name": "Bess", "gender": "female", "level": 1},
@@ -492,7 +492,7 @@ func test_map_ranch_ride() -> void:
 func test_map_ranch_guest_and_no_campaign() -> void:
 	var cell := Vector2i(2, 2)
 	var u := Unit.create("Visitor", Unit.Team.PLAYER, cell, {"class": "Swordsman", "gender": "male", "items": ["Cheap Sword"],
-		"hp": 20, "str": 6, "dex": 6, "agi": 6, "lck": 0, "def": 3, "mov": 5})
+		"hp": 20, "str": 6, "dex": 6, "agi": 6, "lck": 0, "def": 3})
 	b.units_root.add_child(u)
 	var horse := Mounts.generate("Rouncey", 1)
 	check(not Campaign.active, "a test map has no stable")
@@ -577,7 +577,7 @@ func test_prep_ranch() -> void:
 
 func test_map_ranch_survives_a_suspend() -> void:
 	var u := Unit.create("Buyer", Unit.Team.PLAYER, Vector2i(1, 1), {"class": "Swordsman", "gender": "male",
-		"items": ["Cheap Sword"], "hp": 20, "str": 6, "dex": 6, "agi": 6, "lck": 0, "def": 3, "mov": 5})
+		"items": ["Cheap Sword"], "hp": 20, "str": 6, "dex": 6, "agi": 6, "lck": 0, "def": 3})
 	b.units_root.add_child(u)
 	_ranch_at(u.cell, {"mounts": [{"species": "Rouncey", "name": "Dobbin", "level": 2}, {"species": "Rouncey", "name": "Bess", "level": 1},
 		{"species": "Camel", "name": "Sable", "level": 1}], "random": {"species": ["Rouncey"], "count": 1}})

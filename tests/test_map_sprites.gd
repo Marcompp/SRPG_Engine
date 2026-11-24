@@ -197,7 +197,7 @@ func test_map_sprites_wear_other_heads() -> void:
 func test_units_keep_their_heads() -> void:
 	check_eq(MapSprites.head_piece_problems(), [] as Array[String], "[heads] portrait names exported heads and portrait parts")
 	check(not MapSprites.HEAD_PIECES.is_empty(), "some heads have portrait pieces (the test needs one)")
-	var stats := {"class": "Archer", "items": [], "hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5, "mov": 5}
+	var stats := {"class": "Archer", "items": [], "hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5}
 	var hats: Array = MapSprites.HEAD_PIECES.Archer.hat
 	# A rolled portrait (a generic's) wears its first class's head, and that head's hat.
 	for i in 10:
@@ -591,7 +591,7 @@ func test_map_sprite_variants() -> void:
 	# Units are unarmed with no equipped weapon, else in its type's variant, and in their
 	# gender's variant.
 	var stats := {"class": "Footman", "items": ["Cheap Spear"], "gender": "female", "hp": 20, "str": 5, "dex": 5,
-		"agi": 5, "lck": 5, "def": 5, "mov": 5}
+		"agi": 5, "lck": 5, "def": 5}
 	var u := Unit.create("Spear", Unit.Team.ENEMY, Vector2i.ZERO, stats)
 	check_eq(MapSprites.look_for(u).get("variants", []), ["spear", "female"], "armed: its weapon's type and its gender")
 	u.items.clear()
@@ -772,7 +772,7 @@ func test_map_sprite_animation() -> void:
 
 func test_units_draw_their_sprites() -> void:
 	await _fresh_battle()
-	var stats := {"items": [], "hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5, "mov": 5}
+	var stats := {"items": [], "hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5}
 	var u := Unit.create("Spear", Unit.Team.ENEMY, Vector2i(1, 1), stats.merged({"class": "Footman"}))
 	b.units_root.add_child(u)
 	await process_frame
@@ -794,7 +794,7 @@ func test_units_draw_their_sprites() -> void:
 
 func test_units_animate() -> void:
 	await _fresh_battle()
-	var stats := {"items": [], "hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5, "mov": 5}
+	var stats := {"items": [], "hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5}
 	var u := Unit.create("Spear", Unit.Team.PLAYER, Vector2i(0, 0), stats.merged({"class": "Footman"}))
 	b.units_root.add_child(u)
 	clear_board([u])
@@ -1001,7 +1001,7 @@ func test_units_roll_their_colors() -> void:
 			break
 	var mixed := Races.roll_colors("Human", {"eye_l": "gold", "eye_r": "violet"})
 	check(mixed.eye_l == "gold" and mixed.eye_r == "violet", "hand-set odd eyes")
-	var stats := {"class": "Footman", "items": [], "hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5, "mov": 5}
+	var stats := {"class": "Footman", "items": [], "hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5}
 	var u := Unit.create("Lizal", Unit.Team.ENEMY, Vector2i.ZERO, stats.merged({"race": "Lizal", "colors": {"hair": "red"}}))
 	check(u.colors.hair == "red" and Races.DATA.Lizal.colors.skin.has(u.colors.skin), "a roster unit: set and rolled")
 	u.free()
@@ -1031,7 +1031,7 @@ func test_steeds_on_their_own() -> void:
 
 func test_units_wear_their_colors() -> void:
 	var stats := {"class": "Footman", "items": ["Cheap Spear", "Silver Spear"], "gender": "male", "hp": 20, "str": 5,
-		"dex": 5, "agi": 5, "lck": 5, "def": 5, "mov": 5,
+		"dex": 5, "agi": 5, "lck": 5, "def": 5,
 		"colors": {"skin": "dark", "hair": "red", "eye_l": "green", "eye_r": "blue"},
 		"mount": {"species": "Rouncey", "colors": {"fur": "grey", "mane": "white", "eye": "black", "hoof": "tan"}}}
 	var u := Unit.create("Rider", Unit.Team.PLAYER, Vector2i.ZERO, stats)
@@ -1070,7 +1070,7 @@ func test_units_wear_their_colors() -> void:
 
 func test_winged_races_wear_their_wings() -> void:
 	var stats := {"class": "Footman", "items": [], "gender": "female", "race": "Harpy", "hp": 20, "str": 5,
-		"dex": 5, "agi": 5, "lck": 5, "def": 5, "mov": 5, "colors": {"wings": "golden"}}
+		"dex": 5, "agi": 5, "lck": 5, "def": 5, "colors": {"wings": "golden"}}
 	var u := Unit.create("Valkyrie", Unit.Team.PLAYER, Vector2i.ZERO, stats)
 	var look := MapSprites.look_for(u)
 	check_eq(look.get("wings"), "golden", "its wings' color")
@@ -1117,6 +1117,6 @@ func test_spirits_hover_see_through() -> void:
 	check_eq(spirit.shadow.get_image().get_region(Rect2i(0, 0, cell, cell)).get_data(),
 		ground.shadow.get_image().get_region(Rect2i(0, 0, cell, cell)).get_data(), "the shadow as it is")
 	var u := Unit.create("Wisp", Unit.Team.ENEMY, Vector2i.ZERO, {"class": "Wraith", "hp": 20, "str": 5, "dex": 5,
-		"agi": 5, "lck": 5, "def": 5, "mov": 5})
+		"agi": 5, "lck": 5, "def": 5})
 	check_eq(MapSprites.look_for(u).get("move", ""), "spirit", "a spirit's look says so")
 	u.free()
