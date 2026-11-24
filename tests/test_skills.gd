@@ -34,6 +34,25 @@ func test_skill_sources_and_stats() -> void:
 	check(Skills.is_immune(lord, "Poison"), "and are immune to poison")
 
 
+func test_skills_remembered_until_a_source_changes() -> void:
+	var lord := unit_named("Lord")
+	var first := Skills.of(lord)
+	check(is_same(Skills.of(lord), first), "worked out once while nothing changes")
+	lord.learned.append("Celerity")  # in place: the same array
+	check(Skills.has(lord, "Celerity"), "a skill learned in place counts at once")
+	lord.items[0]["skills"] = ["Skill +2"]  # the equipped weapon, edited in place
+	check(Skills.has(lord, "Skill +2"), "so does a weapon's new skill")
+	lord.equip(1)
+	check(not Skills.has(lord, "Skill +2"), "and swapping weapons drops it")
+	lord.set_race("Troll")
+	check(Skills.has(lord, "Regeneration") and not Skills.has(lord, "Adaptable"), "a new race counts")
+	check(Skills.natural_weapons(lord).has("Tusk"), "and its natural weapons")
+	lord.statuses["Poison"] = 2
+	check(Skills.has(lord, "Poison"), "a new status counts")
+	lord.statuses.erase("Poison")
+	check(not Skills.has(lord, "Poison"), "and its end")
+
+
 func test_spells_from_levels_and_books() -> void:
 	var lord := unit_named("Lord")
 	lord.spells.assign(["Ember"])

@@ -403,6 +403,16 @@ static func of(u: Unit) -> Array[String]:
 		key = "%d|%s" % [u.get_instance_id(), u.weapon.get("skills", [])]
 		if _cache.has(key):
 			return _cache[key]
+	# Outside cached(): remembered on the unit while its sources and weapon stay the same
+	# (see _memo). The map reads stats (and so skills) of every unit every frame.
+	var memo := _memo(u)
+	var weapon_skills: Array = u.weapon.get("skills", [])
+	var by_weapon: Dictionary = memo.by_weapon
+	if by_weapon.has(weapon_skills):
+		var known: Array[String] = by_weapon[weapon_skills]
+		if _cache_depth > 0:
+			_cache[key] = known
+		return known
 	var result: Array[String] = []
 	for pair in _source_lists(u, true):
 		for skill: String in pair[0]:
@@ -410,9 +420,35 @@ static func of(u: Unit) -> Array[String]:
 				result.append(skill)
 	for skill in _switched_off(result):
 		result.erase(skill)
+	result.make_read_only()  # shared by every caller until the unit changes
+	by_weapon[weapon_skills.duplicate()] = result
 	if _cache_depth > 0:
 		_cache[key] = result
 	return result
+
+
+## What of() and natural_weapons() remember about `u`, worked out again whenever
+## anything they read changes: {"key": that snapshot, "innate": its own skills, flat and in
+## order (duplicates kept), "by_weapon": {weapon skills: of()}}. The snapshot is compared
+## by value, so lists changed in place (learned.append(), an item used up) count too, and
+## so does data edited under it (a class's skills). Nothing needs to clear it.
+static func _memo(u: Unit) -> Dictionary:
+	var key := _memo_key(u)
+	if u._skills_memo.get("key") == key:
+		return u._skills_memo
+	var innate := []
+	for pair in _source_lists(u, false):
+		innate.append_array(pair[0])
+	u._skills_memo = {"key": key.duplicate(true), "innate": innate, "by_weapon": {}}
+	return u._skills_memo
+
+
+## Everything _source_lists reads but the equipped weapon (the caller adds that).
+static func _memo_key(u: Unit) -> Array:
+	var class_skills: Array = Classes.DATA.get(u.unit_class, {}).get("skills", [])
+	var species_skills: Array = [] if u.mount.is_empty() else Mounts.species_data(u.mount.species).get("skills", [])
+	return [u.personal_skills, u.unit_class, class_skills, u.mount, species_skills, u.race,
+		Races.get_data(u.race).get("skills", []), u.learned, u.temporary_skills, u.items, u.statuses]
 
 
 ## Runs `work` with of() cached: for planning that weighs many fights (the AI) and
@@ -734,13 +770,12 @@ static func abilities(u: Unit) -> Array[String]:
 ## of(), which asks what's equipped.
 static func natural_weapons(u: Unit) -> Array[String]:
 	var result: Array[String] = []
-	for pair in _source_lists(u, false):
-		for skill: String in pair[0]:
-			if not get_data(skill).has("natural_weapons") or not unit_conditions_met(skill, u):
-				continue
-			for w: String in get_data(skill).natural_weapons:
-				if not result.has(w):
-					result.append(w)
+	for skill: String in _memo(u).innate:
+		if not get_data(skill).has("natural_weapons") or not unit_conditions_met(skill, u):
+			continue
+		for w: String in get_data(skill).natural_weapons:
+			if not result.has(w):
+				result.append(w)
 	return result
 
 

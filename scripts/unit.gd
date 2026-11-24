@@ -283,7 +283,8 @@ var intelligence := 0
 ## they're rebuilt from the fields they read. Add any new computed property here.
 ## Also skipped: transient animation state (see Game feel below).
 const SAVE_SKIP: Array[String] = ["mov", "max_hp", "max_mp", "weapon", "min_range", "max_range", "moving", "alive",
-	"lifted", "_shown_hp", "_flash", "_bob", "_sprite", "_sprite_for", "_frame", "focused", "_walk", "_anim", "facing", "faces"]
+	"lifted", "_shown_hp", "_flash", "_bob", "_sprite", "_sprite_for", "_frame", "focused", "_walk", "_anim", "facing", "faces",
+	"_skills_memo"]
 ## MOV from the roster and level-ups; `mov` adds the race's bonus (see Races), and is 0
 ## while a skill holds it in place (Stationed, Anchored; see free_mov).
 var base_mov := 5
@@ -378,6 +379,8 @@ var _bob := 0
 ## token then), and what that was made for, and the frame showing.
 var _sprite := {}
 var _sprite_for := ""
+## What Skills.of() remembers about it (see Skills._memo).
+var _skills_memo := {}
 var _frame := 0
 ## The animation showing (MapSprites: idle, selected, walk_down...), and the walk for
 ## the step it's taking while it moves along a path ("" when not walking).
