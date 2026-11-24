@@ -71,6 +71,18 @@ var _cycle_held := {}
 ## Q/E while choosing whom to attack: the next weapon or spell that reaches the target.
 ## Taken here, before the battle camera can use them for zooming.
 func _input(event: InputEvent) -> void:
+	# Q/E on the unit list: its page.
+	if battle.state == Battle.State.UNIT_LIST:
+		for action in ["zoom_out", "zoom_in"]:
+			if event.is_action_pressed(action):
+				if not _cycle_held.get(action, false):
+					battle.ui.unit_list.change_page(1 if action == "zoom_in" else -1)
+					Sound.play("cursor")
+				_cycle_held[action] = true
+				get_viewport().set_input_as_handled()
+			elif event.is_action_released(action):
+				_cycle_held[action] = false
+		return
 	if battle.state != Battle.State.TARGETING or targeting.mode not in ["attack", "spell"] \
 			or battle.ui.awaiting_confirm():
 		return
@@ -166,6 +178,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				list.move(dir.y)
 			elif dir.x != 0:
 				list.change_sort(dir.x)
+			elif next:
+				list.change_side(1)
 			elif accept and list.selected_unit():
 				close_unit_list()
 			elif info and list.selected_unit():
@@ -817,7 +831,8 @@ func close_status() -> void:
 func open_unit_list() -> void:
 	battle.state = Battle.State.UNIT_LIST
 	battle.ui.hide_info()
-	battle.ui.unit_list.open(battle.shown_units())
+	battle.ui.unit_list.open(battle.shown_units(),
+		"%s · %s" % [tr(Levels.get_level(Levels.selected).name), battle.turn_text()])
 
 
 ## Closes the list with the cursor on the unit selected in it.

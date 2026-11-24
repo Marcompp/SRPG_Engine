@@ -971,6 +971,7 @@ func test_generic_names_stay_hidden() -> void:
 	b.ui.status_screen.hide()
 	# The unit list and the unit card.
 	b.ui.unit_list.open(b.units())
+	b.ui.unit_list.select_unit(u)
 	check(b.ui.unit_list.units.has(u), "it's listed")
 	var listed: Array = []
 	var stack: Array[Node] = [b.ui.unit_list]

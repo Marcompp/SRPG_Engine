@@ -246,11 +246,25 @@ func test_unit_list() -> void:
 	var list: UnitListScreen = b.ui.unit_list
 	check_eq(b.state, b.State.UNIT_LIST, "map menu > Units opens the list")
 	check(list.visible, "list shown")
-	check_eq(list.units.size(), b.units().size(), "lists every unit on the map")
-	# Sort by level (column 2): highest first.
+	check_eq(list.all_units.size(), b.units().size(), "has every unit on the map")
+	check_eq(list.units.size(), b.units_of(Unit.Team.PLAYER).size(), "opens on the army")
+	# A: the next side.
+	await press(KEY_A)
+	check(not list.units.is_empty() and list.units.all(func(u: Unit) -> bool: return u.team == list.units[0].team)
+		and list.units[0].team != Unit.Team.PLAYER, "A shows another side")
+	# Q/E: the page.
+	for pressed in [true, false]:
+		var e := InputEventKey.new()
+		e.physical_keycode = KEY_E
+		e.keycode = KEY_E
+		e.pressed = pressed
+		b.input._input(e)
+	check_eq(list.PAGES[list.page], "Combat", "E: the next page")
+	check(list._heads.get_children().any(func(n: Label) -> bool: return n.text == "Atk"), "with its columns")
+	# Sort by level (the third column): highest first.
 	await press(KEY_RIGHT)
 	await press(KEY_RIGHT)
-	check_eq(list.COLUMNS[list.sort_col].key, "lv", "Right twice: sort by level")
+	check_eq(list.sort_key, "lv", "Right twice: sort by level")
 	var levels: Array = list.units.map(func(u): return u.level)
 	var sorted_levels := levels.duplicate()
 	sorted_levels.sort()

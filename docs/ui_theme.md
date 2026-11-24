@@ -62,8 +62,20 @@ laptops, ultrawide) show more map instead of bars. `UiLayer.root` follows the vi
 (1280x720 units at 16:9); HUD windows, the phase banner and the dialogue box anchor to
 it. Full-screen menus (status, unit list, options, the title screen and its menus, prep) keep their
 960x640 layouts in `UiLayer.frame`, centered, with a `backdrop()` reaching past it;
-laying them out for the wider screen is still to do, except the status screen (below)
-and the prep screen ([prep_screen.md](prep_screen.md)).
+laying them out for the wider screen is still to do, except the status screen (below),
+the unit list (below) and the prep screen ([prep_screen.md](prep_screen.md)).
+
+**Unit list at 16:9** (2026-11-23). Picked from three mockups (a paged ledger, a
+roster beside a detail panel, a field overview with a minimap): the ledger, after the
+GBA games and Radiant Dawn. Laid out in 1280x720 units like the status screen. Side tabs
+over the panel (Army, Allies, Enemies, Others, each only when it has units, then All;
+A steps through them), page tabs inside it (Stats, Combat, Items, Skills; Q/E). Every
+page starts with the unit's idle map sprite at 1x, name, class, level and HP (number and
+bar, orange under half); then Stats: STR to DEF and MOV (capped stats green, as on the
+status screen; a 0 the unit doesn't use greyed); Combat: equipped weapon, Rng, Atk, Hit,
+Avo, Crit; Items: equipped weapon, uses, everything else carried; Skills: visible skills
+and statuses. Left/Right picks the sort column among the page's; the sort stays when the
+page changes, named in the panel's corner beside the army's ready / done counts.
 
 **Status screen at 16:9** (2026-10-24). Laid out in 1280x720 units of its own
 (`StatusScreen.SIZE`), centered on the frame. Left column: a 288x240 portrait slot
