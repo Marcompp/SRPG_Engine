@@ -123,6 +123,7 @@ func test_families_and_variants() -> void:
 	check_eq(hippogryph.line, Mounts.FAMILIES.Gryphon.line, "the rest is inherited")
 	check(Array(Mounts.species_data("Rouncey").skills).has("Canto"), "Canto comes from the family")
 	check(not Array(Mounts.species_data("Warg").get("skills", [])).has("Canto"), "Beasts have none")
+	check(not Array(Mounts.species_data("Drake").get("skills", [])).has("Canto"), "nor do Drakes")
 	check_eq(Mounts.species_data("Pegasus").riders.refuse_tags, Mounts.DEFAULT_REFUSED, "default refused tags")
 	check(Mounts.species_data("Bear").riders.tier == "promoted" and Mounts.species_data("Bear").riders.refuse_tags.size() > 0,
 		"a variant's rider rules merge per rule")

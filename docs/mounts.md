@@ -247,7 +247,7 @@ and Drag Back as family skills. Rider rules are still per class (`mounts`), not 
 | Thestral (name tbd) | Flying | flying | Promoted; axe users (?) | ? | Reaper (Axe + ?) |
 | Gryphon | Flying | flying | Promoted; sword users (?) | ? | Stormer (name tbd) (Sword + Axe?) |
 | Elephant | Heavy | horse + heavy (like Cataphract) | Promoted; bow users | No | Mahout (Bow) |
-| Drake | Reptile | `drake` (see Clashes) | Axe users | Yes | Drakerider → Dragoon / Scaleknight |
+| Drake | Reptile | `drake` (see Clashes) | Axe users | No (dropped 2026-11-24, playtest) | Drakerider → Dragoon / Scaleknight |
 | Camel (added 2026-10-31) | Horse | `camel`: sand and dunes 0.7, otherwise as a horse | Staff users | Yes | Pilgrim → Magus (Staff + Bow) / Faris (Staff + Sword) |
 | Beast | – | ? (Forester) | Promoted; bow users | No | Beastmaster (Spear + Bow) |
 | Warg | – | ? (Forester) | Tier 1 bow users | No | Packrunner → Alpha (Bow + Axe?) / Beastmaster |

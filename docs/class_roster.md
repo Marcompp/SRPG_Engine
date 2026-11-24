@@ -130,7 +130,7 @@ Riders: female only; refuses heavy, ship, spirit, horse. Mount skills: Canto.
 ### Drake
 
 Line: axe → Drakerider.
-Riders: refuses heavy, ship, spirit, horse. Mount skills: Canto, Fang.
+Riders: refuses heavy, ship, spirit, horse. Mount skills: Fang.
 
 | Class | Weapons | Move, MOV | Innate | Learned | Caps (not 20) | Promotes to |
 |---|---|---|---|---|---|---|
