@@ -21,11 +21,11 @@ const STATS := {  # i18n
 
 const COMBAT := {  # i18n
 	"atk": "Attack: STR + the equipped weapon's might. Weapon triangle: +1 with advantage, -1 with disadvantage.",
-	"hit": "Base hit rate: weapon hit + DEX x2 + LCK / 2. The target's avoid is subtracted.",
+	"hit": "Base hit rate: weapon hit + DEX x2 + LCK / 2. The target's avoid is subtracted, and a weapon loses some for each tile beyond its minimum range.",
 	"avo": "Avoid: attack speed x2 + LCK, plus the terrain bonus (none for fliers and spirits).",
 	"crit": "Base critical rate: weapon crit + DEX / 2. The target's LCK is subtracted. Crits deal triple damage.",
 	"as": "Attack speed: AGI minus any weapon weight above STR. At 4 or more above the foe's, the unit attacks twice.",
-	"rng": "Distances the equipped weapon can strike at.",
+	"rng": "Distances the equipped weapon can strike at. Each tile beyond the minimum costs Hit (not for spells).",
 }
 
 const MOVE_TYPES := {  # i18n

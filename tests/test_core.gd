@@ -47,6 +47,39 @@ func test_bow_and_thrown_ranges() -> void:
 	check_eq(Combat.triangle(brig, archer), -1, "thrown axe loses to bow at range")
 
 
+## Weapons lose Combat.RANGE_HIT_PENALTY Hit per tile beyond their minimum range, in
+## the forecast and on counters too; spells don't.
+func test_hit_penalty_beyond_minimum_range() -> void:
+	var archer := unit_named("Archer")
+	var brig := unit_named("Brigand", Unit.Team.ENEMY)
+	clear_board([archer, brig])
+	var per: int = Combat.RANGE_HIT_PENALTY
+	check_eq(per, 15, "15 per tile (combat.cfg)")
+	brig.equip(brig.items.find(brig.items.filter(func(w): return w.name == "Hatchet")[0]))
+	archer.set_cell(Vector2i(5, 2))
+	brig.set_cell(Vector2i(6, 2))
+	check_eq(Combat.range_hit_penalty(brig, archer), 0, "a Hatchet in melee: none")
+	brig.set_cell(Vector2i(7, 2))
+	check_eq(Combat.range_hit_penalty(brig, archer), per, "thrown at 2: one tile beyond its minimum")
+	check_eq(Combat.range_hit_penalty(archer, brig), 0, "a bow at 2: none")
+	var with := Combat.hit_margin(brig, archer, b.map, archer)
+	Combat.RANGE_HIT_PENALTY = 0
+	var without := Combat.hit_margin(brig, archer, b.map, archer)
+	var spell := Spells.get_spell("Ember")
+	var spell_without := Combat.spell_hit_margin(archer, brig, spell, b.map)
+	Combat.RANGE_HIT_PENALTY = per
+	check_eq(without - with, per, "it comes off the Hatchet's counter")
+	check_eq(Combat.spell_hit_margin(archer, brig, spell, b.map), spell_without, "spells don't pay it")
+	check_eq(Combat.forecast(archer, brig, b.map).def.hit, Combat.hit_chance(brig, archer, b.map, archer),
+		"the forecast shows it")
+	# A bow at 3 (Bow Range +1) pays for the tile beyond 2.
+	archer.personal_skills.assign(["Bow Range +1"])
+	brig.set_cell(Vector2i(8, 2))
+	check(archer.can_attack_at(3), "Bow Range +1 reaches 3")
+	check_eq(Combat.range_hit_penalty(archer, brig), per, "and pays for it")
+	archer.personal_skills.clear()
+
+
 func test_weapon_break_ends_strikes() -> void:
 	# (Name kept for history: weapons no longer vanish; see test_broken_weapons_and_repair.)
 	var lord := unit_named("Lord")

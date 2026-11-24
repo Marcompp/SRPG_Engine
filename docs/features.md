@@ -64,6 +64,7 @@ For numbers and tables (terrain costs, class lists, race tags, AI settings) see
 - **FE-style hit/crit** with "two RN" true hit, doubling by attack speed, weapon weight.
 - **Weapon triangle**: sword > axe > spear > sword; bows win it at range; staves sit outside it. Triangle Adept doubles it for both sides.
 - **Ranged weapons**: bows, javelins, hatchets, knives; ranges set per weapon, extended by skills (Bow Range +1, Harpoon, Spell Range +1).
+- **Range hit penalty**: a weapon strike (counters too) loses 15 Hit per tile beyond the weapon's minimum range (`combat.cfg` [range]): a Hatchet thrown at 2, a bow shot at 3. Spells don't pay it. It keeps 1-2 weapons honest, makes range 2 the bow's, and makes hitting from beyond a foe's reach a little less free.
 - **Effectiveness levels**, checked against a unit's tags (move type + race + skills): Effective (x3, e.g. bows vs fliers, Pike vs horses, Hammer vs armor, Woodcutter vs ships, silver vs spirits), Weak (x2, races vs weapon types or elements), Resistant (half damage). The strongest level counts; they don't stack.
 - **Forecast** shows both sides' numbers, effectiveness (x3, x2, 1/2), a Status row for inflicting weapons and spells, and switched weapons (Master at Arms). The forecast and AI include skill modifiers and strike-order rules, not procs.
 - **Weapon choice on attack**; Z on an enemy while moving picks a cell to attack from and opens the weapon menu targeting it.

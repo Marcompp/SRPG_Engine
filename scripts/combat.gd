@@ -22,6 +22,9 @@ const WEAK_MULTIPLIER := 2
 static var TAG_TRAITS := GameData.section("combat", "tag_traits")
 const TRIANGLE_DMG := 1
 const TRIANGLE_HIT := 15
+## Hit lost per tile a weapon strike reaches beyond the weapon's minimum range
+## (combat.cfg [range]): see range_hit_penalty.
+static var RANGE_HIT_PENALTY: int = GameData.section("combat", "range").get("hit_penalty", 0)
 ## Key beats value. Bows and staves sit outside the triangle.
 static var TRIANGLE := GameData.section("combat", "triangle")
 
@@ -318,8 +321,18 @@ static func hit_margin(attacker: Unit, defender: Unit, map: BattleMap, initiator
 		spell_fight := false) -> int:
 	var init := initiator if initiator else attacker
 	var hit: int = base_hit(attacker) + triangle(attacker, defender) * TRIANGLE_HIT \
-		+ mods(attacker, defender, map, init, spell_fight).hit
+		+ mods(attacker, defender, map, init, spell_fight).hit - range_hit_penalty(attacker, defender)
 	return hit - avoid(defender, attacker, map, init, spell_fight)
+
+
+## Hit `attacker`'s weapon loses striking `defender` from where they stand:
+## RANGE_HIT_PENALTY per tile beyond the weapon's minimum range (a Hatchet thrown at 2,
+## a bow at 3). Weapons only: spells (spell_hit_chance) don't pay it.
+static func range_hit_penalty(attacker: Unit, defender: Unit) -> int:
+	if attacker.weapon.is_empty():
+		return 0
+	var beyond := BattleMap.distance(attacker.cell, defender.cell) - int(attacker.weapon.min_rng)
+	return maxi(beyond, 0) * RANGE_HIT_PENALTY
 
 
 static func crit_chance(attacker: Unit, defender: Unit, map: BattleMap = null, initiator: Unit = null,
