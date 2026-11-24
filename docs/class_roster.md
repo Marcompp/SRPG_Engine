@@ -49,7 +49,7 @@ ignore them). Default promotion bonus: HP +3, MP +3, STR +1, DEX +1, AGI +1, DEF
 | Mariner | sword, spear | foot | Swimming, Boarder, Loot | Lv 20 Harpoon | STR 28, INT 22, DEX 25, AGI 27, DEF 24 | HP +5, MP +2, STR +2, DEX +1, AGI +2, DEF +1 | Skirmisher (1), Corsair (2) |
 | Berserker | axe | foot | Climbing, Crit +15, Frenzy, Loot | Lv 20 Rampage | STR 30, INT 21, DEX 25, AGI 28, DEF 23 | HP +4, MP +2, STR +3, DEX +1, AGI +2, DEF +1 | Brute (1), Axeman (4) |
 | Huntsman | bow, axe | foot | Forester, Brawn | Lv 20 Big Game | STR 29, INT 21, DEX 26, AGI 25, DEF 25 | HP +6, MP +2, STR +3, DEX +1, DEF +1 | Axeman (1), Tracker (1), Brute (5) |
-| Juggernaut | spear, axe, bow | heavy | Braced, Warding | Lv 20 Unstoppable | STR 29, INT 21, DEX 27, AGI 23, DEF 30 | HP +4, MP +2, STR +2, DEF +4 | Guard (1), Sentry (1), Bruiser (2) |
+| Juggernaut | spear, axe, bow | heavy | Braced, Deflection | Lv 20 Unstoppable | STR 29, INT 21, DEX 27, AGI 23, DEF 30 | HP +4, MP +2, STR +2, DEF +4 | Guard (1), Sentry (1), Bruiser (2) |
 | Vanguard | spear, sword, axe | heavy | Braced, Triangle Adept | Lv 20 Master at Arms | STR 29, INT 23, DEX 28, AGI 24, DEF 29 | HP +4, MP +2, STR +3, DEX +1, DEF +3 | Bruiser (1), Guard (2), Skirmisher (3) |
 | Paviser | bow, sword, spear | heavy | Braced, Bulwark | Lv 20 Mantlet | STR 27, INT 22, DEX 29, AGI 22, DEF 30 | HP +3, MP +2, STR +2, DEX +2, DEF +3 | Archer (2), Sentry (2), Footman (3) |
 | Stalwart | staff, sword, spear | heavy | Braced, Mana Plate | Lv 20 Arcane Aegis | STR 26, INT 28, DEX 26, AGI 22, DEF 29 | HP +4, MP +4, INT +2, DEF +3 | Warder (1), Guard (3), Monk (3) |
@@ -322,6 +322,7 @@ Mounts for promoted riders only, and the promoted foot classes that can ride the
 | Dazzle | Foes can't counter its attacks. | Gent (Lv 20) |
 | Death's Toll | DEX/4% chance that a hit defeats the foe in one blow (not bosses). | Reaper (Lv 20) |
 | Defense +2 | +2 DEF. | Guard (Lv 10) |
+| Deflection | Critical hits deal it double damage, not triple. | Juggernaut (innate) |
 | Discipline | +10 Hit, Avo, Crit and Crit avoid. | Hoplite (Lv 20) |
 | Divine Protection | LCK% chance to take no damage from a weapon strike. | Faris (Lv 20) |
 | Dogfighter | +15 Hit and Avo against flying foes. | Stormer (innate) |
@@ -416,7 +417,7 @@ Mounts for promoted riders only, and the promoted foot classes that can ride the
 | Speed +2 | +2 AGI. | Swordsman (Lv 10) |
 | Spell Range +1 | +1 max range for spells. | Sorcerer (innate) |
 | Spellburn | +1 Crit per missing MP. | Sorcerer (Lv 20) |
-| Steal | Steal: take an item (not a weapon) from an adjacent foe with lower AGI. | Rogue (innate), Assassin (innate), Phantom (innate) |
+| Steal | Steal: take an item from an adjacent foe with lower AGI. Weapons, even the one in hand, only from a foe with lower INT. | Rogue (innate), Assassin (innate), Phantom (innate) |
 | Strength +2 | +2 STR. | Axeman (Lv 10) |
 | Swimming | Rivers, lakes and the sea cost a third as much MOV (2 on foot); waterfalls 0.3 as much (6). | Corsair (innate), Swashbuckler (innate), Mariner (innate) |
 | Syphon | Recovers 1 MP for every 2 damage its weapons deal in a fight. | Spellknight (innate) |
@@ -424,10 +425,9 @@ Mounts for promoted riders only, and the promoted foot classes that can ride the
 | Triangle Adept | Doubles the weapon triangle's effects in its fights, for both sides. | Vanguard (innate) |
 | Unbreakable | Above half HP, no single blow can bring it below 1 HP. | Rascal (Lv 20) |
 | Underdog | +40 Crit against foes in promoted classes. | Lass (Lv 20) |
-| Unstoppable | Immune to statuses. Can't be Shoved. | Juggernaut (Lv 20) |
+| Unstoppable | Immune to statuses. +5 magic defense. | Juggernaut (Lv 20) |
 | Vault | Vault: jump over an adjacent unit (of any side) to the empty tile straight beyond it, ending its turn. | Phantom (innate) |
 | Veteran | +10 Hit and +10 Crit avoid. | Champion (innate) |
-| Warding | +5 magic defense. | Juggernaut (innate) |
 | Way of the Sword | Its skills' activation chances are 1.5 times as high. | Swordmaster (innate) |
 | Woodsplitter | +5 Atk against wooden foes. | Woodcutter (Lv 10) |
 | Wyrmbane | +5 Atk against reptiles and dragons. | Dragoon (innate) |

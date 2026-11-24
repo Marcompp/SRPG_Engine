@@ -569,7 +569,13 @@ func test_steal_and_lockpick() -> void:
 	lord.agility = brig.combat_agi()
 	check(b.actions.steal_targets(lord).is_empty(), "no Steal without more AGI")
 	lord.agility = brig.combat_agi() + 1
-	check_eq(b.actions.stealable_items(brig), [brig.items.size() - 1] as Array[int], "only non-weapons")
+	lord.intelligence = brig.combat_int()
+	check_eq(b.actions.stealable_items(lord, brig), [brig.items.size() - 1] as Array[int],
+		"only non-weapons without more INT")
+	lord.intelligence = brig.combat_int() + 1
+	check_eq(b.actions.stealable_items(lord, brig).size(), brig.items.size(), "with more INT, weapons too")
+	check(b.actions.stealable_items(lord, brig).has(brig.equipped_index()), "even the equipped one")
+	lord.intelligence = brig.combat_int()
 	var exp_before := lord.exp_points
 	await open_menu_in_place(lord)
 	await pick("Steal")
@@ -1385,11 +1391,21 @@ func test_spell_and_command_skills() -> void:
 	lord.personal_skills.clear()
 	brig.personal_skills.clear()
 	brig.set_class(brig.unit_class)
-	# Unstoppable: immune to every status, can't be Shoved.
+	# Unstoppable: immune to every status, +5 magic defense; its allies can still move it.
+	var plain_res: int = Combat.mods(brig, lord, b.map, lord, true).res
 	brig.personal_skills.assign(["Unstoppable"])
 	check(Skills.is_immune(brig, "Sleep") and Skills.is_immune(brig, "Petrify"), "Unstoppable: immune to statuses")
-	check(not brig.can_be_shoved(), "and can't be Shoved")
+	check_eq(Combat.mods(brig, lord, b.map, lord, true).res, plain_res + 5, "and +5 magic defense")
+	check(brig.can_be_shoved(), "but can still be Shoved")
 	brig.personal_skills.clear()
+	# Deflection: crits against it deal double damage, not triple.
+	var crit := Combat.strike(lord, brig, b.map, null, 0, "crit")
+	brig.personal_skills.assign(["Deflection"])
+	var deflected := Combat.strike(lord, brig, b.map, null, 0, "crit")
+	brig.personal_skills.clear()
+	check(crit.crit and deflected.crit and crit.dmg > 0, "both strikes crit, for damage")
+	check_eq([crit.dmg, deflected.dmg], [crit.dmg, crit.dmg / 3 * 2], "Deflection: 2x crit damage, not 3x")
+	check(Classes.get_data("Juggernaut").skills == ["Braced", "Deflection"], "the Juggernaut is Braced and Deflects")
 	# Muster: Inspire reaches 2 tiles.
 	var banner := Unit.create("Banner", Unit.Team.PLAYER, Vector2i(3, 6), {"class": "Flagbearer", "items": [],
 		"hp": 20, "str": 5, "dex": 5, "agi": 5, "lck": 5, "def": 5, "mov": 5})

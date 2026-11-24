@@ -458,7 +458,7 @@ static func strike(attacker: Unit, defender: Unit, map: BattleMap, initiator: Un
 		dmg += floori(attacker.combat_int() * effect.value)
 	elif kind == "stat_damage":
 		dmg += floori(Skills.stat_value(attacker, effect.stat) * effect.value)
-	dmg *= CRIT_MULTIPLIER if result.crit else 1
+	dmg *= Skills.crit_taken(defender) if result.crit else 1
 	if kind == "lethal":
 		dmg = maxi(dmg, defender.hp)
 	for skill in (Skills.procs(defender, attacker, map, init == defender, "defend") if forced == "" else []):
@@ -602,7 +602,7 @@ static func spell_strike(caster: Unit, target: Unit, spell: Dictionary, map: Bat
 			dmg -= floori(dmg * guard.value)
 			result.procs.append([target, skill])
 			break
-	var held := Skills.sturdy(target, dmg * (CRIT_MULTIPLIER if result.crit else 1))
+	var held := Skills.sturdy(target, dmg * (Skills.crit_taken(target) if result.crit else 1))
 	if held[1] != "":
 		result.procs.append([target, held[1]])
 	result.dmg = held[0]

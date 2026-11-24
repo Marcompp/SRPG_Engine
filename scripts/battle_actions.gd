@@ -362,24 +362,34 @@ func repair_weapon(u: Unit, kit: int, weapon: int) -> void:
 
 # --- Steal ------------------------------------------------------------------------
 
-## Items `target` carries that can be stolen: anything but weapons (as in GBA FE).
-func stealable_items(target: Unit) -> Array[int]:
+## Items in `target`'s bag that `thief` can steal: any non-weapon, and weapons (the
+## equipped one too) when the thief's INT beats the target's. The bold thief takes the
+## sword from the Brute's hand; the scholar keeps hold of hers. Natural weapons aren't
+## items, so they stay put.
+func stealable_items(thief: Unit, target: Unit) -> Array[int]:
 	var result: Array[int] = []
+	var weapons_too := can_steal_weapons(thief, target)
 	for i in target.items.size():
-		if not Items.is_weapon(target.items[i]):
+		if weapons_too or not Items.is_weapon(target.items[i]):
 			result.append(i)
 	return result
 
 
+## Whether `thief` outwits `target` enough to take its weapons: more INT.
+func can_steal_weapons(thief: Unit, target: Unit) -> bool:
+	return thief.combat_int() > target.combat_int()
+
+
 ## Adjacent foes `u` can steal from: it needs the Steal skill, room for the item (or
-## the campaign convoy) and more AGI than the foe.
+## the campaign convoy) and more AGI than the foe (and more INT for its weapons; see
+## stealable_items).
 func steal_targets(u: Unit) -> Array[Unit]:
 	var result: Array[Unit] = []
 	if not Skills.commands(u).has("steal") or (u.items.size() >= Unit.MAX_ITEMS and not Campaign.active):
 		return result
 	for foe in battle.targets():
 		if Factions.hostile(u.team, foe.team) and BattleMap.distance(u.cell, foe.cell) == 1 \
-				and u.combat_agi() > foe.combat_agi() and (not stealable_items(foe).is_empty() or foe.gold > 0):
+				and u.combat_agi() > foe.combat_agi() and (not stealable_items(u, foe).is_empty() or foe.gold > 0):
 			result.append(foe)
 	return result
 

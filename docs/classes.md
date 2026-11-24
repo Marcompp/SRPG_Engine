@@ -465,7 +465,14 @@ promotions are thieves, so special classes.
   vaulted unit's own tile doesn't matter (a flier over a river works), only the landing
   tile. Worse than the Swashbuckler's Pass over foes, since it ends the turn, and that
   keeps it safe on enemies: it never widens their reach. The AI ignores it for now.
-  *Open:* whether Vault is the best fit; Steal is still to be rebalanced.
+  *Open:* whether Vault is the best fit.
+- **Steal and INT** (*2026-11-23*): Steal still needs more AGI than the foe; taking its
+  weapons, the equipped one included, also needs more INT. Not DEX: thieves cap DEX at
+  28-30, so the check would almost never bite, and it would ask the AGI question again
+  (quick hands, quick feet). Thief INT caps sit mid-range (23-24), so a sharp Rogue
+  disarms foes and a dull one picks pockets; low-INT brutes and armour are easy marks,
+  mages and commanders hold on to their gear. It gives INT a job on a physical class
+  without taking one from DEX. Watch early-game Rogue INT in playtests.
 
 ## Armour
 
@@ -475,8 +482,13 @@ that can take a hit on the player side.
 - **Guard:** enemy-phase focused, placed in the path of melee units.
 - **Sentry:** player-phase focused, very safe chip damage, with built-in counterplay: it
   can be surrounded when alone.
-- **Juggernaut** (from Guard and Sentry): more of the same, able to fill both roles.
-  Warding adds magic defense; Unstoppable makes it immune to statuses and repositioning.
+- **Juggernaut** (from Guard and Sentry, then Bruiser): the Guard's natural promotion,
+  the tank. **Deflection**: crits deal it double damage, not triple (a gentler Crit
+  Ward, so crits still threaten it). Mastery **Unstoppable**: immune to statuses and +5
+  magic defense. Braced already keeps foes from moving it, so Unstoppable no longer
+  stops allies' Shove, Rescue or warps. *Reworked 2026-11-23: Warding (+5 magic
+  defense) was its innate; it moved into Unstoppable, which also ends the echo with
+  the Warder.*
 - **Vanguard:** the armoured line fighter. The whole triangle, so it can always pick the
   winning side, and Triangle Adept doubles the triangle's effects (both sides'). Master
   at Arms switches to the winning weapon when attacked.

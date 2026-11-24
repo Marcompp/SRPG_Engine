@@ -300,7 +300,7 @@ func open_repair_menu(kit: int) -> void:
 ## Which item to take from `foe`.
 func open_steal_menu(foe: Unit) -> void:
 	steal_target = foe
-	steal_choices = battle.actions.stealable_items(foe)
+	steal_choices = battle.actions.stealable_items(selected, foe)
 	var options: Array[String] = []
 	for i in steal_choices:
 		options.append(Items.label(foe.items[i]))

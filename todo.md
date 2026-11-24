@@ -23,12 +23,12 @@ keeps the rest.
 - [X] The Prologue Royal Guard is unpredictable. A woken watchman now spends that phase
   waking up; check it again in the next playtest
 - [ ] Drakes probably shouldn't have canto
+- [ ] Look into the mov of each class
 
 **Engine**
 - [ ] Notices, next: jingles (the map music dips while one plays; needs the sound files), forage finds,
   skills learned, weapon ranks, recruits
-- [ ] Skipping single lines of dialogue (low priority). S skips a scene and holding X types faster
-- [X] Sometimes the placeholder sprites appear before the real map sprites load
+- [~] Skipping single lines of dialogue (low priority). S skips a scene and holding X types faster
 - [~] The camera can be jarring. Long jumps now pan and ease in, and the phase start
   (events → banner → healing and status ticks → Lord) is one chain of the same pan;
   check the Autocursor after reinforcements in the next playtest
@@ -37,8 +37,6 @@ keeps the rest.
 - [ ] (low priority) AI planning: attack scoring is most of what's left; skipping units without
   auras in Skills.battle_mods would cut it further
 - [~] House events/dialogue seem to take a while to load
-- [X] After taming, the Beastmaster kept using the selected animation (Tame now clears its facing: check in game)
-- [ ] The swordfighter's generic portrait seems not to work properly (Doesn't show with the headband)
 
 **UI**
 - [ ] The choice UI is bad
@@ -65,7 +63,6 @@ Nothing open right now; new gaps go here as campaigns find them.
   designed and not built yet ([docs/permadeath.md](docs/permadeath.md))
 - [ ] Weapon forging
 - [ ] Weapon enchanting
-- [X] Transforming skills and commands
 - [ ] More janky spell effects:
   - utility spells
   - map-changing spells (freeze water, burning tiles, a breakable earth wall...)
@@ -79,7 +76,6 @@ Nothing open right now; new gaps go here as campaigns find them.
 
 - [~] Steed+carry edge case. Built: an unhorsed rider's passenger stays on the mount, a rider who rides it takes the passenger on, and a bolting mount sets it down first (as near as there's room). Left: the carried unit's own options below. When a mounted unit is unmounted somehow while carrying an unit - the carried unit remains with the steed if it survives, and is dropped to the nearest available tile. If a player unit is being carried by a riderless steed, selecting the steed (even if it's not player controlled) will give them two options - to be dropped/dismount/whatever and to tame/take control of the steed (grayed out if the unit is incompatible with the steed), which will cause the unit to mount the steed. If the steed is mounted by another unit, then the carried unit will be then carried by the resulting mounted unit. If the steed is killed, or inventoried, etc, the unit will be dropped to the nearest available tile. If the steed flees the map, the unit is gone from the map too, and what happens to it will depend on future design for unit capture / steed fleeing / etc
 
-- [ ] Review Steal mechanics (stealing weapons should absolutelly be possible, but gated by the thief's stats)
 - [~] Shoving enemies. Built: players can Shove foes (no EXP; neutrals are provoked), and heavy armour is Braced (foes can't Shove it). Left: the AI shoving, only if a) it targets a unit it can shove but can't damage, or b) the shove pushes the target into hazardous terrain (not implemented yet)
 
 

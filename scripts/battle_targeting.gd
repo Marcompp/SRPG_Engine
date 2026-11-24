@@ -356,7 +356,7 @@ func show_target() -> void:
 			"class": " / ".join(PackedStringArray(classes))}), battle.cursor.cell)
 	elif mode == "steal":
 		var names: Array[String] = []
-		for i in battle.actions.stealable_items(target):
+		for i in battle.actions.stealable_items(selected, target):
 			names.append(target.items[i].name)
 		battle.ui.show_cell_forecast(tr("Steal from {unit}").format({"unit": target.display_name()}) + "\n" + ", ".join(names),
 			battle.cursor.cell)

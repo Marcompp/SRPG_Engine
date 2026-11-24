@@ -242,7 +242,8 @@ later doesn't appear in a 2-option campaign; those are marked **slot 3+ only**.
 - *Questions:*
   - Slot 2, now that Templar and Bastion are out: Chaplain (non-heavy, the priest who
     lays down the armour) or Battlemage.
-  - Juggernaut's skill Warding echoes the class name. Rename one?
+  - ~~Juggernaut's skill Warding echoes the class name.~~ Resolved 2026-11-23: the
+    Juggernaut no longer has Warding (its +5 magic defense is in Unstoppable).
 
 ### 14. [~] Shaman (staff tier 1)
 

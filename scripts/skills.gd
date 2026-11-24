@@ -130,6 +130,8 @@ extends RefCounted
 ## aura_immune: auras (skill names) that don't affect it: ["Magic Seal"].
 ## weapon_immunity: true: weapon strikes deal it no damage (spells do).
 ## crit_immune: true: nothing crits it (the Gorget's Crit Ward).
+## crit_taken: crits against it multiply damage by this instead of Combat.CRIT_MULTIPLIER
+##             (Deflection: 2; the lowest counts). Weapon strikes and spells alike.
 ## no_effective: true: effective weapons and spells aren't effective on it (Barding: the Warding Charm, Cataphracts).
 ## buy_discount: percent off what it pays in a shop on the map (Bargain; the highest
 ##             counts). Not the prep screen's Shop, and not what it sells for.
@@ -258,7 +260,7 @@ const UNIT_CONDITIONS: Array[String] = ["hp_below", "hp_above", "mounted", "carr
 const EFFECT_KEYS: Array[String] = ["description", "stats", "command", "turn_start", "exp", "immune", "battle",
 	"rules", "proc", "after_combat", "map", "aura", "growths", "terrain_ratios", "range", "range_factor", "weight_relief", "triangle", "hp_per_mp", "crit_factor", "crit_per_missing_mp", "precision", "crit_per_foe_hp", "effective",
 	"status_spell_hit", "spell_cost", "heal_factor", "inspire_range", "rally_status", "miss_crit", "auto_weapon", "bonus_action",
-	"abilities", "natural_weapons", "if", "rides", "aura_immune", "weapon_immunity", "crit_immune", "no_effective",
+	"abilities", "natural_weapons", "if", "rides", "aura_immune", "weapon_immunity", "crit_immune", "crit_taken", "no_effective",
 	"hidden", "excludes", "no_move", "move", "tags", "foot_mov", "handling", "canto_after", "overlooked", "untargetable", "unselectable", "as_terrain", "per_gold", "damage_mp", "sturdy", "oblivious", "per_foe",
 	"rest", "per_tile_moved", "foe_battle", "no_carry_penalty", "lower_defense", "effective_tiles", "shared_heal",
 	"weapon_mp", "ranged_bonus", "ignore_terrain", "pierce", "strike_reduction", "mana_burn", "weapon_element",
@@ -650,6 +652,17 @@ static func crit_factor(u: Unit) -> int:
 		var factor: int = get_data(skill).get("crit_factor", 1)
 		if factor > best and unit_conditions_met(skill, u):
 			best = factor
+	return best
+
+
+## What a crit against `u` multiplies damage by: Combat.CRIT_MULTIPLIER, or the lowest
+## "crit_taken" among its skills whose conditions on the unit hold (Deflection).
+static func crit_taken(u: Unit) -> int:
+	var best := Combat.CRIT_MULTIPLIER
+	for skill in of(u):
+		var mult: int = get_data(skill).get("crit_taken", Combat.CRIT_MULTIPLIER)
+		if mult < best and unit_conditions_met(skill, u):
+			best = mult
 	return best
 
 

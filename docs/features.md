@@ -194,7 +194,7 @@ Costs: `data/terrain.cfg` (table in the README).
 - **Rescue / Drop** (Thracia-style): mounted units and Centaurs carry an ally (carrier's DEX/AGI halved). **Give / Take** pass the carried unit to or from an adjacent carrier without ending the turn; the carried unit can Trade with its carrier or anyone next to it, and Z on the status screen switches between carrier and carried.
 - **Board / Unload**: ships carry passengers (a Galley holds 2); a sunk ship's passengers are set ashore.
 - **Dance** (Duet when dancing a dancer), **Inspire** (+STR/DEF to adjacent allies, scaling with level).
-- **Steal**, **Loot** (ruin a village for gold, open chests; the popup says what was taken, or an item lost to a full bag), **Visit**, **Open** chests and doors, **Break** tiles.
+- **Steal** (an item from an adjacent foe with less AGI; its weapons, the equipped one too, only when the thief also has more INT), **Loot** (ruin a village for gold, open chests; the popup says what was taken, or an item lost to a full bag), **Visit**, **Open** chests and doors, **Break** tiles.
 - **Talk** (events; can recruit): commits the move but keeps the turn, a recruit can act the turn it joins, and the two units face each other.
 - **Seize**, **Escape**, **Shop** (map shops).
 - **Racial attacks** (Fire Breath).
