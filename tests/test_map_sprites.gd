@@ -1024,6 +1024,8 @@ func test_steeds_on_their_own() -> void:
 		"steed_eye": "black", "hoof": "tan"}, "its side's tack and its own colors")
 	var colors := _colors(MapSprites.compose("Horse", MapSprites.steed_look(m, Unit.Team.PLAYER)))
 	check(colors.has(Color(MapSprites.RAMPS.fur.grey[2])), "painted with them")
+	check(MapSprites.steed_look(Mounts.generate("Pegasus", 1), Unit.Team.PLAYER).get("flying", false),
+		"a flying mount hovers in the Stable too")
 
 
 func test_units_wear_their_colors() -> void:

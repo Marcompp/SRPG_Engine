@@ -166,10 +166,12 @@ static func steed_name(species: String) -> String:
 	return family if SPRITES.has(family) else ""
 
 
-## A mount record's look on its own (see look_for): `team`'s faction for the tack and
-## the mount's colors.
+## A mount record's look on its own (see look_for): `team`'s faction for the tack, the
+## mount's colors, and "flying" if its species flies.
 static func steed_look(mount: Dictionary, team: Unit.Team) -> Dictionary:
 	var look := {}
+	if Mounts.species_data(mount.species).get("move", "") == "flying":
+		look["flying"] = true
 	look["faction"] = Factions.ramp_key_of(team)
 	var colors := _steed_colors(mount)
 	for key: String in colors:
