@@ -40,8 +40,7 @@ keeps the rest.
 
 **UI**
 - [ ] The choice UI is bad
-- [ ] Change portrait center logic in info screen: (the bottom of the frame = bottom of the portrait)
-- [ ] Capped max HP, max MP and level should glow, same as other stats
+- [ ] Portrait shadows in the details screen
 
 ## Events
 

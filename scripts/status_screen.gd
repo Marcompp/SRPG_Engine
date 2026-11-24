@@ -55,7 +55,7 @@ const SKILL_INDENT := 20.0
 ## shoulders: the portrait pixel at the frame's top left is PORTRAIT_CROP.
 const PORTRAIT := Vector2(288, 240)
 const PORTRAIT_SCALE := 3.0
-const PORTRAIT_CROP := Vector2(0, 4)
+const PORTRAIT_CROP := Vector2(0, 10)
 ## Stat bars, like GBA's, are as long as the stat's cap: this many units per point. A
 ## stat past its cap runs on past the bar's outline, up to BAR_ROOM from its start
 ## (where the second column begins), fading out if it goes further.
@@ -405,11 +405,16 @@ func _render_left() -> void:
 	_render_sprite(Vector2(MARGIN + LEFT_WIDTH, 374))
 	_entry(_label(_left, unit.unit_class, Vector2(x, 376)), Glossary.unit_class(unit))
 	_entry(_label(_left, unit.race, Vector2(x, 408), &"SubLabel"), Glossary.race(unit))
-	_entry(_label(_left, tr("Lv %d") % unit.level, Vector2(x, 456)), Glossary.stat("lv", unit))
+	var level_label := _label(_left, tr("Lv %d") % unit.level, Vector2(x, 456))
+	_entry(level_label, Glossary.stat("lv", unit))
+	if unit.level >= unit.level_cap():
+		_cap_glow(level_label)
 	if unit.team == Unit.Team.PLAYER:
 		_entry(_label(_left, tr("Exp %d") % unit.exp_points, Vector2(x + 110, 456)), Glossary.stat("exp", unit))
-	_meter(Vector2(x, 504), "HP", unit.hp, unit.max_hp, UiTheme.HP_FROM, UiTheme.HP_TO, Glossary.stat("hp", unit))
-	_meter(Vector2(x, 542), "MP", unit.mp, unit.max_mp, MP_FROM, MP_TO, Glossary.stat("mp", unit))
+	_meter(Vector2(x, 504), "HP", unit.hp, unit.max_hp, UiTheme.HP_FROM, UiTheme.HP_TO, Glossary.stat("hp", unit),
+		unit.is_capped("hp"))
+	_meter(Vector2(x, 542), "MP", unit.mp, unit.max_mp, MP_FROM, MP_TO, Glossary.stat("mp", unit),
+		unit.is_capped("mp"))
 	# What the unit counts as (horse, heavy, beast...): what weapons are effective against,
 	# and what it's weak to or resists. Placeholder squares until there are icons.
 	var shown := unit.tags.filter(func(t: String) -> bool: return t != "foot")
@@ -437,13 +442,28 @@ func _render_sprite(at: Vector2) -> void:
 
 
 ## A caption, a bar and "cur / max" in a row of the left column; the numbers are the entry.
-func _meter(pos: Vector2, caption: String, value: int, most: int, from: Color, to: Color, help: String) -> void:
+## `capped` (the max at its cap): the max glows, as a capped stat's value does.
+func _meter(pos: Vector2, caption: String, value: int, most: int, from: Color, to: Color, help: String,
+		capped := false) -> void:
 	_label(_left, tr(caption), pos + Vector2(0, 6), &"CaptionLabel")
 	_bar(_left, pos + Vector2(46, 14), 150, float(value) / maxi(most, 1), from, to)
-	var numbers := _label(_left, "%d / %d" % [value, most], pos + Vector2(196, 0))
+	var numbers := HBoxContainer.new()
+	numbers.position = pos + Vector2(196, 0)
 	numbers.custom_minimum_size.x = 90
-	numbers.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	numbers.alignment = BoxContainer.ALIGNMENT_END
+	numbers.add_theme_constant_override("separation", 0)
+	_left.add_child(numbers)
+	_label(numbers, "%d / " % value, Vector2.ZERO)
+	var max_label := _label(numbers, str(most), Vector2.ZERO)
+	if capped:
+		_cap_glow(max_label)
 	_entry(numbers, help)
+
+
+## Draws `label` in the capped color, pulsing with the capped stats.
+func _cap_glow(label: Label) -> void:
+	label.add_theme_color_override("font_color", CAPPED)
+	_glow.append(label)
 
 
 ## GBA's personal data: each stat's own value in front of a bar as long as its cap,

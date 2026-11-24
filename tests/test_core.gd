@@ -786,8 +786,13 @@ func test_status_screen() -> void:
 	check(screen.visible and screen.unit == lord, "shows the unit under the cursor")
 	check_eq(screen.page, 0, "starts on the Stats page")
 	var texts := _texts(screen)
-	for expected in ["Lord", "Swordsman", "Human", "Lv 1", "Exp 0", "18 / 18", "8 / 8"]:
+	for expected in ["Lord", "Swordsman", "Human", "Lv 1", "Exp 0"]:
 		check(texts.has(expected), "left column shows '%s'" % expected)
+	# HP and MP: "cur / " and the max in labels of their own (the max can glow).
+	var meters: Array = screen._left.find_children("", "HBoxContainer", true, false).map(
+		func(row: Node) -> String: return "".join(row.get_children().map(func(l: Label) -> String: return l.text)))
+	for expected in ["18 / 18", "8 / 8"]:
+		check(meters.has(expected), "left column shows '%s'" % expected)
 	check(texts.has("Atk") and texts.has(str(Combat.base_attack(lord))), "Stats page: Atk from the combat formula")
 	# Pages: Right flips, Left flips back; the Items page lists weapons (type, uses) and spells.
 	await press(KEY_RIGHT)
@@ -1060,6 +1065,19 @@ func test_stat_caps() -> void:
 	await press(KEY_D)
 	var screen: StatusScreen = b.ui.status_screen
 	check(not screen._glow.is_empty(), "capped stat glows")
+	var glows := func(text: String) -> bool:
+		return screen._glow.any(func(n: CanvasItem) -> bool: return n is Label and n.text == text)
+	check(not glows.call(str(lord.max_hp)) and not glows.call(tr("Lv %d") % lord.level),
+		"HP's max and the level don't glow below their caps")
+	await press(KEY_X)
+	# Level, max HP and max MP at their caps glow too.
+	lord.base_max_hp = lord.stat_cap("hp")
+	lord.base_max_mp = lord.stat_cap("mp")
+	lord.level = lord.level_cap()
+	await press(KEY_D)
+	check(glows.call(str(lord.max_hp)), "capped max HP glows")
+	check(glows.call(str(lord.max_mp)), "capped max MP glows")
+	check(glows.call(tr("Lv %d") % lord.level), "the level cap glows")
 	await press(KEY_X)
 
 

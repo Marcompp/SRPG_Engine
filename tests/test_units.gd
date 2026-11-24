@@ -966,7 +966,7 @@ func test_generic_names_stay_hidden() -> void:
 	var texts := _texts(screen)
 	check(texts.has("Lookout"), "the status screen shows its title")
 	check(not texts.any(func(t: String) -> bool: return t.contains(real)), "and not its real name")
-	var on_name: Array = screen._entries.filter(func(e: Dictionary) -> bool: return e.node.text == "Lookout")
+	var on_name: Array = screen._entries.filter(func(e: Dictionary) -> bool: return e.node is Label and e.node.text == "Lookout")
 	check(on_name.size() == 1 and on_name[0].text.ends_with("Real name: %s." % real), "the info cursor on its name has it")
 	b.ui.status_screen.hide()
 	# The unit list and the unit card.
