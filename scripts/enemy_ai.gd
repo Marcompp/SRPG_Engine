@@ -5,8 +5,9 @@ extends RefCounted
 ##   2. retreat check (HP at or below `retreat_below` until back to `retreat_until`)
 ##   3. heal a wounded ally, if it has healing magic
 ##   4. retreating: head for a healer / healing tile / away from players
-##      otherwise: make the best attack from the cells its move mode allows,
-##      or fall back to that mode's movement (advance, stay, return, go to a tile)
+##      otherwise: make the best attack from the cells its move mode allows; if that
+##      would deal no damage, Shove a foe instead (_best_shove); else fall back to
+##      that mode's movement (advance, stay, return, go to a tile)
 
 ## Casters only bother healing when it restores at least this much HP.
 const MIN_USEFUL_HEAL := 5
@@ -286,7 +287,11 @@ static func take_turn(enemy: Unit, battle: Battle) -> void:
 		return
 
 	var plan := _best_attack(enemy, battle, allowed) if enemy.ai.attack else {}
-	if not plan.is_empty():
+	# Nothing it can hurt: a Shove at least moves a foe off its ground.
+	var shove := _best_shove(enemy, battle, allowed) if enemy.ai.attack and plan.get("dealt", 0) <= 0 else {}
+	if not shove.is_empty():
+		await _execute_shove(enemy, battle, shove, reach.parents)
+	elif not plan.is_empty():
 		await _execute_attack(enemy, battle, plan, reach.parents)
 	elif enemy.ai.get("breach", false) and await _try_breach(enemy, battle, reach):
 		pass
@@ -403,7 +408,8 @@ static func _finish(enemy) -> void:
 ## Best attack from any of `cells`: every (weapon, cell, target) and every (spell,
 ## cell, target or blast center). Range affects the triangle and whether the target
 ## can counter, so each candidate is scored with the enemy standing on that cell.
-## Returns {} if nothing can be attacked. `foes`: who it may attack (default: the
+## Returns {} if nothing can be attacked; a plan's "dealt" is the damage (or a status
+## spell's worth) its round does if every strike lands. `foes`: who it may attack (default: the
 ## player's units). Overlooked foes (Forgettable) only when nobody else can be.
 static func _best_attack(enemy: Unit, battle: Battle, cells: Dictionary, foes: Array[Unit] = []) -> Dictionary:
 	var players: Array[Unit] = foes if not foes.is_empty() else battle.foes_of(enemy)
@@ -443,12 +449,13 @@ static func _best_attack_on(enemy: Unit, battle: Battle, cells: Dictionary, play
 				if not enemy.can_attack_at(BattleMap.distance(cell, p.cell)):
 					continue
 				enemy.cell = cell
-				var score: float = _attack_score(enemy, p, _round(enemy, p, map), Combat.hit_chance(enemy, p, map),
+				var fight := _round(enemy, p, map)
+				var score: float = _attack_score(enemy, p, fight, Combat.hit_chance(enemy, p, map),
 					game_over.has(p)) + _tile_score(enemy, map) - cells[cell] * 0.01
 				enemy.cell = home
 				if score > best_score:
 					best_score = score
-					best = {"target": p, "cell": cell, "weapon": w, "spell": ""}
+					best = {"target": p, "cell": cell, "weapon": w, "spell": "", "dealt": fight.dealt}
 	if not original.is_empty():
 		enemy.wield(original)
 
@@ -483,7 +490,7 @@ static func _best_attack_on(enemy: Unit, battle: Battle, cells: Dictionary, play
 						game_over.has(p))
 					if score > best_score:
 						best_score = score
-						best = {"target": p, "cell": cell, "spell": s}
+						best = {"target": p, "cell": cell, "spell": s, "dealt": fight.dealt}
 			elif spell.target == "area":
 				for c in Spells.area_centers(enemy, s, map, targets):
 					var victims := Spells.area_targets(enemy, s, c, targets, map)
@@ -492,17 +499,19 @@ static func _best_attack_on(enemy: Unit, battle: Battle, cells: Dictionary, play
 					# The best victim's tier counts once; every victim adds its factors.
 					var score: float = base
 					var top_tier := 0.0
+					var dealt := 0.0
 					for v in victims:
 						var dmg := Combat.spell_damage(enemy, v, spell, map)
 						var hit := Combat.spell_hit_chance(enemy, v, spell, map)
 						var fight := _play_round(enemy, v, [[enemy, v]], dmg if hit > 0 else 0, 0)
+						dealt += fight.dealt
 						var tier_bonus: float = _tier(enemy, v, fight) * enemy.ai.tier_gap
 						score += _attack_score(enemy, v, fight, hit, game_over.has(v)) - tier_bonus
 						top_tier = maxf(top_tier, tier_bonus)
 					score += top_tier
 					if score > best_score:
 						best_score = score
-						best = {"target": victims[0], "cell": cell, "spell": s, "center": c}
+						best = {"target": victims[0], "cell": cell, "spell": s, "center": c, "dealt": dealt}
 			enemy.cell = home
 	return best
 
@@ -530,6 +539,52 @@ static func _execute_attack(enemy: Unit, battle: Battle, plan: Dictionary, paren
 	else:
 		battle.cursor.cell = plan.target.cell
 		await battle.actions.do_spell_attack(enemy, plan.target, plan.spell)
+
+
+## AI Shove, for when its best attack would deal no damage (or it has none): the foe
+## it can Shove from one of `cells` that loses the most ground, weighted like a tile
+## (`w_tile` for a Fort's worth of DEF and Avo) plus `w_target` for who it is (as in
+## _attack_score), plus the tile it shoves from. A Shove that leaves the foe on better ground
+## is no use, so it's left out. {"target", "cell"}, or {} if there's none.
+static func _best_shove(enemy: Unit, battle: Battle, cells: Dictionary) -> Dictionary:
+	var map: BattleMap = battle.map
+	var foes := _noticed(battle.foes_of(enemy))
+	foes.assign(foes.filter(func(p: Unit) -> bool: return not enemy.ai.spare.has(p.unit_name)))
+	var game_over := _game_over_units(battle.units())
+	var best := {}
+	var best_score := -INF
+	var home := enemy.cell
+	for cell in cells:
+		enemy.cell = cell
+		for p in foes:
+			if not battle.actions.can_shove(enemy, p):
+				continue
+			var from := p.cell
+			var before := _ground(p, map)
+			p.cell = battle.actions.shove_destination(enemy, p)
+			var loss := before - _ground(p, map)
+			p.cell = from
+			if loss < 0.0:
+				continue
+			var importance: float = 1.0 if enemy.ai.priority.has(p.unit_name) else (enemy.ai.lord_weight if game_over.has(p) else 0.0)
+			var score: float = enemy.ai.w_tile * loss / BEST_TILE + enemy.ai.w_target * importance 				+ _tile_score(enemy, map) - cells[cell] * 0.01
+			if score > best_score:
+				best_score = score
+				best = {"target": p, "cell": cell}
+	enemy.cell = home
+	return best
+
+
+## What the ground `u` stands on gives it: terrain DEF * 10 + Avo.
+static func _ground(u: Unit, map: BattleMap) -> float:
+	return map.unit_terrain_def(u) * 10.0 + map.unit_terrain_avoid(u)
+
+
+static func _execute_shove(enemy: Unit, battle: Battle, plan: Dictionary, parents: Dictionary) -> void:
+	await _pan(enemy, battle)
+	await enemy.move_along(battle.map.build_path(parents, enemy.cell, plan.cell))
+	battle.cursor.cell = plan.target.cell
+	await battle.actions.do_shove(enemy, plan.target)
 
 
 # --- Fallback movement -----------------------------------------------------------

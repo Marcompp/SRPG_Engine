@@ -31,6 +31,41 @@ func test_ai_hold_attacks_only_from_its_tile() -> void:
 	check(fighter.was_attacked, "attacks an adjacent target")
 
 
+## A foe it can't damage gets Shoved instead, if that costs it ground; a Braced one,
+## or one the Shove would put on better ground, doesn't. One it can hurt is attacked.
+func test_ai_shoves_what_it_cant_hurt() -> void:
+	var merc := unit_named("Mercenary", Unit.Team.ENEMY)
+	var fighter := unit_named("Fighter")
+	isolate([merc, fighter])
+	b.map.set_terrain(Vector2i(9, 6), "T")
+	merc.set_cell(Vector2i(8, 6))
+	fighter.set_cell(Vector2i(9, 6))
+	fighter.defense = 99
+	await EnemyAI.take_turn(merc, b)
+	check_eq(fighter.cell, Vector2i(10, 6), "shoved off the Fort it can't hurt it on")
+	check(not fighter.was_attacked and merc.has_acted, "a Shove, not a 0-damage attack")
+	# Off a plain onto a Fort helps the foe: no Shove.
+	merc.has_acted = false
+	b.map.set_terrain(Vector2i(9, 6), ".")
+	b.map.set_terrain(Vector2i(10, 6), "T")
+	fighter.set_cell(Vector2i(9, 6))
+	await EnemyAI.take_turn(merc, b)
+	check_eq(fighter.cell, Vector2i(9, 6), "not shoved onto better ground")
+	# Braced: no Shove.
+	merc.has_acted = false
+	b.map.set_terrain(Vector2i(9, 6), "T")
+	b.map.set_terrain(Vector2i(10, 6), ".")
+	fighter.personal_skills.assign(["Braced"])
+	await EnemyAI.take_turn(merc, b)
+	check_eq(fighter.cell, Vector2i(9, 6), "a Braced foe stays put")
+	# One it can hurt is attacked, not shoved.
+	merc.has_acted = false
+	fighter.personal_skills.clear()
+	fighter.defense = 0
+	await EnemyAI.take_turn(merc, b)
+	check(fighter.was_attacked and fighter.cell == Vector2i(9, 6), "a foe it can damage is attacked")
+
+
 func test_ai_idle_turn_takes_no_time() -> void:
 	# Units that end up doing nothing used to pan the camera and pause anyway.
 	var merc := unit_named("Mercenary", Unit.Team.ENEMY)
