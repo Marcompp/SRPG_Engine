@@ -79,7 +79,8 @@ page changes, named in the panel's corner beside the army's ready / done counts.
 
 **Status screen at 16:9** (2026-10-24). Laid out in 1280x720 units of its own
 (`StatusScreen.SIZE`), centered on the frame. Left column: a 288x240 portrait slot
-(the 112x98 portrait at 3x, cut to the head and shoulders by `PORTRAIT_CROP`), the
+(the 112x98 portrait at 3x, cut to the head and shoulders by `PORTRAIT_CROP`, casting
+a hard 35% black shadow 3 px right and 1 up on its background), the
 name, class and race beside the unit's idle map sprite at 2x, level and EXP, HP and MP
 (the level, and HP's and MP's max, glow at their caps like the stats). Each page is a ledger across the panel:
 - **Stats** works like GBA's: each stat's own value in front of a bar as long as its

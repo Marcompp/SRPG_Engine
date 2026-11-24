@@ -56,6 +56,10 @@ const SKILL_INDENT := 20.0
 const PORTRAIT := Vector2(288, 240)
 const PORTRAIT_SCALE := 3.0
 const PORTRAIT_CROP := Vector2(0, 10)
+## The portrait's shadow on the frame's background: its silhouette in this color,
+## moved this many portrait pixels (right, away from the way the art faces, and up).
+const PORTRAIT_SHADOW := Color(0, 0, 0, 0.35)
+const PORTRAIT_SHADOW_OFFSET := Vector2(3, -1)
 ## Stat bars, like GBA's, are as long as the stat's cap: this many units per point. A
 ## stat past its cap runs on past the bar's outline, up to BAR_ROOM from its start
 ## (where the second column begins), fading out if it goes further.
@@ -367,14 +371,20 @@ func _render_left() -> void:
 	var face := unit.portrait_texture()
 	var icon := ClassIcon.for_class(unit.unit_class)
 	if face != null:
-		var view := TextureRect.new()
-		view.texture = face
-		view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		view.stretch_mode = TextureRect.STRETCH_SCALE
-		view.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		view.size = Vector2(face.get_size()) * PORTRAIT_SCALE
-		view.position = -PORTRAIT_CROP * PORTRAIT_SCALE
-		portrait.add_child(view)
+		for shadow in [true, false]:
+			var view := TextureRect.new()
+			view.texture = face
+			view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			view.stretch_mode = TextureRect.STRETCH_SCALE
+			view.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			view.size = Vector2(face.get_size()) * PORTRAIT_SCALE
+			view.position = -PORTRAIT_CROP * PORTRAIT_SCALE
+			if shadow:
+				# Black times the portrait's alpha: its silhouette, cast on the background.
+				view.name = "PortraitShadow"
+				view.self_modulate = PORTRAIT_SHADOW
+				view.position += PORTRAIT_SHADOW_OFFSET * PORTRAIT_SCALE
+			portrait.add_child(view)
 	elif not icon.is_empty():
 		var view := ClassIcon.new()
 		view.pixels = icon

@@ -1078,6 +1078,8 @@ func test_stat_caps() -> void:
 	check(glows.call(str(lord.max_hp)), "capped max HP glows")
 	check(glows.call(str(lord.max_mp)), "capped max MP glows")
 	check(glows.call(tr("Lv %d") % lord.level), "the level cap glows")
+	check(lord.portrait_texture() == null or screen.find_child("PortraitShadow", true, false) != null,
+		"the portrait casts a shadow")
 	await press(KEY_X)
 
 

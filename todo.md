@@ -40,7 +40,6 @@ keeps the rest.
 
 **UI**
 - [ ] The choice UI is bad
-- [ ] Portrait shadows in the details screen
 
 ## Events
 
