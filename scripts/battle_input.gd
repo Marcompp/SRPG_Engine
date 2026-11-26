@@ -685,13 +685,20 @@ func finish_action(no_canto := false) -> void:
 
 
 ## Encore and Double Cast (Skills "bonus_action"): once per turn, after Dancing or
-## casting, the unit's menu comes back with just that command and Wait. Returns
-## whether it did.
+## casting, the unit's menu comes back with just that command and Wait; Flourish and
+## Leverage bring back Attack (or Magic) the same way. Returns whether it did.
 func _offer_bonus_action() -> bool:
-	if selected.bonus_used or selected.escaped or selected.carried_by or battle.phases.check_game_over():
+	if selected.escaped or selected.carried_by or battle.phases.check_game_over():
 		return false
 	for skill in Skills.of(selected):
 		var kind: String = Skills.get_data(skill).get("bonus_action", "")
+		# Leverage: a movement command, then an attack. Not once per turn: nothing but
+		# the attack can follow, so it can't repeat.
+		if kind == "leverage" and BattleActions.command_is(last_action, "movement") 				and battle.actions.can_attack_any(selected):
+			_offer_bonus(skill, "Attack")  # i18n
+			return true
+		if selected.bonus_used:
+			continue
 		var dance := kind == "dance" and last_action == "dance" and not battle.actions.dance_targets(selected).is_empty()
 		var magic := kind == "magic" and last_action == "spell" and not battle.actions.castable_spells(selected).is_empty()
 		# Flourish: a spell, then a weapon attack, or the other way round.
@@ -700,14 +707,19 @@ func _offer_bonus_action() -> bool:
 			and not battle.actions.castable_spells(selected).is_empty()
 		if dance or magic or strike or spell:
 			selected.bonus_used = true
-			selected.bonus_only = "Dance" if dance else ("Attack" if strike else "Magic")  # i18n
-			move_committed = true
-			battle.map.clear_ranges()
-			battle.cursor.cell = selected.cell
-			selected.popup(skill, Color.GOLD)
-			menus.open_unit_menu()
+			_offer_bonus(skill, "Dance" if dance else ("Attack" if strike else "Magic"))  # i18n
 			return true
 	return false
+
+
+## The unit menu with just `command` and Wait, after `skill`'s bonus action.
+func _offer_bonus(skill: String, command: String) -> void:
+	selected.bonus_only = command
+	move_committed = true
+	battle.map.clear_ranges()
+	battle.cursor.cell = selected.cell
+	selected.popup(skill, Color.GOLD)
+	menus.open_unit_menu()
 
 
 ## Canto: if the selected unit can still move somewhere with the MOV left, lets

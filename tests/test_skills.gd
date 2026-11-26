@@ -1599,6 +1599,52 @@ func test_bonus_actions() -> void:
 	check(Classes.get_data("Spellsword").learn[20] == "Flourish", "Spellswords master Flourish")
 
 
+
+func test_leverage() -> void:
+	# Leverage (Lancer, Lv 10): after a movement command, the unit can still attack.
+	check_eq(Classes.get_data("Lancer").learn[10], "Leverage", "Lancers learn Leverage")
+	check(BattleActions.command_is("shove", "movement") and BattleActions.command_is("rescue", "movement")
+		and BattleActions.command_is("jump", "movement") and not BattleActions.command_is("dance", "movement")
+		and not BattleActions.command_is("attack", "movement"), "movement commands are tagged as such")
+	var lord := unit_named("Lord")
+	var fighter := unit_named("Fighter")
+	var brig := unit_named("Brigand", Unit.Team.ENEMY)
+	isolate([lord, fighter, brig])
+	await process_frame
+	lord.set_cell(Vector2i(4, 6))
+	fighter.set_cell(Vector2i(5, 6))
+	brig.set_cell(Vector2i(4, 7))
+	brig.hp = 30
+	lord.learned.assign(["Leverage"])
+	lord.bonus_used = true  # another bonus action this turn doesn't use Leverage up
+	await open_menu_in_place(lord)
+	await pick("Shove")
+	await press(KEY_Z)
+	check_eq(fighter.cell, Vector2i(6, 6), "the ally is shoved")
+	check(not lord.has_acted, "Leverage: the turn goes on")
+	check_eq(b.ui.menu_options, ["Attack", "Wait"] as Array[String], "with an attack")
+	var hp := brig.hp
+	await pick("Attack")
+	await press(KEY_Z)  # the weapon
+	await press(KEY_Z)  # the target
+	for i in 600:
+		if lord.has_acted or b.state == b.State.GAME_OVER:
+			break
+		await process_frame
+	check(brig.hp < hp or lord.hp < lord.max_hp, "the attack is fought")
+	check(lord.has_acted, "and then the turn ends")
+	# Without a foe in reach, the movement command ends the turn as usual.
+	lord.has_acted = false
+	b.input.selected = lord
+	b.input.last_action = "shove"
+	brig.set_cell(Vector2i(9, 9))
+	check(not b.input._offer_bonus_action(), "no attack to offer, no bonus action")
+	b.input.last_action = "dance"
+	brig.set_cell(Vector2i(4, 7))
+	check(not b.input._offer_bonus_action(), "not after other commands")
+	b.input.last_action = ""
+	b.input.selected = null
+
 func test_blood_magic() -> void:
 	# Short on MP, a Blood Magic caster pays the rest in HP, but never its last HP.
 	var cleric := unit_named("Cleric")

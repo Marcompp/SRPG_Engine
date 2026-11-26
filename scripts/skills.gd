@@ -40,7 +40,10 @@ extends RefCounted
 ##             Arms; see Combat.triangle_weapon).
 ## bonus_action: "dance" or "magic": once per turn, after Dancing or casting, it can do
 ##             that again (Encore, Double Cast); "flourish": after casting it can attack,
-##             after attacking it can cast (Flourish). Player units only for now.
+##             after attacking it can cast (Flourish); "leverage": after a movement
+##             command (BattleActions.COMMAND_TAGS) it can still attack (Leverage),
+##             not limited to once per turn, since only an attack follows. Player
+##             units only for now.
 ## rally_status: its Inspire also cures its targets' statuses (all but lingering ones
 ##             and buffs) and gives them this status (Hold the Line: "Unbroken").
 ## command:    adds a unit menu command: "dance", "inspire", "steal", "drag_back",
@@ -1268,7 +1271,7 @@ static func problems_in(skill: String, d: Dictionary) -> Array[String]:
 	if d.get("after_combat", {}).get("effect", "") in ["inflict", "gain_status"] \
 			and not Statuses.DATA.has(d.after_combat.get("value", "")):
 		problems.append("%s: after_combat %s needs a status as its value" % [skill, d.after_combat.effect])
-	if d.has("bonus_action") and not d.bonus_action in ["dance", "magic", "flourish"]:
+	if d.has("bonus_action") and not d.bonus_action in ["dance", "magic", "flourish", "leverage"]:
 		problems.append("%s: unknown bonus action %s" % [skill, d.bonus_action])
 	if d.has("rally_status") and not Statuses.DATA.has(d.rally_status):
 		problems.append("%s: unknown rally status %s" % [skill, d.rally_status])

@@ -19,10 +19,6 @@ keeps the rest.
 
 ## Playtest feedback (the demo)
 
-**Demo content**
-- [X] The Prologue Royal Guard is unpredictable. A woken watchman now spends that phase
-  waking up; check it again in the next playtest
-
 **Engine**
 - [ ] Notices, next: jingles (the map music dips while one plays; needs the sound files), forage finds,
   skills learned, weapon ranks, recruits
@@ -71,35 +67,23 @@ Nothing open right now; new gaps go here as campaigns find them.
 
 - [~] Steed+carry edge case. Built: an unhorsed rider's passenger stays on the mount, a rider who rides it takes the passenger on, and a bolting mount sets it down first (as near as there's room). Left: the carried unit's own options below. When a mounted unit is unmounted somehow while carrying an unit - the carried unit remains with the steed if it survives, and is dropped to the nearest available tile. If a player unit is being carried by a riderless steed, selecting the steed (even if it's not player controlled) will give them two options - to be dropped/dismount/whatever and to tame/take control of the steed (grayed out if the unit is incompatible with the steed), which will cause the unit to mount the steed. If the steed is mounted by another unit, then the carried unit will be then carried by the resulting mounted unit. If the steed is killed, or inventoried, etc, the unit will be dropped to the nearest available tile. If the steed flees the map, the unit is gone from the map too, and what happens to it will depend on future design for unit capture / steed fleeing / etc
 
-- [~] Shoving enemies. Built: players can Shove foes (no EXP; neutrals are provoked), and heavy armour is Braced (foes can't Shove it). The AI shoves a foe when it can't damage anyone (never onto better ground). Left: the AI shoving a target into hazardous terrain (not implemented yet)
+- [~] Shoving enemies. Built: players can Shove foes (no EXP; neutrals are provoked), and heavy armour is Braced (foes can't Shove it). The AI shoves a foe when it can't damage anyone (never onto better ground). Left: the AI shoving a target into hazardous terrain, which waits on hazards existing (see map-changing spells)
 
 
 ## Classes and data
 
-More class ideas: [future_class_ideas.txt](future_class_ideas.txt). The next batch
-(Merchant, Skirmisher, Bruiser, Warder, Shaman, Fencer, Champion, Commando, Battlemage,
-Spellsword, Druid, Stalwart, Witch) is planned in [docs/classes_roadmap.md](docs/classes_roadmap.md).
+More class ideas: [future_class_ideas.txt](future_class_ideas.txt). The last batch
+(Merchant to Witch) is built; [docs/classes_roadmap.md](docs/classes_roadmap.md) lists
+what it left out of scope.
 
-- [ ] The Warlock's own innate skill (it borrows the Occultist's Hex for now)
-- [ ] Classes for pure monster units with no weapons
 - [ ] Thieves count as special classes in other ways too (riding is done: `rides=false`)
 - [ ] Rework Big Game (Huntsman) and Wyrmbane (Dragoon)
 - [ ] (idea, subject to balance) Heavy mounted classes (Cataphract, Harbinger, Scaleknight)
-  get less MOV than their family's other classes; today MOV comes only from the mount
-- [ ] (low priority) A third set of tier 1 classes for lords:
-  - Sword: Fencer, promoting to Swashbuckler or Vanguard/Duelist
-  - Spear: Lancer, promoting to Hoplite or Vanguard
-  - Axe: a heavy axe class, promoting to Juggernaut or Vanguard
-- [ ] (low priority) Third promotions, ideas:
-  - Mage → Battlemage: axe and staff, maybe shared with the Axeman
-  - Tracker → Ranger: bows and spears? Maybe shared with the Levy and the Archer
-  - Monk: a promotion shared with one of the heavy classes
-  - Corsair and Brute → a Viking-like class (FE's Hero) with a shield parry skill;
-    needs to stand apart from the Swashbuckler
-  - Swordsman → Spellsword (sword and staff)
-  - Footman → Paviser?
-- [~] Random names for generics. Names are done; random looks are the
-  [random portraits](#presentation) item
+  get less MOV than their family's other classes. Mounted classes still take the mount's
+  MOV, so this would be a skill
+- [ ] Take Point (swap places with an adjacent ally) and Pivot as movement commands, for
+  some class or skill; Leverage (Lancer) works after them once they're tagged "movement"
+- [ ] The AI using Leverage (shove or rescue, then attack)
 - [~] Database editor. Classes and mounts are done; the rest of the data is still to come
 - [~] Per-campaign feature toggles. Death, stat caps, level caps, promotion and reclass
   rules exist (Campaign.RULES); more as campaigns need them
@@ -123,9 +107,9 @@ Spellsword, Druid, Stalwart, Witch) is planned in [docs/classes_roadmap.md](docs
 | Tier 1 | done | | |
 | Special | done | | |
 | Tier 2 | done | | |
-| Tier 2 mounted | horse done | | |
-| Steeds without riders | partly | | |
-| Fliers | solution needed | | |
+| Tier 2 mounted | done | | |
+| Fliers | done | | |
+| Steeds without riders | families done; species drawn apart (Warg, Bear...) to come | | |
 
 - [ ] Layers for variants: weapons, unarmed, gender, race...
 - [~] Map sprites clearly told apart by class, using the faction palette
@@ -137,11 +121,10 @@ Spellsword, Druid, Stalwart, Witch) is planned in [docs/classes_roadmap.md](docs
 - [ ] Many more hairstyles
 - [ ] New layers: scars, masks, etc
 - [ ] Put more limiters in the randomization (stop the random position fluctuation for now, mark down which components are incompatible, etc, etc)
-- [ ] Better sort out the color ramp situation
+- [ ] Better sort out the color ramp situation, including a highlight ramp that isn't random
 - [ ] Divide hair into three layers (front for fringes, regular for the back of the head, back for long hair, etc)
 - [ ] Add shadow to portraits in info screen?
 - [ ] Outline solution
-- [ ] Highligh ramp should not be random
 
 **Battle graphics**
 - [ ] Everything
@@ -158,8 +141,6 @@ Spellsword, Druid, Stalwart, Witch) is planned in [docs/classes_roadmap.md](docs
 
 Long-term goals:
 
-- [ ] Random portraits for generics: combinations of eyes, face shape, nose, mouth, colouring,
-  facial hair..., with a hat and clothes from the starting class for the generic look
 - [ ] FE4/5-style map animations (only magic and other special commands get them)
 - [ ] FE4/5-style flow for battle animations, with GBA FE-inspired graphics
 - [ ] 2D-HD art style, if possible, ideally chosen per campaign

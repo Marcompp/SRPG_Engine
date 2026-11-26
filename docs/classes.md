@@ -382,6 +382,13 @@ Your run-of-the-mill, reliable units: mostly good combat stats.
   and +5 Crit when initiating combat (the conscript that charges in; the Fencer's
   Riposte turned round, Hit and Crit rather than Avo to stay clear of the Commando's
   hit-and-run).
+- **Lancer** (lord tier 1): the lord's spear class, meant as a quicker Footman. Promotes
+  to Commando and Vanguard (Hoplite third). No innate. Lv 10 **Leverage**: after a
+  movement command (Shove, Drag Back, Vault, Jump, Rescue, Drop...) it can still attack.
+  The spear's haft: shove or hook with the shaft, then thrust. Not once per turn, since
+  only the attack can follow; it doesn't use up Flourish's turn either. Player units
+  only for now (the AI ignores it, as with Encore). Take Point (swap with an adjacent
+  ally) was considered and should exist, as a command of its own. *Added 2026-11-26.*
 - **Hoplite:** almost a reward for sticking with the most boring class. Good, balanced
   stats, especially DEF and DEX. Discipline is a flat, reliable mastery. *Built
   2026-11-20:* Impale (now unused by classes) is replaced by **Crit +10**
@@ -390,7 +397,7 @@ Your run-of-the-mill, reliable units: mostly good combat stats.
   only in formation, hence the higher numbers. Not Avo (the Hoplite isn't a dodger) and
   not Crit. With Discipline: +25 of each in formation.
 - **Commando** (spear, bow; name a placeholder, Ranger the leading candidate; from
-  Footman in slot 2, then Archer and Sentry; later the Lancer's first promotion):
+  Footman in slot 2, then Archer and Sentry; the Lancer's first promotion):
   fast infantry covering ranges 1 and 2 without magic, through its weapons rather than a
   skill. Has to suit a lord. **Skirmish** (after attacking from 2 or more tiles away,
   it can move 1 tile: hit-and-run, kept small since it's an innate) and the mastery

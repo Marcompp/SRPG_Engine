@@ -9,7 +9,8 @@ step off (`[x]`) once it's built, the roster is regenerated, and
 **In scope:** Merchant, Skirmisher (the Levy), Bruiser, Warder, Shaman, Fencer,
 Champion, Commando, Battlemage, Spellsword, Druid, Stalwart and Witch.
 
-**Out of scope for now:** the Lancer (the lord spear tier 1 class), Templar, Bastion,
+**Out of scope for now:** the Lancer (the lord spear tier 1 class; built 2026-11-26 as
+a shell: promotions and map sprite, no skills yet), Templar, Bastion,
 the heavy sword tier 1 class, Necromancer, the mounted tier 1 split and tier 3. Where a
 class below has a promotion slot reserved for one of these, the slot is left empty
 until that class is built.
@@ -185,7 +186,7 @@ later doesn't appear in a 2-option campaign; those are marked **slot 3+ only**.
   - Footman, slot 2, replacing Gladiator, which goes to the Skirmisher (step 3).
   - Archer, slot 3.
   - Sentry, slot 4.
-  - Lancer, slot 1, later.
+  - Lancer, slot 1 (2026-11-26).
 - *Questions:* the final name. Whether the Tracker's "Ranger" idea is the same class.
 
 ### 8. [~] Battlemage (staff, axe)

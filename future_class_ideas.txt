@@ -5,7 +5,10 @@ The Squire - uses spears
 
 
 Tier 1:
-Tier 1 sword class (heavy + sword) - low priority, just to complete the set. would probably promote to Vanguard and Paviser?
+Tier 1 sword class (heavy + sword) - low priority, just to complete the set. would probably promote to Vanguard and Stalwart or Paviser?
+Third tier 1 axe class (no ideas at present) (posibly a lord class)
+Third tier 1 bow class (no ideas at present) (posibly a lord class)
+Swordfighter (name needs tbd) Tier 1 sword footman class - promotes to Champion - low priority
 
 X The Levy / Skirmisher (spear) - second spear wielding class, meant to be less formal/professional than the footman (while the Footman has mostly balanced stats, with good Def for a regular foot class and good-ish Dex, the Levy would have a bigger focus on Str over Def, and less Dex, with maybe a tiny bit more Agi) - MAP SPRITE = tier 1 (1, 1)
 X Bruiser (heavy + axe) - would promote to Vanguard or Juggernaut
@@ -13,7 +16,7 @@ X Warder (would need promotions) (heavy + staff) - promote to Stalwart and one o
 X Shaman (staff) - very low priority, since it's only difference from other mage classes is vibes. Would promote to Druid and... probably Battlemage?
 
 Tier 1 Lords - another set of tier 1 classes, meant for nobility and/or important units (so that lords don't tipically use the same classes as others)
-Lancer (spear) - more speedy than the Footman - probably promotes to Hoplite and something else (maybe Mariner?)
+X Lancer (spear) - more speedy than the Footman - probably promotes to Hoplite and something else (maybe Mariner?)
 X Fencer (sword) - more defensive and formal than the Corsair and Swordsman - probably promotes to Spellsword, Swashbuckler and something else 
 
 Tier 1 mounted: (the idea here is to more clearly divide tier 2 mounted classes promotions, plus add some variety)
@@ -42,6 +45,12 @@ Tier2 mounted:
 Ronin (horse + swords only) - half-baked idea
 Shepherd (horse + staff + bows) - just here for completion's sake
 Might make sense to have a mono-weapon mounted unit for every weapon in the far future (low priority)
+
+Third promotion options for other mounts - (very, very low priority)
+Harrier (pegasus + spear + bows) - only bow using flyer class
+Scavanger (name tbd) (wolf + bow + axe) - Looter wolf class
+Mamluk (name tbd) (camel + staff + spear) - movement/cavalry focus camel class
+Draconic (name tbd) (drake + axe + staff) - magic focused drake class?
 
 Tier3: (Those would, I think, be less numerous than the tier 2 classes, and very rare. As in, no generic would ever get them, being used only be the strongest bosses and maybe endgame player characters. Lore-wise, they are reserved to the apex of humanity, and god-tier characters. Lorewise, think, a grandmaster who dedicated their life to reaching the apex of a craft. Or the pinacle of a certain school of combat. The weapon choices are to accomodate every possible path to get there.)
 Swordsaint (sword) - promotion of swordmaster?

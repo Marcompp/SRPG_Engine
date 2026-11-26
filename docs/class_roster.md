@@ -21,6 +21,7 @@ creatures their species'. A unit that moves more or less does it by a skill.
 | Fencer | sword | foot 5 | – | Lv 10 Riposte | – | 1. Spellsword, 2. Swashbuckler, *3. Swordmaster*, *4. Champion* |
 | Footman | spear | foot 5 | – | Lv 10 Open Ground | – | 1. Hoplite, 2. Commando, *3. Paviser*, *4. Chaplain* |
 | Skirmisher | spear | foot 5 | – | Lv 10 Sally | – | 1. Mariner, 2. Gladiator, *3. Vanguard* |
+| Lancer | spear | foot 5 | – | Lv 10 Leverage | – | 1. Commando, 2. Vanguard, *3. Hoplite* |
 | Axeman | axe | foot 5 | – | Lv 10 Strength +2 | – | 1. Huntsman, 2. Champion, *3. Battlemage*, *4. Berserker* |
 | Archer | bow | foot 5 | – | Lv 10 Skill +4 | – | 1. Marksman, 2. Paviser, *3. Commando* |
 | Rogue | sword | foot 6 | Steal, Lockpick | Lv 10 Evasion | – | 1. Assassin, 2. Phantom, *3. Swashbuckler* |
@@ -42,9 +43,9 @@ creatures their species'. A unit that moves more or less does it by a skill.
 |---|---|---|---|---|---|---|---|
 | Swordmaster | sword | foot 6 | Crit +20, Way of the Sword | Lv 20 Flow | STR 24, INT 22, DEX 29, AGI 30, DEF 23 | HP +3, MP +2, STR +2, DEX +3, AGI +3, DEF +1 | Swordsman (1), Fencer (3) |
 | Champion | sword, axe | foot 6 | Veteran | Lv 20 Parry | STR 27, INT 22, DEX 27, AGI 26, DEF 26 | HP +5, MP +2, STR +2, DEX +1, AGI +1, DEF +2 | Swordsman (2), Axeman (2), Corsair (3), Bruiser (3), Fencer (4), Brute (4) |
-| Hoplite | spear | foot 6 | Crit +10, Phalanx | Lv 20 Discipline | STR 26, INT 23, DEX 28, AGI 25, DEF 27 | HP +4, MP +2, STR +2, DEX +1, AGI +1, DEF +3 | Footman (1) |
+| Hoplite | spear | foot 6 | Crit +10, Phalanx | Lv 20 Discipline | STR 26, INT 23, DEX 28, AGI 25, DEF 27 | HP +4, MP +2, STR +2, DEX +1, AGI +1, DEF +3 | Footman (1), Lancer (3) |
 | Gladiator | spear, axe | foot 6 | Climbing, Solo Fighter, Loot | Lv 20 Crowd Pleaser | STR 28, DEX 26, AGI 25, DEF 27 | HP +4, MP +2, STR +3, DEX +1, AGI +1, DEF +2 | Skirmisher (2), Brute (2) |
-| Commando | spear, bow | foot 6 | Skirmish | Lv 20 Quick Draw | STR 25, INT 23, DEX 29, AGI 28, DEF 23 | HP +3, MP +2, STR +2, DEX +2, AGI +3, DEF +1 | Footman (2), Archer (3), Sentry (3) |
+| Commando | spear, bow | foot 6 | Skirmish | Lv 20 Quick Draw | STR 25, INT 23, DEX 29, AGI 28, DEF 23 | HP +3, MP +2, STR +2, DEX +2, AGI +3, DEF +1 | Lancer (1), Footman (2), Archer (3), Sentry (3) |
 | Marksman | bow | foot 6 | Bow Range +1, Crit +5 | Lv 20 Precision | STR 27, INT 23, DEX 30, AGI 27, DEF 25 | HP +3, MP +2, STR +2, DEX +3, AGI +2, DEF +1 | Archer (1) |
 | Assassin | sword, bow | foot 6 | Forester, Steal, Lockpick, Killing Machine | Lv 20 Coup de Grâce | STR 21, INT 23, DEX 30, AGI 29 | HP +2, MP +2, STR +1, DEX +3, AGI +3, LCK +2 | Rogue (1), Tracker (2) |
 | Phantom | sword | foot 6 | Steal, Lockpick, Vault | Lv 20 Pathfinder | INT 24, DEX 28, AGI 30 | HP +2, MP +2, DEX +2, AGI +4, LCK +3 | Rogue (2) |
@@ -53,7 +54,7 @@ creatures their species'. A unit that moves more or less does it by a skill.
 | Berserker | axe | foot 6 | Climbing, Crit +15, Frenzy, Loot | Lv 20 Rampage | STR 30, INT 21, DEX 25, AGI 28, DEF 23 | HP +4, MP +2, STR +3, DEX +1, AGI +2, DEF +1 | Brute (1), Axeman (4) |
 | Huntsman | bow, axe | foot 6 | Forester, Brawn | Lv 20 Big Game | STR 29, INT 21, DEX 26, AGI 25, DEF 25 | HP +6, MP +2, STR +3, DEX +1, DEF +1 | Axeman (1), Tracker (1), Brute (5) |
 | Juggernaut | spear, axe, bow | heavy 5 | Braced, Deflection | Lv 20 Unstoppable | STR 29, INT 21, DEX 27, AGI 23, DEF 30 | HP +4, MP +2, STR +2, DEF +4 | Guard (1), Sentry (1), Bruiser (2) |
-| Vanguard | spear, sword, axe | heavy 5 | Braced, Triangle Adept | Lv 20 Master at Arms | STR 29, INT 23, DEX 28, AGI 24, DEF 29 | HP +4, MP +2, STR +3, DEX +1, DEF +3 | Bruiser (1), Guard (2), Skirmisher (3) |
+| Vanguard | spear, sword, axe | heavy 5 | Braced, Triangle Adept | Lv 20 Master at Arms | STR 29, INT 23, DEX 28, AGI 24, DEF 29 | HP +4, MP +2, STR +3, DEX +1, DEF +3 | Bruiser (1), Lancer (2), Guard (2), Skirmisher (3) |
 | Paviser | bow, sword, spear | heavy 5 | Braced, Bulwark | Lv 20 Mantlet | STR 27, INT 22, DEX 29, AGI 22, DEF 30 | HP +3, MP +2, STR +2, DEX +2, DEF +3 | Archer (2), Sentry (2), Footman (3) |
 | Stalwart | staff, sword, spear | heavy 5 | Braced, Mana Plate | Lv 20 Arcane Aegis | STR 26, INT 28, DEX 26, AGI 22, DEF 29 | HP +4, MP +4, INT +2, DEF +3 | Warder (1), Guard (3), Monk (3) |
 | Sorcerer | staff, sword | foot 6 | Spell Range +1 | Lv 20 Spellburn | STR 23, INT 30, DEX 28, AGI 26, DEF 21 | HP +2, MP +6, INT +3, DEX +1, AGI +1 | Mage (1), Occultist (3) |
@@ -213,9 +214,9 @@ slots (what a default campaign offers; mounted trees offer every slot), later
 slots in brackets:
 
 - **0:** Reaper, Stormer, Mahout
-- **1:** Swordmaster (+1), Hoplite, Commando (+2), Marksman, Phantom, Berserker (+1), Stalwart (+2), Sorcerer (+1), Chaplain (+2), Warlock (+1), Witch, Spellsword (+2), Druid (+2), Cataphract, Whitewing, Skysinger, Dragoon, Scaleknight, Magus, Faris, Alpha, Beastmaster
-- **2:** Champion (+4), Gladiator, Assassin, Swashbuckler (+3), Mariner, Huntsman (+1), Vanguard (+1), Paviser (+1), Wizard (+2), Battlemage (+2), Chevalier, Hussar, Spellknight, Sagittary, Ravager, Paladin, Harbinger
-- **3:** Juggernaut
+- **1:** Swordmaster (+1), Hoplite (+1), Marksman, Phantom, Berserker (+1), Stalwart (+2), Sorcerer (+1), Chaplain (+2), Warlock (+1), Witch, Spellsword (+2), Druid (+2), Cataphract, Whitewing, Skysinger, Dragoon, Scaleknight, Magus, Faris, Alpha, Beastmaster
+- **2:** Champion (+4), Gladiator, Commando (+2), Assassin, Swashbuckler (+3), Mariner, Huntsman (+1), Paviser (+1), Wizard (+2), Battlemage (+2), Chevalier, Hussar, Spellknight, Sagittary, Ravager, Paladin, Harbinger
+- **3:** Juggernaut, Vanguard (+1)
 
 Trainee skips, and whether one of the trainee's tier 1 classes promotes there:
 
@@ -261,6 +262,7 @@ their own line or rider rules.
 | Fencer | Horse: Gallant |
 | Footman | Horse: Jouster, Pegasus: Flier |
 | Skirmisher | Horse: Jouster, Pegasus: Flier |
+| Lancer | Horse: Jouster, Pegasus: Flier |
 | Axeman | Horse: Charger, Drake: Drakerider |
 | Archer | Horse: Outrider, Warg: Packrunner |
 | Rogue | – |
@@ -368,6 +370,7 @@ Mounts for promoted riders only, and the promoted foot classes that can ride the
 | Inventory | Convoy: use the convoy on the map. Allies next to it can too. | Merchant (innate) |
 | Ironscale | Takes 2 less damage from each weapon strike. | Scaleknight (innate) |
 | Killing Machine | Doubles its Crit chance. | Assassin (innate) |
+| Leverage | After a movement command (Shove, Drag Back, Vault, Jump, Rescue, Drop...), it can still attack. | Lancer (Lv 10) |
 | Lifetaker | Recovers 50% of max HP after defeating a foe, on either phase. | Harbinger (Lv 20) |
 | Lockpick | Opens chests and doors without a key. | Rogue (innate), Assassin (innate), Phantom (innate) |
 | Longshot | On its own phase: +1 max range with weapons and spells that reach 2 or more. | Sagittary (Lv 20) |

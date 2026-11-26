@@ -53,7 +53,7 @@ effect has a **kind**, saying when it applies, and optional **conditions**.
 | `proc` | Each strike, with an activation rate | Luna, Sol, Pavise, Aegis, Coup de Grâce, Miracle, Astra |
 | `proc_factor` | Multiplies every proc's activation rate, defensive ones too (the highest counts) | Way of the Sword (x1.5) |
 | `after_combat` | Once the fight is over | Lifetaker (heal on kill), Galeforce (act again after a kill), Poison Strike, Savage Blow, Flow and Crowd Pleaser (`gain_status`: a buff on a kill) |
-| `miss_crit`, `auto_weapon`, `bonus_action` | In and around a fight: Crit after misses, switching weapons when attacked, a second Dance or cast | Fury, Master at Arms, Encore and Double Cast (player units only for now) |
+| `miss_crit`, `auto_weapon`, `bonus_action` | In and around a fight: Crit after misses, switching weapons when attacked, a second Dance or cast, an attack after another action | Fury, Master at Arms, Encore, Double Cast, Flourish and Leverage (player units only for now) |
 | `rally_status` | When it Inspires: cures its targets (but lingering statuses and buffs) and gives them a status | Hold the Line (Unbroken) |
 | `turn_start` | Start of the unit's phase | Renewal (heal %), MP regen, MP per missing HP (Bloodwell), Imbue |
 | `rest` | When it Waits without having acted (moving and trading are fine; an enemy that only moves counts too): heal %, MP %, a forage (an item found on an unspent tile of a terrain, which is then spent for the map), a status | Hale and Hearty, Meditation, Forage, Forced March |

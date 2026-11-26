@@ -86,7 +86,7 @@ For numbers and tables (terrain costs, class lists, race tags, AI settings) see
 - **Promotion** from Lv 15 (the campaign can change it) in the prep screen, keeping the level (or not: see the campaign rules), with a class-dependent stat bonus.
 - **Gender** (male, female, none): set in the roster or rolled from the race's ratio; shown on the Bio page; rules can check it (Pegasus riders).
 - **Generic is the rule**: a roster unit that isn't the player's own (enemies, allies, others, neutrals, guests, reinforcements, event units) is generic unless it's a boss; the player's units and recruits are characters. `"generic": false` makes a character (Watchman Hobb, Captain Thorne, Old Moss), `"generic": true` a nameless boss or player unit. A data test fails when a map's events or objective look up a generic by name (`talk`, `@move`, `alive`, `protect`), or speak as one that's generic only by default.
-- **Random names for generics** by race and gender (`data/names.cfg`); repeats are fine. A generic's name is only ever shown: the code knows it by a key no map or event can write (`~Kyle`), so a generic that rolls a character's name never sets off that character's events. A recruited one is keyed `Kyle#1` (`Kyle#2` for a second Kyle) and still shows as Kyle. *(partial: names only)*
+- **Random names for generics** by race and gender (`data/names.cfg`); repeats are fine. A generic's name is only ever shown: the code knows it by a key no map or event can write (`~Kyle`), so a generic that rolls a character's name never sets off that character's events. A recruited one is keyed `Kyle#1` (`Kyle#2` for a second Kyle) and still shows as Kyle.
 - **Nameless generics**: a generic shows its title everywhere in play (unit card, forecast, combat window, unit list, status screen, prompts): its roster `name` ("Bandit", "Lookout"), else its affiliation's title, else its class; a beast goes by its species. Its real name only shows in the records (biographies: "Garret the Lookout"; the fallen record's killer) and in the info cursor on its name on the status screen. Recruiting one makes it a named unit: real name and face, and a biography line with what it was known as ("Known as Lookout (Bandits) before joining.").
 - **Affiliations** (`data/affiliations.cfg`): the setting's organizations (bandits, pirates, an army). A level names one per side (`"affiliations": {"enemy": "bandits"}`); a roster's `"affiliation"` overrides it. Each has a name, a title for its generics and a description, which the info cursor on a unit's name shows (a roster `"about"` replaces it with a curated line).
 - **Colors per unit**: skin, hair and each eye (5% odd eyes), from the roster or rolled from race pools.
@@ -199,7 +199,7 @@ Costs: `data/terrain.cfg` (table in the README).
 - **Talk** (events; can recruit): commits the move but keeps the turn, a recruit can act the turn it joins, and the two units face each other.
 - **Seize**, **Escape**, **Shop** (map shops).
 - **Racial attacks** (Fire Breath).
-- **Bonus actions**: Encore and Double Cast bring back the menu once per turn.
+- **Bonus actions**: Encore and Double Cast bring back the menu once per turn; Flourish an attack after a spell (or a spell after an attack); Leverage an attack after a movement command. Commands are tagged by kind (`BattleActions.COMMAND_TAGS`: "movement" for Shove, Drag Back, Vault, Jump and the Rescue family) for skills like it.
 
 ## 12. Map objects
 
@@ -424,10 +424,9 @@ From the docs and [todo.md](../todo.md):
 - **Necromancy**: graves, Raise, `@raise`, raised allies, lingering ghosts, a Memorial page ([permadeath.md](permadeath.md)).
 - **Biography effects** on gameplay (e.g. a unit that keeps narrowly surviving learns Miracle).
 - **Weapon forging and enchanting.**
-- **Transforming** skills and commands; **monster classes** without weapons.
-- **More classes**: Merchant, Levy, lord tier 1s, third promotions.
+- **Transforming** skills and commands.
+- **More classes**: the rest of [future_class_ideas.txt](../future_class_ideas.txt).
 - **Map-changing spells** (freezing water, burning tiles, earth walls).
 - **Skipping single lines** of dialogue (S skips a whole scene; holding X types faster).
-- **Random portraits for generics**; portraits in game.
 - **FE4/5-style map and battle animations**; 2D-HD art per campaign.
 - **Campaign database editor** for all data; more per-campaign rules as campaigns need them.

@@ -4,6 +4,15 @@ extends Node
 ## actions themselves, with their animations, for both the player and the enemy
 ## AI, including combat resolution and EXP.
 
+## What kind of command each action is, by its BattleInput.last_action name, for the
+## skills that care. "movement": it moves a unit, the user or another (Leverage). A
+## command that's in no category isn't listed.
+const COMMAND_TAGS := {
+	"shove": ["movement"], "drag_back": ["movement"], "vault": ["movement"], "jump": ["movement"],
+	"rescue": ["movement"], "drop": ["movement"], "board": ["movement"], "unload": ["movement"],
+	"give": ["movement"], "take": ["movement"],
+}
+
 var battle: Battle
 ## Tiles foraged this battle (Skills "rest"): spent for the rest of the map.
 var foraged := {}
@@ -22,6 +31,13 @@ var weapon_damage := {}
 
 
 # --- Who can do what ----------------------------------------------------------
+
+
+## Whether `action` (a BattleInput.last_action name) is a command of `tag`'s kind
+## (COMMAND_TAGS).
+static func command_is(action: String, tag: String) -> bool:
+	return COMMAND_TAGS.get(action, []).has(tag)
+
 
 func enemies_in_range(u: Unit, w: Dictionary) -> Array[Unit]:
 	var result: Array[Unit] = []
