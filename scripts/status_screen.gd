@@ -1164,11 +1164,13 @@ func _entry(node: Control, text: String) -> void:
 	_entries.append({"node": node, "text": text})
 
 
-## A map sprite's animation drawn at SCALE, pixel-sharp, mirrored when its side faces right.
+## A map sprite's animation drawn at SCALE, pixel-sharp, mirrored when its side faces right;
+## `spent` draws it greyed, as the map does once a unit has acted (Unit.looks_spent()).
 class MapSpriteView extends Control:
 	const SCALE := 2.0
 	var sprite: Dictionary
 	var mirrored := false
+	var spent := false
 	var _frame := -1
 
 	func _ready() -> void:
@@ -1188,4 +1190,4 @@ class MapSpriteView extends Control:
 			draw_set_transform(Vector2(size.x, 0), 0.0, Vector2(-1, 1))
 		if sprite.shadow:
 			draw_texture_rect_region(sprite.shadow, Rect2(Vector2.ZERO, size), src, Color(1, 1, 1, MapSprites.SHADOW_ALPHA))
-		draw_texture_rect_region(sprite.body, Rect2(Vector2.ZERO, size), src)
+		draw_texture_rect_region(sprite.acted if spent else sprite.body, Rect2(Vector2.ZERO, size), src)

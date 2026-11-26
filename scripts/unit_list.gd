@@ -24,7 +24,6 @@ const HEADER_Y := 68.0
 const TOP := 104.0
 const ROW_H := 44.0
 const VISIBLE_ROWS := 10
-const SPRITE_SIZE := 32.0
 ## Teams on each side tab; a tab shows only when it has units, All when two or more do.
 const SIDES := [  # i18n
 	{"title": "Army", "teams": [Unit.Team.PLAYER]},
@@ -37,7 +36,7 @@ const PAGES: Array[String] = ["Stats", "Combat", "Items", "Skills"]  # i18n
 ## Columns on every page. x is inside the panel; w is the width text is cut to
 ## (0: centered on x + w / 2 is used for numbers, see _cell()).
 const FIXED := [
-	{"title": "Name", "key": "name", "x": 86.0, "w": 162.0},  # i18n
+	{"title": "Name", "key": "name", "x": 104.0, "w": 144.0},  # i18n
 	{"title": "Class", "key": "class", "x": 252.0, "w": 144.0},  # i18n
 	{"title": "Lv", "key": "lv", "x": 398.0, "w": 44.0, "center": true},  # i18n
 	{"title": "HP", "key": "hp", "x": 458.0, "w": 150.0},  # i18n
@@ -368,7 +367,7 @@ func _render() -> void:
 func _render_row(u: Unit, y: float, cols: Array) -> void:
 	var acted := u.team == Unit.Team.PLAYER and u.has_acted
 	var text_color := ACTED_TEXT if acted else UiTheme.TEXT
-	_render_sprite(u, Vector2(58, y + ROW_H / 2.0 - 3))
+	_render_sprite(u, Vector2(66, y + ROW_H / 2.0 - 3))
 	for c in cols:
 		var key: String = c.key
 		if key == "hp":
@@ -412,20 +411,15 @@ func _render_hp(u: Unit, pos: Vector2, width: float, color: Color) -> void:
 	_rows.add_child(bar)
 
 
-## The idle map sprite, centered on `center`, 1 unit per sprite pixel.
+## The idle map sprite at the status screen's size (twice the map's, as this screen is
+## laid out at 1280x720), its figure centered on `center`, greyed like on the map.
 func _render_sprite(u: Unit, center: Vector2) -> void:
 	var sprite_name := MapSprites.sprite_of(u)
 	if sprite_name == "":
 		return
-	var view := StatusScreen.MapSpriteView.new()
-	view.sprite = MapSprites.frames(sprite_name, MapSprites.look_for(u), "idle")
-	view.mirrored = MapSprites.mirror(view.sprite, "idle", u.team)
-	var cell: float = view.sprite.cell * SPRITE_SIZE / 32.0
-	view.size = Vector2.ONE * cell
-	view.position = center - view.size / 2.0
-	if u.team == Unit.Team.PLAYER and u.has_acted:
-		view.modulate = Color(0.6, 0.6, 0.7)
-	_rows.add_child(view)
+	var frames := MapSprites.frames(sprite_name, MapSprites.look_for(u), "idle")
+	var view := PrepUi.sprite(_rows, frames, u.team, Rect2(center, Vector2.ZERO))
+	view.spent = u.looks_spent()
 
 
 ## The side tabs over the panel (with their unit counts), the page tabs inside it, and
