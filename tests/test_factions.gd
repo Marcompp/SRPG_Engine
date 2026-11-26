@@ -702,3 +702,14 @@ func test_sea_guard_spares_rosalind_and_turns() -> void:
 	check(Factions.hostile(thorne.team, Unit.Team.ENEMY), "and turns on Fabian's men")
 	await run_enemy_phases()
 	Levels.selected = "river_crossing"
+
+
+## A boss off the red side keeps its side's color on the minimap (Captain Thorne).
+func test_minimap_boss_markers_by_side() -> void:
+	check_eq(Minimap.unit_key(Unit.Team.ENEMY, true, false), "boss", "a red boss")
+	check_eq(Minimap.unit_key(Unit.Team.NEUTRAL, true, false), "neutral_boss", "a yellow boss")
+	check_eq(Minimap.unit_key(Unit.Team.OTHER, true, false), "other_boss", "a purple boss")
+	check_eq(Minimap.unit_key(Unit.Team.NEUTRAL, false, false), "neutral", "a yellow unit")
+	check_eq(Minimap.boss_key("guest"), "guest", "guests have no boss marker of their own")
+	var level := Levels.get_level("royal_pursuit")
+	check(Unit.roster_boss(level.event_units["Captain Thorne"]), "Captain Thorne is a boss")

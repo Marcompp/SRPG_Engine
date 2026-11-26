@@ -20,7 +20,8 @@ const TERRAIN_DIM := 0.25
 ## Marker names, translated where shown.
 const LEGEND := {  # i18n
 	"lord": "Your Leader", "player": "Your units", "deploy": "Deploy cells", "enemy": "Enemies", "boss": "Boss",
-	"ally": "Allies", "guest": "Guests", "neutral": "Neutral", "other": "Others", "chest": "Chests", "marked": "Objective",
+	"ally": "Allies", "ally_boss": "Allied boss", "guest": "Guests", "neutral": "Neutral", "neutral_boss": "Neutral boss",
+	"other": "Others", "other_boss": "Other boss", "chest": "Chests", "marked": "Objective",
 }
 
 var level: Dictionary:
@@ -75,18 +76,26 @@ const MARKER_TEAMS := {"enemy": Unit.Team.ENEMY, "ally": Unit.Team.ALLY, "neutra
 const FOCUS := UiTheme.GOLD_BRIGHT
 
 
-## The marker for a unit of `team` (a boss, the Leader, a guest: their own).
+## The marker for a unit of `team` (a boss, the Leader, a guest: their own). A boss
+## off the red side (Captain Thorne, neutral) is its side's key plus "_boss".
 static func unit_key(team: int, boss: bool, lord: bool, guest := false) -> String:
 	if team == Unit.Team.PLAYER and guest:
 		return "guest"
 	if team == Unit.Team.PLAYER:
 		return "lord" if lord else "player"
-	if team == Unit.Team.ENEMY and boss:
+	var key := "enemy"
+	for k: String in MARKER_TEAMS:
+		if MARKER_TEAMS[k] == team:
+			key = k
+	return boss_key(key) if boss else key
+
+
+## The boss marker for a side's marker key: "boss" for red, else e.g. "neutral_boss"
+## (a side with no boss marker of its own, guests, keeps its plain one).
+static func boss_key(key: String) -> String:
+	if key == "enemy":
 		return "boss"
-	for key: String in MARKER_TEAMS:
-		if MARKER_TEAMS[key] == team:
-			return key
-	return "enemy"
+	return key + "_boss" if LEGEND.has(key + "_boss") else key
 
 
 ## A battle's board as it stands, `focus` ringed.
@@ -128,9 +137,9 @@ static func draw_marker(canvas: CanvasItem, key: String, rect: Rect2) -> void:
 			canvas.draw_rect(box, DEPLOY_EDGE, false, 2.0)
 		"enemy", "ally", "guest", "neutral", "other", "player":
 			canvas.draw_circle(c, r * 0.55, _team_color(key))
-		"boss":
+		"boss", "ally_boss", "neutral_boss", "other_boss":
 			canvas.draw_circle(c, r * 0.75, LORD)
-			canvas.draw_circle(c, r * 0.55, _team_color("enemy"))
+			canvas.draw_circle(c, r * 0.55, _team_color("enemy" if key == "boss" else key.trim_suffix("_boss")))
 		"chest":
 			var box := Rect2(c - Vector2(r * 0.6, r * 0.45), Vector2(r * 1.2, r * 0.9))
 			canvas.draw_rect(box, CHEST)
@@ -189,7 +198,7 @@ func _collect() -> Dictionary:
 	for key: String in UNIT_KEYS:
 		for e: Dictionary in level.get(key, []):
 			if e.has("cell"):
-				marks[e.cell] = "boss" if e.get("boss", false) else UNIT_KEYS[key]
+				marks[e.cell] = boss_key(UNIT_KEYS[key]) if Unit.roster_boss(e) else UNIT_KEYS[key]
 	for m: String in marks.values():
 		_shown[m] = true
 	return marks
