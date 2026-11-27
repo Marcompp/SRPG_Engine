@@ -104,6 +104,8 @@ func _build() -> void:
 	_button(buttons, "Generic (G)", func():
 		generic = not generic
 		_refresh())
+	_button(buttons, "Copy 1x", _copy_image.bind(1))
+	_button(buttons, "Copy 4x", _copy_image.bind(4))
 	_button(buttons, "Export art", _export_art)
 	_button(buttons, "Combinations", func():
 		PortraitCombos.base_recipe = recipe.duplicate(true)
@@ -463,6 +465,25 @@ func _bake() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(Portraits.BAKED_DIR))
 	Portraits.compose(recipe).save_png(ProjectSettings.globalize_path(path))
 	_set_status("Baked %s. It's used instead of the recipe from now on; delete the file to go back." % path)
+
+
+## Copies the portrait as shown (shadows and generic toggles included) to the
+## clipboard. Godot can't put images there, so Windows PowerShell does it from a temp
+## PNG: as PNG (keeps transparency) and as a bitmap for apps that only read those.
+func _copy_image(zoom: int) -> void:
+	var image: Image = _last.image.duplicate()
+	image.resize(image.get_width() * zoom, image.get_height() * zoom, Image.INTERPOLATE_NEAREST)
+	var path := ProjectSettings.globalize_path("user://portrait_clipboard.png")
+	image.save_png(path)
+	if OS.get_name() != "Windows":
+		_set_status("Copying images only works on Windows; saved it to %s instead." % path, true)
+		return
+	var script := "Add-Type -AssemblyName System.Windows.Forms, System.Drawing; " 		+ "$img = [System.Drawing.Image]::FromFile('%s'); " % path.replace("'", "''") 		+ "$png = New-Object System.IO.MemoryStream; $img.Save($png, [System.Drawing.Imaging.ImageFormat]::Png); " 		+ "$data = New-Object System.Windows.Forms.DataObject; $data.SetData('PNG', $png); $data.SetImage($img); " 		+ "[System.Windows.Forms.Clipboard]::SetDataObject($data, $true); $img.Dispose()"
+	var output := []
+	if OS.execute("powershell.exe", ["-NoProfile", "-STA", "-Command", script], output, true) != 0:
+		_set_status("Couldn't copy the image: %s" % "".join(output).strip_edges(), true)
+		return
+	_set_status("Copied the portrait at %dx (%dx%d)." % [zoom, image.get_width(), image.get_height()])
 
 
 func _set_status(text: String, error := false) -> void:

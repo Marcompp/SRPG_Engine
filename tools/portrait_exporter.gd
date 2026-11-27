@@ -146,10 +146,17 @@ static func check_pixels(image: Image, piece := "main") -> Array[String]:
 static func _write(parts: Dictionary, canvas: Vector2i) -> void:
 	var dir := ProjectSettings.globalize_path(Portraits.PARTS_DIR)
 	DirAccess.make_dir_recursive_absolute(dir)
-	# Clear the last export (parts can be renamed or removed).
+	# Clear what the last export had and this one doesn't (parts can be renamed or
+	# removed). Files written again keep their .import, so Godot keeps their ids.
+	var keep := {}
+	for slot: String in parts:
+		for variant: String in parts[slot]:
+			for piece: String in parts[slot][variant]:
+				keep["%s/%s%s.png" % [slot, variant, "" if piece == "main" else "_" + piece]] = true
 	for sub in DirAccess.get_directories_at(dir):
 		for f in DirAccess.get_files_at(dir.path_join(sub)):
-			if f.ends_with(".png") or f.ends_with(".png.import"):
+			var png := f.trim_suffix(".import")
+			if png.ends_with(".png") and not keep.has(sub + "/" + png):
 				DirAccess.remove_absolute(dir.path_join(sub).path_join(f))
 		if DirAccess.get_files_at(dir.path_join(sub)).is_empty():
 			DirAccess.remove_absolute(dir.path_join(sub))

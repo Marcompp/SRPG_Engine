@@ -96,6 +96,16 @@ static func set_exclude(doc: CfgDocument, slot: String, v: String, other: String
 	doc.set_value(slot, v, own if not own.is_empty() or commented else null)
 
 
+func _unhandled_key_input(event: InputEvent) -> void:
+	if event.is_pressed() and not event.is_echo() and (event as InputEventKey).keycode == KEY_ESCAPE:
+		_back_to_editor()
+
+
+## Back to the editor, on the portrait it opened this with (base_recipe).
+func _back_to_editor() -> void:
+	get_tree().change_scene_to_file(EDITOR_SCENE)
+
+
 # --- Layout ----------------------------------------------------------------------------
 
 func _build() -> void:
@@ -120,6 +130,10 @@ func _build() -> void:
 	var left := VBoxContainer.new()
 	left.custom_minimum_size.x = Portraits.SIZE.x * PREVIEW_ZOOM
 	left_scroll.add_child(left)
+	var buttons := HFlowContainer.new()
+	left.add_child(buttons)
+	_button(buttons, "< Back to editor (Esc)", _back_to_editor)
+	_button(buttons, "Export art", _export_art)
 	var form := GridContainer.new()
 	form.columns = 2
 	left.add_child(form)
@@ -147,11 +161,6 @@ func _build() -> void:
 	_bare.button_pressed = true
 	_bare.toggled.connect(func(_on): _show())
 	left.add_child(_bare)
-	var buttons := HFlowContainer.new()
-	left.add_child(buttons)
-	_button(buttons, "Export art", _export_art)
-	_button(buttons, "Back to editor", func():
-		get_tree().change_scene_to_file(EDITOR_SCENE))
 
 	_preview = TextureRect.new()
 	_preview.custom_minimum_size = Portraits.SIZE * PREVIEW_ZOOM
