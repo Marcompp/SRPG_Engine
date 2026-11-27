@@ -13,7 +13,9 @@ func test_portrait_data() -> void:
 		for k: String in keys:
 			check(not seen.has(k), "%s: key %s is also %s's" % [role, k, seen.get(k)])
 			seen[k] = role
-		if not r.get("fixed", false):
+		if r.has("ramp_of"):
+			check(Portraits.ROLES.has(r.ramp_of) and not Portraits.ROLES[r.ramp_of].has("ramp_of"), "%s: takes the ramp of a role with its own" % role)
+		elif not r.get("fixed", false):
 			check(Portraits.RAMPS.has(Portraits.family(role)), "%s: family %s exists" % [role, Portraits.family(role)])
 			check_eq(Portraits.ramp_names(role).front(), r.get("default", role), "%s: its own keys come first" % role)
 			for ramp: String in Portraits.ramp_names(role):
@@ -188,6 +190,30 @@ func test_portrait_masks() -> void:
 	Portraits.PARTS.hat.wizard_hat = saved
 
 
+func test_portrait_masked_by() -> void:
+	# Heavy armor's main piece sits above the head in the stack, but the head masks it.
+	var r := _bare()
+	r.parts.clothes = "heavy"
+	var saved: Dictionary = Portraits.RULES
+	var rules: Dictionary = saved.duplicate(true)
+	rules.clothes.erase("heavy")
+	Portraits.RULES = rules
+	var over: PackedStringArray = Portraits.compose_layers(r).owner
+	Portraits.RULES = saved
+	var masked: PackedStringArray = Portraits.compose_layers(r).owner
+	var head := r.duplicate(true)
+	head.parts.clothes = ""
+	var face: PackedStringArray = Portraits.compose_layers(head).owner
+	var covered := 0
+	for at in masked.size():
+		if face[at].begins_with("head/"):
+			check(masked[at] != "clothes/heavy", "no armor on the head at %d" % at)
+			if over[at] == "clothes/heavy":
+				covered += 1
+	check(covered > 0, "without the rule, the armor covers some of the head (%d px)" % covered)
+	check(Portraits.masked_by_for({"clothes": "heavy"}) == {"clothes": ["head"]}, "the rule is read")
+
+
 func test_portrait_rules() -> void:
 	var saved := Portraits.RULES
 	# A jaw that moves the mouth (real data: jaw/soft moves it -1, -1).
@@ -244,10 +270,39 @@ func test_portrait_rules() -> void:
 		check(roll.parts.nose != "curved_shine", "roll %d: never a roll: false part" % i)
 		for slot: String in roll.parts:
 			check(Portraits.fits(slot, roll.parts[slot], sex), "roll %d: %s/%s fits a %s" % [i, slot, roll.parts[slot], sex])
+	# Rolls move parts within their slot's ranges, keeping the gaps (the mouth never
+	# more than 1 from the nose: real data).
+	Portraits.RULES = {}
+	var saw_gap_edge := false
+	for i in 200:
+		var roll := Portraits.random_recipe(rng)
+		for slot: String in roll.offsets:
+			var ranges := Portraits.offset_ranges(slot, roll.parts[slot])
+			for axis: String in roll.offsets[slot]:
+				var v: int = roll.offsets[slot][axis]
+				check(ranges.has(axis) and v >= ranges[axis][0] and v <= ranges[axis][1], "roll %d: %s %s within its range" % [i, slot, axis])
+		check_eq(Portraits.gap_problems(roll), [] as Array[String], "roll %d: keeps the gaps" % i)
+		var d: int = roll.offsets.get("mouth", {}).get("y", 0) - roll.offsets.get("nose", {}).get("y", 0)
+		saw_gap_edge = saw_gap_edge or absi(d) == 1
+	check(saw_gap_edge, "...though they reach its edges")
+	check_eq(Portraits.gap_problems({"offsets": {"nose": {"y": 1}, "mouth": {"y": -1}}}).size(), 1, "nose down, mouth up breaks it")
+	check_eq(Portraits.gap_problems({"offsets": {"nose": {"y": -1}, "mouth": {"y": 1}}}).size(), 1, "...so does nose up, mouth down")
+	check_eq(Portraits.gap_problems({"offsets": {"nose": {"y": 1}, "mouth": {"y": 1}}}), [] as Array[String], "...not both down")
+	check(not Portraits.compose_layers({"offsets": {"nose": {"y": 1}, "mouth": {"y": -1}}}).clashes.is_empty(), "the editor's clashes say so")
+	check_eq(Portraits.offset({"offsets": {"nose": {"y": 1}}}, "facial_hair", "main"), Vector2i(0, 1), "moustaches follow the nose")
+	# A variant's "offsets" gives its own ranges, axis by axis, over its slot's.
+	Portraits.RULES = {"eyes": {"keen": {"offsets": {"y": [0, 0], "spacing": [2, 2]}}}}
+	check_eq(Portraits.rule_problems(), [] as Array[String], "an offsets rule is valid")
+	check_eq(Portraits.offset_ranges("eyes", "keen"), {"y": [0, 0], "spacing": [2, 2]}, "keen's eyes have their own ranges")
+	check_eq(Portraits.offset_ranges("eyes", "stern"), Portraits.offset_ranges("eyes", ""), "...stern's are the slot's")
+	for i in 20:
+		var roll := Portraits.random_recipe(rng, {}, "", {"eyes": ["keen"]})
+		check(roll.offsets.eyes.y == 0 and roll.offsets.eyes.spacing == 2, "roll %d: keen's eyes within their own ranges" % i)
 	var bad := {"hat": {"nope": {}, "nope.ase": {}, "helm": {"colour": 1, "gender": "men", "hides": ["ear"], "moves": {"mouth": [1]},
-		"excludes": {"hair": ["curly"]}, "restack": {"ears": "above hair"}}}, "wings": {}}
+		"excludes": {"hair": ["curly"]}, "restack": {"ears": "above hair"}, "offsets": {"z": [0, 1], "y": [1, -1]},
+		"masked_by": {"wings": ["head"], "hair": ["hair"]}}}, "wings": {}}
 	Portraits.RULES = bad
-	check_eq(Portraits.rule_problems().size(), 9, "mistakes in the rules are found")
+	check_eq(Portraits.rule_problems().size(), 13, "mistakes in the rules are found")
 	Portraits.RULES = saved
 
 
@@ -361,3 +416,60 @@ func _colors(image: Image) -> Dictionary:
 		for x in image.get_width():
 			result[image.get_pixel(x, y)] = true
 	return result
+
+
+func test_portrait_highlight_follows_armor() -> void:
+	check_eq(Portraits.ramp_names("highlight"), Portraits.ramp_names("armor1"), "highlight has armor1's ramps")
+	for ramp: String in Portraits.ramp_names("armor1"):
+		var r := {"ramps": {"armor1": ramp, "highlight": "gold"}}
+		check_eq(Portraits.ramp_name(r, "highlight"), ramp, "highlight takes armor1's %s, never its own pick" % ramp)
+		var colors: Array = Portraits.ramp_colors("highlight", ramp)
+		check_eq(colors.size(), Portraits.shades("highlight"), "...with its own shade count (%s)" % ramp)
+		var lightness: Array = colors.map(func(c): return Portraits._lab(c).x)
+		for i in lightness.size() - 1:
+			check(lightness[i] <= lightness[i + 1] + 0.5, "...darkest first (%s %d)" % [ramp, i])
+		var armor: Array = Portraits.ramp_colors("armor1", ramp)
+		check(lightness.back() >= Portraits._lab(armor.back()).x - 0.5, "...and its lightest is at least armor's (%s)" % ramp)
+	# On armor1's own keys, highlight's keys keep their lightness.
+	var keys: Array = Portraits.ROLES.highlight["keys"].map(func(h): return Portraits._lab(Color(h)).x)
+	var steel: Array = Portraits.ramp_colors("highlight", Portraits.ramp_names("armor1").front())
+	for i in keys.size():
+		check(absf(Portraits._lab(steel[i]).x - keys[i]) < 3.0, "on steel, highlight %d keeps its key's lightness" % i)
+	var rng := RandomNumberGenerator.new()
+	check(not Portraits.random_recipe(rng).ramps.has("highlight"), "rolls don't pick it")
+
+
+func test_portrait_combinations() -> void:
+	var saved := Portraits.RULES
+	Portraits.RULES = {
+		"hair": {"bob": {"excludes": {"hat": ["helm", ""]}}, "spiky": {"requires": {"hat": ["kettle"]}}},
+		"hat": {"helms.ase": {"tags": ["cheek_guards"], "excludes": {"earring": ["drop"]}}, "kettle": {"excludes": {"hair": ["swept"]}}}}
+	# Only the pair's rules about each other count.
+	check_eq(Portraits.pair_clashes("hair", "bob", "hat", "helm").size(), 1, "bob excludes the helm")
+	check_eq(Portraits.pair_clashes("hat", "helm", "hair", "bob").size(), 1, "...either way round")
+	check_eq(Portraits.pair_clashes("hair", "bob", "hat", "").size(), 1, "...and no hat at all")
+	check_eq(Portraits.pair_clashes("hair", "bob", "hat", "kettle"), [] as Array[String], "...not the kettle")
+	check_eq(Portraits.pair_clashes("hair", "spiky", "ears", "small"), [] as Array[String], "what it needs in another slot doesn't count")
+	check_eq(Portraits.pair_clashes("hair", "spiky", "hat", "helm").size(), 1, "...what it needs in this one does")
+	# Where a veto comes from decides what a click does.
+	check_eq(PortraitCombos.veto_source("hair", "bob", "hat", "helm"), "mine", "bob's own line vetoes the helm")
+	check_eq(PortraitCombos.veto_source("hair", "swept", "hat", "kettle"), "theirs", "the kettle's line vetoes swept")
+	check_eq(PortraitCombos.veto_source("hair", "spiky", "hat", "helm"), "elsewhere", "a requires isn't one click")
+	check_eq(PortraitCombos.veto_source("earring", "drop", "hat", "helm"), "elsewhere", "...nor is a file's rule")
+	check_eq(PortraitCombos.veto_source("hair", "short", "hat", "helm"), "", "short and the helm are allowed")
+	# Writing: comments and file rules stay; a variant's first excludes start from its file's.
+	var doc := CfgDocument.new()
+	doc.parse("; top\n[hat]\n; every helm\nhelms.ase={\"tags\": [\"cheek_guards\"], \"excludes\": {\"earring\": [\"drop\"]}}\n; the kettle\nkettle={\"excludes\": {\"hair\": [\"swept\"]}}\n")
+	PortraitCombos.set_exclude(doc, "hat", "helm", "hair", "short", true)
+	check_eq(doc.values("hat").get("helm"), {"excludes": {"earring": ["drop"], "hair": ["short"]}}, "a helm's first veto keeps its file's excludes")
+	check_eq(doc.values("hat").get("helms.ase"), {"tags": ["cheek_guards"], "excludes": {"earring": ["drop"]}}, "...and the file's line is read and kept")
+	PortraitCombos.set_exclude(doc, "hat", "kettle", "hair", "swept", false)
+	check(doc.text().contains("; the kettle\nkettle={}"), "allowing the last veto keeps a commented line, emptied")
+	PortraitCombos.set_exclude(doc, "hat", "helm", "hair", "short", false)
+	check_eq(doc.values("hat").get("helm"), {"excludes": {"earring": ["drop"]}}, "allowing it again")
+	PortraitCombos.set_exclude(doc, "ears", "small", "hat", "", true)
+	check_eq(doc.values("ears").get("small"), {"excludes": {"hat": [""]}}, "a new section for a slot without rules; (none) can be vetoed")
+	PortraitCombos.set_exclude(doc, "ears", "small", "hat", "", false)
+	check(not doc.values("ears").has("small"), "an uncommented line left empty goes")
+	check(doc.text().begins_with("; top\n[hat]\n; every helm\nhelms.ase="), "comments are kept")
+	Portraits.RULES = saved

@@ -32,7 +32,8 @@ func parse(source: String) -> void:
 	if lines.size() > 0 and lines[-1] == "":
 		lines.remove_at(lines.size() - 1)
 	var header := RegEx.create_from_string("^\\[(.*)\\]\\s*$")
-	var field := RegEx.create_from_string("^(\\w+|\"(?:[^\"\\\\]|\\\\.)*\")\\s*=(.*)$")
+	# Keys can have dots (portrait_rules.cfg's "helms.ase", a rule for a whole file).
+	var field := RegEx.create_from_string("^([\\w.]+|\"(?:[^\"\\\\]|\\\\.)*\")\\s*=(.*)$")
 	var i := 0
 	while i < lines.size():
 		var line := lines[i]

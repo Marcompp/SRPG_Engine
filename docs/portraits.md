@@ -31,6 +31,19 @@ parts yet keep the placeholder (team color with the class icon or letter).
   (role, shade) a pixel is; see clashes and hidden slots; "Export art" re-reads the
   `.ase` files, so you can keep the art program open; save, load and delete presets
   (`data/portrait_presets.cfg`); bake a PNG (`portraits/baked/`).
+- **Combinations** (`tools/portrait_combos.tscn`, or the editor's "Combinations"
+  button, which uses the editor's portrait): one part with every variant of another
+  slot, or of every slot. Click a cell to veto the pair (an `excludes` on the part's
+  own line in `portrait_rules.cfg`, written in place with its comments) and again
+  to allow it. Red is a veto a click can undo; orange is ruled out by a tag, a
+  file's rule or a `requires`, which only the file changes. It opens on the newest
+  art file's top layer, so a part just drawn is already picked; "Export art" re-reads
+  the art.
+- **Contact sheets** (`tools/portrait_sheet.gd`): generics as the game rolls them,
+  every pairing of two slots (`hat:hair`), and every offset a roll can give a slot
+  against another's variants (`offsets:eyes:hat`), with clashes and broken gaps
+  framed in red, as PNGs in `gitignore/portrait_sheets/`. Run it after exporting:
+  `godot --headless --path . --script res://tools/portrait_sheet.gd -- units hat:hair`
 - **Tests:** the `portraits` suite, which also fails if the exported parts are
   out of date with the art or the rules name parts that don't exist.
 
@@ -82,7 +95,7 @@ the very end. That's what makes shadows and recolors work on any palette.
 | `gem` | 4 | Jewels |
 | `cloth1`, `cloth2` | 6, 6 | Clothing |
 | `armor1`, `armor2` | 5, 5 | Plate and its accent |
-| `highlight` | 4 | Pale details |
+| `highlight` | 4 | Armour's polish: always `armor1`'s ramp, carried on past its lightest shade (`ramp_of`, 2026-11-26) |
 | `outline_hot`, `outline_cool` | 2, 2 | Outlines, never recolored |
 
 Each role can be painted with its own keys (named by its `default`: skin's are
@@ -142,6 +155,8 @@ their backs behind the cape with no line of their own (2026-11-16). The export's
 | `hides` | Slots left out while it's worn (helms hide the ears and earrings) |
 | `restack` | Moves another piece's layer while it's worn (`"ears": "after hair:front"`) |
 | `moves` | Shifts another slot or piece, whichever variant it is (jaw `soft` moves the mouth up and left) |
+| `masked_by` | Hides a piece wherever other pieces draw, even ones behind it in the stack (heavy armour: `{"clothes": ["head"]}`, so its collar never covers the face) |
+| `offsets` | Ranges a random roll moves it within (`{"y": [-1, 1]}`); parts don't move otherwise |
 | `roll` | `false` keeps it out of random rolls (story-only parts) |
 
 Rolls never produce a clash; a recipe made by hand can, and the editor says so.
@@ -159,9 +174,15 @@ stay put: the eyes' offsets don't move them.
 ## Offsets
 
 - **Placement.** A recipe can move each slot (`x`, `y`) and push the right
-  piece away from the left one (`spacing`: the left eye stays); `[slots]` gives the
-  ranges a random roll picks from.
-- **Parents.** A slot can follow another one's offset and moves: brows follow the eyes.
+  piece away from the left one (`spacing`: the left eye stays). A random roll picks
+  them from the slot's `[slots]` ranges, or the variant's own (its `offsets` rule).
+- **Gaps.** `[slots]` `gap` keeps a slot's rolled offset within a range of another's:
+  the mouth stays within 1 of the nose, so it never rises while the nose drops, or
+  the other way. A roll re-picks a mouth that breaks it; the editor flags one made by
+  hand. Eye offsets against hats were measured (2026-11-26): at worst a brim or visor
+  sits a pixel lower on the lids, so they need none.
+- **Parents.** A slot can follow another one's offset and moves: brows follow the eyes,
+  facial hair the nose.
 - **Rule moves** add on top, so a jaw shape says where its mouth goes.
 - **Features carry no skin patch.** A moved feature with a rectangle of face around
   it would misalign with the head's shading (Full's mouth still has one).

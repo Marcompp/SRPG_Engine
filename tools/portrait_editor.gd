@@ -32,14 +32,11 @@ var _filling := false
 
 func _ready() -> void:
 	# A desktop tool, not a 240x160 game screen.
-	var window := get_window()
-	window.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
-	window.size = Vector2i(1280, 840)
-	window.move_to_center()
-	window.title = "Portrait editor"
+	PortraitCombos.fit_window(get_window(), Vector2i(1280, 840), "Portrait editor")
 	rng.randomize()
 	_build()
-	recipe = Portraits.default_recipe()
+	# Back from Combinations: the portrait it was opened with.
+	recipe = PortraitCombos.base_recipe.duplicate(true) if not PortraitCombos.base_recipe.is_empty() else Portraits.default_recipe()
 	_rebuild_controls()
 	_fill_presets()
 	_refresh()
@@ -108,6 +105,9 @@ func _build() -> void:
 		generic = not generic
 		_refresh())
 	_button(buttons, "Export art", _export_art)
+	_button(buttons, "Combinations", func():
+		PortraitCombos.base_recipe = recipe.duplicate(true)
+		get_tree().change_scene_to_file("res://tools/portrait_combos.tscn"))
 
 	left.add_child(HSeparator.new())
 	var preset_row := HBoxContainer.new()
@@ -183,8 +183,8 @@ func _rebuild_controls() -> void:
 
 	grid = _section("Colors", 2)
 	for role: String in Portraits.ROLES:
-		if Portraits.ROLES[role].get("fixed", false):
-			continue
+		if Portraits.ROLES[role].get("fixed", false) or Portraits.ROLES[role].has("ramp_of"):
+			continue  # outlines keep their keys; highlight follows armor1
 		var names := [role]
 		if Portraits.ROLES[role].get("sides", false):
 			names.append_array(Portraits.SIDES.values().map(func(s): return role + s))

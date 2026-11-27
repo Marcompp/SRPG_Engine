@@ -34,6 +34,7 @@ keeps the rest.
 
 **UI**
 - [ ] The choice UI is bad
+- [ ] Target selection UI needs to improve
 
 ## Events
 
@@ -120,7 +121,7 @@ what it left out of scope.
 - [ ] Clothes for every class generic to use
 - [ ] Many more hairstyles
 - [ ] New layers: scars, masks, etc
-- [ ] Put more limiters in the randomization (stop the random position fluctuation for now, mark down which components are incompatible, etc, etc)
+- [~] Put more limiters in the randomization. Done: the mouth keeps within 1 of the nose (`gap`), moustaches follow the nose, variants can set their own offset ranges, bob excludes the cheek-guard helms. Check the rest with `tools/portrait_sheet.gd`
 - [ ] Better sort out the color ramp situation, including a highlight ramp that isn't random
 - [ ] Divide hair into three layers (front for fringes, regular for the back of the head, back for long hair, etc)
 - [ ] Add shadow to portraits in info screen?
