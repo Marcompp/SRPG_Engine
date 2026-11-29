@@ -302,6 +302,36 @@ func test_objective_screen() -> void:
 	check_eq(b.state, b.State.IDLE, "X closes it")
 
 
+## The map as it stands marks the objective's tiles too, as the prep preview does.
+func test_board_minimap_marks_objective() -> void:
+	b.map.objective_cells = [Vector2i(0, 0)] as Array[Vector2i]
+	var board := Minimap.board_of(b)
+	check_eq(board.marked, [Vector2i(0, 0)], "the board carries the seize tile")
+	var mini := Minimap.new()
+	mini.board = board
+	check(mini.legend().any(func(row: Array) -> bool: return row[0] == "marked"), "and draws it")
+	mini.free()
+	b.map.objective_cells = [] as Array[Vector2i]
+
+
+## An army without a Leader loses when every unit falls, and says so.
+func test_leaderless_army_defeat() -> void:
+	check(not Objectives.defeat_text({"type": "rout"}, false).contains("Leader"), "no Leader line without one")
+	check(Objectives.defeat_text({"type": "rout"}, false).contains("All your units fall"), "the wipe line instead")
+	var players: Array = Levels.get_level("river_crossing").players.duplicate(true)
+	for d: Dictionary in players:
+		d.erase("lord")
+	Levels.patches["river_crossing"] = {"players": players}
+	check(not Objectives.has_lord(Levels.get_level("river_crossing")), "the patched army has no Leader")
+	var lord := unit_named("Lord")
+	lord.hp = 0
+	check_eq(Objectives.result(b), "", "a lost unit isn't defeat without a Leader")
+	for u in b.units_of(Unit.Team.PLAYER):
+		u.hp = 0
+	check_eq(Objectives.result(b), "defeat", "losing them all is")
+	Levels.patches = {}
+
+
 # --- Suspend / resume / restart -----------------------------------------------
 
 

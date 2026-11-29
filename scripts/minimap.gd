@@ -30,7 +30,7 @@ var level: Dictionary:
 		queue_redraw()
 
 ## A board as it stands: {"grid": the terrain rows, "units": [{"cell", "key", "focus"}],
-## "chests": [cells]}. Empty: the level as it starts.
+## "chests": [cells], "marked": the objective's cells}. Empty: the level as it starts.
 var board: Dictionary:
 	set(value):
 		board = value
@@ -103,7 +103,8 @@ static func board_of(battle: Battle, focus: Unit = null) -> Dictionary:
 	var units := []
 	for u in battle.units():
 		units.append({"cell": u.cell, "key": unit_key(u.team, u.is_boss, u.is_lord, u.guest), "focus": u == focus})
-	return {"grid": battle.map.grid.duplicate(), "units": units, "chests": _closed_chests(battle.map.objects)}
+	return {"grid": battle.map.grid.duplicate(), "units": units, "chests": _closed_chests(battle.map.objects),
+		"marked": battle.map.objective_cells.duplicate()}
 
 
 ## The board in a SaveGame.capture() snapshot (a turn the rewind menu offers).
@@ -115,7 +116,9 @@ static func board_from_save(data: Dictionary) -> Dictionary:
 			continue
 		units.append({"cell": d.cell, "key": unit_key(d.team, d.get("is_boss", false), d.get("is_lord", false),
 			d.get("guest", false)), "focus": false})
-	return {"grid": data.grid, "units": units, "chests": _closed_chests(data.get("objects", []))}
+	var level := Levels.get_level(data.get("level", Levels.selected))
+	return {"grid": data.grid, "units": units, "chests": _closed_chests(data.get("objects", [])),
+		"marked": Objectives.marked_cells(Objectives.of(level))}
 
 
 static func _closed_chests(objects: Array) -> Array:
@@ -173,6 +176,8 @@ func _collect() -> Dictionary:
 	var marks := {}
 	_shown = {}
 	if not board.is_empty():
+		for c: Vector2i in board.get("marked", []):
+			marks[c] = "marked"
 		for c: Vector2i in board.get("chests", []):
 			marks[c] = "chest"
 		for u: Dictionary in board.units:

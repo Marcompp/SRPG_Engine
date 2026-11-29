@@ -16,7 +16,8 @@ extends RefCounted
 ## zone shows where they could catch it. And "getaway": {"unit": "Name", "cells":
 ## [Vector2i, ...]}: losing if that unit reaches one of the cells (a thief escaping
 ## with the loot; the cells are marked on the map).
-## Losing a Lord always loses (when the side has one: see has_lord). Routing the enemy also wins every type except
+## Losing a Lord always loses (when the side has one: see has_lord; without one,
+## losing every unit does). Routing the enemy also wins every type except
 ## seize and escape (as in Fire Emblem, those need the Lord's command), unless the
 ## objective says "rout": false (a siege whose waves come later: an empty map at the
 ## start isn't a win).
@@ -62,9 +63,11 @@ static func short_text(obj: Dictionary) -> String:
 	return TranslationServer.translate("Rout the enemy")
 
 
-## Translated: the ways to lose, joined with ", or ".
-static func defeat_text(obj: Dictionary) -> String:
-	var ways: Array[String] = [TranslationServer.translate("Your Leader falls")]
+## Translated: the ways to lose, joined with ", or ". `lord`: whether the army has a
+## Leader (has_lord); without one, it loses when every unit falls.
+static func defeat_text(obj: Dictionary, lord := true) -> String:
+	var ways: Array[String] = [TranslationServer.translate("Your Leader falls") if lord
+		else TranslationServer.translate("All your units fall")]
 	if obj.type == "defend":
 		ways.append(TranslationServer.translate("an enemy reaches the marked tile"))
 	if obj.has("turn_limit"):
@@ -110,7 +113,10 @@ static func result(battle: Battle, turn_over := false) -> String:
 	var obj := of(level)
 	if battle.forced_result != "":
 		return battle.forced_result
-	if has_lord(level) and not _lord_alive(battle):
+	if has_lord(level):
+		if not _lord_alive(battle):
+			return "defeat"
+	elif not _army_alive(battle):
 		return "defeat"
 	for unit_name: String in obj.get("protect", []):
 		if battle.fallen_names.has(unit_name):
@@ -187,7 +193,16 @@ static func has_lord(level: Dictionary) -> bool:
 
 ## A carried or escaped Lord is still alive, so this looks past units().
 static func _lord_alive(battle: Battle) -> bool:
+	return _player_alive(battle, func(u: Unit) -> bool: return u.is_lord)
+
+
+## Whether any of the player's own units (not guests) still lives, carried or escaped.
+static func _army_alive(battle: Battle) -> bool:
+	return _player_alive(battle, func(u: Unit) -> bool: return not u.guest)
+
+
+static func _player_alive(battle: Battle, which: Callable) -> bool:
 	for u in battle.units_root.get_children():
-		if u is Unit and u.hp > 0 and u.team == Unit.Team.PLAYER and u.is_lord:
+		if u is Unit and u.hp > 0 and u.team == Unit.Team.PLAYER and which.call(u):
 			return true
 	return false

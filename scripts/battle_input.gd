@@ -876,7 +876,7 @@ func open_objective() -> void:
 	var lines: Array[String] = [
 		tr(level.name),
 		tr("Victory: {text}").format({"text": Objectives.victory_text(objective)}),
-		tr("Defeat: {text}").format({"text": Objectives.defeat_text(objective)}),
+		tr("Defeat: {text}").format({"text": Objectives.defeat_text(objective, Objectives.has_lord(level))}),
 		battle.turn_text(),
 		_side_counts(),
 		tr("Gold %d") % battle.gold,

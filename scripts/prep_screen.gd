@@ -1251,7 +1251,7 @@ func _render_menu(chapter: Dictionary) -> void:
 	# The objective's text can wrap: each line goes below the last, and the map takes
 	# what room is left.
 	var victory := PrepUi.wrapped(_view, Objectives.victory_text(obj), Vector2(x, info.position.y + 42), info.size.x - 60, &"", 24)
-	var defeat := PrepUi.wrapped(_view, tr("Defeat: {text}").format({"text": Objectives.defeat_text(obj)}),
+	var defeat := PrepUi.wrapped(_view, tr("Defeat: {text}").format({"text": Objectives.defeat_text(obj, Objectives.has_lord(chapter))}),
 		Vector2(x, victory.position.y + PrepUi.text_height(victory) + 4), info.size.x - 60, &"SubLabel", 19)
 	var preview := Minimap.new()
 	preview.position = Vector2(x, defeat.position.y + PrepUi.text_height(defeat) + 14)
