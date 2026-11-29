@@ -292,7 +292,8 @@ func test_objective_screen() -> void:
 	var text: String = b.ui._objective_label.text
 	check(text.contains("River Crossing"), "names the map")
 	check(text.contains("Victory: Defeat every enemy."), "victory condition")
-	check(text.contains("Defeat: Your Leader falls."), "defeat condition")
+	check(text.contains("Defeat: Lord falls."), "defeat condition, naming the Leader")
+	check(text.contains("%d enemies left" % b.foes_left(Unit.Team.PLAYER).size()), "the rout's progress")
 	check(text.contains("Turn 1"), "turn number")
 	check(text.contains("Enemy %d" % b.units_of(Unit.Team.ENEMY).size()), "enemy count")
 	check(text.contains("Player %d" % b.units_of(Unit.Team.PLAYER).size()), "and yours")
@@ -316,13 +317,14 @@ func test_board_minimap_marks_objective() -> void:
 
 ## An army without a Leader loses when every unit falls, and says so.
 func test_leaderless_army_defeat() -> void:
-	check(not Objectives.defeat_text({"type": "rout"}, false).contains("Leader"), "no Leader line without one")
-	check(Objectives.defeat_text({"type": "rout"}, false).contains("All your units fall"), "the wipe line instead")
 	var players: Array = Levels.get_level("river_crossing").players.duplicate(true)
 	for d: Dictionary in players:
 		d.erase("lord")
 	Levels.patches["river_crossing"] = {"players": players}
-	check(not Objectives.has_lord(Levels.get_level("river_crossing")), "the patched army has no Leader")
+	var level := Levels.get_level("river_crossing")
+	check(not Objectives.has_lord(level), "the patched army has no Leader")
+	check_eq(Objectives.defeat_lines({"type": "rout"}, level), ["All your units fall"] as Array[String],
+		"the wipe line instead of the Leader's")
 	var lord := unit_named("Lord")
 	lord.hp = 0
 	check_eq(Objectives.result(b), "", "a lost unit isn't defeat without a Leader")
@@ -330,6 +332,30 @@ func test_leaderless_army_defeat() -> void:
 		u.hp = 0
 	check_eq(Objectives.result(b), "defeat", "losing them all is")
 	Levels.patches = {}
+
+
+## The victory text names the Leader and the seized tile; a level can write its own.
+func test_objective_texts() -> void:
+	var level := Levels.get_level("river_crossing")
+	var seize := {"type": "seize", "cell": Vector2i(1, 4)}
+	var tile: String = BattleMap.TERRAIN[level.layout[4][1]].name
+	check_eq(Objectives.victory_text(seize, level), "Seize the %s with Lord." % tile, "seize: the tile and the Leader")
+	check_eq(Objectives.victory_text(seize), "Seize the marked tile with your Leader.", "without a level")
+	check_eq(Objectives.victory_text({"type": "escape", "cells": []}, level), "Escape with Lord.", "escape")
+	check_eq(Objectives.victory_text({"type": "survive", "turns": 8}), "Survive for 8 turns.", "survive")
+	check_eq(Objectives.victory_text({"type": "boss", "boss": "Garm", "turn_limit": 10}),
+		"Defeat Garm within 10 turns.", "a turn limit")
+	check_eq(Objectives.victory_text({"type": "seize", "cell": Vector2i.ZERO, "text": "Seize the gatehouse", "turn_limit": 6}, level),
+		"Seize the gatehouse within 6 turns.", "a level's own goal, still with its limit")
+	check_eq(Objectives.leader_name(level.merged({"leaders": {"player": "Rosalind"}})), "Rosalind",
+		"a level can name the Leader")
+	check_eq(Objectives.defeat_lines({"type": "defend", "turns": 5, "cell": Vector2i.ZERO, "turn_limit": 9,
+		"protect": ["Elder"]}, level), ["Lord falls", "An enemy reaches the marked tile", "Turn 9 ends", "Elder falls"]
+		as Array[String], "each way to lose, a line")
+	b.turn = 3
+	check_eq(Objectives.progress_text({"type": "survive", "turns": 5}, b), "3 turns left", "survive counts this turn")
+	check_eq(Objectives.progress_text({"type": "seize", "cell": Vector2i.ZERO}, b), "", "seize shows none")
+	b.turn = 1
 
 
 # --- Suspend / resume / restart -----------------------------------------------

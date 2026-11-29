@@ -162,7 +162,7 @@ func test_green_allies_gain_exp() -> void:
 	await b.actions.do_combat(ally, red)
 	check(ally.exp_points + ally.level * Experience.EXP_PER_LEVEL > before, "green allies earn EXP for kills")
 	check_eq(b.state, b.State.IDLE, "with no level-up window to wait on")
-	check(Objectives.defeat_text({"type": "rout", "protect": ["Elder"]}).contains("or Elder falls"),
+	check(Objectives.defeat_text({"type": "rout", "protect": ["Elder"]}).contains("Elder falls"),
 		"a protect list is part of the defeat conditions")
 
 

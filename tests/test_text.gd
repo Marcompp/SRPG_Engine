@@ -114,16 +114,19 @@ func f(n):
 [Cheap Sword]
 type="sword"
 description="A plain \\"iron\\" blade."
+objective={"type": "seize", "cell": Vector2i(1, 2), "text": "Seize the keep"}
 players=[
 	{"name": "Lord", "class": "Swordsman"}
 ]
 """, true).map(func(m): return m.text)
-	check_eq(data, ["Cheap Sword", "A plain \"iron\" blade."], "data: entry names and display fields, not unit names")
+	check_eq(data, ["Cheap Sword", "A plain \"iron\" blade.", "Seize the keep"],
+		"data: entry names, display fields and an objective's text, not unit names")
 	# The whole project: menu ids, marked constants, event lines, data.
 	var all: Dictionary = extractor.collect()
 	for key in ["Wait", "Player Phase", "Seized {map}.", "Fell in {map}, turn {turn}.", "Game speed",
 			"Raiders from the east! Keep them off the Elder!", "Lethal Sword", "Swordmaster", "Poison Immunity",
-			"Woke up", "Skysinger", "Thicket", "River Crossing", "Chapter 1: Border Village"]:
+			"Woke up", "Skysinger", "Thicket", "River Crossing", "Chapter 1: Border Village",
+			"Seize the study with Rosalind"]:
 		check(all.has(key), "project has %s" % key)
 	for key in ["sword", "river_crossing"]:
 		check(not all.has(key), "project skips %s" % key)

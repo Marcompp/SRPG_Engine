@@ -125,6 +125,11 @@ static func scan_data(source: String, named: bool, extra_keys: Array = []) -> Ar
 			var value = str_to_var(m.get_string(2))
 			if value is String:
 				result.append({"text": value, "line": i + 1})
+		elif m.get_string(1) == "objective":
+			# A level's own victory text (Objectives.victory_text).
+			var value = str_to_var(m.get_string(2))
+			if value is Dictionary and value.get("text") is String:
+				result.append({"text": value.text, "line": i + 1})
 	return result
 
 

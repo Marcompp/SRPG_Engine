@@ -867,20 +867,23 @@ func _side_counts() -> String:
 	return "  ".join(parts)
 
 
-## Map menu > Objective: win/lose conditions (levels can override the text with
-## "objective" / "defeat"), the turn and how many units each side has left, beside the
+## Map menu > Objective: win/lose conditions (a level's objective can set the victory
+## text: see Objectives.victory_text) and the progress toward it, the turn and how many units each side has left, beside the
 ## map as it stands.
 func open_objective() -> void:
 	var level := Levels.get_level(Levels.selected)
 	var objective := Objectives.of(level)
 	var lines: Array[String] = [
 		tr(level.name),
-		tr("Victory: {text}").format({"text": Objectives.victory_text(objective)}),
-		tr("Defeat: {text}").format({"text": Objectives.defeat_text(objective, Objectives.has_lord(level))}),
+		tr("Victory: {text}").format({"text": Objectives.victory_text(objective, level)}),
+		tr("Defeat: {text}").format({"text": Objectives.defeat_text(objective, level)}),
 		battle.turn_text(),
 		_side_counts(),
 		tr("Gold %d") % battle.gold,
 		tr("Z/X: close"),
 	]
+	var progress := Objectives.progress_text(objective, battle)
+	if progress != "":
+		lines.insert(2, progress)
 	battle.state = Battle.State.OBJECTIVE
 	battle.ui.show_objective(lines, Minimap.board_of(battle, null))

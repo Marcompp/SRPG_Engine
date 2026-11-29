@@ -7,7 +7,8 @@ extends RefCounted
 ##   {"type": "survive", "turns": N}                still standing when turn N ends
 ##   {"type": "defend", "turns": N, "cell": Vector2i} as survive, but an enemy on the cell loses
 ##   {"type": "escape", "cells": [Vector2i, ...]}   the Lord uses Escape on an exit tile
-## Any type can add "turn_limit": N: losing when turn N ends without a win (N turns to
+## Any type can add "text": the victory text in full, instead of the generated one
+## (see victory_text), and "turn_limit": N: losing when turn N ends without a win (N turns to
 ## do it, shown as "Turn 3 / N").
 ## Any type can add "protect": ["Name", ...]: losing if one of those units falls
 ## (green allies or neutrals to keep alive; units that haven't arrived yet count as fine), and "caught_by": a side key ("neutral",
@@ -30,21 +31,36 @@ static func of(level: Dictionary) -> Dictionary:
 	return obj if obj is Dictionary else DEFAULT
 
 
-## Translated.
-static func victory_text(obj: Dictionary) -> String:
-	match obj.type:
+## Translated: the goal in full. A level's objective can word the goal with "text"
+## (e.g. "Seize the gatehouse with Rosalind", no period); else it's made from the objective, naming the
+## Leader and the seized tile's terrain from `level` (without one: "your Leader", "the
+## marked tile"). A "turn_limit" adds "within X turns".
+static func victory_text(obj: Dictionary, level := {}) -> String:
+	var leader := leader_name(level)
+	var text: String
+	match obj.type if not obj.has("text") else "text":
+		"text":
+			text = TranslationServer.translate(obj.text)
 		"boss":
-			return TranslationServer.translate("Defeat %s.") % obj.boss
+			text = TranslationServer.translate("Defeat %s") % obj.boss
 		"seize":
-			return TranslationServer.translate("Seize the marked tile with your Leader.")
+			var tile := _terrain_name(level, obj.cell)
+			if tile != "" and leader != "":
+				text = TranslationServer.translate("Seize the {tile} with {leader}").format({"tile": tile, "leader": leader})
+			else:
+				text = TranslationServer.translate("Seize the marked tile with your Leader")
 		"survive":
-			return TranslationServer.translate_plural("Survive %d turn.", "Survive %d turns.", obj.turns) % obj.turns
+			text = TranslationServer.translate_plural("Survive for %d turn", "Survive for %d turns", obj.turns) % obj.turns
 		"defend":
-			return TranslationServer.translate_plural("Defend the marked tile for %d turn.",
-				"Defend the marked tile for %d turns.", obj.turns) % obj.turns
+			text = TranslationServer.translate_plural("Defend for %d turn", "Defend for %d turns", obj.turns) % obj.turns
 		"escape":
-			return TranslationServer.translate("Escape with your Leader through a marked exit.")
-	return TranslationServer.translate("Defeat every enemy.")
+			text = TranslationServer.translate("Escape with {leader}").format({"leader": leader}) if leader != "" 				else TranslationServer.translate("Escape with your Leader")
+		_:
+			text = TranslationServer.translate("Defeat every enemy")
+	if obj.has("turn_limit"):
+		text = TranslationServer.translate_plural("{goal} within %d turn", "{goal} within %d turns",
+			obj.turn_limit).format({"goal": text}) % obj.turn_limit
+	return text + "."
 
 
 ## Translated: the goal in a few words, for the objective window on the map.
@@ -63,24 +79,77 @@ static func short_text(obj: Dictionary) -> String:
 	return TranslationServer.translate("Rout the enemy")
 
 
-## Translated: the ways to lose, joined with ", or ". `lord`: whether the army has a
-## Leader (has_lord); without one, it loses when every unit falls.
-static func defeat_text(obj: Dictionary, lord := true) -> String:
-	var ways: Array[String] = [TranslationServer.translate("Your Leader falls") if lord
-		else TranslationServer.translate("All your units fall")]
+## Translated: each way to lose, a sentence without its period. The Leader is named
+## from `level` (without one: "Your Leader"); an army without a Leader (has_lord) loses
+## when every unit falls instead. An empty `level`: the army has a Leader.
+static func defeat_lines(obj: Dictionary, level := {}) -> Array[String]:
+	var lines: Array[String] = []
+	if level.is_empty() or has_lord(level):
+		var leader := leader_name(level)
+		lines.append(TranslationServer.translate("{unit} falls").format({"unit": leader}) if leader != ""
+			else TranslationServer.translate("Your Leader falls"))
+	else:
+		lines.append(TranslationServer.translate("All your units fall"))
 	if obj.type == "defend":
-		ways.append(TranslationServer.translate("an enemy reaches the marked tile"))
+		lines.append(TranslationServer.translate("An enemy reaches the marked tile"))
 	if obj.has("turn_limit"):
-		ways.append(TranslationServer.translate("turn {turn} ends").format({"turn": obj.turn_limit}))
-	if obj.has("protect"):
-		ways.append(TranslationServer.translate("{units} falls").format({
-			"units": TranslationServer.translate(" or ").join(obj.protect)}))
+		lines.append(TranslationServer.translate("Turn {turn} ends").format({"turn": obj.turn_limit}))
+	for unit_name: String in obj.get("protect", []):
+		lines.append(TranslationServer.translate("{unit} falls").format({"unit": unit_name}))
 	if obj.has("getaway"):
-		ways.append(TranslationServer.translate("{unit} gets away").format({"unit": obj.getaway.unit}))
+		lines.append(TranslationServer.translate("{unit} gets away").format({"unit": obj.getaway.unit}))
 	if obj.has("caught_by"):
-		ways.append(TranslationServer.translate("a {side} unit gets next to your Leader").format({
+		lines.append(TranslationServer.translate("A {side} unit gets next to your Leader").format({
 			"side": TranslationServer.translate(Factions.NAMES[Factions.from_key(obj.caught_by)])}))
-	return TranslationServer.translate(", or ").join(ways) + "."
+	return lines
+
+
+## Translated: defeat_lines as one paragraph of sentences.
+static func defeat_text(obj: Dictionary, level := {}) -> String:
+	return ". ".join(defeat_lines(obj, level)) + "."
+
+
+## Translated: how far along the goal is, in a few words, or "": the foes left on a
+## rout, the turns left (this one included) on survive and defend.
+static func progress_text(obj: Dictionary, battle: Battle) -> String:
+	match obj.type:
+		"rout":
+			var left := battle.foes_left(Unit.Team.PLAYER).filter(
+				func(u: Unit) -> bool: return not Statuses.is_spooked(u)).size()
+			return TranslationServer.translate_plural("%d enemy left", "%d enemies left", left) % left
+		"survive", "defend":
+			var left := maxi(obj.turns - battle.turn + 1, 0)
+			return TranslationServer.translate_plural("%d turn left", "%d turns left", left) % left
+	return ""
+
+
+## The name of the player's Leader on `level`: its "leaders" entry for the player
+## ({"player": "Name"}), else the army's Lord (the campaign's, on a chapter with
+## deploy cells), else "".
+static func leader_name(level: Dictionary) -> String:
+	var named: String = level.get("leaders", {}).get("player", "")
+	if named != "":
+		return named
+	if level.is_empty():
+		return ""
+	if level.has("deploy"):
+		for d: Dictionary in Campaign.army:
+			if d.is_lord:
+				return d.unit_name
+		return ""
+	for d: Dictionary in level.get("players", []):
+		if d.get("lord", false):
+			return d.get("name", "")
+	return ""
+
+
+## The translated name of the terrain at `cell` on the level as it starts, or "".
+static func _terrain_name(level: Dictionary, cell: Vector2i) -> String:
+	var layout: Array = level.get("layout", [])
+	if cell.y >= layout.size() or cell.x >= String(layout[cell.y]).length():
+		return ""
+	var terrain: Dictionary = BattleMap.TERRAIN.get(layout[cell.y][cell.x], {})
+	return TranslationServer.translate(terrain.get("name", ""))
 
 
 ## Cells the map marks for the objective (seize tile, defended tile, exits).

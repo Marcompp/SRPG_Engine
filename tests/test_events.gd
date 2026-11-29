@@ -483,7 +483,7 @@ func test_map_commands() -> void:
 	check_eq(Objectives.result(b), "", "turn limit: the last turn can still be played")
 	check_eq(Objectives.result(b, true), "defeat", "and losing when it ends")
 	check_eq(b.turn_text(), "Turn 5 / 5", "the objective window counts down")
-	check(Objectives.defeat_text(Objectives.of(Levels.get_level(Levels.selected))).contains("turn 5 ends"), "defeat text")
+	check(Objectives.defeat_text(Objectives.of(Levels.get_level(Levels.selected))).contains("Turn 5 ends"), "defeat text")
 	Levels.patches = {}
 	# @win ends the map once the scene is over (the victory scene first).
 	check_eq(ev.load_text("== victory ==\n@flag victory_scene"), [], "victory scene loads")
