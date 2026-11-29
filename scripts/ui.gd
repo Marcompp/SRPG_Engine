@@ -113,11 +113,8 @@ var status_screen: StatusScreen
 var unit_list: UnitListScreen
 ## Map menu > Options.
 var options_screen: OptionsScreen
-var _objective: PanelContainer
-var _objective_label: Label
-var _objective_map: Minimap
-## Holds the map's legend, rebuilt for what's on it.
-var _objective_legend: Control
+## Map menu > Situation (the objective, the sides, the map as it stands).
+var situation_screen: SituationScreen
 ## Objective window on the map (Options: Objective window): the goal and the turn.
 var _goal: PanelContainer
 var _goal_text: Label
@@ -165,7 +162,6 @@ func _ready() -> void:
 	_level_up = _make_level_up()
 	_notice = _make_notice()
 	_exp = _make_exp()
-	_objective = _make_objective()
 	combat_hud = CombatHud.new()
 	_hd.root.add_child(combat_hud)
 	_board_panel = _make_board_panel()
@@ -186,6 +182,8 @@ func _ready() -> void:
 	_hd.frame.add_child(status_screen)
 	options_screen = OptionsScreen.new()
 	_hd.frame.add_child(options_screen)
+	situation_screen = SituationScreen.new()
+	_hd.frame.add_child(situation_screen)
 
 	_fast_forward = Label.new()
 	_fast_forward.visible = false
@@ -649,27 +647,6 @@ func hide_menu() -> void:
 	menu_board = Callable()
 	menu_highlight = Callable()
 	_board_panel.visible = false
-
-
-## The Objective window: the text, and the map as it stands beside it with the legend.
-func _make_objective() -> PanelContainer:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 28)
-	_objective_label = Label.new()
-	_objective_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_objective_label.custom_minimum_size.x = 420
-	_objective_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(_objective_label)
-	var holder := Control.new()
-	holder.custom_minimum_size = Vector2(650, 320)
-	row.add_child(holder)
-	_objective_map = Minimap.new()
-	_objective_map.size = Vector2(480, 320)
-	holder.add_child(_objective_map)
-	_objective_legend = Control.new()
-	_objective_legend.position.x = 500
-	holder.add_child(_objective_legend)
-	return _make_panel(row)
 
 
 func _make_board_panel() -> PanelContainer:
@@ -1240,19 +1217,13 @@ func hide_status() -> void:
 	status_screen.close()
 
 
-# --- Objective (map menu > Objective) ------------------------------------------------
+# --- Situation (map menu > Situation) -----------------------------------------------
 
-## `board`: the map's units and chests (Minimap.board_of; {}: the level's setup).
-func show_objective(lines: Array[String], board := {}) -> void:
+## `info`: what SituationScreen.show_info shows.
+func show_situation(info: Dictionary) -> void:
 	hide_info()
-	_objective_label.text = "\n".join(lines)
-	_objective_map.level = Levels.get_level(Levels.selected)
-	_objective_map.board = board
-	for c in _objective_legend.get_children():
-		c.queue_free()
-	_objective_map.add_legend(_objective_legend, Vector2(0, 4), 18, 32.0)
-	_center(_objective)
+	situation_screen.show_info(info)
 
 
-func hide_objective() -> void:
-	_objective.visible = false
+func hide_situation() -> void:
+	situation_screen.close()

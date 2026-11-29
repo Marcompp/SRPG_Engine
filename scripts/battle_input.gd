@@ -209,9 +209,12 @@ func _unhandled_input(event: InputEvent) -> void:
 					u.queue_redraw()
 				browse()
 		Battle.State.OBJECTIVE:
+			# Left/Right: page; Z or X: close.
 			if accept or cancel:
-				battle.ui.hide_objective()
+				battle.ui.hide_situation()
 				browse()
+			elif dir.x != 0:
+				battle.ui.situation_screen.change_page(dir.x)
 		Battle.State.STATUS:
 			# Browsing: Up/Down = unit, Left/Right = page, D = detail mode, X = close,
 			# Z = the unit it carries or is carried by (as in Thracia 776).
@@ -397,7 +400,7 @@ func jump_to_next_unit() -> void:
 
 func open_map_menu() -> void:
 	battle.ui.hide_info()
-	var options: Array[String] = ["Units", "Objective", "Options", "Suspend", "Restart", "Quit", "End Turn"]  # i18n
+	var options: Array[String] = ["Units", "Situation", "Options", "Suspend", "Restart", "Quit", "End Turn"]  # i18n
 	if battle.phases.can_rewind():
 		options.insert(3, "Rewind")  # i18n
 	menus.open("map", options)
@@ -857,33 +860,38 @@ func close_unit_list() -> void:
 	browse()
 
 
-## "Player 5  Enemy 7  Ally 2": units left on each side that has any.
-func _side_counts() -> String:
-	var parts: Array[String] = []
-	for side in Factions.PHASE_ORDER:
-		var count := battle.shown_units_of(side).size()
-		if count > 0:
-			parts.append("%s %d" % [tr(Factions.NAMES[side]), count])
-	return "  ".join(parts)
+## [[marker key, side name, units]] for each side with units: the player's own, its
+## guests, then the rest in phase order. Carried units count; escaped ones and
+## scenery (unselectable) don't, nor reinforcements still to come.
+func side_counts() -> Array:
+	var counts := {}
+	for u in battle.all_units():
+		if u.escaped or Skills.flag(u, "unselectable"):
+			continue
+		var key: String = "guest" if u.team == Unit.Team.PLAYER and u.guest else Factions.KEYS[u.team]
+		counts[key] = counts.get(key, 0) + 1
+	var rows := []
+	for key: String in ["player", "guest", "enemy", "other", "neutral", "ally"]:
+		if counts.has(key):
+			var side_name := tr("Guest") if key == "guest" else tr(Factions.NAMES[Factions.from_key(key)])
+			rows.append([key, side_name, counts[key]])
+	return rows
 
 
-## Map menu > Objective: win/lose conditions (a level's objective can set the victory
-## text: see Objectives.victory_text) and the progress toward it, the turn and how many units each side has left, beside the
-## map as it stands.
-func open_objective() -> void:
+## Map menu > Situation (SituationScreen): the victory text and its progress, the
+## defeat conditions, the turn and every side's units, beside the map as it stands
+## with the cursor on it.
+func open_situation() -> void:
 	var level := Levels.get_level(Levels.selected)
 	var objective := Objectives.of(level)
-	var lines: Array[String] = [
-		tr(level.name),
-		tr("Victory: {text}").format({"text": Objectives.victory_text(objective, level)}),
-		tr("Defeat: {text}").format({"text": Objectives.defeat_text(objective, level)}),
-		battle.turn_text(),
-		_side_counts(),
-		tr("Gold %d") % battle.gold,
-		tr("Z/X: close"),
-	]
-	var progress := Objectives.progress_text(objective, battle)
-	if progress != "":
-		lines.insert(2, progress)
+	var names := SituationScreen.split_name(tr(level.name))
+	var board := Minimap.board_of(battle, null)
+	board["cursor"] = battle.cursor.cell
+	var turn_limit: int = objective.turns if objective.type in ["survive", "defend"] 		else objective.get("turn_limit", 0)
 	battle.state = Battle.State.OBJECTIVE
-	battle.ui.show_objective(lines, Minimap.board_of(battle, null))
+	battle.ui.show_situation({
+		"chapter": names[0], "title": names[1], "turn": battle.turn, "turn_limit": turn_limit,
+		"victory": Objectives.victory_text(objective, level), "goal_marker": SituationScreen.goal_marker(objective),
+		"progress": Objectives.progress_text(objective, battle), "defeat": Objectives.defeat_lines(objective, level),
+		"sides": side_counts(), "gold": battle.gold, "board": board,
+	})

@@ -2,12 +2,12 @@ class_name Minimap
 extends Control
 ## A level drawn small (the prep screen's preview; reusable wherever a map needs a
 ## glance): each cell its terrain's color (BattleMap.TERRAIN), with markers for the
-## deploy cells, the Lord's start (if the army has one), units (enemies, allies, guests, neutrals, others;
-## bosses ringed),
-## chests and the objective's cells. Cells are square, as large as fit, centered.
+## deploy cells, the Lord's start (if the army has one), units (enemies, allies, guests,
+## neutrals, others; bosses ringed), villages still to visit, chests and the objective's
+## cells. Cells are square, as large as fit, centered.
 ## legend() lists the markers it drew, for a key beside it. With a `board` (board_of a
 ## battle, or board_from_save of a turn's snapshot) it shows that instead: the terrain
-## as it is now and where every unit stands, one of them ringed.
+## as it is now and where every unit stands, one of them ringed, and the cursor.
 
 const DEPLOY_FILL := Color(0.5, 0.7, 1.0, 0.3)
 const DEPLOY_EDGE := Color8(127, 178, 255)
@@ -15,13 +15,17 @@ const LORD := UiTheme.GOLD_PALE
 const CHEST := Color8(201, 162, 74)
 const CHEST_EDGE := Color8(107, 78, 30)
 const MARKED := Color8(255, 120, 100)
+const VILLAGE_ROOF := Color8(222, 120, 70)
+const VILLAGE_WALL := Color8(236, 220, 180)
+## The cursor's cell on a board: white corner brackets.
+const CURSOR := Color(1, 1, 1, 0.95)
 ## Terrain is dimmed a little so the markers stand out.
 const TERRAIN_DIM := 0.25
 ## Marker names, translated where shown.
 const LEGEND := {  # i18n
 	"lord": "Your Leader", "player": "Your units", "deploy": "Deploy cells", "enemy": "Enemies", "boss": "Boss",
 	"ally": "Allies", "ally_boss": "Allied boss", "guest": "Guests", "neutral": "Neutral", "neutral_boss": "Neutral boss",
-	"other": "Others", "other_boss": "Other boss", "chest": "Chests", "marked": "Objective",
+	"other": "Others", "other_boss": "Other boss", "village": "Villages", "chest": "Chests", "marked": "Objective",
 }
 
 var level: Dictionary:
@@ -30,7 +34,8 @@ var level: Dictionary:
 		queue_redraw()
 
 ## A board as it stands: {"grid": the terrain rows, "units": [{"cell", "key", "focus"}],
-## "chests": [cells], "marked": the objective's cells}. Empty: the level as it starts.
+## "chests": [cells], "villages": [cells not yet visited], "marked": the objective's cells,
+## optionally "cursor": a cell}. Empty: the level as it starts.
 var board: Dictionary:
 	set(value):
 		board = value
@@ -104,7 +109,7 @@ static func board_of(battle: Battle, focus: Unit = null) -> Dictionary:
 	for u in battle.units():
 		units.append({"cell": u.cell, "key": unit_key(u.team, u.is_boss, u.is_lord, u.guest), "focus": u == focus})
 	return {"grid": battle.map.grid.duplicate(), "units": units, "chests": _closed_chests(battle.map.objects),
-		"marked": battle.map.objective_cells.duplicate()}
+		"villages": _open_villages(battle.map.objects), "marked": battle.map.objective_cells.duplicate()}
 
 
 ## The board in a SaveGame.capture() snapshot (a turn the rewind menu offers).
@@ -118,7 +123,12 @@ static func board_from_save(data: Dictionary) -> Dictionary:
 			d.get("guest", false)), "focus": false})
 	var level := Levels.get_level(data.get("level", Levels.selected))
 	return {"grid": data.grid, "units": units, "chests": _closed_chests(data.get("objects", [])),
-		"marked": Objectives.marked_cells(Objectives.of(level))}
+		"villages": _open_villages(data.get("objects", [])), "marked": Objectives.marked_cells(Objectives.of(level))}
+
+
+static func _open_villages(objects: Array) -> Array:
+	return objects.filter(func(o): return o.get("type", "") == "village" and o.get("state", "intact") == "intact").map(
+		func(o): return o.cell)
 
 
 static func _closed_chests(objects: Array) -> Array:
@@ -143,6 +153,11 @@ static func draw_marker(canvas: CanvasItem, key: String, rect: Rect2) -> void:
 		"boss", "ally_boss", "neutral_boss", "other_boss":
 			canvas.draw_circle(c, r * 0.75, LORD)
 			canvas.draw_circle(c, r * 0.55, _team_color("enemy" if key == "boss" else key.trim_suffix("_boss")))
+		"village":  # a roof over a wall
+			var w := r * 0.6
+			canvas.draw_rect(Rect2(c + Vector2(-w * 0.8, -r * 0.05), Vector2(w * 1.6, r * 0.6)), VILLAGE_WALL)
+			canvas.draw_colored_polygon(PackedVector2Array([c + Vector2(-w, 0), c + Vector2(0, -r * 0.6),
+				c + Vector2(w, 0)]), VILLAGE_ROOF)
 		"chest":
 			var box := Rect2(c - Vector2(r * 0.6, r * 0.45), Vector2(r * 1.2, r * 0.9))
 			canvas.draw_rect(box, CHEST)
@@ -178,6 +193,8 @@ func _collect() -> Dictionary:
 	if not board.is_empty():
 		for c: Vector2i in board.get("marked", []):
 			marks[c] = "marked"
+		for c: Vector2i in board.get("villages", []):
+			marks[c] = "village"
 		for c: Vector2i in board.get("chests", []):
 			marks[c] = "chest"
 		for u: Dictionary in board.units:
@@ -188,8 +205,8 @@ func _collect() -> Dictionary:
 	for c in Objectives.marked_cells(Objectives.of(level)):
 		marks[c] = "marked"
 	for o: Dictionary in level.get("objects", []):
-		if o.get("type", "") == "chest":
-			marks[o.cell] = "chest"
+		if o.get("type", "") in ["chest", "village"] and o.get("state", "intact") == "intact":
+			marks[o.cell] = o.type
 	# The Lord starts on its locked cell, else on the first deploy cell.
 	var lords := Campaign.army.filter(func(d): return d.is_lord).map(func(d): return d.unit_name)
 	var locked: Dictionary = level.get("locked", {})
@@ -231,3 +248,15 @@ func _draw() -> void:
 			var r := Rect2(origin + Vector2(u.cell) * cell, Vector2(cell, cell)).grow(maxf(2.0, cell * 0.3))
 			draw_rect(r, FOCUS, false, maxf(2.0, cell * 0.15))
 	draw_rect(Rect2(origin, Vector2(layout[0].length(), layout.size()) * cell), Color(UiTheme.GOLD, 0.5), false, 1.0)
+	if board.has("cursor"):
+		_draw_cursor(Rect2(origin + Vector2(board.cursor) * cell, Vector2(cell, cell)).grow(maxf(1.0, cell * 0.12)))
+
+
+## Corner brackets around `rect`, like the map's cursor.
+func _draw_cursor(rect: Rect2) -> void:
+	var arm := maxf(3.0, rect.size.x * 0.32)
+	var width := maxf(2.0, rect.size.x * 0.1)
+	for corner: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 1)]:
+		var p := rect.position + rect.size * corner
+		var dir := Vector2(1 - corner.x * 2, 1 - corner.y * 2)
+		draw_polyline(PackedVector2Array([p + Vector2(0, dir.y * arm), p, p + Vector2(dir.x * arm, 0)]), CURSOR, width)

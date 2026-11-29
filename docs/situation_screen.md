@@ -1,10 +1,11 @@
 # Situation screen (design notes)
 
-Map menu > Objective (`open_objective()` in `scripts/battle_input.gd`,
-`_make_objective()` in `scripts/ui.gd`) becomes **Situation**: the map as it stands,
+Map menu > **Situation** (`SituationScreen`, opened by `open_situation()` in
+`scripts/battle_input.gd`; it replaced the Objective screen): the map as it stands,
 the full victory and defeat conditions, the turn and every side's unit count, on one
 screen. Settled with the user on 2026-11-26 after three rounds of mockups benchmarked
-on the Fire Emblem generations; not built yet.
+on the Fire Emblem generations. The Situation page is built (2026-11-29); the Forces
+page isn't yet.
 
 **Priorities**, which decide what gets room: the map and the full victory condition,
 then the turn, then the unit counts and gold, then the full defeat conditions.
@@ -35,8 +36,9 @@ everything but very wide maps (over about 2.4:1), and those are rare.
 └───────────────────┴──────────────────────────────────────────┘
 ```
 
-- **Header plate:** chapter number and title at the left, the page tabs in the middle
-  (Q / E switch, as on the status screen), the turn at the right.
+- **Header plate:** chapter number and title at the left (the level's name split at
+  its colon; a long title shrinks to end before the tabs), the page tabs in the middle
+  (Left / Right switch, as on the status screen's pages), the turn at the right.
 - **Left column**, top to bottom: Victory (the largest text) and its progress line,
   then Defeat (smaller, plain), then the unit counts.
 - **The map** fills the rest. Gold sits on a plate on the map window's top-right
@@ -66,7 +68,7 @@ everything but very wide maps (over about 2.4:1), and those are rare.
   every unit falls, and the text says so.
 - **Turn:** "Turn 9 / 24" for survive, defend and turn limits; plain "Turn 9"
   otherwise. A hidden-turns flag can show "/ ?" later. No progress bar.
-- **Unit counts:** every side on the map, guests as their own side (teal), carried
+- **Unit counts:** in two columns when there are more than three sides; every side on the map, guests as their own side (teal), carried
   units counted, reinforcements not yet arrived hidden.
 - **The map:** terrain as it stands, every unit (bosses ringed in their side's
   color), villages, chests, doors, the objective's tiles, and the cursor's cell. Not
@@ -84,12 +86,13 @@ More pages may come later; two are enough for now.
 
 ## Build order
 
-1. Objectives: the generated victory text and its override, a list of defeat lines,
-   the progress strings, `"leaders"`. All unit-testable, no layout.
-2. The Situation page in `ui.gd`: header plate and tabs, left column, the map window
-   with its gold and villages plates and the cursor, inline markers.
+1. ~~Objectives: the generated victory text and its override (`"text"`), a list of
+   defeat lines, the progress strings, `"leaders"` (player only so far).~~ Done
+   2026-11-29.
+2. ~~The Situation page: header plate and tabs, left column, the map window with its
+   gold and villages plates and the cursor, the goal's marker before its text; the menu
+   entry renamed.~~ Done 2026-11-29, screenshotted on small, big, wide and four-side
+   maps (no map is taller than wide yet).
 3. The Forces page.
-4. Rename the menu entry to Situation; screenshot it on tall, wide, small and big maps
-   (scratch saves).
 
 The talk objective type and the hidden-turns flag wait until a chapter needs them.

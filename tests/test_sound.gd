@@ -127,7 +127,7 @@ func test_confirm_sounds() -> void:
 	await press(KEY_Z)
 	check_eq(b.state, Battle.State.MENU, "an empty tile opens the map menu")
 	Sound.played.clear()
-	await pick("Objective")
+	await pick("Situation")
 	check(Sound.played.has("confirm"), "a menu choice: %s" % [Sound.played])
 
 

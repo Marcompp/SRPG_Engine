@@ -14,7 +14,7 @@ chapter 3 on).
   the campaign when the chapter is won; a lost chapter retries with the gold it
   started with, like the army. Test maps start from the level's `"gold"` (0 if
   unset).
-- Shown on the prep screen, the Objective screen and in shops.
+- Shown on the prep screen, the Situation screen and in shops.
 
 ## Income
 
@@ -124,7 +124,7 @@ rolled once and kept: bought steeds don't come back, and reloading can't reroll 
 
 1. **Gold:** funds (campaign and battle, saved), prices and item values, income from
    chapter rewards, villages, chests and enemies (and Steal), repair costs, funds on
-   the prep and Objective screens.
+   the prep and Situation screens.
 2. **Shops:** the shop screen, the prep screen's Shop, shop objects and the Shop
    command on maps.
 3. **Content:** prices on every item, gold and shops in the campaign chapters and a

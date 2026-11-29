@@ -371,8 +371,8 @@ func accept() -> void:
 					input.confirm_end_turn()
 				"Units":
 					input.open_unit_list()
-				"Objective":
-					input.open_objective()
+				"Situation":
+					input.open_situation()
 				"Options":
 					battle.state = Battle.State.OPTIONS
 					battle.ui.options_screen.open()
@@ -401,8 +401,8 @@ func accept() -> void:
 					battle.begin()
 				"Units":
 					input.open_unit_list()
-				"Objective":
-					input.open_objective()
+				"Situation":
+					input.open_situation()
 				"Options":
 					battle.state = Battle.State.OPTIONS
 					battle.ui.options_screen.open()

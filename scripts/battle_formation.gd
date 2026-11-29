@@ -55,7 +55,7 @@ func accept() -> void:
 		input.toggle_mark(u)
 	else:
 		input.battle.ui.hide_info()
-		var options: Array[String] = ["Fight!", "Units", "Objective", "Options", "Back to Prep"]  # i18n
+		var options: Array[String] = ["Fight!", "Units", "Situation", "Options", "Back to Prep"]  # i18n
 		input.menus.open("formation", options)
 
 

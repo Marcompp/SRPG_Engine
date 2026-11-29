@@ -284,23 +284,69 @@ func test_unit_list() -> void:
 	check(not list.visible, "list hidden")
 
 
-func test_objective_screen() -> void:
+func test_situation_screen() -> void:
 	b.cursor.cell = Vector2i(5, 5)
 	await press(KEY_Z)
-	await pick("Objective")
-	check_eq(b.state, b.State.OBJECTIVE, "map menu > Objective opens it")
-	var text: String = b.ui._objective_label.text
-	check(text.contains("River Crossing"), "names the map")
-	check(text.contains("Victory: Defeat every enemy."), "victory condition")
-	check(text.contains("Defeat: Lord falls."), "defeat condition, naming the Leader")
-	check(text.contains("%d enemies left" % b.foes_left(Unit.Team.PLAYER).size()), "the rout's progress")
-	check(text.contains("Turn 1"), "turn number")
-	check(text.contains("Enemy %d" % b.units_of(Unit.Team.ENEMY).size()), "enemy count")
-	check(text.contains("Player %d" % b.units_of(Unit.Team.PLAYER).size()), "and yours")
-	var board: Dictionary = b.ui._objective_map.board
-	check_eq(board.units.size(), b.units().size(), "the map beside it shows every unit")
+	await pick("Situation")
+	var screen: SituationScreen = b.ui.situation_screen
+	check_eq(b.state, b.State.OBJECTIVE, "map menu > Situation opens it")
+	check(screen.visible, "shown")
+	var texts := _label_texts(screen)
+	check(texts.has("River Crossing"), "names the map")
+	check(texts.has("Defeat every enemy."), "victory condition")
+	check(texts.has("Lord falls."), "defeat condition, naming the Leader")
+	check(texts.has("%d enemies left" % b.foes_left(Unit.Team.PLAYER).size()), "the rout's progress")
+	check(texts.has("1"), "turn number")
+	check_eq(screen.info.sides, [["player", "Player", b.units_of(Unit.Team.PLAYER).size()],
+		["enemy", "Enemy", b.units_of(Unit.Team.ENEMY).size()]], "each side's units")
+	check(texts.has(PrepUi.thousands(b.gold)), "the gold")
+	check_eq(screen._map.board.units.size(), b.units().size(), "the map shows every unit")
+	check_eq(screen._map.board.cursor, Vector2i(5, 5), "and the cursor")
 	await press(KEY_X)
 	check_eq(b.state, b.State.IDLE, "X closes it")
+	check(not screen.visible, "and hides it")
+
+
+## A situation with a limit, guests and a long goal: the header and column fit.
+func test_situation_screen_layout() -> void:
+	var screen: SituationScreen = b.ui.situation_screen
+	screen.show_info({"chapter": "Chapter 12", "title": "The Long Road to Greywall", "turn": 19,
+		"turn_limit": 24, "victory": "Seize the gatehouse of Greywall Keep with Rosalind within 24 turns.",
+		"goal_marker": "marked", "progress": "", "defeat": ["Rosalind falls", "Turn 24 ends", "Captain Thorne falls",
+		"Pell falls", "A Neutral unit gets next to your Leader"],
+		"sides": [["player", "Player", 12], ["guest", "Guest", 1], ["enemy", "Enemy", 30], ["other", "Other", 6],
+			["neutral", "Neutral", 4], ["ally", "Ally", 3]], "gold": 123456, "board": Minimap.board_of(b)})
+	var labels := _labels(screen)
+	var in_column := labels.filter(func(l: Label) -> bool: return SituationScreen.COLUMN.has_point(l.position))
+	var lowest_text := 0.0
+	var top_row := INF
+	for l: Label in in_column:
+		var bottom := l.position.y + PrepUi.text_height(l)
+		if ["12", "1", "30", "6", "4", "3", "Player", "Guest", "Enemy", "Other", "Neutral", "Ally"].has(l.text):
+			top_row = minf(top_row, l.position.y)
+		else:
+			lowest_text = maxf(lowest_text, bottom)
+	check(lowest_text < top_row - 20, "the conditions end above the unit counts (%d < %d)" % [lowest_text, top_row])
+	var title: Label = labels.filter(func(l: Label) -> bool: return l.text.begins_with("The Long"))[0]
+	var tab: Label = labels.filter(func(l: Label) -> bool: return l.text == "Situation")[0]
+	check(title.position.x + title.get_combined_minimum_size().x < tab.position.x, "the title stops before the tabs")
+	for l: Label in in_column:
+		check(l.position.x + l.get_combined_minimum_size().x <= SituationScreen.COLUMN.end.x, "'%s' fits across" % l.text)
+	check(labels.any(func(l: Label) -> bool: return l.text == " / 24"), "the turn limit")
+	screen.close()
+
+
+func _labels(node: Node) -> Array:
+	var found := []
+	for c in node.get_children():
+		if c is Label and c.is_visible_in_tree():
+			found.append(c)
+		found.append_array(_labels(c))
+	return found
+
+
+func _label_texts(node: Node) -> Array:
+	return _labels(node).map(func(l: Label) -> String: return l.text)
 
 
 ## The map as it stands marks the objective's tiles too, as the prep preview does.
