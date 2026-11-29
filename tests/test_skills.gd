@@ -1614,7 +1614,9 @@ func test_leverage() -> void:
 	lord.set_cell(Vector2i(4, 6))
 	fighter.set_cell(Vector2i(5, 6))
 	brig.set_cell(Vector2i(4, 7))
-	brig.hp = 30
+	# Too tough to fall to a crit (HP is capped at max HP): the test reads it after.
+	brig.max_hp = 80
+	brig.hp = 80
 	lord.learned.assign(["Leverage"])
 	lord.bonus_used = true  # another bonus action this turn doesn't use Leverage up
 	await open_menu_in_place(lord)
