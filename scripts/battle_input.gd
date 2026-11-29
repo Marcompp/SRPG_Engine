@@ -860,22 +860,71 @@ func close_unit_list() -> void:
 	browse()
 
 
-## [[marker key, side name, units]] for each side with units: the player's own, its
-## guests, then the rest in phase order. Carried units count; escaped ones and
-## scenery (unselectable) don't, nor reinforcements still to come.
-func side_counts() -> Array:
-	var counts := {}
+## Map menu > Situation's sides: one row for each side with units, the player's own
+## first, then its guests, then the rest in phase order: {"key" (a Minimap marker),
+## "name", "affiliation" (the name of the level's for the side, else of the one most of
+## its units share), "leader" (see _side_leader), "units", "stance" toward the player
+## (a SituationScreen.STANCES id), "attacks": [keys of the sides shown it's
+## hostile to]}. Carried units count; escaped ones and scenery (unselectable) don't,
+## nor reinforcements still to come.
+func side_rows(level: Dictionary) -> Array:
+	var members := {}
 	for u in battle.all_units():
 		if u.escaped or Skills.flag(u, "unselectable"):
 			continue
 		var key: String = "guest" if u.team == Unit.Team.PLAYER and u.guest else Factions.KEYS[u.team]
-		counts[key] = counts.get(key, 0) + 1
-	var rows := []
+		if not members.has(key):
+			members[key] = []
+		members[key].append(u)
+	var keys: Array[String] = []
 	for key: String in ["player", "guest", "enemy", "other", "neutral", "ally"]:
-		if counts.has(key):
-			var side_name := tr("Guest") if key == "guest" else tr(Factions.NAMES[Factions.from_key(key)])
-			rows.append([key, side_name, counts[key]])
+		if members.has(key):
+			keys.append(key)
+	var rows := []
+	for key in keys:
+		var team := _team_of(key)
+		var stance := "You" if key == "player" else "Hostile" if Factions.hostile(team, Unit.Team.PLAYER) 			else "Allied" if key in ["guest", "ally"] else "Not hostile"
+		var attacks := keys.filter(func(k: String) -> bool: return Factions.hostile(team, _team_of(k)))
+		rows.append({"key": key, "name": tr("Guest") if key == "guest" else tr(Factions.NAMES[team]),
+			"affiliation": _side_affiliation(level, team, members[key]), "leader": _side_leader(level, key, members[key]),
+			"units": members[key].size(), "stance": stance, "attacks": attacks})
 	return rows
+
+
+static func _team_of(key: String) -> Unit.Team:
+	return Unit.Team.PLAYER if key == "guest" else Factions.from_key(key) as Unit.Team
+
+
+## The translated name of a side's affiliation: the level's for it, else the one most of
+## `units` share, else "".
+static func _side_affiliation(level: Dictionary, team: Unit.Team, units: Array) -> String:
+	var id := Affiliations.for_side(level, team)
+	if id == "":
+		var counts := {}
+		for u: Unit in units:
+			if u.affiliation != "":
+				counts[u.affiliation] = counts.get(u.affiliation, 0) + 1
+		for a: String in counts:
+			if id == "" or counts[a] > counts[id]:
+				id = a
+	return TranslationServer.translate(Affiliations.get_data(id).get("name", ""))
+
+
+## Who leads a side: the level's "leaders" entry for it (by side key, "guest" for the
+## guests), else the player's Lord (Objectives.leader_name) or another side's first
+## boss among `units`, else "".
+static func _side_leader(level: Dictionary, key: String, units: Array) -> String:
+	var named: String = level.get("leaders", {}).get(key, "")
+	if named != "":
+		return named
+	if key == "player":
+		return Objectives.leader_name(level)
+	if key == "guest":
+		return ""
+	for u: Unit in units:
+		if u.is_boss:
+			return u.display_name()
+	return ""
 
 
 ## Map menu > Situation (SituationScreen): the victory text and its progress, the
@@ -893,5 +942,5 @@ func open_situation() -> void:
 		"chapter": names[0], "title": names[1], "turn": battle.turn, "turn_limit": turn_limit,
 		"victory": Objectives.victory_text(objective, level), "goal_marker": SituationScreen.goal_marker(objective),
 		"progress": Objectives.progress_text(objective, battle), "defeat": Objectives.defeat_lines(objective, level),
-		"sides": side_counts(), "gold": battle.gold, "board": board,
+		"sides": side_rows(level), "gold": battle.gold, "board": board,
 	})

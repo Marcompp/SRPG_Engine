@@ -297,8 +297,14 @@ func test_situation_screen() -> void:
 	check(texts.has("Lord falls."), "defeat condition, naming the Leader")
 	check(texts.has("%d enemies left" % b.foes_left(Unit.Team.PLAYER).size()), "the rout's progress")
 	check(texts.has("1"), "turn number")
-	check_eq(screen.info.sides, [["player", "Player", b.units_of(Unit.Team.PLAYER).size()],
-		["enemy", "Enemy", b.units_of(Unit.Team.ENEMY).size()]], "each side's units")
+	check_eq(screen.info.sides.map(func(s: Dictionary) -> Array: return [s.key, s.name, s.units]),
+		[["player", "Player", b.units_of(Unit.Team.PLAYER).size()], ["enemy", "Enemy", b.units_of(Unit.Team.ENEMY).size()]],
+		"each side's units")
+	await press(KEY_RIGHT)
+	check_eq(screen.page, 1, "Right: the Forces page")
+	check(_label_texts(screen).has("Toward you"), "its ledger")
+	await press(KEY_LEFT)
+	check_eq(screen.page, 0, "Left: back")
 	check(texts.has(PrepUi.thousands(b.gold)), "the gold")
 	check_eq(screen._map.board.units.size(), b.units().size(), "the map shows every unit")
 	check_eq(screen._map.board.cursor, Vector2i(5, 5), "and the cursor")
@@ -314,8 +320,8 @@ func test_situation_screen_layout() -> void:
 		"turn_limit": 24, "victory": "Seize the gatehouse of Greywall Keep with Rosalind within 24 turns.",
 		"goal_marker": "marked", "progress": "", "defeat": ["Rosalind falls", "Turn 24 ends", "Captain Thorne falls",
 		"Pell falls", "A Neutral unit gets next to your Leader"],
-		"sides": [["player", "Player", 12], ["guest", "Guest", 1], ["enemy", "Enemy", 30], ["other", "Other", 6],
-			["neutral", "Neutral", 4], ["ally", "Ally", 3]], "gold": 123456, "board": Minimap.board_of(b)})
+		"sides": _sides([["player", "Player", 12], ["guest", "Guest", 1], ["enemy", "Enemy", 30], ["other", "Other", 6],
+			["neutral", "Neutral", 4], ["ally", "Ally", 3]]), "gold": 123456, "board": Minimap.board_of(b)})
 	var labels := _labels(screen)
 	var in_column := labels.filter(func(l: Label) -> bool: return SituationScreen.COLUMN.has_point(l.position))
 	var lowest_text := 0.0
@@ -333,7 +339,20 @@ func test_situation_screen_layout() -> void:
 	for l: Label in in_column:
 		check(l.position.x + l.get_combined_minimum_size().x <= SituationScreen.COLUMN.end.x, "'%s' fits across" % l.text)
 	check(labels.any(func(l: Label) -> bool: return l.text == " / 24"), "the turn limit")
+	# Forces with six sides: the ledger and the attack grid fit in their panel.
+	screen.change_page(1)
+	var lowest := 0.0
+	for c in screen._content.get_children():
+		if c is Control and SituationScreen.LEDGER.has_point(c.position):
+			lowest = maxf(lowest, c.position.y + c.size.y)
+	check(lowest <= SituationScreen.LEDGER.end.y, "the ledger and grid fit (%d)" % lowest)
 	screen.close()
+
+
+## Side rows for a layout test: [key, name, units] filled out.
+func _sides(rows: Array) -> Array:
+	return rows.map(func(r: Array) -> Dictionary: return {"key": r[0], "name": r[1], "units": r[2],
+		"affiliation": "Mercenaries", "leader": "Captain Thorne", "stance": "Hostile", "attacks": ["player"]})
 
 
 func _labels(node: Node) -> Array:

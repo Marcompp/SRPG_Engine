@@ -4,8 +4,7 @@ Map menu > **Situation** (`SituationScreen`, opened by `open_situation()` in
 `scripts/battle_input.gd`; it replaced the Objective screen): the map as it stands,
 the full victory and defeat conditions, the turn and every side's unit count, on one
 screen. Settled with the user on 2026-11-26 after three rounds of mockups benchmarked
-on the Fire Emblem generations. The Situation page is built (2026-11-29); the Forces
-page isn't yet.
+on the Fire Emblem generations. Built 2026-11-29.
 
 **Priorities**, which decide what gets room: the map and the full victory condition,
 then the turn, then the unit counts and gold, then the full defeat conditions.
@@ -37,8 +36,9 @@ everything but very wide maps (over about 2.4:1), and those are rare.
 ```
 
 - **Header plate:** chapter number and title at the left (the level's name split at
-  its colon; a long title shrinks to end before the tabs), the page tabs in the middle
-  (Left / Right switch, as on the status screen's pages), the turn at the right.
+  its colon; a long title shrinks to end before the tabs), then at the right the page
+  tabs (Left / Right switch, as on the status screen's pages) and the turn. The
+  mockup centered the tabs; at the right they leave a long title room.
 - **Left column**, top to bottom: Victory (the largest text) and its progress line,
   then Defeat (smaller, plain), then the unit counts.
 - **The map** fills the rest. Gold sits on a plate on the map window's top-right
@@ -76,11 +76,13 @@ everything but very wide maps (over about 2.4:1), and those are rare.
 
 ## Forces page
 
-One row per side: its name and affiliation, its Leader, its unit count and its stance
-toward you ("Hostile", "Allied", "Not hostile"). The Leader is found automatically
-(the player's `is_lord`, another side's boss) and a level can name them with an
-optional `"leaders"` field. With three or more sides, a small grid shows who attacks
-whom (relations are one-way: see [factions.md](factions.md)).
+A ledger beside a narrower map: one row per side, its name and affiliation (the
+level's for the side, else the one most of its units share), its Leader, its unit
+count and its stance toward you ("You", "Hostile", "Allied", "Not hostile"). The
+Leader is found automatically (the player's Lord, another side's first boss) and a
+level can name any side's with an optional `"leaders": {"enemy": "Name", ...}` (side
+keys, "guest" for guests). With three or more sides, a grid shows who attacks whom,
+rows attacking columns (relations are one-way: see [factions.md](factions.md)).
 
 More pages may come later; two are enough for now.
 
@@ -93,6 +95,6 @@ More pages may come later; two are enough for now.
    gold and villages plates and the cursor, the goal's marker before its text; the menu
    entry renamed.~~ Done 2026-11-29, screenshotted on small, big, wide and four-side
    maps (no map is taller than wide yet).
-3. The Forces page.
+3. ~~The Forces page.~~ Done 2026-11-29.
 
 The talk objective type and the hidden-turns flag wait until a chapter needs them.

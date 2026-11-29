@@ -182,6 +182,18 @@ func test_faction_event_commands() -> void:
 
 func test_three_armies_map() -> void:
 	await start_level("three_armies")
+	# Map menu > Situation > Forces: each side, its Leader and stance, who attacks whom.
+	var rows: Array = b.input.side_rows(Levels.get_level("three_armies"))
+	check_eq(rows.map(func(r: Dictionary) -> String: return r.key), ["player", "enemy", "other", "neutral", "ally"],
+		"the sides, yours first")
+	var by_key := {}
+	for r: Dictionary in rows:
+		by_key[r.key] = r
+	check_eq(by_key.enemy.leader, "Gorr", "a side's boss leads it")
+	check_eq(by_key.player.leader, "Lord", "the Lord leads the player")
+	check_eq([by_key.player.stance, by_key.enemy.stance, by_key.other.stance, by_key.neutral.stance, by_key.ally.stance],
+		["You", "Hostile", "Not hostile", "Not hostile", "Allied"], "stances toward you")
+	check_eq(by_key.other.attacks, ["enemy"], "the mercenaries hunt only the raiders")
 	var lord := unit_named("Lord")
 	var varga := unit_named("Varga", Unit.Team.OTHER)
 	check(Factions.hostile(Unit.Team.OTHER, Unit.Team.ENEMY) and not Factions.hostile(Unit.Team.OTHER, Unit.Team.PLAYER),

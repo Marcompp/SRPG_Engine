@@ -9,7 +9,7 @@ Open the folder in Godot 4.4 and press F5. The game starts on a title screen: **
 | Entry | What it does |
 |---|---|
 | Units | Sortable table of every unit (Left/Right: sort column, Z: go to unit, D: status) |
-| Situation | The victory text and its progress, the defeat conditions, the turn, every side's units and the gold, beside the map as it stands with the cursor ([docs/situation_screen.md](docs/situation_screen.md)) |
+| Situation | The victory text and its progress, the defeat conditions, the turn, every side's units and the gold, beside the map as it stands with the cursor; Left/Right: Forces, each side's affiliation, Leader, units and stance, and who attacks whom ([docs/situation_screen.md](docs/situation_screen.md)) |
 | Options | Game speed, fast-forward speed, text speed (Normal, Fast, Slow, Instant), danger zone at start, objective window, autocursor (each player phase starts on the Lord; off, the cursor goes back where it was at End Turn), auto-end turn, end turn warning, level-up window, auto save, turn rewinds, atmosphere (the map's light and depth effects), music and sound effects volume (saved to `user://settings.cfg`) |
 | Rewind | Back to the start of any earlier player phase on this map (this turn's included), newest first; this turn is greyed out until something has happened in it. Uses per map come from Options (3 by default; 1, 5, unlimited or off); history and uses are kept in suspends |
 | Suspend | Saves the battle to `user://suspend.save` and returns to the title screen (deleted when the map ends) |

@@ -218,8 +218,6 @@ any order once step 2 exists.
 
 ## Not done yet
 
-- **The Situation screen's Forces page** (map menu > Situation): designed, not built
-  ([situation_screen.md](situation_screen.md)).
 - **Portraits:** the unit card, dialogue and status screen show placeholders
   (team color, class icon or initial) until units have portraits.
 - **The diorama camera** (out of scope, see Look).
