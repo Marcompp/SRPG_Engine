@@ -510,18 +510,36 @@ static func head_pools(sprite: String) -> Dictionary:
 	return pools
 
 
-## The sprite whose head goes with a portrait's `parts`: the first in [heads] portrait
-## listing its hat, else its headband, else its hair (HEAD_SLOTS), that has a head; ""
-## for none.
+## The sprite whose head goes with a portrait's `parts`, among those in [heads] portrait
+## listing one of its pieces (HEAD_SLOTS) that have a head: one whose every listed slot
+## the portrait matches beats one it only partly matches (a plumed hat with a mask is the
+## Phantom's head, without one the Marksman's), then the one matching more pieces; ties go
+## to the first listing its hat, else its headband, else its hair. "" for none.
 static func head_for_parts(parts: Dictionary) -> String:
+	var best := ""
+	var best_score := Vector2i(-1, -1)
 	for slot in HEAD_SLOTS:
 		var variant: String = parts.get(slot, "")
 		if variant == "":
 			continue
 		for sprite: String in HEAD_PIECES:
-			if HEAD_PIECES[sprite].get(slot, []).has(variant) and SPRITES.get(sprite, {}).has("head"):
-				return sprite
-	return ""
+			var pieces: Dictionary = HEAD_PIECES[sprite]
+			if not pieces.get(slot, []).has(variant) or not SPRITES.get(sprite, {}).has("head"):
+				continue
+			var matched := 0
+			var all_match := true
+			for s in HEAD_SLOTS:
+				if not pieces.has(s):
+					continue
+				if pieces[s].has(parts.get(s, "")):
+					matched += 1
+				else:
+					all_match = false
+			var score := Vector2i(1 if all_match else 0, matched)
+			if score > best_score:
+				best = sprite
+				best_score = score
+	return best
 
 
 ## Mistakes in [heads] portrait: sprites without a head, or slots and variants the

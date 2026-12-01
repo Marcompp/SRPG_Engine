@@ -230,6 +230,15 @@ func test_units_keep_their_heads() -> void:
 	var helm := {"parts": {"hat": "plain_helm"}}
 	check_eq(MapSprites.starting_head(helm, "Archer"), "Footman", "a plain helm is the Footman's head (listed first)")
 	check_eq(MapSprites.starting_head({"parts": {"hat": ""}}, "Archer"), "Archer", "no hat with a head: its class's")
+	# The head whose pieces all match wins, then the one matching more of them.
+	check_eq(MapSprites.starting_head({"parts": {"hat": "plumed_hat", "headband": "domino_lens"}}, "Archer"), "Phantom",
+		"a plumed hat and a mask: the Phantom's head, though the Marksman lists the hat first")
+	check_eq(MapSprites.starting_head({"parts": {"hat": "plumed_hat"}}, "Archer"), "Marksman",
+		"a plumed hat alone: the Marksman's (the Phantom's mask is missing)")
+	check_eq(MapSprites.starting_head({"parts": {"hat": "plumed_hat", "headband": "domino"}}, "Archer"), "Marksman",
+		"a mask the Phantom doesn't list: the Marksman's")
+	check_eq(MapSprites.starting_head({"parts": {"headband": "masquerade_lens"}}, "Archer"), "Phantom",
+		"only a partial match: still that head")
 	check_eq(MapSprites.starting_head(null, "Archer"), "Archer", "a rolled portrait: its class's")
 	var named := Unit.create("N", Unit.Team.PLAYER, Vector2i.ZERO, stats.merged({"portrait": helm}))
 	check_eq(named.head, "Footman", "a named unit's head follows its portrait's hat")

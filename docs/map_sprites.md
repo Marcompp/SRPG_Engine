@@ -248,10 +248,12 @@ fixed when it's made, kept in any class), so any sprite's head has to fit any bo
   roster's `"head"` sets it. A rolled portrait (every generic's) takes its first
   class's head, and its portrait wears that head's pieces: `data/map_sprites.cfg`
   [heads] `portrait` gives each head's portrait pieces by slot (the Archer's head is a
-  `kettle` hat). A given portrait (a preset or a recipe) picks the head instead: its
-  hat's, else its headband's, else its hair's, the first sprite listed with that piece
-  (so the Footman's for `plain_helm`, over the Jouster's and the Guard's); with none,
-  its class's. A head's portrait leaves the headgear slots (hat, headband) it doesn't
+  `kettle` hat). A given portrait (a preset or a recipe) picks the head instead: one
+  whose listed pieces it all wears beats one it partly matches, then the one matching
+  more of them (`plumed_hat` with `domino_lens` is the Phantom's head, `plumed_hat` alone
+  the Marksman's); ties go to the first sprite listed with its hat, else its headband,
+  else its hair (so the Footman's for `plain_helm`, over the Jouster's and the Guard's).
+  With none, its class's (2026-11-27). A head's portrait leaves the headgear slots (hat, headband) it doesn't
   list empty: the Swordsman's `plain` headband rolls no helm over it. Saves
   from before heads pick one the same way when loaded, and renamed classes' heads
   follow. Heads with no pieces listed roll their portrait's hat from the class's outfit,

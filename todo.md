@@ -126,6 +126,18 @@ what it left out of scope.
 - [ ] Divide hair into three layers (front for fringes, regular for the back of the head, back for long hair, etc)
 - [ ] Add shadow to portraits in info screen?
 - [ ] Outline solution
+- [ ] Hats can selectively turn off hair layers
+
+Components to redraw: 
+(priorities Unnacceptable > U , Bad > B, Awkward > A)
+- Straw Hat / Felt Hat (too small) [B]
+- Straw Cone (awkward perspective) [A]
+- Bruiser (waay too big) [U]
+- Bandanna (wrong perspective for generics) [B]
+- Veil (Very bad placement) [U]
+- Guard (needs own helm) [A]
+- Sagitari (needs own shako) [A]
+- Heavy Armor (stray pixels + messy trim + neck guard layer) [U]
 
 **Battle graphics**
 - [ ] Everything
