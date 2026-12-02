@@ -121,7 +121,9 @@ front. Outlines never change, and nothing goes past the darkest or lightest shad
 A slot with `masks` in `data/portraits.cfg [slots]` (the hat masks the hair) cuts
 those slots wherever its `:mask` piece has a pixel, shadows included, so each hair
 doesn't need a version for each hat. A hat with no mask piece hides the masked slots
-entirely. Masks were first drawn as everything above and beside the hat's front
+entirely. Hats mask facial hair and face masks too (2026-12-02): a beard or a
+mask stops where the hat does, and closed helms (no mask piece) hide them. A face
+mask's dye isn't cut, since the skin it recolors isn't. Masks were first drawn as everything above and beside the hat's front
 (flood-filled from the bottom edge), then touched up.
 
 ## Dyes
