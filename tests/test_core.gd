@@ -780,6 +780,13 @@ func test_skirmish_moves_one_tile_after_a_ranged_attack() -> void:
 	check(b.input.canto_move, "Skirmish: a move after the ranged attack")
 	check(b.input.reach.cells.keys().all(func(c: Vector2i) -> bool: return BattleMap.distance(c, Vector2i(4, 2)) <= 1),
 		"only 1 tile from where it shot")
+	# The arrow keeps to that too: none on a cell past the limit, though the MOV left
+	# would reach it.
+	await press(KEY_LEFT)
+	await press(KEY_LEFT)
+	check(b.map.arrow_path.is_empty(), "no arrow 2 tiles away")
+	await press(KEY_RIGHT)
+	check_eq(b.map.arrow_path, [Vector2i(4, 2), Vector2i(3, 2)] as Array[Vector2i], "an arrow 1 tile away")
 	archer.personal_skills.clear()
 
 

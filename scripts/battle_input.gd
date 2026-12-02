@@ -769,6 +769,11 @@ func _canto_reach(budget: float) -> Dictionary:
 			if BattleMap.distance(c, origin_cell) > canto_tiles:
 				r.cells.erase(c)
 		r.through = r.through.filter(func(c: Vector2i) -> bool: return BattleMap.distance(c, origin_cell) <= canto_tiles)
+		# The arrow's paths too, or it still points past the limit (where the unit
+		# can't go).
+		for c: Vector2i in r.parents.keys():
+			if not r.cells.has(c) and not r.through.has(c):
+				r.parents.erase(c)
 	return r
 
 
