@@ -23,9 +23,10 @@ const BAKED_DIR := "res://portraits/baked/"
 const MAX_SHADES := 16
 ## Pieces on one side: their sided roles (iris -> iris_l) and spacing apply.
 const SIDES := {"left": "_l", "right": "_r"}
-## Pieces that change what's under them instead of adding pixels: darker, lighter, or
-## (a mask) where the slots it cuts can't be.
-const EFFECTS: Array[String] = ["shadow", "light", "mask"]
+## Pieces that change what's under them instead of adding pixels: darker, lighter,
+## (a mask) where the slots it cuts can't be, or (a dye) skin recolored to the role
+## each of its pixels is drawn in, shading kept.
+const EFFECTS: Array[String] = ["shadow", "light", "mask", "dye"]
 const GENDERS: Array[String] = ["male", "female"]
 ## Rule fields portrait_rules.cfg can use (its header explains them).
 const RULE_FIELDS: Array[String] = ["gender", "tags", "excludes", "requires", "hides", "restack", "moves", "masked_by", "offsets", "roll"]
@@ -64,6 +65,9 @@ static var _fixed: Array[bool] = []
 static var _key_of := {}
 ## Base role -> {ramp name: Array of Colors}, its own keys first.
 static var _ramps := {}
+## Per skin shade, its lightness among the skin keys (0 darkest .. 1 lightest): where
+## a dye places it on another role's shades.
+static var _skin_lightness: Array[float] = []
 ## Part file -> PackedInt32Array of (x, y, role index * MAX_SHADES + shade) triples
 ## (-1 for a color that isn't a key, which only effect pieces have).
 static var _pixels := {}
@@ -106,6 +110,13 @@ static func reload() -> void:
 			_key_of[Color(keys[shade]).to_rgba32()] = [_role_index[role], shade]
 		if not ROLES[role].get("fixed", false):
 			_ramps[role] = _role_ramps(role)
+	_skin_lightness.clear()
+	if ROLES.has("skin"):
+		var lightness: Array = ROLES.skin["keys"].map(func(h): return _lab(Color(h)).x)
+		var lo: float = lightness.min()
+		var hi: float = lightness.max()
+		for l: float in lightness:
+			_skin_lightness.append((l - lo) / (hi - lo) if hi > lo else 0.0)
 	PARTS = {}
 	FILES = {}
 	var index := ConfigFile.new()
@@ -485,7 +496,7 @@ static func compose_layers(recipe: Dictionary, shadows := true, generic := false
 	var skin_shades := shades("skin")
 
 	# Where each slot can't be: the masks of the parts that cut it (a part with no
-	# mask piece cuts everywhere).
+	# mask piece cuts where it dyes, else everywhere).
 	var cuts := {}
 	for slot: String in parts:
 		if parts[slot] == "" or not SLOTS.get(slot, {}).has("masks"):
@@ -493,11 +504,12 @@ static func compose_layers(recipe: Dictionary, shadows := true, generic := false
 		var cut := PackedByteArray()
 		cut.resize(n)
 		var pieces: Dictionary = PARTS[slot][parts[slot]]
-		if not pieces.has("mask"):
+		var by := "mask" if pieces.has("mask") else "dye" if pieces.has("dye") else ""
+		if by == "":
 			cut.fill(1)
 		else:
-			var origin: Vector2i = pieces.mask.pos + offset(recipe, slot, "mask", moves)
-			var px := _part_pixels(pieces.mask.file)
+			var origin: Vector2i = pieces[by].pos + offset(recipe, slot, by, moves)
+			var px := _part_pixels(pieces[by].file)
 			for i in range(0, px.size(), 3):
 				var x := origin.x + px[i]
 				var y := origin.y + px[i + 1]
@@ -545,8 +557,25 @@ static func compose_layers(recipe: Dictionary, shadows := true, generic := false
 			continue
 		var cut: PackedByteArray = cuts.get(slot, PackedByteArray())
 		var hide: PackedByteArray = under.get(entry, PackedByteArray())
-		# Shadows and lights land just before the part's frontmost piece. A shading
-		# pixel is a skin key: the darker, the stronger, scaled to the ramp it lands on.
+		# Dyes, then shadows and lights, land just before the part's frontmost piece.
+		# A dye turns the skin under it into its pixel's role, each shade placed by its
+		# lightness among the skin keys. A shading pixel is a skin key: the darker, the
+		# stronger, scaled to the ramp it lands on.
+		if at_piece == _top_piece(pieces) and pieces.has("dye"):
+			var origin: Vector2i = pieces.dye.pos + offset(recipe, slot, "dye", moves)
+			var px := _part_pixels(pieces.dye.file)
+			var skin: int = _role_index["skin"]
+			for i in range(0, px.size(), 3):
+				var x := origin.x + px[i]
+				var y := origin.y + px[i + 1]
+				if x < 0 or y < 0 or x >= w or y >= SIZE.y or px[i + 2] < 0:
+					continue
+				var at := y * w + x
+				if role[at] != skin:
+					continue
+				var r := px[i + 2] / MAX_SHADES
+				role[at] = r
+				shade[at] = roundi(_skin_lightness[shade[at]] * (_shades[r] - 1))
 		if at_piece == _top_piece(pieces):
 			for effect in ["shadow", "light"]:
 				if not pieces.has(effect) or (effect == "shadow" and not shadows):

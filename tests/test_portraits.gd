@@ -111,6 +111,10 @@ func test_portrait_exporter_checks() -> void:
 	image.set_pixel(1, 0, Color(Portraits.ROLES.hair["keys"][0]))
 	image.set_pixel(2, 0, Color(skin[2]))
 	check_eq(PortraitExporter.check_pixels(image, "shadow").size(), 1, "shadows take skin keys only")
+	image.set_pixel(0, 0, Color(Portraits.ROLES.cloth1["keys"][0]))
+	check_eq(PortraitExporter.check_pixels(image, "dye").size(), 1, "dyes take keys but skin's")
+	image.set_pixel(2, 0, Color(Portraits.ROLES.outline_hot["keys"][0]))
+	check_eq(PortraitExporter.check_pixels(image, "dye").size(), 1, "and not the outlines'")
 	check_eq(PortraitExporter.parse_name("Plumed Helm:shadow", "hat"), {"variant": "plumed_helm", "piece": "shadow"}, "a piece")
 	check_eq(PortraitExporter.parse_name("Spiky:back", "hair").piece, "back", "a stacked piece")
 	check_eq(PortraitExporter.parse_name("Keen:left", "eyes").piece, "left", "a side")
@@ -188,6 +192,52 @@ func test_portrait_masks() -> void:
 	Portraits.PARTS.hat.wizard_hat = no_mask
 	check(not Portraits.compose_layers(r).owner.has("hair/spiky:front"), "no mask: no hair")
 	Portraits.PARTS.hat.wizard_hat = saved
+
+
+func test_portrait_dye() -> void:
+	# A mask's dye turns the skin under it (nose and jaw included) into the role it's
+	# drawn in, keeping each shade's lightness; outlines stay, the mouth is cut away,
+	# and what's stacked above the mask (the ears) keeps its skin.
+	var r := _bare()
+	var before := Portraits.compose_layers(r)
+	var w := Portraits.SIZE.x
+	var top := 50
+	var cloth: int = Portraits._role_index["cloth1"]
+	var dye := PackedInt32Array()
+	for y in range(top, Portraits.SIZE.y):
+		for x in w:
+			dye.append_array([x, y, cloth * Portraits.MAX_SHADES + 2])
+	Portraits._pixels["test/dye"] = dye
+	Portraits._pixels["test/main"] = PackedInt32Array([0, 0, cloth * Portraits.MAX_SHADES])
+	var saved: Dictionary = Portraits.PARTS.get("mask", {})
+	Portraits.PARTS["mask"] = {"test": {"main": {"file": "test/main", "pos": Vector2i.ZERO},
+		"dye": {"file": "test/dye", "pos": Vector2i.ZERO}}}
+	r.parts["mask"] = "test"
+	var after := Portraits.compose_layers(r)
+	Portraits.PARTS["mask"] = saved
+	Portraits._pixels.erase("test/dye")
+	Portraits._pixels.erase("test/main")
+	var skin: int = Portraits._role_index["skin"]
+	var dyed := 0
+	var kept_outline := 0
+	for at in range(top * w, after.role.size()):
+		var o: String = after.owner[at]
+		check(not o.begins_with("mouth/"), "no mouth under the dye at %d" % at)
+		if o.begins_with("ears/"):
+			check_eq(after.role[at], before.role[at], "the ears are above the mask at %d" % at)
+			continue
+		check(after.role[at] != skin, "no skin left under the dye at %d (%s)" % [at, o])
+		if before.role[at] == skin and not before.owner[at].begins_with("mouth/"):
+			dyed += 1
+			check_eq(after.role[at], cloth, "dyed cloth1 at %d" % at)
+			check_eq(after.shade[at], roundi(Portraits._skin_lightness[before.shade[at]] * (Portraits.shades("cloth1") - 1)),
+				"shade %d keeps its lightness at %d" % [before.shade[at], at])
+		elif before.role[at] >= 0 and Portraits.ROLES.get(Portraits.role_name(before.role[at]), {}).get("fixed", false) 				and not before.owner[at].begins_with("mouth/"):
+			kept_outline += 1
+			check_eq(after.role[at], before.role[at], "the outline stays at %d" % at)
+	check(dyed > 0 and kept_outline > 0, "some skin dyed (%d) and outlines kept (%d)" % [dyed, kept_outline])
+	for at in range(1, top * w):
+		check_eq(after.role[at], before.role[at], "nothing changes above the dye at %d" % at)
 
 
 func test_portrait_masked_by() -> void:

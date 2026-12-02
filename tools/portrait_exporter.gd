@@ -11,7 +11,8 @@ extends RefCounted
 ## variant's id is the name in lowercase with "_" for spaces, plumed_helm). Pieces:
 ## "left"/"right" (one side: sided colors, spacing), "shadow"/"light" (shade what's
 ## under them, drawn in skin keys: the darker, the stronger), "mask" (where the slots
-## it cuts can't be, any color), or one the stack places on its own ("back").
+## it cuts can't be, any color), "dye" (the skin under it takes the role it's drawn in,
+## any key but skin's and the outlines'), or one the stack places on its own ("back").
 ## Variants are listed top layer first, as the art program shows them. Layers starting
 ## with "_" (references) and group layers are skipped, hidden or not. Every other
 ## pixel must be a key color, fully opaque.
@@ -122,7 +123,7 @@ static func parse_name(layer_name: String, slot: String) -> Dictionary:
 
 
 ## Pixels that aren't fully opaque key colors. A mask takes any opaque color; shadow
-## and light pieces take skin keys.
+## and light pieces take skin keys; a dye takes any other role's keys but the outlines'.
 static func check_pixels(image: Image, piece := "main") -> Array[String]:
 	var errors: Array[String] = []
 	for y in image.get_height():
@@ -135,6 +136,8 @@ static func check_pixels(image: Image, piece := "main") -> Array[String]:
 				errors.append("(%d, %d) is semi-transparent" % [x, y])
 			elif piece in ["shadow", "light"] and (k.is_empty() or k[0] != "skin"):
 				errors.append("(%d, %d) is #%s; shade with skin keys (darker is stronger)" % [x, y, c.to_html(false)])
+			elif piece == "dye" and (k.is_empty() or k[0] == "skin" or Portraits.ROLES[k[0]].get("fixed", false)):
+				errors.append("(%d, %d) is #%s; dye with the keys of the role the skin becomes (not skin, not outlines)" % [x, y, c.to_html(false)])
 			elif piece != "mask" and k.is_empty():
 				errors.append("(%d, %d) is #%s, not a key color" % [x, y, c.to_html(false)])
 			if errors.size() >= 10:

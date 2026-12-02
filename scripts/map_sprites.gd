@@ -58,10 +58,10 @@ static var SPRITES: Dictionary
 ## (data/map_sprites.cfg [heads] portrait).
 static var HEAD_PIECES: Dictionary
 ## Portrait slots whose pieces pick a map head (head_for_parts), first to last.
-const HEAD_SLOTS: Array[String] = ["hat", "headband", "hair"]
+const HEAD_SLOTS: Array[String] = ["hat", "headband", "mask", "hair"]
 ## Of those, the headgear: a head with portrait pieces leaves the ones it doesn't list
 ## empty (a Swordsman's headband rolls no helm over it). Hair rolls as usual.
-const HEADGEAR_SLOTS: Array[String] = ["hat", "headband"]
+const HEADGEAR_SLOTS: Array[String] = ["hat", "headband", "mask"]
 
 ## Key color (as an int) -> [role, shade].
 static var _key_of := {}
@@ -514,7 +514,8 @@ static func head_pools(sprite: String) -> Dictionary:
 ## listing one of its pieces (HEAD_SLOTS) that have a head: one whose every listed slot
 ## the portrait matches beats one it only partly matches (a plumed hat with a mask is the
 ## Phantom's head, without one the Marksman's), then the one matching more pieces; ties go
-## to the first listing its hat, else its headband, else its hair. "" for none.
+## to the first listing its hat, else its headband, else its mask, else its hair. ""
+## for none.
 static func head_for_parts(parts: Dictionary) -> String:
 	var best := ""
 	var best_score := Vector2i(-1, -1)

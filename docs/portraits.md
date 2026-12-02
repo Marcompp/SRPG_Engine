@@ -74,6 +74,7 @@ manifest. Layer names (no layer groups: LibreSprite lacks them):
 | `Keen:left`, `Keen:right` | One side: sided colors and eye spacing apply |
 | `Spiky:shadow`, `:light` | Shades what's under it (see Shadows) |
 | `Wizard Hat:mask` | Where the slots it masks can't be (see Masks) |
+| `Wraps:dye` | Recolors the skin under it (see Dyes) |
 | `_Male under` (leading `_`) | Ignored: references |
 
 Variants are listed top layer first, as the art program shows them; a slot's first
@@ -123,14 +124,32 @@ doesn't need a version for each hat. A hat with no mask piece hides the masked s
 entirely. Masks were first drawn as everything above and beside the hat's front
 (flood-filled from the bottom edge), then touched up.
 
+## Dyes
+
+A `:dye` piece turns the skin under it into another role, so a face mask covers
+whatever jaw, nose and neck the portrait has instead of redrawing one (2026-12-02).
+Each pixel is drawn in a key of the role the skin becomes (`cloth1` for a cloth
+wrap; the shade drawn doesn't matter, any role but skin and the outlines). Each skin
+shade lands by its lightness among the skin keys on that role's shades, so the jaw's
+shape and shading carry over, and outlines stay. Like shadows, it lands just before
+the part's frontmost piece, before the part's own shadow: everything under the part
+in the stack is dyed (the nose too, so its shape shows through), nothing over it
+(the ears). The part's own art then only adds what the dye can't: the edge, folds,
+ties.
+
+The `mask` slot (face masks, just under the headband, so both can be worn) masks the
+mouth and facial hair; with no `:mask` piece it cuts them where it dyes. A map head
+can list a `mask` piece like a hat or headband. Eye masks (`domino`, `masquerade`)
+stay headbands: they sit over the eyes, not under the nose.
+
 ## Stacking
 
 Back to front (`data/portraits.cfg [stack]`; a slot can have pieces at several
 depths):
 
 `cape:back, clothes:back, hat:back, earring:back, neck, head, hair:back, clothes,
-cape, jaw, mouth, facial_hair, nose, eyes, generic_eyes, brows, hair, headband,
-ears, earring:front, hair:front, hat, clothes:front`
+cape, jaw, mouth, facial_hair, nose, eyes, generic_eyes, brows, hair, mask,
+headband, ears, earring:front, hair:front, hat, clothes:front`
 
 `clothes:back` is behind the head (a hood), `clothes` the outfit, `clothes:front`
 what goes over the chin (a high collar, a gorget): in front of everything, even a
