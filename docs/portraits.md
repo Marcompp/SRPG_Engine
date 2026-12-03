@@ -170,8 +170,12 @@ Back to front (`data/portraits.cfg [stack]`; a slot can have pieces at several
 depths):
 
 `cape:back, clothes:back, hat:back, earring:back, neck, head, hair:back, clothes,
-cape, jaw, mouth, facial_hair, nose, eyes, generic_eyes, brows, hair, mask,
-headband, ears, earring:front, hair:front, hat, clothes:front`
+cape, jaw, mouth, facial_hair, nose, eyes, generic_eyes, brows, mask, headband,
+ears, earring:front, hair, hair:front, hat, clothes:front`
+
+Hair's main piece (bangs, locks, the hair hugging the skull) goes over the ears and
+headbands (2026-12-03; it was just over the brows). `short`, a cropped cap with
+nothing to hang over them, restacks it back after the brows, so a headband shows on it.
 
 `clothes:back` is behind the head (a hood), `clothes` the outfit, `clothes:front`
 what goes over the chin (a high collar, a gorget): in front of everything, even a
