@@ -163,6 +163,74 @@ func test_map_sprite_heads() -> void:
 		check_eq(sprite.head.dy[0], 0, name + ": shifts count from the first frame")
 
 
+func test_map_sprite_legs_ground() -> void:
+	# A legs version stands where the plain legs do: the body goes down by how far its
+	# bottom row is above theirs, on the first frame both are drawn.
+	var skin := Color(MapSprites.ROLES.skin["keys"][0])
+	var plain := Image.create_empty(24, 8, false, Image.FORMAT_RGBA8)
+	var tail := Image.create_empty(24, 8, false, Image.FORMAT_RGBA8)
+	plain.fill_rect(Rect2i(2, 4, 3, 3), skin)  # frame 1: rows 4-6
+	plain.fill_rect(Rect2i(10, 4, 3, 3), skin)
+	tail.fill_rect(Rect2i(9, 3, 4, 3), skin)  # frame 2 only: rows 3-5
+	check_eq(MapSpriteExporter.ground_drop(plain, tail, 8, [0, 1, 2]), 1, "a row short: 1 px down, from the first frame both have")
+	check_eq(MapSpriteExporter.ground_drop(plain, plain, 8, [0, 1]), 0, "the same ground: no drop")
+	check_eq(MapSpriteExporter.ground_drop(plain, tail, 8, [0, 2]), 0, "never drawn together: no drop")
+	var tall := Image.create_empty(8, 8, false, Image.FORMAT_RGBA8)
+	tall.fill_rect(Rect2i(2, 4, 3, 4), skin)  # rows 4-7
+	check_eq(MapSpriteExporter.ground_drop(plain, tall, 8, [0]), -1, "taller legs lift the body")
+	var head := Image.create_empty(8, 8, false, Image.FORMAT_RGBA8)
+	head.fill_rect(Rect2i(2, 0, 3, 2), skin)
+	var strips := {"Legs": plain.get_region(Rect2i(0, 0, 8, 8)), "Legs@naga": tall, "Head": head}
+	check(MapSpriteExporter.clipped(strips, "Legs@naga", 8, [0], -1).contains("Head"), "lifting the head out of the cell fails")
+	check(MapSpriteExporter.clipped(strips, "Legs@naga", 8, [0], 1).contains("Legs@naga"), "pushing the legs out the bottom fails")
+	strips.erase("Legs@naga")
+	strips["Legs@naga"] = tail.get_region(Rect2i(8, 0, 8, 8))
+	check_eq(MapSpriteExporter.clipped(strips, "Legs@naga", 8, [0], 1), "", "room to move: fine")
+
+	# The export: each grounded version as its art says (or [legs] ground gives).
+	var given: Dictionary = GameData.section("map_sprites", "legs").get("ground", {})
+	for name: String in MapSprites.SPRITES:
+		var sprite: Dictionary = MapSprites.SPRITES[name]
+		for layer: String in sprite.layers:
+			if MapSprites.base_layer(layer) != MapSprites.LEGS_LAYER or layer == MapSprites.LEGS_LAYER:
+				continue
+			var expected: int = given.get(name, {}).get(layer, 0)
+			if not given.get(name, {}).has(layer) and sprite.layers.has(MapSprites.LEGS_LAYER):
+				var legs := MapSprites._image(sprite.layers[MapSprites.LEGS_LAYER])
+				expected = MapSpriteExporter.ground_drop(legs, MapSprites._image(sprite.layers[layer]), sprite.cell,
+					range(legs.get_width() / sprite.cell))
+			check_eq(sprite.get("ground", {}).get(layer, 0), expected, "%s: %s's ground" % [name, layer])
+
+	# Drawn: the body moves by it, the shadow stays put; other variants keep it.
+	var images := {"test legs": plain.get_region(Rect2i(0, 0, 8, 8)), "test tail": tail.get_region(Rect2i(8, 0, 8, 8)),
+		"test torso": Image.create_empty(8, 8, false, Image.FORMAT_RGBA8), "test shadow": Image.create_empty(8, 8, false, Image.FORMAT_RGBA8)}
+	images["test torso"].fill_rect(Rect2i(3, 1, 2, 3), skin)  # rows 1-3, over the legs
+	images["test shadow"].fill_rect(Rect2i(1, 7, 6, 1), Color(MapSprites.ROLES.shadow["keys"][0]))
+	for file: String in images:
+		MapSprites._images[file] = images[file]
+	MapSprites.SPRITES["Test grounded"] = {"cell": 8, "tile": Vector2i.ZERO, "animations": {"idle": {"pose": 0}},
+		"layers": {"Legs": "test legs", "Legs@naga": "test tail", "Torso": "test torso", MapSprites.SHADOW_LAYER: "test shadow"},
+		"ground": {"Legs@naga": 1}}
+	check_eq(MapSprites.ground_drop("Test grounded", []), 0, "plain legs: no drop")
+	check_eq(MapSprites.ground_drop("Test grounded", ["naga"]), 1, "naga legs: its drop")
+	check_eq(MapSprites.ground_drop("Test grounded", ["female", "naga"]), 1, "with other variants too")
+	var plan := MapSprites._flown("Test grounded", {"frames": [0, 0], "durations": [100, 100]}, {"variants": ["naga"]}, "idle")
+	check_eq(plan.lift, [1, 1], "every step lifted by it")
+	var standing := MapSprites.frames("Test grounded", {"variants": ["naga"]}, "idle", true)
+	var on_feet := MapSprites.frames("Test grounded", {}, "idle", true)
+	var body: Image = standing.body.get_image().get_region(Rect2i(0, 0, 8, 8))
+	var feet: Image = on_feet.body.get_image().get_region(Rect2i(0, 0, 8, 8))
+	check_eq(body.get_used_rect().end.y, feet.get_used_rect().end.y, "the tail ends where the feet do")
+	check_eq(body.get_used_rect().position.y, feet.get_used_rect().position.y + 1, "the torso a row lower")
+	check_eq(standing.shadow.get_image().get_data(), on_feet.shadow.get_image().get_data(), "the shadow stays put")
+	MapSprites.reload()  # drops the fake sprite and its images
+	for name: String in MapSprites.SPRITES:
+		for layer: String in MapSprites.SPRITES[name].get("ground", {}):
+			var variants := Array(MapSprites.layer_variants(layer))
+			check_eq(MapSprites._flown(name, MapSprites._plan(name, "idle", false), {"variants": variants}, "idle").lift[0],
+				int(MapSprites.SPRITES[name].ground[layer]), "%s: %s lifts the body by its ground" % [name, layer])
+
+
 func test_map_sprites_wear_other_heads() -> void:
 	# A look's "head" puts that sprite's head on another, its neck on the other's neck,
 	# bobbing with it, in drawn animations and data ones.

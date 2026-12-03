@@ -157,7 +157,12 @@ Back to front:
   (`Wings@fairy`, `Wings@harpy`, `Wings@dragon`; see Variants), so other races have none.
   Painted with the unit's own wings color.
 - **Cape:** behind everything on the body.
-- **Legs:** may be swapped by race (naga tail, centaur body...).
+- **Legs:** may be swapped by race (naga tail, centaur body...): `Legs@naga`, drawn on
+  the body as it stands. The exporter grounds it (2026-12-03): the whole body but the
+  shadow moves down by how far the version's bottom row is above the plain legs' (up if
+  below), on the first frame both are drawn, so a shorter tail or taller centaur legs
+  stand where feet do. `index.cfg` gets it as the sprite's `"ground"`; the export fails if
+  it pushes the body out of the cell; `[legs] ground` overrides it per sprite.
 - **Torso:** fixed per class; `Torso@male` or `Torso@female` where a gender differs.
 - **Steed:** the mount's head (and neck), in front of the rider's torso; bobs with the
   torso. Drawn per class, swapped where a species' head differs from its family's
@@ -214,9 +219,10 @@ Unarmed Parade test map shows every class unarmed, male on the player's side and
 on the enemy's. Later variants follow the same way:
 `Steed@antlers` for deer, reindeer and elk; heads per character.
 
-- **Anchors** (agreed, heads done): one attach point per part (torso on legs, head on
+- **Anchors** (agreed, heads and legs done): one attach point per part (torso on legs, head on
   torso, grip on arms), so a centaur's taller legs lift everything above them. Heads use
-  necks found from the art (below), not a marker layer.
+  necks found from the art (below), not a marker layer; legs versions are grounded by
+  their bottom row (see Legs above), drawn already joined to the torso.
 
 ### Heads
 
@@ -356,7 +362,7 @@ side, green for the enemy (red); the other sides' are placeholders.
    the viewer work per animation.
 4. **Anchors and swapping layers:** variants as `Layer@variant` layers (done for
    unarmed, 2026-10-19). Weapon and arms by weapon type done 2026-10-24. Still to do: heads per character,
-   legs by race or mount, steed heads by species; anchors in the exporter.
+   legs by race or mount (race legs grounded 2026-12-03), steed heads by species.
 5. **Map polish:** data idle for single poses, HP and MP bars under the feet, the
    player's units facing right (done, 2026-10-17). Still to do: the old marks (lord,
    statuses, badges) over a sprite, the shadow as its own node.

@@ -14,12 +14,15 @@ extends RefCounted
 ## other, under its full name, for MapSprites to swap in. Layers and tags starting with "_" and group layers are
 ## skipped. A head (the Head layer and its variants) only moves up and down between
 ## frames, so any head can stand in for it: index.cfg gets where its neck is and how far
-## each frame moves it (see head_shifts, neck_point). Run by tools/export_map_sprites.gd,
-## the map sprite viewer, or on startup from the editor when stale().
+## each frame moves it (see head_shifts, neck_point). A legs version (Legs@naga) is drawn
+## on the body as it stands; index.cfg gets how far the body goes down so it ends where
+## the plain legs do (see ground_drop). Run by tools/export_map_sprites.gd, the map
+## sprite viewer, or on startup from the editor when stale().
 
 const ART_DIR := "res://art/map_sprites/"
 const DATA_FILE := "res://data/map_sprites.cfg"
 const HEAD_LAYER := MapSprites.HEAD_LAYER
+const LEGS_LAYER := MapSprites.LEGS_LAYER
 ## Pixels from the left eye's column to the right eye's, on every head drawn so far.
 const EYE_GAP := 3
 ## The neck from the right eye's top pixel: the row under the chin, below the middle of
@@ -33,6 +36,7 @@ static func run() -> Array[String]:
 	var errors: Array[String] = []
 	var sprites := {}  # name -> {"sheet", "cell", "tile", "animations", "images": {layer: Image}}
 	var necks_given: Dictionary = GameData.section("map_sprites", "heads").get("neck", {})
+	var grounds_given: Dictionary = GameData.section("map_sprites", "legs").get("ground", {})
 	var files := sheet_files()
 	if files.is_empty():
 		errors.append("no .ase files in " + ART_DIR)
@@ -115,11 +119,37 @@ static func run() -> Array[String]:
 					var first: Image = strips[layer].get_region(Rect2i(needed[0] * cell, 0, cell, cell))
 					head = neck_point(first) if not necks_given.has(sprite) else {"neck": necks_given[sprite]}
 					head["dy"] = shifts.dy
+			var ground := {}
+			var given: Dictionary = grounds_given.get(sprite, {}) if grounds_given.get(sprite) is Dictionary else {}
+			for layer: String in strips:
+				if MapSprites.base_layer(layer) != LEGS_LAYER or layer == LEGS_LAYER:
+					continue
+				var drop: int = given[layer] if given.get(layer) is int else \
+					ground_drop(strips[LEGS_LAYER], strips[layer], cell, needed) if strips.has(LEGS_LAYER) else 0
+				if drop == 0:
+					continue
+				var clip := clipped(strips, layer, cell, needed, drop)
+				if clip != "":
+					errors.append("%s, layer \"%s\": standing it on the ground moves the body %d px %s, %s" %
+						[where, layer, absi(drop), "down" if drop > 0 else "up", clip])
+				ground[layer] = drop
 			sprites[sprite] = {"sheet": sheet_name, "cell": cell, "tile": Vector2i(sheet.tile[0], sheet.tile[1]),
-				"animations": animations, "images": images, "head": head}
+				"animations": animations, "images": images, "head": head, "ground": ground}
 	for sprite: String in necks_given:
 		if sprites.get(sprite, {}).get("head", {}).is_empty():
 			errors.append("data/map_sprites.cfg [heads] neck: %s has no %s layer" % [sprite, HEAD_LAYER])
+	for sprite: String in grounds_given:
+		var where := "data/map_sprites.cfg [legs] ground: " + sprite
+		if not sprites.has(sprite):
+			errors.append(where + ": no such sprite")
+		elif not grounds_given[sprite] is Dictionary:
+			errors.append(where + ": not {legs version: pixels down}")
+		else:
+			for layer: String in grounds_given[sprite]:
+				if MapSprites.base_layer(layer) != LEGS_LAYER or layer == LEGS_LAYER or not sprites[sprite].images.has(layer):
+					errors.append("%s: %s isn't one of its %s versions" % [where, layer, LEGS_LAYER])
+				elif not grounds_given[sprite][layer] is int:
+					errors.append("%s, %s: not a whole number of pixels" % [where, layer])
 	errors.append_array(MapSprites.offset_problems(sprites.keys()))
 	if errors.is_empty():
 		_write(sprites)
@@ -241,6 +271,35 @@ static func neck_point(head: Image) -> Dictionary:
 	return {"neck": Vector2i(used.position.x + (used.size.x - 1) / 2, used.end.y), "guessed": true}
 
 
+## How far down the body goes so a legs version (`version`, drawn on the body as it
+## stands) ends where the plain legs (`plain`) do: their bottom rows apart, on the first of
+## `frames` (the sheet's) with both drawn; 0 if none has. A naga's tail ending a row above
+## the feet: 1.
+static func ground_drop(plain: Image, version: Image, cell: int, frames: Array) -> int:
+	for f: int in frames:
+		var a := plain.get_region(Rect2i(f * cell, 0, cell, cell))
+		var b := version.get_region(Rect2i(f * cell, 0, cell, cell))
+		if not a.is_invisible() and not b.is_invisible():
+			return a.get_used_rect().end.y - b.get_used_rect().end.y
+	return 0
+
+
+## Where moving the body `drop` pixels down (up if negative) to ground legs version
+## `legs` would push a body layer out of the cell, or "": the first such layer and frame
+## (of `frames`, the sheet's, numbered from 1 as in the art program). The shadow and
+## the other legs versions don't move with it.
+static func clipped(strips: Dictionary, legs: String, cell: int, frames: Array, drop: int) -> String:
+	for layer: String in strips:
+		var base := MapSprites.base_layer(layer)
+		if base == MapSprites.SHADOW_LAYER or base == LEGS_LAYER and layer != legs:
+			continue
+		for f: int in frames:
+			var used: Rect2i = strips[layer].get_region(Rect2i(f * cell, 0, cell, cell)).get_used_rect()
+			if used.has_area() and (used.end.y + drop > cell or used.position.y + drop < 0):
+				return "out of the cell (layer \"%s\", frame %d)" % [layer, f + 1]
+	return ""
+
+
 ## Pixels that aren't fully opaque key colors.
 static func check_pixels(image: Image) -> Array[String]:
 	var errors: Array[String] = []
@@ -285,7 +344,8 @@ static func _write(sprites: Dictionary) -> void:
 	text += "; frames it needs, side by side), and its animations: {\"frames\" (in the files),\n"
 	text += "; \"durations\"} when drawn, {\"pose\"} (the frame to animate from the data) when not;\n"
 	text += "; and its head, if it has one: {\"neck\" (on its first frame), \"dy\" (pixels down, per\n"
-	text += "; frame in the files), \"guessed\" (when it doesn't show its eyes)}.\n\n[sprites]\n"
+	text += "; frame in the files), \"guessed\" (when it doesn't show its eyes)}; and \"ground\", if a\n"
+	text += "; legs version needs it: {version: pixels its body goes down, to stand where the plain legs do}.\n\n[sprites]\n"
 	for sprite: String in sprites:
 		var s: Dictionary = sprites[sprite]
 		var sub := folder(sprite)
@@ -298,6 +358,8 @@ static func _write(sprites: Dictionary) -> void:
 		var entry := {"sheet": s.sheet, "cell": s.cell, "tile": s.tile, "layers": layers, "animations": s.animations}
 		if not s.head.is_empty():
 			entry["head"] = s.head
+		if not s.ground.is_empty():
+			entry["ground"] = s.ground
 		text += "%s=%s\n" % [var_to_str(sprite) if sprite.contains("/") else sprite, var_to_str(entry).replace("\n", " ")]
 	var f := FileAccess.open(dir.path_join("index.cfg"), FileAccess.WRITE)
 	f.store_string(text)

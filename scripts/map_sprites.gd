@@ -17,6 +17,8 @@ extends RefCounted
 const DIR := "res://map_sprites/"
 ## The layer a look's "head" replaces.
 const HEAD_LAYER := "Head"
+## The layer whose versions (Legs@naga) stand the body on the ground (see ground_drop).
+const LEGS_LAYER := "Legs"
 ## How opaque the shadow layer is drawn.
 const SHADOW_ALPHA := 0.7
 ## How opaque the other layers are while a look's "focus" shows one (the viewer's).
@@ -52,7 +54,8 @@ static var ANIMATIONS: Dictionary
 static var SPRITE_OFFSETS: Dictionary
 ## Exported sprites: {name: {"sheet", "cell", "tile", "layers": {layer: file},
 ## "animations": {name: {"frames", "durations"} or {"pose"}}, "head": {"neck", "dy",
-## "guessed"} if it has one}} (see the exporter).
+## "guessed"} if it has one, "ground": {legs version: pixels down} if any needs one}}
+## (see the exporter).
 static var SPRITES: Dictionary
 ## The portrait pieces each sprite's head stands for: {sprite: {slot: [variants]}}
 ## (data/map_sprites.cfg [heads] portrait).
@@ -147,7 +150,7 @@ static func sprite_of(unit: Unit) -> String:
 ## left out, so their roles keep the art's own colors. "variants": the ones it's in, in
 ## [variants] order (unarmed: no equipped weapon, or a natural one; its weapon's type, its gender and its
 ## race, lowercase, if those are ones). "move": its move type, if it's one with a look
-## of its own (LOOK_MOVES: it hovers, see _flown(); [moves]).
+## of its own (LOOK_MOVES: it hovers, see _hovered(); [moves]).
 static func look_for(unit: Unit) -> Dictionary:
 	var look := {}
 	if LOOK_MOVES.has(unit.move_type):
@@ -317,7 +320,7 @@ static func frames(name: String, look: Dictionary, anim := "idle", data := false
 	if _frames.has(k):
 		return _frames[k]
 	var info: Dictionary = SPRITES[name]
-	var plan := _flown(_plan(name, anim, data), look, anim)
+	var plan := _flown(name, _plan(name, anim, data), look, anim)
 	var body := compose(name, look, anim, data)
 	# A see-through move type ([moves] alpha: spirits) fades the body as a whole, so its
 	# layers don't show through each other.
@@ -359,7 +362,7 @@ static func frames(name: String, look: Dictionary, anim := "idle", data := false
 ## its variants say (layer_file()).
 static func compose(name: String, look: Dictionary, anim := "idle", data := false) -> Image:
 	var info: Dictionary = SPRITES[name]
-	var plan := _flown(_plan(name, anim, data), look, anim)
+	var plan := _flown(name, _plan(name, anim, data), look, anim)
 	var paint := paint_table(look)
 	var variants: Array = look.get("variants", [])
 	var worn := worn_head(name, look)
@@ -402,12 +405,35 @@ static func compose(name: String, look: Dictionary, anim := "idle", data := fals
 	return image
 
 
-## `plan` (_plan) as `look` plays it, with "of" (each step's step in `plan`) and "lift"
-## (pixels down per step for every body layer, over their own offsets; [] for none).
-## A look whose "move" the animation has offsets for hovers (the shadow stays put): by
-## those, one per step, or on their own clock if it gives "<move>_durations" (summing to
-## the loop): then the steps split wherever either changes.
-static func _flown(plan: Dictionary, look: Dictionary, anim: String) -> Dictionary:
+## `plan` (_plan) of sprite `name` as `look` plays it, with "of" (each step's step in
+## `plan`) and "lift" (pixels down per step for every body layer, over their own offsets;
+## [] for none; the shadow stays put): its hover (_hovered), plus how far its legs version
+## puts the body down to stand on the ground (ground_drop).
+static func _flown(name: String, plan: Dictionary, look: Dictionary, anim: String) -> Dictionary:
+	var result := _hovered(plan, look, anim)
+	var drop := ground_drop(name, look.get("variants", []))
+	if drop != 0:
+		var lift: Array = result.lift
+		result.lift = range(result.frames.size()).map(func(i: int) -> int:
+			return drop + (lift[i] if i < lift.size() else 0))
+	return result
+
+
+## How far down a sprite's body goes in `variants` so its legs version stands where its
+## plain legs do (index.cfg "ground"; a naga's tail ends higher than feet): 0 for its plain
+## legs, or a version drawn to the same ground.
+static func ground_drop(name: String, variants: Array) -> int:
+	var ground: Dictionary = SPRITES[name].get("ground", {})
+	if ground.is_empty():
+		return 0
+	return ground.get(layer_version(SPRITES[name].layers.keys(), LEGS_LAYER, variants), 0)
+
+
+## `plan` with "of" and "lift" (see _flown) for its hover: a look whose "move" the
+## animation has offsets for hovers, by those, one per step, or on their own clock if it
+## gives "<move>_durations" (summing to the loop): then the steps split wherever either
+## changes.
+static func _hovered(plan: Dictionary, look: Dictionary, anim: String) -> Dictionary:
 	var result := plan.duplicate()
 	result.of = range(plan.frames.size())
 	result.lift = []
