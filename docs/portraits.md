@@ -8,9 +8,11 @@ parts yet keep the placeholder (team color with the class icon or letter).
 
 ## What exists
 
-- **Art:** `art/portraits/components/<slot>.ase` (hair.ase, ears.ase...), or any
+- **Art:** `art/portraits/components/<slot>.ase` (ears.ase, jaw.ase...), or any
   number of files in a `<slot>/` folder, named by category (`hat/helms.ase`,
-  `hat/hoods.ase`; 2026-11-16), or both. A variant can only be in one of a slot's
+  `hat/hoods.ase`; 2026-11-16; hair by type of hairstyle, `hair/swept.ase`, each
+  with a `_Viking` close-fitting helm and its `_Viking mask` on top for reference,
+  2026-12-03), or both. A variant can only be in one of a slot's
   files; folders starting with `_` (scratch copies) are skipped. 112x98, indexed, with the key colors as the palette
   (`art/portraits/keys.gpl` is the same palette, rewritten by every export). Each
   layer is a variant or one of its pieces (see Pipeline). Locked `_Male under`,
@@ -74,6 +76,7 @@ manifest. Layer names (no layer groups: LibreSprite lacks them):
 | `Keen:left`, `Keen:right` | One side: sided colors and eye spacing apply |
 | `Spiky:shadow`, `:light` | Shades what's under it (see Shadows) |
 | `Wizard Hat:mask` | Where the slots it masks can't be (see Masks) |
+| `Robe:collar` | A mask piece of another name, from the slot's `masks` (see Masks) |
 | `Wraps:dye` | Recolors the skin under it (see Dyes) |
 | `_Male under` (leading `_`) | Ignored: references |
 
@@ -123,7 +126,24 @@ those slots wherever its `:mask` piece has a pixel, shadows included, so each ha
 doesn't need a version for each hat. A hat with no mask piece hides the masked slots
 entirely. Hats mask facial hair and face masks too (2026-12-02): a beard or a
 mask stops where the hat does, and closed helms (no mask piece) hide them. A face
-mask's dye isn't cut, since the skin it recolors isn't. Masks were first drawn as everything above and beside the hat's front
+mask's dye isn't cut, since the skin it recolors isn't.
+
+Hats also **hide the hair's front** (2026-12-03: `[slots]` hat `"hides":
+["hair:front"]`; until then the main piece too), so any hairstyle goes with any hat.
+A hairstyle splits by what a close-fitting hat does to it: its **front** is what the
+hat cuts (face-framing locks out to the left, locks over the ear); its **main** piece
+what the hat keeps (bangs, the hair hugging the skull, sideburns), drawn reaching up
+into the crown so the mask, not the piece's edge, makes the cut; its **back** the
+silhouette, trail and the fall under the cheek, which the jaw and clothes hide where
+they start. A hat's rule can keep the front with `"shows"`: circlets do, and brimmed
+hats, which leave room for locks under the brim. The shadow still lands where the
+front would have (just before its place in the stack), cut by the hat's mask as
+before.
+
+`masks` can also be `{mask piece: [slots]}`, naming pieces other than `mask`. Clothes
+have a **`collar`** (2026-12-02): where hair, facial hair, hats and earrings can't
+be, so they don't poke through a high collar drawn in `clothes:front`. Unlike `mask`,
+a part without the piece cuts nothing. A collar is drawn like a mask, any color. Masks were first drawn as everything above and beside the hat's front
 (flood-filled from the bottom edge), then touched up.
 
 ## Dyes
@@ -173,7 +193,8 @@ their backs behind the cape with no line of their own (2026-11-16). The export's
 | `tags` | Labels other rules can name instead of variants (`tall`, `long`) |
 | `excludes` | Parts or tags it can't be worn with (either side is enough) |
 | `requires` | Parts or tags it can only be worn with (`""`: that slot empty) |
-| `hides` | Slots left out while it's worn (helms hide the ears and earrings) |
+| `hides` | Slots, or `slot:piece`s (`hair:front`; `hair:main` for the main piece), left out while it's worn (helms hide the ears and earrings); added to its slot's `[slots]` `hides` |
+| `shows` | Of its slot's `[slots]` `hides`, the ones it leaves in (a circlet keeps the hair's front) |
 | `restack` | Moves another piece's layer while it's worn (`"ears": "after hair:front"`) |
 | `moves` | Shifts another slot or piece, whichever variant it is (jaw `soft` moves the mouth up and left) |
 | `masked_by` | Hides a piece wherever other pieces draw, even ones behind it in the stack (heavy armour: `{"clothes": ["head"]}`, so its collar never covers the face) |

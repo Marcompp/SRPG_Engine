@@ -11,7 +11,8 @@ extends RefCounted
 ## variant's id is the name in lowercase with "_" for spaces, plumed_helm). Pieces:
 ## "left"/"right" (one side: sided colors, spacing), "shadow"/"light" (shade what's
 ## under them, drawn in skin keys: the darker, the stronger), "mask" (where the slots
-## it cuts can't be, any color), "dye" (the skin under it takes the role it's drawn in,
+## it cuts can't be, any color; a slot's [slots] "masks" can name others, as clothes
+## name "collar"), "dye" (the skin under it takes the role it's drawn in,
 ## any key but skin's and the outlines'), or one the stack places on its own ("back").
 ## Variants are listed top layer first, as the art program shows them. Layers starting
 ## with "_" (references) and group layers are skipped, hidden or not. Every other
@@ -57,7 +58,7 @@ static func run() -> Array[String]:
 			if not layer.cels.has(0):
 				continue  # empty
 			var image: Image = layer.cels[0].image
-			errors.append_array(check_pixels(image, name.piece).map(func(e): return "%s: %s" % [where, e]))
+			errors.append_array(check_pixels(image, name.piece, slot).map(func(e): return "%s: %s" % [where, e]))
 			var used := image.get_used_rect()
 			if used.size == Vector2i.ZERO:
 				continue
@@ -117,14 +118,15 @@ static func parse_name(layer_name: String, slot: String) -> Dictionary:
 		return {"error": "name it \"Variant\" or \"Variant:piece\" (letters, digits, single spaces), or start it with _ to skip it"}
 	var piece := m.get_string(2) if m.get_string(2) != "" else "main"
 	if piece != "main" and not Portraits.SIDES.has(piece) and not Portraits.EFFECTS.has(piece) \
-			and not Portraits.STACK.has(slot + ":" + piece):
+			and not Portraits.is_mask_piece(slot, piece) and not Portraits.STACK.has(slot + ":" + piece):
 		return {"error": "unknown piece \"%s\" (the stack has no %s:%s)" % [piece, slot, piece]}
 	return {"variant": m.get_string(1).to_lower().replace(" ", "_"), "piece": piece}
 
 
-## Pixels that aren't fully opaque key colors. A mask takes any opaque color; shadow
-## and light pieces take skin keys; a dye takes any other role's keys but the outlines'.
-static func check_pixels(image: Image, piece := "main") -> Array[String]:
+## Pixels that aren't fully opaque key colors. A mask (any of `slot`'s mask pieces)
+## takes any opaque color; shadow and light pieces take skin keys; a dye takes any
+## other role's keys but the outlines'.
+static func check_pixels(image: Image, piece := "main", slot := "") -> Array[String]:
 	var errors: Array[String] = []
 	for y in image.get_height():
 		for x in image.get_width():
@@ -138,7 +140,7 @@ static func check_pixels(image: Image, piece := "main") -> Array[String]:
 				errors.append("(%d, %d) is #%s; shade with skin keys (darker is stronger)" % [x, y, c.to_html(false)])
 			elif piece == "dye" and (k.is_empty() or k[0] == "skin" or Portraits.ROLES[k[0]].get("fixed", false)):
 				errors.append("(%d, %d) is #%s; dye with the keys of the role the skin becomes (not skin, not outlines)" % [x, y, c.to_html(false)])
-			elif piece != "mask" and k.is_empty():
+			elif not Portraits.is_mask_piece(slot, piece) and k.is_empty():
 				errors.append("(%d, %d) is #%s, not a key color" % [x, y, c.to_html(false)])
 			if errors.size() >= 10:
 				errors.append("...")

@@ -29,7 +29,7 @@ const SIDES := {"left": "_l", "right": "_r"}
 const EFFECTS: Array[String] = ["shadow", "light", "mask", "dye"]
 const GENDERS: Array[String] = ["male", "female"]
 ## Rule fields portrait_rules.cfg can use (its header explains them).
-const RULE_FIELDS: Array[String] = ["gender", "tags", "excludes", "requires", "hides", "restack", "moves", "masked_by", "offsets", "roll"]
+const RULE_FIELDS: Array[String] = ["gender", "tags", "excludes", "requires", "hides", "shows", "restack", "moves", "masked_by", "offsets", "roll"]
 const OFFSET_AXES: Array[String] = ["x", "y", "spacing"]
 ## What an outfit's "when" can match a unit's class by (portraits.cfg [outfits]).
 const OUTFIT_WHEN: Array[String] = ["trainee", "move", "tags", "weapons"]
@@ -282,9 +282,10 @@ static func pair_clashes(slot_a: String, a: String, slot_b: String, b: String) -
 	return result
 
 
-## What's drawn: {"parts": {slot: variant}, "hidden": {slot: "slot/variant" that hid it}}.
-## A generic shows its display slots instead of its eyes and brows, and a part's
-## "hides" leaves slots out.
+## What's drawn: {"parts": {slot: variant}, "hidden": {slot or "slot:piece": "slot/variant"
+## that hid it}}. A generic shows its display slots instead of its eyes and brows; a
+## part's "hides" (and its slot's, less what its "shows" keeps) leaves slots or pieces
+## out. A hidden piece is only listed when the part it's from has it.
 static func worn(recipe: Dictionary, generic := false) -> Dictionary:
 	var parts := {}
 	for slot in slots():
@@ -295,13 +296,36 @@ static func worn(recipe: Dictionary, generic := false) -> Dictionary:
 		for slot in DISPLAY:
 			parts[slot] = variant(recipe, slot)
 	var hidden := {}
+	var hidden_pieces := {}
 	for slot: String in parts:
 		if parts[slot] != "":
-			for h: String in rule(slot, parts[slot]).get("hides", []):
-				hidden[h] = "%s/%s" % [slot, parts[slot]]
+			for h: String in hides(slot, parts[slot]):
+				(hidden_pieces if h.contains(":") else hidden)[h] = "%s/%s" % [slot, parts[slot]]
 	for h: String in hidden:
 		parts[h] = ""
+	for h: String in hidden_pieces:
+		var slot := h.get_slice(":", 0)
+		if parts.get(slot, "") != "" and not _hidden_piece_names(h).filter(func(p): return PARTS[slot][parts[slot]].has(p)).is_empty():
+			hidden[h] = hidden_pieces[h]
 	return {"parts": parts, "hidden": hidden}
+
+
+## What a part leaves out while it's worn: its slot's "hides" in [slots], less what its
+## rule "shows", then its rule's own "hides". Slots, or "slot:piece" for one piece.
+static func hides(slot: String, variant_id: String) -> Array:
+	var r := rule(slot, variant_id)
+	var shows: Array = r.get("shows", [])
+	var result: Array = SLOTS.get(slot, {}).get("hides", []).filter(func(h): return not shows.has(h))
+	for h in r.get("hides", []):
+		if not result.has(h):
+			result.append(h)
+	return result
+
+
+## The pieces a "slot:piece" hide leaves out: "slot:main" its main and side pieces.
+static func _hidden_piece_names(target: String) -> Array:
+	var piece := target.get_slice(":", 1)
+	return ["main", "left", "right"] if piece == "main" else [piece]
 
 
 ## The stack with the worn parts' "restack" rules applied.
@@ -494,33 +518,45 @@ static func compose_layers(recipe: Dictionary, shadows := true, generic := false
 	var parts: Dictionary = worn_.parts
 	var moves := moves_for(parts)
 	var skin_shades := shades("skin")
+	# Pieces left out by a "slot:piece" hide: {slot: [piece names]}.
+	var skip := {}
+	for h: String in worn_.hidden:
+		if h.contains(":"):
+			skip.get_or_add(h.get_slice(":", 0), []).append_array(_hidden_piece_names(h))
 
-	# Where each slot can't be: the masks of the parts that cut it (a part with no
-	# mask piece cuts where it dyes, else everywhere).
+	# Where each slot can't be: the mask pieces of the parts that cut it. A part with
+	# no "mask" piece cuts where it dyes, else everywhere; other mask pieces (a
+	# collar's) cut nothing when the part doesn't have them.
 	var cuts := {}
 	for slot: String in parts:
-		if parts[slot] == "" or not SLOTS.get(slot, {}).has("masks"):
+		if parts[slot] == "":
 			continue
-		var cut := PackedByteArray()
-		cut.resize(n)
 		var pieces: Dictionary = PARTS[slot][parts[slot]]
-		var by := "mask" if pieces.has("mask") else "dye" if pieces.has("dye") else ""
-		if by == "":
-			cut.fill(1)
-		else:
-			var origin: Vector2i = pieces[by].pos + offset(recipe, slot, by, moves)
-			var px := _part_pixels(pieces[by].file)
-			for i in range(0, px.size(), 3):
-				var x := origin.x + px[i]
-				var y := origin.y + px[i + 1]
-				if x >= 0 and y >= 0 and x < w and y < SIZE.y:
-					cut[y * w + x] = 1
-		for target: String in SLOTS[slot].masks:
-			var merged: PackedByteArray = cuts.get(target, cut)
-			if cuts.has(target):
-				for i in n:
-					merged[i] |= cut[i]
-			cuts[target] = merged
+		var targets := mask_targets(slot)
+		for mask_piece: String in targets:
+			var by := mask_piece
+			if not pieces.has(mask_piece):
+				if mask_piece != "mask":
+					continue
+				by = "dye" if pieces.has("dye") else ""
+			var cut := PackedByteArray()
+			cut.resize(n)
+			if by == "":
+				cut.fill(1)
+			else:
+				var origin: Vector2i = pieces[by].pos + offset(recipe, slot, by, moves)
+				var px := _part_pixels(pieces[by].file)
+				for i in range(0, px.size(), 3):
+					var x := origin.x + px[i]
+					var y := origin.y + px[i + 1]
+					if x >= 0 and y >= 0 and x < w and y < SIZE.y:
+						cut[y * w + x] = 1
+			for target: String in targets[mask_piece]:
+				var merged: PackedByteArray = cuts.get(target, cut)
+				if cuts.has(target):
+					for i in n:
+						merged[i] |= cut[i]
+				cuts[target] = merged
 
 	# Where a stack entry is masked_by others: the pixels those draw.
 	var under := {}
@@ -535,7 +571,7 @@ static func compose_layers(recipe: Dictionary, shadows := true, generic := false
 				continue
 			var pieces: Dictionary = PARTS[slot][v]
 			var cut: PackedByteArray = cuts.get(slot, PackedByteArray())
-			for piece: String in _entry_pieces(by, pieces):
+			for piece: String in _entry_pieces(by, pieces).filter(func(p): return not skip.get(slot, []).has(p)):
 				var origin: Vector2i = pieces[piece].pos + offset(recipe, slot, piece, moves)
 				var px := _part_pixels(pieces[piece].file)
 				for i in range(0, px.size(), 3):
@@ -552,8 +588,11 @@ static func compose_layers(recipe: Dictionary, shadows := true, generic := false
 			continue
 		var pieces: Dictionary = PARTS[slot][v]
 		var at_piece := entry.get_slice(":", 1) if entry.contains(":") else "main"
-		var names := _entry_pieces(entry, pieces)
-		if names.is_empty():
+		var skipped: Array = skip.get(slot, [])
+		var names := _entry_pieces(entry, pieces).filter(func(p): return not skipped.has(p))
+		# A hidden frontmost piece still places the part's dye and shading, so they land
+		# where they would have.
+		if names.is_empty() and at_piece != _top_piece(pieces):
 			continue
 		var cut: PackedByteArray = cuts.get(slot, PackedByteArray())
 		var hide: PackedByteArray = under.get(entry, PackedByteArray())
@@ -561,7 +600,7 @@ static func compose_layers(recipe: Dictionary, shadows := true, generic := false
 		# A dye turns the skin under it into its pixel's role, each shade placed by its
 		# lightness among the skin keys. A shading pixel is a skin key: the darker, the
 		# stronger, scaled to the ramp it lands on.
-		if at_piece == _top_piece(pieces) and pieces.has("dye"):
+		if at_piece == _top_piece(pieces) and pieces.has("dye") and not skipped.has("dye"):
 			var origin: Vector2i = pieces.dye.pos + offset(recipe, slot, "dye", moves)
 			var px := _part_pixels(pieces.dye.file)
 			var skin: int = _role_index["skin"]
@@ -578,7 +617,7 @@ static func compose_layers(recipe: Dictionary, shadows := true, generic := false
 				shade[at] = roundi(_skin_lightness[shade[at]] * (_shades[r] - 1))
 		if at_piece == _top_piece(pieces):
 			for effect in ["shadow", "light"]:
-				if not pieces.has(effect) or (effect == "shadow" and not shadows):
+				if not pieces.has(effect) or skipped.has(effect) or (effect == "shadow" and not shadows):
 					continue
 				var origin: Vector2i = pieces[effect].pos + offset(recipe, slot, effect, moves)
 				var px := _part_pixels(pieces[effect].file)
@@ -752,6 +791,19 @@ static func rule_problems() -> Array[String]:
 				if not PARTS.get(slot, {}).has(v) and not (v == "" and OPTIONAL.has(slot)):
 					problems.append("%s: %s has no variant \"%s\"" % [where, slot, v])
 	for slot: String in SLOTS:
+		for other in SLOTS[slot].get("hides", []):
+			if not other is String or not _hide_target_ok(other):
+				problems.append("[slots] %s: hides %s, not a slot or slot:piece" % [slot, other])
+		var masks = SLOTS[slot].get("masks", [])
+		if not (masks is Array or masks is Dictionary):
+			problems.append("[slots] %s: masks should be [slots] or {mask piece: [slots]}" % slot)
+		else:
+			var targets := mask_targets(slot)
+			for piece in targets:
+				if SIDES.has(piece) or (EFFECTS.has(piece) and piece != "mask") or STACK.has("%s:%s" % [slot, piece]) or piece == "main":
+					problems.append("[slots] %s: masks %s, a piece that's drawn or shades" % [slot, piece])
+				if not targets[piece] is Array or not targets[piece].all(func(t): return t is String and slots().has(t)):
+					problems.append("[slots] %s: masks %s should list slots" % [slot, piece])
 		var gaps = SLOTS[slot].get("gap", {})
 		if not gaps is Dictionary:
 			problems.append("[slots] %s: gap should be {slot: {axis: [min, max]}}" % slot)
@@ -815,9 +867,10 @@ static func rule_problems() -> Array[String]:
 						if name != "" and not PARTS[other].has(name) \
 								and not PARTS[other].keys().any(func(o): return rule(other, o).get("tags", []).has(name)):
 							problems.append("%s: %s %s has no variant or tag \"%s\"" % [where, field, other, name])
-			for other: String in r.get("hides", []):
-				if not slots().has(other):
-					problems.append("%s: hides %s, not a slot" % [where, other])
+			for field in ["hides", "shows"]:
+				for other: String in r.get(field, []):
+					if not _hide_target_ok(other):
+						problems.append("%s: %s %s, not a slot or slot:piece" % [where, field, other])
 			for target: String in r.get("restack", {}):
 				var how := str(r.restack[target]).split(" ")
 				if not STACK.has(_entry(target)) or how.size() != 2 or not how[0] in ["after", "before"] or not STACK.has(_entry(how[1])):
@@ -847,6 +900,30 @@ static func rule_problems() -> Array[String]:
 						and range_.all(func(v): return v is int or v is float) and range_[0] <= range_[1]):
 					problems.append("%s: offsets %s should be one of %s: [min, max]" % [where, axis, OFFSET_AXES])
 	return problems
+
+
+## {mask piece: [slots it cuts]} from a slot's [slots] "masks": a list is the "mask"
+## piece's ({"hair", ...} under a hat), a dictionary names its pieces (a collar's).
+static func mask_targets(slot: String) -> Dictionary:
+	var masks = SLOTS.get(slot, {}).get("masks", {})
+	return {"mask": masks} if masks is Array else masks
+
+
+## Whether `piece` is one of `slot`'s mask pieces (any color, never drawn).
+static func is_mask_piece(slot: String, piece: String) -> bool:
+	return piece == "mask" or mask_targets(slot).has(piece)
+
+
+## Whether a "hides" or "shows" entry names a slot, or a piece of one: "main", a
+## side, an effect, a mask piece or one the stack places ("hair:front").
+static func _hide_target_ok(target: String) -> bool:
+	var slot := target.get_slice(":", 0)
+	if not slots().has(slot):
+		return false
+	if not target.contains(":"):
+		return true
+	var piece := target.get_slice(":", 1)
+	return piece == "main" or SIDES.has(piece) or EFFECTS.has(piece) or is_mask_piece(slot, piece) or STACK.has(target)
 
 
 ## "ears" -> "ears" (its main piece), "hair:front" -> "hair:front": how STACK names it.

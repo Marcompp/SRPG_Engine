@@ -28,8 +28,10 @@ func test_portrait_data() -> void:
 		check(Portraits.slots().has(slot), "[slots] %s is in the stack" % slot)
 		var follows: String = Portraits.SLOTS[slot].get("follows", "")
 		check(follows == "" or Portraits.slots().has(follows), "%s follows a slot" % slot)
-		for target: String in Portraits.SLOTS[slot].get("masks", []):
-			check(Portraits.slots().has(target), "%s masks a slot" % slot)
+		var targets := Portraits.mask_targets(slot)
+		for piece: String in targets:
+			for target: String in targets[piece]:
+				check(Portraits.slots().has(target), "%s:%s masks a slot" % [slot, piece])
 	for slot in Portraits.DISPLAY + Portraits.OPTIONAL:
 		check(Portraits.slots().has(slot), "%s is in the stack" % slot)
 	check_eq(Portraits.rule_problems(), [] as Array[String], "portrait_rules.cfg names real parts and fields")
@@ -68,7 +70,7 @@ func test_portrait_parts_match_the_art() -> void:
 			check(not name.has("error"), "%s: %s: %s" % [file, layer.name, name.get("error", "")])
 			if name.has("error"):
 				continue
-			check_eq(PortraitExporter.check_pixels(layer.cels[0].image, name.piece), [] as Array[String],
+			check_eq(PortraitExporter.check_pixels(layer.cels[0].image, name.piece, slot), [] as Array[String],
 				"%s: %s: only key colors" % [file, layer.name])
 			var part: Dictionary = Portraits.PARTS.get(slot, {}).get(name.variant, {}).get(name.piece, {})
 			check(not part.is_empty(), "%s: %s is exported" % [file, layer.name])
@@ -192,6 +194,74 @@ func test_portrait_masks() -> void:
 	Portraits.PARTS.hat.wizard_hat = no_mask
 	check(not Portraits.compose_layers(r).owner.has("hair/spiky:front"), "no mask: no hair")
 	Portraits.PARTS.hat.wizard_hat = saved
+
+
+func test_portrait_hats_hide_hair() -> void:
+	# A hat hides the hair's front (the locks it cuts); its main piece (bangs, the hair
+	# hugging the skull) and back stay, trimmed by the hat's mask.
+	var r := _bare()
+	r.parts.hair = "spiky"
+	r.parts.hat = "beret"
+	var layers := Portraits.compose_layers(r)
+	check(not Array(layers.owner).any(func(o): return o == "hair/spiky:front"), "no bangs under a hat")
+	check(Array(layers.owner).any(func(o): return o == "hair/spiky:back"), "...the back stays")
+	check_eq(layers.hidden.get("hair:front"), "hat/beret", "...and the editor says who hid the front")
+	check(not layers.hidden.has("hair:main"), "the main piece isn't hidden")
+	r.parts.hair = "short"
+	check(Array(Portraits.compose_layers(r).owner).any(func(o): return o == "hair/short"), "a main piece stays, under the mask")
+	# Its shadow still lands where the front would have been (late in the stack, so on
+	# the face's features too), wherever the hat doesn't cover it.
+	r.parts.hair = "spiky"
+	var with_hair := Portraits.compose_layers(r)
+	r.parts.hair = ""
+	var without := Portraits.compose_layers(r)
+	r.parts.hair = "spiky"
+	var darker := 0
+	for at in with_hair.owner.size():
+		var same_part: bool = with_hair.owner[at] == without.owner[at]
+		if not with_hair.owner[at].begins_with("hair/") and same_part and with_hair.shade[at] < without.shade[at]:
+			darker += 1
+	check(darker > 0, "the hair's shadow still falls on the face under a hat (%d pixels)" % darker)
+	# A circlet "shows" the front: its rule keeps the bangs.
+	r.parts.hat = "circlet"
+	check(Array(Portraits.compose_layers(r).owner).any(func(o): return o == "hair/spiky:front"), "a circlet keeps the bangs")
+	check_eq(Portraits.hides("hat", "circlet"), [], "...it hides nothing")
+	r.parts.hat = "wizard_hat"
+	check(Array(Portraits.compose_layers(r).owner).any(func(o): return o == "hair/spiky:front"), "so does a brimmed hat")
+	check_eq(Portraits.hides("hat", "helm"), ["hair:front", "ears", "earring"], "a helm: the slot's, then its own")
+
+
+func test_portrait_collar_mask() -> void:
+	# A clothes "collar" piece cuts hair, beards, hats and earrings, wherever they sit
+	# in the stack; clothes without one cut nothing.
+	var r := _bare()
+	r.parts.hair = "long"
+	var before := Portraits.compose_layers(r)
+	var hair_at := Array(before.owner).find("hair/long:front")
+	check(hair_at >= 0, "long hair has a front")
+	var saved: Dictionary = Portraits.PARTS.clothes[r.parts.clothes]
+	check_eq(Portraits.compose_layers(r).owner, before.owner, "no collar piece: nothing cut")
+	var with_collar := saved.duplicate()
+	var p := Vector2i(hair_at % Portraits.SIZE.x, hair_at / Portraits.SIZE.x)
+	with_collar["collar"] = {"file": "test/collar", "pos": p}
+	Portraits._pixels["test/collar"] = PackedInt32Array([0, 0, -1])
+	Portraits.PARTS.clothes[r.parts.clothes] = with_collar
+	var after := Portraits.compose_layers(r)
+	Portraits.PARTS.clothes[r.parts.clothes] = saved
+	Portraits._pixels.erase("test/collar")
+	check(not after.owner[hair_at].begins_with("hair/"), "no hair under the collar (%s)" % after.owner[hair_at])
+	for at in after.owner.size():
+		if at != hair_at:
+			check_eq(after.owner[at], before.owner[at], "only the collar's pixel changes (%d)" % at)
+			if after.owner[at] != before.owner[at]:
+				break
+	check(Portraits.is_mask_piece("clothes", "collar") and not Portraits.is_mask_piece("hat", "collar"), "collar is clothes' mask piece")
+	check(not PortraitExporter.parse_name("Robe:collar", "clothes").has("error"), "the exporter takes Robe:collar")
+	check(PortraitExporter.parse_name("Helm:collar", "hat").has("error"), "...but not on a hat")
+	var image := Image.create_empty(1, 1, false, Image.FORMAT_RGBA8)
+	image.set_pixel(0, 0, Color("ff00ff"))
+	check_eq(PortraitExporter.check_pixels(image, "collar", "clothes"), [] as Array[String], "a collar takes any color")
+	check_eq(PortraitExporter.check_pixels(image, "collar", "hat").size(), 1, "...a hat's collar isn't a mask")
 
 
 func test_portrait_dye() -> void:
