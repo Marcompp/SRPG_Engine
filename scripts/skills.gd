@@ -400,22 +400,15 @@ static func rides(u: Unit) -> Dictionary:
 ## Every skill `u` has, in sources() order (without working out the sources: it's
 ## called a lot). Inside cached() it's worked out once per unit and weapon.
 static func of(u: Unit) -> Array[String]:
-	var key := ""
-	if _cache_depth > 0:
-		# By the weapon's skills, not its name: two Cheap Axes can differ (kill traits).
-		key = "%d|%s" % [u.get_instance_id(), u.weapon.get("skills", [])]
-		if _cache.has(key):
-			return _cache[key]
-	# Outside cached(): remembered on the unit while its sources and weapon stay the same
-	# (see _memo). The map reads stats (and so skills) of every unit every frame.
+	# Remembered on the unit while its sources and weapon stay the same (see _memo), by
+	# the weapon's skills, not its name: two Cheap Axes can differ (kill traits). The map
+	# reads stats (and so skills) of every unit every frame. Inside cached() the memo is
+	# checked once per unit, so this is just the lookup.
 	var memo := _memo(u)
 	var weapon_skills: Array = u.weapon.get("skills", [])
 	var by_weapon: Dictionary = memo.by_weapon
 	if by_weapon.has(weapon_skills):
-		var known: Array[String] = by_weapon[weapon_skills]
-		if _cache_depth > 0:
-			_cache[key] = known
-		return known
+		return by_weapon[weapon_skills]
 	var result: Array[String] = []
 	for pair in _source_lists(u, true):
 		for skill: String in pair[0]:
@@ -425,24 +418,31 @@ static func of(u: Unit) -> Array[String]:
 		result.erase(skill)
 	result.make_read_only()  # shared by every caller until the unit changes
 	by_weapon[weapon_skills.duplicate()] = result
-	if _cache_depth > 0:
-		_cache[key] = result
 	return result
 
 
 ## What of() and natural_weapons() remember about `u`, worked out again whenever
-## anything they read changes: {"key": that snapshot, "innate": its own skills, flat and in
-## order (duplicates kept), "by_weapon": {weapon skills: of()}}. The snapshot is compared
+## anything they read changes: {"key": that snapshot, "natural": its own skills that grant
+## natural weapons, in order, "by_weapon": {weapon skills: of()}}. The snapshot is compared
 ## by value, so lists changed in place (learned.append(), an item used up) count too, and
 ## so does data edited under it (a class's skills). Nothing needs to clear it.
 static func _memo(u: Unit) -> Dictionary:
+	# Inside cached() nothing it reads changes (equipping only reorders items, and the
+	# weapon is looked up apart), so one check per unit does: checking costs more than
+	# the lookups it guards, and planning asks about every unit many times.
+	if _cache_depth > 0 and _memo_checked.has(u):
+		return u._skills_memo
+	if _cache_depth > 0:
+		_memo_checked[u] = true
 	var key := _memo_key(u)
 	if u._skills_memo.get("key") == key:
 		return u._skills_memo
-	var innate := []
+	var natural := []
 	for pair in _source_lists(u, false):
-		innate.append_array(pair[0])
-	u._skills_memo = {"key": key.duplicate(true), "innate": innate, "by_weapon": {}}
+		for skill: String in pair[0]:
+			if get_data(skill).has("natural_weapons"):
+				natural.append(skill)
+	u._skills_memo = {"key": key.duplicate(true), "natural": natural, "by_weapon": {}}
 	return u._skills_memo
 
 
@@ -463,11 +463,14 @@ static func cached(work: Callable) -> Variant:
 	_cache_depth -= 1
 	if _cache_depth == 0:
 		_cache.clear()
+		_memo_checked.clear()
 	return result
 
 
 static var _cache_depth := 0
 static var _cache := {}
+## Units whose _memo was checked in the current cached() (see _memo).
+static var _memo_checked := {}
 
 
 ## `skill`, or what it was renamed to if it's no longer a skill (see RENAMED).
@@ -773,8 +776,9 @@ static func abilities(u: Unit) -> Array[String]:
 ## of(), which asks what's equipped.
 static func natural_weapons(u: Unit) -> Array[String]:
 	var result: Array[String] = []
-	for skill: String in _memo(u).innate:
-		if not get_data(skill).has("natural_weapons") or not unit_conditions_met(skill, u):
+	# Only the few skills that grant any (u.weapon asks for every unarmed unit, a lot).
+	for skill: String in _memo(u).natural:
+		if not unit_conditions_met(skill, u):
 			continue
 		for w: String in get_data(skill).natural_weapons:
 			if not result.has(w):
@@ -986,7 +990,7 @@ static func field_units() -> Array[Unit]:
 	return result
 
 
-## field_units()'s entry in _cache (of()'s keys are "id|weapon").
+## field_units()'s entry in _cache.
 const _FIELD_KEY := "field"
 
 

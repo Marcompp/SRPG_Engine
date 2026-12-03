@@ -435,6 +435,12 @@ func choose(options: Array[String], title: String) -> int:
 
 
 func refresh_info() -> void:
+	# It asks about every unit on the map several times (hover ranges, the objective's
+	# count): with skills checked once per unit, a crowded map keeps up with the cursor.
+	Skills.cached(_refresh_info)
+
+
+func _refresh_info() -> void:
 	var cell := battle.cursor.cell
 	var terrain := battle.map.terrain_at(cell)
 	# A unit that counts as terrain shows as a breakable tile: its name and HP.

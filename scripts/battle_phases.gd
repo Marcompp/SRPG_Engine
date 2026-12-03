@@ -45,10 +45,12 @@ func start_player_phase() -> void:
 	await battle.camera.settle()
 	battle.refresh_threat()
 	# Turn rewind can come back here.
-	battle.turn_history.append(SaveGame.capture(battle, false))
-	# Auto save: the turn can be resumed from here (title screen > Resume).
+	var snapshot := SaveGame.capture(battle, false)
+	battle.turn_history.append(snapshot)
+	# Auto save: the turn can be resumed from here (title screen > Resume). Same moment,
+	# same snapshot.
 	if Settings.value("auto_save"):
-		SaveGame.write_suspend(battle)
+		SaveGame.write_suspend(battle, snapshot)
 	battle.state = Battle.State.IDLE
 	battle.input.refresh_info()
 
@@ -239,6 +241,9 @@ func phase_track(side: Unit.Team) -> String:
 	return Levels.get_level(Levels.selected).get("music", {}).get(key, key + "_phase")
 
 
+## How long the AI phase may think in one frame before it waits for the next.
+const AI_FRAME_BUDGET_MS := 12
+
 ## One AI side's phase: start-of-phase effects, then each of its units' turns.
 ## Returns false if the battle ended during it.
 func ai_phase(side: Unit.Team) -> bool:
@@ -265,10 +270,19 @@ func ai_phase(side: Unit.Team) -> bool:
 			await battle.events.on_wake(u)
 	if check_game_over():
 		return false
+	var frame := -1
+	var frame_start := 0
 	for e in battle.units_of(side):
 		# has_acted: units that arrived this phase wait for the next one.
 		if not is_instance_valid(e) or e.hp <= 0 or e.has_acted:
 			continue
+		# A turn with nothing to show (holding, nothing in reach) takes no frames, so a
+		# crowd of them would run in one long frame: let the screen catch up now and then.
+		if frame == Engine.get_process_frames() and Time.get_ticks_msec() - frame_start > AI_FRAME_BUDGET_MS:
+			await battle.get_tree().process_frame
+		if frame != Engine.get_process_frames():
+			frame = Engine.get_process_frames()
+			frame_start = Time.get_ticks_msec()
 		await EnemyAI.take_turn(e, battle)
 		if is_instance_valid(e) and e.hp > 0:
 			await battle.events.on_area(e)

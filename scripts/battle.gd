@@ -257,7 +257,7 @@ func add_gold(amount: int, at: Unit) -> void:
 ## broken as tiles: BattleMap.breakable_cells).
 func targets() -> Array[Unit]:
 	var result: Array[Unit] = []
-	result.assign(units().filter(func(u: Unit) -> bool: return is_targetable(u)))
+	Skills.cached(func() -> void: result.assign(units().filter(func(u: Unit) -> bool: return is_targetable(u))))
 	return result
 
 
@@ -278,7 +278,8 @@ func targets_of(team: Unit.Team) -> Array[Unit]:
 ## unselectable ones (Skills "unselectable").
 func shown_units() -> Array[Unit]:
 	var result: Array[Unit] = []
-	result.assign(units().filter(func(u: Unit) -> bool: return not Skills.flag(u, "unselectable")))
+	Skills.cached(func() -> void:
+		result.assign(units().filter(func(u: Unit) -> bool: return not Skills.flag(u, "unselectable"))))
 	return result
 
 
@@ -297,9 +298,10 @@ func shown_unit_at(cell: Vector2i) -> Unit:
 
 ## Units `u`'s side is hostile to (see Factions) that it may attack.
 func foes_of(u: Unit) -> Array[Unit]:
+	# targets() filtered, side first: skills cost far more to ask about than sides.
 	var result: Array[Unit] = []
-	for o in targets():
-		if Factions.hostile(u.team, o.team):
+	for o in units():
+		if Factions.hostile(u.team, o.team) and is_targetable(o):
 			result.append(o)
 	return result
 
@@ -307,9 +309,10 @@ func foes_of(u: Unit) -> Array[Unit]:
 ## Units whose side is hostile to `team` (the danger zone, warnings): those the player
 ## can see (shown_units()).
 func threats_to(team: Unit.Team) -> Array[Unit]:
+	# shown_units() filtered, side first: skills cost far more to ask about than sides.
 	var result: Array[Unit] = []
-	for o in shown_units():
-		if Factions.hostile(o.team, team):
+	for o in units():
+		if Factions.hostile(o.team, team) and not Skills.flag(o, "unselectable"):
 			result.append(o)
 	return result
 
@@ -318,7 +321,7 @@ func threats_to(team: Unit.Team) -> Array[Unit]:
 ## the Objective screen's "left" count.
 func foes_left(team: Unit.Team) -> Array[Unit]:
 	var result: Array[Unit] = []
-	result.assign(threats_to(team).filter(func(u: Unit) -> bool: return is_targetable(u)))
+	Skills.cached(func() -> void: result.assign(threats_to(team).filter(func(u: Unit) -> bool: return is_targetable(u))))
 	return result
 
 
@@ -476,12 +479,14 @@ func refresh_threat() -> void:
 		if is_instance_valid(e) and e.hp > 0 and Factions.hostile(e.team, Unit.Team.PLAYER):
 			still.append(e)
 	marked = still
-	var danger := {}
-	if danger_on:
-		danger = threat_of(threats_to(Unit.Team.PLAYER))
-		danger.merge(catch_zone())
-	map.danger_cells = danger
-	map.marked_cells = threat_of(marked)
+	# Read-only planning over many units: skills checked once each (see Skills.cached).
+	Skills.cached(func() -> void:
+		var danger := {}
+		if danger_on:
+			danger = threat_of(threats_to(Unit.Team.PLAYER))
+			danger.merge(catch_zone())
+		map.danger_cells = danger
+		map.marked_cells = threat_of(marked))
 
 
 # --- Game speed ---------------------------------------------------------------

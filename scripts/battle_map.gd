@@ -198,9 +198,11 @@ func terrain_units() -> Array[Unit]:
 
 ## The unit counting as breakable terrain on `cell`, or null.
 func terrain_unit_at(cell: Vector2i) -> Unit:
-	for u in terrain_units():
-		if u.cell == cell:
-			return u
+	# terrain_units() on `cell`, cell first: skills are slow to ask about every unit.
+	if field.is_valid():
+		for u: Unit in field.call():
+			if u.cell == cell and Skills.flag(u, "as_terrain"):
+				return u
 	return null
 
 
@@ -406,12 +408,15 @@ func get_reachable(unit: Unit, units: Array[Unit], budget := -1.0) -> Dictionary
 		budget = 0.0 if Statuses.restricts(unit, "move") else unit.mov
 	var passes := Skills.map_rules(unit).has("pass")
 	var occupied := {}
-	# Units that count as terrain are walls to everyone, Pass or not.
-	var walls := {}
 	for u in units:
 		occupied[u.cell] = u
-		if Skills.flag(u, "as_terrain"):
-			walls[u.cell] = true
+	# Units that count as terrain are walls to everyone, Pass or not. Asked only of the
+	# units the search runs into (a crowded map has far more than it reaches).
+	var walls := {}
+	var is_wall := func(c: Vector2i) -> bool:
+		if not walls.has(c):
+			walls[c] = Skills.flag(occupied[c], "as_terrain")
+		return walls[c]
 	var costs := {unit.cell: 0.0}
 	var parents := {}
 	var frontier: Array[Vector2i] = [unit.cell]
@@ -432,7 +437,8 @@ func get_reachable(unit: Unit, units: Array[Unit], budget := -1.0) -> Dictionary
 			var step: float = by_terrain[key]
 			if step < 0:
 				continue
-			if occupied.has(nxt) and not Factions.friendly(unit.team, occupied[nxt].team) and not passes 					or walls.has(nxt):
+			if occupied.has(nxt) and (not Factions.friendly(unit.team, occupied[nxt].team) and not passes
+					or is_wall.call(nxt)):
 				continue
 			var total: float = costs[cur] + step
 			# Costs can be fractional (Path 0.7), so allow for float rounding.

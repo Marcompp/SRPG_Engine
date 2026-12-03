@@ -204,8 +204,7 @@ static func result(battle: Battle, turn_over := false) -> String:
 		return "victory"
 	# Every unit hostile to the player: red, purple, provoked yellow (see Factions); not
 	# Spooked mounts, which have nobody to fight for, nor scenery (Battle.foes_left).
-	var routed: bool = obj.get("rout", true) \
-		and battle.foes_left(Unit.Team.PLAYER).all(func(u: Unit) -> bool: return Statuses.is_spooked(u))
+	var routed: bool = obj.get("rout", true) and not _foe_standing(battle)
 	match obj.type:
 		"seize", "escape":
 			pass
@@ -222,6 +221,16 @@ static func result(battle: Battle, turn_over := false) -> String:
 	if obj.has("turn_limit") and turn_over and battle.turn >= obj.turn_limit:
 		return "defeat"
 	return ""
+
+
+## Whether any of Battle.foes_left(PLAYER) isn't a Spooked mount: the map isn't routed.
+## Stops at the first one, as this runs after every move (skills are slow to ask about).
+static func _foe_standing(battle: Battle) -> bool:
+	for u in battle.units():
+		if Factions.hostile(u.team, Unit.Team.PLAYER) and not Statuses.is_spooked(u) \
+				and not Skills.flag(u, "unselectable") and Battle.is_targetable(u):
+			return true
+	return false
 
 
 ## Whether a unit of the "caught_by" side stands next to a player Lord on the map. A

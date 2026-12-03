@@ -16,9 +16,17 @@ static func has_suspend() -> bool:
 	return FileAccess.file_exists(path)
 
 
-static func write_suspend(battle: Battle) -> void:
+## `snapshot`: capture(battle, false) taken just now, if there is one (the turn's
+## rewind point), so a crowded map isn't captured twice in a row.
+static func write_suspend(battle: Battle, snapshot := {}) -> void:
+	var data: Dictionary
+	if snapshot.is_empty():
+		data = capture(battle)
+	else:
+		data = snapshot.duplicate()  # the history holds the snapshot itself: left untouched
+		data["history"] = battle.turn_history.duplicate()
 	var file := FileAccess.open(path, FileAccess.WRITE)
-	file.store_var(capture(battle))
+	file.store_var(data)
 
 
 static func read_suspend() -> Dictionary:

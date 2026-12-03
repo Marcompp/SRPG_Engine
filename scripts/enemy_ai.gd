@@ -412,12 +412,15 @@ static func _finish(enemy) -> void:
 ## spell's worth) its round does if every strike lands. `foes`: who it may attack (default: the
 ## player's units). Overlooked foes (Forgettable) only when nobody else can be.
 static func _best_attack(enemy: Unit, battle: Battle, cells: Dictionary, foes: Array[Unit] = []) -> Dictionary:
-	var players: Array[Unit] = foes if not foes.is_empty() else battle.foes_of(enemy)
-	if foes.is_empty() and not enemy.ai.spare.is_empty():
-		players.assign(players.filter(func(p: Unit) -> bool: return not enemy.ai.spare.has(p.unit_name)))
-	var noticed := _noticed(players)
 	# Scoring weighs hundreds of fights, each asking every unit's skills many times.
 	return Skills.cached(func() -> Dictionary:
+		# Nothing to attack with: no need to look at anyone.
+		if enemy.weapons().is_empty() and enemy.attack_spells().is_empty():
+			return {}
+		var players: Array[Unit] = foes if not foes.is_empty() else battle.foes_of(enemy)
+		if foes.is_empty() and not enemy.ai.spare.is_empty():
+			players.assign(players.filter(func(p: Unit) -> bool: return not enemy.ai.spare.has(p.unit_name)))
+		var noticed := _noticed(players)
 		var best := _best_attack_on(enemy, battle, cells, noticed)
 		if best.is_empty() and noticed.size() < players.size():
 			best = _best_attack_on(enemy, battle, cells, players)
@@ -521,7 +524,8 @@ static func _best_attack_on(enemy: Unit, battle: Battle, cells: Dictionary, play
 static func _should_transform(enemy: Unit, foes: Array[Unit]) -> bool:
 	if not enemy.ai.attack or enemy.transformed_from != "" or not enemy.can_transform():
 		return false
-	return foes.any(func(f: Unit) -> bool: return BattleMap.distance(enemy.cell, f.cell) <= enemy.mov + 1)
+	var near := enemy.mov + 1  # once: MOV is worked out from its skills
+	return foes.any(func(f: Unit) -> bool: return BattleMap.distance(enemy.cell, f.cell) <= near)
 
 
 static func _execute_attack(enemy: Unit, battle: Battle, plan: Dictionary, parents: Dictionary) -> void:
@@ -547,9 +551,23 @@ static func _execute_attack(enemy: Unit, battle: Battle, plan: Dictionary, paren
 ## _attack_score), plus the tile it shoves from. A Shove that leaves the foe on better ground
 ## is no use, so it's left out. {"target", "cell"}, or {} if there's none.
 static func _best_shove(enemy: Unit, battle: Battle, cells: Dictionary) -> Dictionary:
+	# Weighs every foe from every cell: skills checked once each (see Skills.cached).
+	return Skills.cached(_best_shove_from.bind(enemy, battle, cells))
+
+
+static func _best_shove_from(enemy: Unit, battle: Battle, cells: Dictionary) -> Dictionary:
 	var map: BattleMap = battle.map
-	var foes := _noticed(battle.foes_of(enemy))
-	foes.assign(foes.filter(func(p: Unit) -> bool: return not enemy.ai.spare.has(p.unit_name)))
+	# _noticed(), on just the foes next to a cell it can shove from (a Shove is from an
+	# adjacent tile): on a crowded map most are far away, and skills are slow to ask about.
+	var all := battle.foes_of(enemy)
+	var foes: Array[Unit] = []
+	foes.assign(all.filter(func(p: Unit) -> bool:
+		return not enemy.ai.spare.has(p.unit_name) and BattleMap.DIRS.any(func(d: Vector2i) -> bool:
+			return cells.has(p.cell + d))))
+	if all.any(func(p: Unit) -> bool: return not Skills.flag(p, "overlooked")):
+		foes.assign(foes.filter(func(p: Unit) -> bool: return not Skills.flag(p, "overlooked")))
+	if foes.is_empty():
+		return {}
 	var game_over := _game_over_units(battle.units())
 	var best := {}
 	var best_score := -INF
